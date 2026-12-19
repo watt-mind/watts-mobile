@@ -50,7 +50,7 @@
     "@tanstack/query-async-storage-persister": "^5.101.4",
     "@tanstack/react-query": "^5.101.4",
     "@tanstack/react-query-persist-client": "^5.101.4",
-    "ai": "^7.1.5",
+    "ai": "^7.1.7",
     "expo": "~57.0.8",
     "expo-audio": "~57.0.3",
     "expo-auth-session": "~57.0.5",
@@ -117,7 +117,7 @@
   },
   "pnpm": {
     "overrides": {
-      "tar": "^7.5.22",
+      "tar": "^7.5.24",
       "undici": "^6.29.1",
       "uuid": "^9.0.1",
       "brace-expansion@<1.1.11": "1.1.11",
