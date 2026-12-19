@@ -41,7 +41,7 @@
     "*.{ts,tsx,js,jsx,json,md,yaml,yml}": "prettier --write"
   },
   "dependencies": {
-    "@ai-sdk/react": "^4.0.40",
+    "@ai-sdk/react": "^4.0.201",
     "@expo/ui": "~57.0.7",
     "@kingstinct/react-native-healthkit": "^14.0.2",
     "@react-native-async-storage/async-storage": "2.2.0",
@@ -50,7 +50,7 @@
     "@tanstack/query-async-storage-persister": "^5.101.4",
     "@tanstack/react-query": "^5.101.4",
     "@tanstack/react-query-persist-client": "^5.101.4",
-    "ai": "^7.0.37",
+    "ai": "^7.1.5",
     "expo": "~57.0.8",
     "expo-audio": "~57.0.3",
     "expo-auth-session": "~57.0.5",
@@ -118,7 +118,7 @@
   "pnpm": {
     "overrides": {
       "tar": "^7.5.22",
-      "undici": "^6.28.0",
+      "undici": "^6.29.1",
       "uuid": "^9.0.1",
       "brace-expansion@<1.1.11": "1.1.11",
       "brace-expansion@>=2.0.0 <2.0.1": "2.0.1"
