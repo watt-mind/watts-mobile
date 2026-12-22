@@ -108,7 +108,7 @@
     "googleapis": "^173.0.0",
     "husky": "^9.1.7",
     "lint-staged": "^17.6.0",
-    "prettier": "^3.9.6",
+    "prettier": "^3.10.3",
     "prettier-plugin-tailwindcss": "^0.8.1",
     "release-it": "^19.2.4",
     "release-it-pnpm": "^4.6.6",
