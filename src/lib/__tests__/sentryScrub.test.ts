@@ -18,10 +18,7 @@ describe('scrubText', () => {
     ['GET /api/foods?q=banana failed', 'GET /api/foods failed'],
     ['/(app)/activity/[id]?title=Morning', '/(app)/activity/[id]'],
     ['Did it work? Yes', 'Did it work? Yes'],
-    [
-      "https://coachwatts.com/api/foods?q=baker's yeast".replace(' ', '%20'),
-      'https://coachwatts.com/api/foods',
-    ],
+    ["https://coachwatts.com/api/foods?q=baker's%20yeast", 'https://coachwatts.com/api/foods'],
     ['Unable to connect to device.', 'Unable to connect to device.'],
     ['/api/a,b:c?q=secret', '/api/a,b:c'],
     [
