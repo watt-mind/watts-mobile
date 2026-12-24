@@ -1,4 +1,5 @@
 /* Hallmark · genre: modern-minimal · design-system: docs/DESIGN.md · designed-as-app */
+import { useAnnounce } from '@/src/hooks/useAnnounce';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { Linking, Pressable, ScrollView, Switch, Text, View } from 'react-native';
@@ -45,6 +46,7 @@ export default function ActivationConsentScreen() {
   const [ai, setAi] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  useAnnounce(error);
   const [showHealthDataTypes, setShowHealthDataTypes] = useState(false);
   const [showAiData, setShowAiData] = useState(false);
 
@@ -70,7 +72,9 @@ export default function ActivationConsentScreen() {
   return (
     <SafeAreaView className="flex-1 bg-surface" edges={['bottom']}>
       <ScrollView contentContainerClassName="px-6 pb-10 pt-2">
-        <Text className="text-2xl font-semibold text-text-primary">{t('Before we coach you')}</Text>
+        <Text accessibilityRole="header" className="text-2xl font-semibold text-text-primary">
+          {t('Before we coach you')}
+        </Text>
         <Text className="mt-2 text-base text-text-muted">
           {t(
             'Coach Watts processes training and health-related data to personalize recommendations. Please review and accept to continue.',
@@ -127,6 +131,7 @@ export default function ActivationConsentScreen() {
             </View>
 
             <Pressable
+              hitSlop={12}
               accessibilityRole="button"
               accessibilityState={{ expanded: showHealthDataTypes }}
               className="mt-3"
@@ -169,6 +174,7 @@ export default function ActivationConsentScreen() {
             </View>
 
             <Pressable
+              hitSlop={12}
               accessibilityRole="button"
               accessibilityState={{ expanded: showAiData }}
               className="mt-3"
@@ -187,7 +193,11 @@ export default function ActivationConsentScreen() {
           </View>
         </View>
 
-        {error ? <Text className="mt-4 text-sm text-danger">{error}</Text> : null}
+        {error ? (
+          <Text accessibilityLiveRegion="polite" className="mt-4 text-sm text-danger">
+            {error}
+          </Text>
+        ) : null}
 
         <Button
           className="mt-8"

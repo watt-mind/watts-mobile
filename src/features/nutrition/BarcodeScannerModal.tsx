@@ -1,4 +1,5 @@
 /* Hallmark · genre: modern-minimal · design-system: docs/DESIGN.md */
+import { useAnnounce } from '@/src/hooks/useAnnounce';
 import { useEffect, useRef, useState } from 'react';
 import { AppState, Linking, Modal, Platform, Pressable, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -74,6 +75,7 @@ function NativeScannerContent({
   const [isSearching, setIsSearching] = useState(false);
   const [notFoundBarcode, setNotFoundBarcode] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  useAnnounce(errorMsg);
   const isHandlingRef = useRef(false);
 
   const CameraView = ExpoCameraModule?.CameraView;
@@ -125,7 +127,10 @@ function NativeScannerContent({
           <View className="mb-4 h-16 w-16 items-center justify-center rounded-full border border-border bg-card">
             <AppSymbol sf="camera.fill" size={28} tintColor={theme.brandOnSurface} fallback="📷" />
           </View>
-          <Text className="text-center text-xl font-bold text-text-primary">
+          <Text
+            accessibilityRole="header"
+            className="text-center text-xl font-bold text-text-primary"
+          >
             {t('Camera access is off')}
           </Text>
           <Text className="mt-2 max-w-xs text-center text-sm leading-5 text-text-muted">
@@ -165,7 +170,11 @@ function NativeScannerContent({
             style={{ paddingTop: insets.top + 12 }}
           >
             <View className="flex-1 pr-3">
-              <Text className="text-lg font-bold" style={{ color: '#ffffff' }}>
+              <Text
+                accessibilityRole="header"
+                className="text-lg font-bold"
+                style={{ color: '#ffffff' }}
+              >
                 {t('Scan Barcode')}
               </Text>
               <Text className="text-xs" style={{ color: 'rgba(255, 255, 255, 0.7)' }}>
@@ -220,7 +229,12 @@ function NativeScannerContent({
             ) : errorMsg ? (
               <View className="mt-6 w-full max-w-xs items-center rounded-xl border border-danger/40 bg-card p-4">
                 <Text className="text-sm font-bold text-danger">{t('Scanner Error')}</Text>
-                <Text className="mt-1 text-center text-xs text-text-muted">{errorMsg}</Text>
+                <Text
+                  accessibilityLiveRegion="polite"
+                  className="mt-1 text-center text-xs text-text-muted"
+                >
+                  {errorMsg}
+                </Text>
                 <Button label={t('Retry')} className="mt-3" onPress={handleRescan} />
               </View>
             ) : (

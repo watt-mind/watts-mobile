@@ -91,6 +91,7 @@ export default function LoginScreen() {
             delayLongPress={800}
           >
             <Image
+              accessible={false}
               source={require('../../assets/images/icon.png')}
               accessibilityIgnoresInvertColors
               style={{
@@ -108,7 +109,12 @@ export default function LoginScreen() {
           <Text className="text-xs font-semibold uppercase tracking-widest text-brand">
             {t('Endurance coaching')}
           </Text>
-          <Text className="mt-2 text-3xl font-semibold text-text-primary">{t('Coach Watts')}</Text>
+          <Text
+            accessibilityRole="header"
+            className="mt-2 text-3xl font-semibold text-text-primary"
+          >
+            {t('Coach Watts')}
+          </Text>
           <Text className="mt-2 text-base leading-6 text-text-muted">
             {t(
               'Create an account or sign in. Set your goal and plan on this device — your session stays here.',
@@ -127,11 +133,12 @@ export default function LoginScreen() {
               </Text>
               <View className="mt-3 flex-row gap-4">
                 <Link href="/(auth)/instance" asChild>
-                  <Pressable hitSlop={8}>
+                  <Pressable accessibilityRole="button" hitSlop={8}>
                     <Text className="text-sm font-medium text-brand">{t('Change URL')}</Text>
                   </Pressable>
                 </Link>
                 <Pressable
+                  accessibilityRole="button"
                   hitSlop={8}
                   onPress={async () => {
                     try {
@@ -208,7 +215,7 @@ export default function LoginScreen() {
         {isDefault ? (
           <EnterSection order={4} reduceMotion={reduceMotion}>
             <Link href="/(auth)/instance" asChild>
-              <Pressable className="mt-6 self-center" hitSlop={8}>
+              <Pressable accessibilityRole="button" className="mt-6 self-center" hitSlop={8}>
                 <Text className="text-sm font-medium text-brand">
                   {t('Use self-hosted instance')}
                 </Text>
@@ -229,7 +236,12 @@ export default function LoginScreen() {
                 ? '\n\nExpo Go — register this exp:// URI if sign-in fails with redirect_uri mismatch.'
                 : '\n\nExpected: coachwatts://oauth/callback'}
             </Text>
-            <Pressable hitSlop={8} className="mt-2" onPress={() => setShowDevDetails(false)}>
+            <Pressable
+              accessibilityRole="button"
+              hitSlop={8}
+              className="mt-2"
+              onPress={() => setShowDevDetails(false)}
+            >
               <Text className="text-xs font-medium text-brand">{t('Hide')}</Text>
             </Pressable>
           </View>

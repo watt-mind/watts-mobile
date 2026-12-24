@@ -99,6 +99,7 @@ export function FirstRunActivationCompanion({
 
       {/* Header & Subtitle */}
       <Text
+        accessibilityRole="header"
         className={`text-lg font-bold text-text-primary ${
           isFullVariant ? 'text-center' : 'text-left'
         }`}

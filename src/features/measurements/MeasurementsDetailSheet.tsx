@@ -30,10 +30,17 @@ export function MeasurementsDetailSheet({ visible, onClose }: MeasurementsDetail
           {/* Header */}
           <View className="mb-2 flex-row items-center justify-between">
             <View>
-              <Text className="text-xl font-bold text-text-primary">{t('Body Measurements')}</Text>
+              <Text accessibilityRole="header" className="text-xl font-bold text-text-primary">
+                {t('Body Measurements')}
+              </Text>
               <Text className="text-xs text-text-muted">{t('Recorded metrics & history')}</Text>
             </View>
-            <Pressable hitSlop={8} onPress={onClose} className="p-1 active:opacity-70">
+            <Pressable
+              accessibilityRole="button"
+              hitSlop={8}
+              onPress={onClose}
+              className="p-1 active:opacity-70"
+            >
               <Text className="text-base font-semibold text-text-muted">{t('Close')}</Text>
             </Pressable>
           </View>

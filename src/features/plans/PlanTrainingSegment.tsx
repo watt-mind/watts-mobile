@@ -1,6 +1,7 @@
 /* Hallmark · genre: modern-minimal · design-system: docs/DESIGN.md · designed-as-app
  * pre-emit critique: P5 H4 E5 S4 R5 V4 — title → note → season → Adjust → week → sessions
  */
+import { useAnnounce } from '@/src/hooks/useAnnounce';
 import { router, type Href } from 'expo-router';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Alert, Pressable, Text, TextInput, View } from 'react-native';
@@ -14,7 +15,11 @@ import { Button } from '@/src/components/Button';
 import { Skeleton } from '@/src/components/Skeleton';
 import { SportIcon } from '@/src/components/SportIcon';
 import { StructureProfile } from '@/src/features/activity/charts/StructureProfile';
-import { buildComplianceIndex, type ComplianceMark } from '@/src/features/activity/compliance';
+import {
+  buildComplianceIndex,
+  complianceBadge,
+  type ComplianceMark,
+} from '@/src/features/activity/compliance';
 import { ComplianceMarkView } from '@/src/features/activity/ComplianceMark';
 import { formatDuration } from '@/src/features/activity/mapActivity';
 import type { PlannedListItem } from '@/src/features/activity/types';
@@ -178,6 +183,8 @@ export function PlanTrainingSegment({
   const [busyElapsedSec, setBusyElapsedSec] = useState(0);
   const [busyKey, setBusyKey] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
+  useAnnounce(actionError);
+  useAnnounce(busyMsg);
   const [adjustOpen, setAdjustOpen] = useState(false);
   const [weekTuneOpen, setWeekTuneOpen] = useState(false);
   const [aiWeekOpen, setAiWeekOpen] = useState(false);
@@ -389,7 +396,7 @@ export function PlanTrainingSegment({
           <Text className="text-base text-danger">
             {friendlyError(error, t('Failed to load plan'))}
           </Text>
-          <Pressable className="mt-3" hitSlop={8} onPress={onRetry}>
+          <Pressable accessibilityRole="button" className="mt-3" hitSlop={8} onPress={onRetry}>
             <Text className="text-sm font-semibold text-brand">{t('Retry')}</Text>
           </Pressable>
         </View>
@@ -400,7 +407,9 @@ export function PlanTrainingSegment({
   if (!shell) {
     return (
       <View testID="plan-training-empty" className="gap-4 px-6 pt-6">
-        <Text className="text-2xl font-semibold text-text-primary">{t('No active plan')}</Text>
+        <Text accessibilityRole="header" className="text-2xl font-semibold text-text-primary">
+          {t('No active plan')}
+        </Text>
         <Text className="text-sm text-text-muted">
           {t(
             'Create a training plan to see your season, this week’s sessions, and adjust when life blows up.',
@@ -581,12 +590,18 @@ export function PlanTrainingSegment({
     <View testID="plan-training" className="gap-5 px-6 pb-10 pt-4">
       {actionError ? (
         <View className="rounded-xl border border-danger/40 bg-tint-error p-3">
-          <Text className="text-sm text-danger">{actionError}</Text>
+          <Text accessibilityLiveRegion="polite" className="text-sm text-danger">
+            {actionError}
+          </Text>
         </View>
       ) : null}
 
       <View className="gap-1">
-        <Text className="text-2xl font-semibold text-text-primary" testID="plan-title">
+        <Text
+          accessibilityRole="header"
+          className="text-2xl font-semibold text-text-primary"
+          testID="plan-title"
+        >
           {shell.title}
         </Text>
         {strategyLabel ? <Text className="text-sm text-text-muted">{strategyLabel}</Text> : null}
@@ -604,7 +619,10 @@ export function PlanTrainingSegment({
 
       {shell.coachNotes ? (
         <View className="rounded-xl border border-border bg-card/60 p-3">
-          <Text className="text-xs font-semibold uppercase tracking-widest text-text-muted">
+          <Text
+            accessibilityRole="header"
+            className="text-xs font-semibold uppercase tracking-widest text-text-muted"
+          >
             {t('Coach note')}
           </Text>
           <Text className="mt-1 text-sm text-text-body">{shell.coachNotes}</Text>
@@ -636,7 +654,7 @@ export function PlanTrainingSegment({
           />
         ) : null}
         {busyMsg ? (
-          <Text className="text-sm text-brand" testID="plan-busy">
+          <Text accessibilityLiveRegion="polite" className="text-sm text-brand" testID="plan-busy">
             {busyMsg}
             {busyElapsedDisplay >= 8
               ? ` · ${t('still working ({seconds}s)', { seconds: busyElapsedDisplay })}`
@@ -752,7 +770,10 @@ export function PlanTrainingSegment({
           </View>
         ) : null}
 
-        <Text className="mb-2 text-xs font-semibold uppercase tracking-widest text-text-muted">
+        <Text
+          accessibilityRole="header"
+          className="mb-2 text-xs font-semibold uppercase tracking-widest text-text-muted"
+        >
           {weekContainsToday ? t('This week') : t('Plan week')}
           {weekRange && weeks.length <= 1 ? ` · ${weekRange}` : ''}
         </Text>
@@ -874,7 +895,9 @@ export function PlanTrainingSegment({
         keyboard
         testID="plan-tune-week-sheet"
       >
-        <Text className="mb-3 text-lg font-semibold text-text-primary">{t('Tune week')}</Text>
+        <Text accessibilityRole="header" className="mb-3 text-lg font-semibold text-text-primary">
+          {t('Tune week')}
+        </Text>
         <Field label={t('Focus')} value={focusLabel} onChangeText={setFocusLabel} />
         <Field
           label={t('Volume (minutes)')}
@@ -945,7 +968,9 @@ export function PlanTrainingSegment({
         keyboard
         testID="plan-generate-week-sheet"
       >
-        <Text className="mb-3 text-lg font-semibold text-text-primary">{t('Generate week')}</Text>
+        <Text accessibilityRole="header" className="mb-3 text-lg font-semibold text-text-primary">
+          {t('Generate week')}
+        </Text>
         <Text className="mb-2 text-sm text-text-muted">
           {t('Optional instructions for this week’s workouts.')}
         </Text>
@@ -955,6 +980,7 @@ export function PlanTrainingSegment({
           value={aiInstructions}
           onChangeText={setAiInstructions}
           placeholder={t('e.g. Keep Tuesday easy, race Saturday')}
+          accessibilityLabel={t('Optional instructions for this week’s workouts.')}
           placeholderTextColor={theme.textMuted}
         />
         <Button
@@ -990,7 +1016,9 @@ export function PlanTrainingSegment({
         onClose={() => setMoveTarget(null)}
         testID="plan-move-workout-sheet"
       >
-        <Text className="mb-3 text-lg font-semibold text-text-primary">{t('Move workout')}</Text>
+        <Text accessibilityRole="header" className="mb-3 text-lg font-semibold text-text-primary">
+          {t('Move workout')}
+        </Text>
         <Text className="mb-3 text-sm text-text-muted">{moveTarget?.title}</Text>
         <Text className="mb-2 text-sm font-medium text-text-muted">{t('New day')}</Text>
         <View className="mb-4 flex-row flex-wrap gap-2">
@@ -1000,6 +1028,8 @@ export function PlanTrainingSegment({
               <AnimatedPressable
                 key={key}
                 hitSlop={8}
+                accessibilityRole="radio"
+                accessibilityState={{ selected, checked: selected }}
                 onPress={() => {
                   hapticLight();
                   setMoveDate(key);
@@ -1083,6 +1113,7 @@ function Field({
       <Text className="mb-1 text-sm font-medium text-text-muted">{label}</Text>
       <TextInput
         className="rounded-xl border border-border-strong bg-card px-3 py-2.5 text-text-primary"
+        accessibilityLabel={label}
         value={value}
         onChangeText={onChangeText}
         keyboardType={keyboardType}
@@ -1154,12 +1185,17 @@ function SessionRow({
           className="min-w-0 flex-1 flex-row items-center gap-3"
           accessibilityRole="button"
           accessibilityLabel={item.title}
+          accessibilityValue={{
+            text: [complianceBadge(mark).mark === 'none' ? null : complianceBadge(mark).label, meta]
+              .filter(Boolean)
+              .join(', '),
+          }}
           accessibilityHint={t('Long press for session actions')}
         >
           <SportIcon type={item.type} size={14} />
           <View className="min-w-0 flex-1">
             <View className="flex-row items-center">
-              <Text className="shrink text-base font-medium text-text-primary" numberOfLines={1}>
+              <Text className="shrink text-base font-medium text-text-primary" numberOfLines={2}>
                 {item.title}
               </Text>
               <ComplianceMarkView mark={mark} />

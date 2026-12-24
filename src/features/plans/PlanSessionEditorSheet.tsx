@@ -1,6 +1,7 @@
 /* Hallmark · genre: modern-minimal · design-system: docs/DESIGN.md · designed-as-app
  * pre-emit critique: P4 H4 E5 S4 R5 V4 — sheet form, chip rows, shared create/edit
  */
+import { useAnnounce } from '@/src/hooks/useAnnounce';
 import { useState } from 'react';
 import { Text, TextInput, View } from 'react-native';
 
@@ -74,6 +75,7 @@ function Field({
       <Text className="mb-1 text-sm font-medium text-text-muted">{label}</Text>
       <TextInput
         testID={testID}
+        accessibilityLabel={label}
         className={`rounded-xl border bg-card px-3 py-2.5 text-text-primary ${
           multiline ? 'min-h-[72px]' : ''
         } ${error ? 'border-danger' : 'border-border-strong'}`}
@@ -84,7 +86,11 @@ function Field({
         keyboardType={keyboardType}
         multiline={multiline}
       />
-      {error ? <Text className="mt-1 text-xs text-danger">{error}</Text> : null}
+      {error ? (
+        <Text accessibilityLiveRegion="polite" className="mt-1 text-xs text-danger">
+          {error}
+        </Text>
+      ) : null}
     </View>
   );
 }
@@ -103,6 +109,7 @@ function EditorBody({ context, onClose }: { context: CreateMode | EditMode; onCl
     Partial<Record<'title' | 'type' | 'durationMinutes' | 'dateKey' | 'tss', string>>
   >({});
   const [error, setError] = useState<string | null>(null);
+  useAnnounce(error);
 
   const weekDays =
     context.mode === 'create'
@@ -156,7 +163,7 @@ function EditorBody({ context, onClose }: { context: CreateMode | EditMode; onCl
 
   return (
     <>
-      <Text className="mb-1 text-lg font-semibold text-text-primary">
+      <Text accessibilityRole="header" className="mb-1 text-lg font-semibold text-text-primary">
         {context.mode === 'create' ? t('Add session') : t('Edit session')}
       </Text>
       <Text className="mb-3 text-sm text-text-muted">
@@ -173,8 +180,8 @@ function EditorBody({ context, onClose }: { context: CreateMode | EditMode; onCl
                 <AnimatedPressable
                   key={day}
                   hitSlop={8}
-                  accessibilityRole="button"
-                  accessibilityState={{ selected }}
+                  accessibilityRole="radio"
+                  accessibilityState={{ selected: selected, checked: selected }}
                   accessibilityLabel={formatDayChipLabel(day)}
                   className={`rounded-xl border px-3 py-2 ${
                     selected ? 'border-brand bg-brand/10' : 'border-border bg-card'
@@ -221,8 +228,8 @@ function EditorBody({ context, onClose }: { context: CreateMode | EditMode; onCl
             <AnimatedPressable
               key={option.value}
               hitSlop={8}
-              accessibilityRole="button"
-              accessibilityState={{ selected }}
+              accessibilityRole="radio"
+              accessibilityState={{ selected: selected, checked: selected }}
               accessibilityLabel={option.label}
               className={`rounded-xl border px-3 py-2 ${
                 selected ? 'border-brand bg-brand/10' : 'border-border bg-card'
@@ -287,7 +294,11 @@ function EditorBody({ context, onClose }: { context: CreateMode | EditMode; onCl
       />
 
       {error ? (
-        <Text className="mb-2 text-sm text-danger" testID="plan-session-editor-error">
+        <Text
+          accessibilityLiveRegion="polite"
+          className="mb-2 text-sm text-danger"
+          testID="plan-session-editor-error"
+        >
           {error}
         </Text>
       ) : null}

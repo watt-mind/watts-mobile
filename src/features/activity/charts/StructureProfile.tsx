@@ -94,6 +94,7 @@ export function StructureProfile({ blocks, height, compact = false }: Props) {
 
   return (
     <View
+      accessible
       accessibilityRole="image"
       accessibilityLabel={t('Workout intensity profile')}
       className={compact ? 'mt-1.5' : 'mt-3'}

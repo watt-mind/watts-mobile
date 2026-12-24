@@ -1,4 +1,5 @@
 /* Hallmark · genre: modern-minimal · design-system: docs/DESIGN.md · designed-as-app */
+import { useAnnounce } from '@/src/hooks/useAnnounce';
 import { useState } from 'react';
 import { Modal, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -26,6 +27,7 @@ export function RefineRecommendationSheet({
   const keyboardInset = useKeyboardSheetInset();
   const [feedback, setFeedback] = useState('');
 
+  useAnnounce(error);
   // Closing drops the text, except while a request can still fail or after it did.
   const close = () => {
     if (!submitting && !error) setFeedback('');
@@ -50,7 +52,7 @@ export function RefineRecommendationSheet({
         <View className="flex-1" style={{ paddingBottom: keyboardInset }}>
           <View className="flex-row items-start justify-between border-b border-border px-5 py-4">
             <View className="min-w-0 flex-1 pr-3">
-              <Text className="text-xl font-semibold text-text-primary">
+              <Text accessibilityRole="header" className="text-xl font-semibold text-text-primary">
                 {t('Refine or Refresh')}
               </Text>
               <Text className="mt-1 text-sm leading-5 text-text-muted">
@@ -59,7 +61,12 @@ export function RefineRecommendationSheet({
                 )}
               </Text>
             </View>
-            <Pressable onPress={close} className="active:opacity-70" hitSlop={8}>
+            <Pressable
+              accessibilityRole="button"
+              onPress={close}
+              className="active:opacity-70"
+              hitSlop={8}
+            >
               <Text className="text-sm font-semibold text-brand">{closeLabel}</Text>
             </Pressable>
           </View>
@@ -69,7 +76,10 @@ export function RefineRecommendationSheet({
             contentContainerClassName="px-5 pb-5 pt-5"
             keyboardShouldPersistTaps="handled"
           >
-            <Text className="text-xs font-semibold uppercase tracking-wide text-text-muted">
+            <Text
+              accessibilityRole="header"
+              className="text-xs font-semibold uppercase tracking-wide text-text-muted"
+            >
               {t('Your Feedback (Optional)')}
             </Text>
             <Text className="mt-1 text-sm text-text-muted">
@@ -82,6 +92,7 @@ export function RefineRecommendationSheet({
               )}
               placeholderTextColor={theme.textMuted}
               value={feedback}
+              accessibilityLabel={t('Your Feedback (Optional)')}
               onChangeText={setFeedback}
               multiline
               textAlignVertical="top"

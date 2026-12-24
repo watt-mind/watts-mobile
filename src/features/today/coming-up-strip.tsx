@@ -47,6 +47,7 @@ export function ComingUpStrip({ excludePlannedId }: ComingUpStripProps) {
       <View className="flex-row items-baseline justify-between">
         <SectionHeader title={t('Coming up')} />
         <Pressable
+          accessibilityRole="button"
           className="py-1 active:opacity-70"
           hitSlop={8}
           onPress={() => router.push(APP_HREFS.upcoming as Href)}
@@ -80,12 +81,13 @@ function ComingUpRow({ item }: { item: PlannedListItem }) {
 
   return (
     <Pressable
+      accessibilityRole="button"
       className="flex-row items-center gap-3 border-b border-border/80 py-3 active:opacity-80"
       onPress={() => router.push(APP_HREFS.plannedDetail(item.id) as Href)}
     >
       <SportIcon type={item.type} size={13} />
       <View className="min-w-0 flex-1">
-        <Text className="text-base font-medium text-text-primary" numberOfLines={1}>
+        <Text className="text-base font-medium text-text-primary" numberOfLines={2}>
           {item.title}
         </Text>
         {meta ? <Text className="mt-1 text-sm text-text-muted">{meta}</Text> : null}

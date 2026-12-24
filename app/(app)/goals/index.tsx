@@ -75,7 +75,12 @@ export default function GoalsListScreen() {
       ) : isError && !data ? (
         <View className="flex-1 bg-surface px-6 pt-6">
           <Text className="text-danger">{friendlyError(error, t('Failed to load goals'))}</Text>
-          <AnimatedPressable className="mt-4" hitSlop={8} onPress={() => void refetch()}>
+          <AnimatedPressable
+            accessibilityRole="button"
+            className="mt-4"
+            hitSlop={8}
+            onPress={() => void refetch()}
+          >
             <Text className="text-sm font-semibold text-brand">{t('Try again')}</Text>
           </AnimatedPressable>
         </View>
@@ -96,11 +101,21 @@ export default function GoalsListScreen() {
           {!data || data.length === 0 ? (
             <View className="pt-8">
               <Text className="text-base text-text-muted">{t('No goals yet.')}</Text>
-              <AnimatedPressable className="mt-4" hitSlop={8} onPress={openCreate}>
+              <AnimatedPressable
+                accessibilityRole="button"
+                className="mt-4"
+                hitSlop={8}
+                onPress={openCreate}
+              >
                 <Text className="text-sm font-semibold text-brand">{t('Create goal')}</Text>
               </AnimatedPressable>
               {instanceUrl ? (
-                <AnimatedPressable className="mt-3" hitSlop={8} onPress={() => void openWeb()}>
+                <AnimatedPressable
+                  accessibilityRole="link"
+                  className="mt-3"
+                  hitSlop={8}
+                  onPress={() => void openWeb()}
+                >
                   <Text className="text-sm font-semibold text-brand">
                     {t('Manage goals on web')}
                   </Text>
@@ -113,7 +128,12 @@ export default function GoalsListScreen() {
                 <GoalListRow key={goal.id} goal={goal} />
               ))}
               {instanceUrl ? (
-                <AnimatedPressable className="mt-4" hitSlop={8} onPress={() => void openWeb()}>
+                <AnimatedPressable
+                  accessibilityRole="link"
+                  className="mt-4"
+                  hitSlop={8}
+                  onPress={() => void openWeb()}
+                >
                   <Text className="text-sm font-semibold text-brand">
                     {t('Manage goals on web')}
                   </Text>
@@ -135,14 +155,15 @@ function GoalListRow({ goal }: { goal: GoalGlance }) {
     <AnimatedPressable
       accessibilityRole="button"
       accessibilityLabel={goal.title}
+      accessibilityValue={{ text: meta }}
       className="mb-3 flex-row items-center gap-3 rounded-xl border border-border bg-card/80 px-4 py-3.5"
       onPress={() => {
         hapticLight();
         router.push(APP_HREFS.goalDetail(goal.id) as Href);
       }}
     >
-      <View className="h-11 w-11 items-center justify-center rounded-lg border border-border bg-surface">
-        <Text className="text-[10px] font-bold uppercase leading-none text-brand">
+      <View className="min-h-11 w-11 items-center justify-center rounded-lg border border-border bg-surface">
+        <Text className="text-[11px] font-bold uppercase leading-none text-brand">
           {goal.typeShort}
         </Text>
       </View>

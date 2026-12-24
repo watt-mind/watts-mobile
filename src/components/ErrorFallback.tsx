@@ -1,3 +1,4 @@
+import { useAnnounce } from '@/src/hooks/useAnnounce';
 import { useEffect, useRef } from 'react';
 import { ScrollView, Text, View } from 'react-native';
 import type { ErrorBoundaryProps } from 'expo-router';
@@ -21,6 +22,8 @@ export function ErrorFallback({ error, retry }: ErrorBoundaryProps) {
   const theme = useThemeColors();
   const lastCaptured = useRef<Error | null>(null);
 
+  useAnnounce(t('Something went wrong'), { android: true });
+
   useEffect(() => {
     if (lastCaptured.current === error) return;
     lastCaptured.current = error;
@@ -33,7 +36,7 @@ export function ErrorFallback({ error, retry }: ErrorBoundaryProps) {
         <Text className="text-sm font-semibold uppercase tracking-widest text-brand">
           {t('Coach Watts')}
         </Text>
-        <Text className="mt-3 text-2xl font-semibold text-text-primary">
+        <Text accessibilityRole="header" className="mt-3 text-2xl font-semibold text-text-primary">
           {t('Something went wrong')}
         </Text>
         <Text className="mt-3 text-base leading-6 text-text-muted">

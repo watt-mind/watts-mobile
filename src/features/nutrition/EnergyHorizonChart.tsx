@@ -50,6 +50,7 @@ export function EnergyHorizonChart({ points, height = 96 }: Props) {
       testID="nutrition-energy-horizon"
       className="w-full"
       onLayout={(e) => setWidth(e.nativeEvent.layout.width)}
+      accessible
       accessibilityRole="image"
       accessibilityLabel={
         isMostlyAssumed

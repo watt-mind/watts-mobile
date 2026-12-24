@@ -1,4 +1,5 @@
 /* Hallmark · genre: modern-minimal · design-system: docs/DESIGN.md · designed-as-app */
+import { useAnnounce } from '@/src/hooks/useAnnounce';
 import { Stack } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { Pressable, ScrollView, Text, TextInput, View } from 'react-native';
@@ -35,15 +36,18 @@ function ChoiceRow<T extends string>({
 }) {
   return (
     <View className="border-b border-border/80 px-4 py-4">
-      <Text className="text-base font-semibold text-text-primary">{title}</Text>
+      <Text accessibilityRole="header" className="text-base font-semibold text-text-primary">
+        {title}
+      </Text>
       <View className="mt-3 flex-row flex-wrap gap-2">
         {options.map((option) => {
           const selected = option.value === value;
           return (
             <Pressable
+              hitSlop={{ top: 6, bottom: 6 }}
               key={option.value}
-              accessibilityRole="button"
-              accessibilityState={{ selected }}
+              accessibilityRole="radio"
+              accessibilityState={{ checked: selected }}
               disabled={disabled}
               className={`rounded-lg px-3 py-2 ${
                 selected ? 'bg-brand' : 'border border-border-strong bg-card'
@@ -80,7 +84,9 @@ export default function UnitsLocaleScreen() {
   const [timezoneQuery, setTimezoneQuery] = useState('');
   const [timezonePickerOpen, setTimezonePickerOpen] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
+  useAnnounce(formError);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
+  useAnnounce(successMessage);
   const [previousChoices, setPreviousChoices] = useState<string | undefined>();
 
   const allZones = useMemo(() => listTimeZones(), []);
@@ -195,13 +201,20 @@ export default function UnitsLocaleScreen() {
               />
 
               <View className="px-4 py-4">
-                <Text className="text-base font-semibold text-text-primary">{t('Timezone')}</Text>
+                <Text
+                  accessibilityRole="header"
+                  className="text-base font-semibold text-text-primary"
+                >
+                  {t('Timezone')}
+                </Text>
                 <Text className="mt-1 text-sm text-text-muted">
                   {timezone === deviceTimeZone()
                     ? t('Selected: {timezone} (device)', { timezone: timezone.replace(/_/g, ' ') })
                     : t('Selected: {timezone}', { timezone: timezone.replace(/_/g, ' ') })}
                 </Text>
                 <Pressable
+                  hitSlop={12}
+                  accessibilityRole="button"
                   className="mt-2 self-start active:opacity-80"
                   disabled={pending}
                   onPress={() => {
@@ -215,6 +228,8 @@ export default function UnitsLocaleScreen() {
                 </Pressable>
                 {!timezonePickerOpen ? (
                   <Pressable
+                    hitSlop={12}
+                    accessibilityRole="button"
                     className="mt-3 self-start active:opacity-80"
                     disabled={pending}
                     onPress={() => {
@@ -227,6 +242,7 @@ export default function UnitsLocaleScreen() {
                 ) : (
                   <>
                     <TextInput
+                      accessibilityLabel={t('Search timezones')}
                       className="mt-3 rounded-xl border border-border-strong bg-surface px-4 py-3 text-base text-text-primary"
                       value={timezoneQuery}
                       onChangeText={setTimezoneQuery}
@@ -243,6 +259,8 @@ export default function UnitsLocaleScreen() {
                           const selected = zone === timezone;
                           return (
                             <Pressable
+                              accessibilityRole="radio"
+                              accessibilityState={{ checked: zone === timezone, disabled: pending }}
                               key={zone}
                               className={`border-b border-border/80 px-3 py-2.5 ${
                                 selected ? 'bg-border-strong' : ''
@@ -270,9 +288,15 @@ export default function UnitsLocaleScreen() {
               </View>
             </View>
 
-            {formError ? <Text className="mt-4 text-sm text-danger">{formError}</Text> : null}
+            {formError ? (
+              <Text accessibilityLiveRegion="polite" className="mt-4 text-sm text-danger">
+                {formError}
+              </Text>
+            ) : null}
             {successMessage ? (
-              <Text className="mt-4 text-sm text-success">{successMessage}</Text>
+              <Text accessibilityLiveRegion="polite" className="mt-4 text-sm text-success">
+                {successMessage}
+              </Text>
             ) : null}
 
             <Button

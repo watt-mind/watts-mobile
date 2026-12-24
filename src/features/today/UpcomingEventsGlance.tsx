@@ -25,6 +25,7 @@ export function UpcomingEventsGlance() {
           <Text className="text-xs font-semibold text-text-muted">{data.length}</Text>
         </View>
         <Pressable
+          accessibilityRole="button"
           className="py-1 active:opacity-70"
           hitSlop={8}
           onPress={() => router.push(APP_HREFS.eventsList as Href)}
@@ -47,12 +48,13 @@ function EventGlanceRow({ event }: { event: CalendarEventGlance }) {
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={`${event.title}, ${event.countdownLabel}`}
+      accessibilityValue={{ text: event.meta ?? undefined }}
       className="flex-row items-center gap-3 border-b border-border/80 py-3 active:opacity-80"
       onPress={() => router.push(APP_HREFS.eventDetail(event.id) as Href)}
     >
-      <View className="h-11 w-11 items-center justify-center rounded-lg border border-border bg-card">
+      <View className="min-h-11 min-w-11 items-center justify-center rounded-lg border border-border bg-card">
         {event.monthLabel ? (
-          <Text className="text-[10px] font-bold uppercase leading-none text-text-muted">
+          <Text className="text-[11px] font-bold uppercase leading-none text-text-muted">
             {event.monthLabel}
           </Text>
         ) : null}
@@ -64,11 +66,11 @@ function EventGlanceRow({ event }: { event: CalendarEventGlance }) {
       </View>
 
       <View className="min-w-0 flex-1">
-        <Text className="text-base font-medium text-text-primary" numberOfLines={1}>
+        <Text className="text-base font-medium text-text-primary" numberOfLines={2}>
           {event.title}
         </Text>
         {event.meta ? (
-          <Text className="mt-1 text-sm text-text-muted" numberOfLines={1}>
+          <Text className="mt-1 text-sm text-text-muted" numberOfLines={2}>
             {event.meta}
           </Text>
         ) : null}

@@ -1,4 +1,5 @@
 /* Hallmark · genre: modern-minimal · design-system: docs/DESIGN.md · designed-as-app */
+import { useAnnounce } from '@/src/hooks/useAnnounce';
 import { useFocusEffect, useRouter, type Href } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { ScrollView, Text, View } from 'react-native';
@@ -32,6 +33,7 @@ export default function ActivationConnectScreen() {
   const refetchActivation = activationQuery.refetch;
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  useAnnounce(error);
   const [connectionAttempted, setConnectionAttempted] = useState(false);
 
   useFocusEffect(
@@ -79,7 +81,9 @@ export default function ActivationConnectScreen() {
   return (
     <SafeAreaView className="flex-1 bg-surface" edges={['bottom']}>
       <ScrollView contentContainerClassName="px-6 pb-10 pt-2">
-        <Text className="text-2xl font-semibold text-text-primary">{t('Connect your data')}</Text>
+        <Text accessibilityRole="header" className="text-2xl font-semibold text-text-primary">
+          {t('Connect your data')}
+        </Text>
         <Text className="mt-2 text-base text-text-muted">
           {t(
             'Optional — skip if you’re not ready. Health Sync uses this phone (no Strava password). Wearables can connect via Connected Apps.',
@@ -118,7 +122,11 @@ export default function ActivationConnectScreen() {
           />
         </View>
 
-        {error ? <Text className="mt-4 text-sm text-danger">{error}</Text> : null}
+        {error ? (
+          <Text accessibilityLiveRegion="polite" className="mt-4 text-sm text-danger">
+            {error}
+          </Text>
+        ) : null}
 
         <Text className="mt-8 text-sm text-text-muted">
           {t('You can finish setup anytime from Today. Your plan already works without a device.')}

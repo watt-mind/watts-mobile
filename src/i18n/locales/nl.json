@@ -155,6 +155,7 @@
   "athlete reports": "atletenrapporten",
   "Athlete Weight": "Gewicht van de atleet",
   "Attach photo": "Foto bijvoegen",
+  "Attached photo": "Bijgevoegde foto",
   "August": "augustus",
   "Auto (BMR × Activity)": "Auto (BMR × activiteit)",
   "Auto-calc from height/sex needs web Profile basics. Enter BMR manually here.": "Automatisch berekenen met lengte/geslacht vereist de basisgegevens in je webprofiel. Vul je BMR hier handmatig in.",
@@ -1021,6 +1022,7 @@
   "Load": "Belasting",
   "Load {loadLabel}": "Belasting {loadLabel}",
   "Load {trainingLoad}": "Belasting {trainingLoad}",
+  "Loading": "Laden",
   "Loading charts…": "Grafieken laden…",
   "Location": "Locatie",
   "Location (optional)": "Locatie (optioneel)",
@@ -1409,6 +1411,7 @@
   "Phase structure will be sent to the server as currently listed.": "De fasestructuur wordt naar de server gestuurd zoals die nu is weergegeven.",
   "Phase {index}": "Fase {index}",
   "Phone health and Coach Watts Connected Apps are different pipes. Connect wearables here so Coach Watts can sync them on the server; use Health Sync for data already on this phone.": "Gezondheid op je telefoon en Gekoppelde apps van Coach Watts zijn aparte routes. Koppel wearables hier zodat Coach Watts ze op de server kan synchroniseren; gebruik Health Sync voor gegevens die al op deze telefoon staan.",
+  "Photo": "Foto",
   "Photo access is off": "Fototoegang staat uit",
   "Photo attach needs a rebuilt native app. Run npx expo run:ios (or android) after adding expo-image-picker.": "Foto’s bijvoegen vereist een nieuwe native build. Voer npx expo run:ios (of android) uit na het toevoegen van expo-image-picker.",
   "Photo Estimate with AI": "Schatting uit foto met AI",
@@ -1738,6 +1741,7 @@
   "Skipped": "Overgeslagen",
   "Sleep": "Slaap",
   "Sleep Duration": "Slaapduur",
+  "Sleep hours": "Uren slaap",
   "Sleep quality": "Slaapkwaliteit",
   "Snack": "Snack",
   "snack": "snack",
@@ -2025,6 +2029,7 @@
   "Unlock unlimited Coach AI chat": "Ontgrendel onbeperkte AI-chat met Coach",
   "Unlock unlimited workout analysis": "Ontgrendel onbeperkte trainingsanalyse",
   "Unlock unlimited workout generation": "Ontgrendel onbeperkt trainingen genereren",
+  "Unread": "Ongelezen",
   "Unsaved changes": "Niet-opgeslagen wijzigingen",
   "Untitled event": "Naamloos evenement",
   "Untitled goal": "Naamloos doel",
@@ -2186,6 +2191,7 @@
   "You signed in, but we could not load your account — try again": "Je bent aangemeld, maar we konden je account niet laden: probeer het opnieuw",
   "You're well recovered! This is a great day for high-intensity training or hard workouts. Your body is ready to handle significant stress.": "Je bent goed hersteld! Een ideale dag voor hoge intensiteit of zware trainingen. Je lichaam kan veel belasting aan.",
   "You've used {used} of {limit} {unit} on your plan.": "Gebruikt in je abonnement: {used} van {limit} {unit}.",
+  "You: {text}": "Jij: {text}",
   "Your account": "Je account",
   "Your account is on the free plan.": "Je account heeft het gratis abonnement.",
   "Your body needs recovery. Focus on easy aerobic work, mobility, or consider a rest day. Quality recovery now will pay dividends later.": "Je lichaam heeft herstel nodig. Kies rustige duurtraining, mobiliteit of een rustdag. Goed herstel betaalt zich later uit.",
@@ -2256,6 +2262,10 @@
     "one": "{count} vriend aangemeld via je link",
     "other": "{count} vrienden aangemeld via je link"
   },
+  "{count} hours": {
+    "one": "{count} uur",
+    "other": "{count} uur"
+  },
   "{count} intervals": {
     "one": "{count} interval",
     "other": "{count} intervallen"
@@ -2263,6 +2273,10 @@
   "{count} left": {
     "one": "Nog {count}",
     "other": "Nog {count}"
+  },
+  "{count} minutes": {
+    "one": "{count} minuut",
+    "other": "{count} minuten"
   },
   "{count} months": {
     "one": "{count} maand",
@@ -2275,6 +2289,10 @@
   "{count} reps": {
     "one": "{count} herhaling",
     "other": "{count} herhalingen"
+  },
+  "{count} seconds": {
+    "one": "{count} seconde",
+    "other": "{count} seconden"
   },
   "{count} sets": {
     "one": "{count} set",

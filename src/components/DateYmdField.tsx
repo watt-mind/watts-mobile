@@ -164,7 +164,12 @@ export function DateYmdField({
             />
           }
         >
-          <Text className="mb-3 text-base font-semibold text-text-primary">{label}</Text>
+          <Text
+            accessibilityRole="header"
+            className="mb-3 text-base font-semibold text-text-primary"
+          >
+            {label}
+          </Text>
           <DateTimePicker
             value={pickerValue}
             mode="date"

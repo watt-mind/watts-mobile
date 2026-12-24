@@ -43,7 +43,10 @@ export function SeasonTimeline({
       accessibilityLabel={`${t('Season')}, ${tn(totalWeeks, '{count} week', '{count} weeks')}`}
     >
       <View className="flex-row items-baseline justify-between">
-        <Text className="text-xs font-semibold uppercase tracking-widest text-text-muted">
+        <Text
+          accessibilityRole="header"
+          className="text-xs font-semibold uppercase tracking-widest text-text-muted"
+        >
           {t('Season')}
         </Text>
         <Text className="text-xs text-text-muted">
@@ -71,7 +74,7 @@ export function SeasonTimeline({
             ))}
           </ScrollView>
         ) : (
-          <View className="h-12 flex-row">
+          <View className="min-h-12 flex-row">
             {blocks.map((block) => (
               <PhaseSegment
                 key={block.id}
@@ -129,7 +132,7 @@ function PhaseSegment({
       }}
       style={{
         ...(flex != null ? { flex, minWidth: MIN_PHASE_WIDTH } : {}),
-        ...(width != null ? { width, height: 48 } : {}),
+        ...(width != null ? { width, minHeight: 48 } : {}),
       }}
       className={`justify-between border-r border-border/60 px-2 py-1.5 ${
         selected ? 'bg-brand/10' : ''

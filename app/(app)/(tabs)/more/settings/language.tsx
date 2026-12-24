@@ -1,3 +1,4 @@
+import { useAnnounce } from '@/src/hooks/useAnnounce';
 import { Stack } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
@@ -63,6 +64,7 @@ function CoachLanguagePicker() {
   const saveLanguage = usePatchCoachLanguage();
   const [open, setOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  useAnnounce(error);
 
   const current = profile?.language;
   // Older servers don't send it.
@@ -85,7 +87,9 @@ function CoachLanguagePicker() {
 
   return (
     <View className="mt-8">
-      <Text className="text-lg font-semibold text-text-primary">{t('Coach’s language')}</Text>
+      <Text accessibilityRole="header" className="text-lg font-semibold text-text-primary">
+        {t('Coach’s language')}
+      </Text>
       <Text className="mt-1 text-sm text-text-muted">
         {t(
           'The language of new recommendations, analyses and chat replies. It follows your account on every device.',
@@ -118,7 +122,11 @@ function CoachLanguagePicker() {
           </Pressable>
         )}
       </View>
-      {error ? <Text className="mt-3 text-sm text-danger">{error}</Text> : null}
+      {error ? (
+        <Text accessibilityLiveRegion="polite" className="mt-3 text-sm text-danger">
+          {error}
+        </Text>
+      ) : null}
     </View>
   );
 }
@@ -137,7 +145,9 @@ export default function LanguageSettingsScreen() {
           contentContainerClassName="px-6 pt-4"
           contentContainerStyle={{ paddingBottom: tabBottomPad }}
         >
-          <Text className="text-lg font-semibold text-text-primary">{t('App language')}</Text>
+          <Text accessibilityRole="header" className="text-lg font-semibold text-text-primary">
+            {t('App language')}
+          </Text>
           <Text className="mt-1 text-sm text-text-muted">
             {t('The language of menus and buttons on this device. The app restarts to change it.')}
           </Text>

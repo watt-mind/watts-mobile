@@ -54,10 +54,13 @@ function Section({
           }}
           accessibilityRole="button"
           accessibilityState={{ expanded: Boolean(expanded) }}
-          accessibilityLabel={`${title}, ${expanded ? 'collapse' : 'expand'}`}
+          accessibilityLabel={title}
           className="mb-2 flex-row items-center justify-between"
         >
-          <Text className="text-xs font-semibold uppercase tracking-widest text-text-muted">
+          <Text
+            accessibilityRole="header"
+            className="text-xs font-semibold uppercase tracking-widest text-text-muted"
+          >
             {title}
           </Text>
           <Text className="text-sm font-semibold text-brand">
@@ -65,7 +68,10 @@ function Section({
           </Text>
         </AnimatedPressable>
       ) : (
-        <Text className="mb-2 text-xs font-semibold uppercase tracking-widest text-text-muted">
+        <Text
+          accessibilityRole="header"
+          className="mb-2 text-xs font-semibold uppercase tracking-widest text-text-muted"
+        >
           {title}
         </Text>
       )}
@@ -124,7 +130,9 @@ export function PlanAdjustSheet({ visible, onClose, thisWeek, season }: Props) {
 
   return (
     <BottomSheet visible={visible} onClose={onClose} testID="plan-adjust-sheet">
-      <Text className="mb-1 text-lg font-semibold text-text-primary">{t('Adjust plan')}</Text>
+      <Text accessibilityRole="header" className="mb-1 text-lg font-semibold text-text-primary">
+        {t('Adjust plan')}
+      </Text>
       <Text className="mb-5 text-sm text-text-muted">
         {t('Change this week’s load, or reshape the season.')}
       </Text>

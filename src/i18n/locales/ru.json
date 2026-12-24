@@ -157,6 +157,7 @@
   "athlete reports": "отчёты о спортсмене",
   "Athlete Weight": "Вес спортсмена",
   "Attach photo": "Прикрепить фото",
+  "Attached photo": "Прикреплённое фото",
   "August": "Август",
   "Auto (BMR × Activity)": "Авто (BMR × активность)",
   "Auto-calc from height/sex needs web Profile basics. Enter BMR manually here.": "Для авторасчёта по росту и полу нужны данные профиля в веб-версии. Здесь введите основной обмен вручную.",
@@ -1035,6 +1036,7 @@
   "Load": "Нагрузка",
   "Load {loadLabel}": "Нагрузка: {loadLabel}",
   "Load {trainingLoad}": "Нагрузка: {trainingLoad}",
+  "Loading": "Загрузка",
   "Loading charts…": "Загрузка графиков…",
   "Location": "Место",
   "Location (optional)": "Место (необязательно)",
@@ -1425,6 +1427,7 @@
   "Phase structure will be sent to the server as currently listed.": "Структура фаз будет отправлена на сервер в том виде, как она показана сейчас.",
   "Phase {index}": "Фаза {index}",
   "Phone health and Coach Watts Connected Apps are different pipes. Connect wearables here so Coach Watts can sync them on the server; use Health Sync for data already on this phone.": "Данные о здоровье на телефоне и «Подключённые приложения» Coach Watts — разные каналы. Подключайте носимые устройства здесь, чтобы Coach Watts синхронизировал их на сервере; Health Sync — для данных, которые уже есть на этом телефоне.",
+  "Photo": "Фото",
   "Photo access is off": "Доступ к фото выключен",
   "Photo attach needs a rebuilt native app. Run npx expo run:ios (or android) after adding expo-image-picker.": "Чтобы прикреплять фото, нужно пересобрать нативное приложение. Добавьте expo-image-picker и выполните npx expo run:ios (или android).",
   "Photo Estimate with AI": "Оценка по фото с ИИ",
@@ -1756,6 +1759,7 @@
   "Skipped": "Пропущено",
   "Sleep": "Сон",
   "Sleep Duration": "Длительность сна",
+  "Sleep hours": "Часы сна",
   "Sleep quality": "Качество сна",
   "Snack": "Перекус",
   "snack": "перекус",
@@ -2045,6 +2049,7 @@
   "Unlock unlimited Coach AI chat": "Безлимитный чат с ИИ-тренером",
   "Unlock unlimited workout analysis": "Безлимитный анализ тренировок",
   "Unlock unlimited workout generation": "Безлимитное создание тренировок",
+  "Unread": "Не прочитано",
   "Unsaved changes": "Есть несохранённые изменения",
   "Untitled event": "Событие без названия",
   "Untitled goal": "Цель без названия",
@@ -2206,6 +2211,7 @@
   "You signed in, but we could not load your account — try again": "Вход выполнен, но не удалось загрузить ваш аккаунт — попробуйте ещё раз",
   "You're well recovered! This is a great day for high-intensity training or hard workouts. Your body is ready to handle significant stress.": "Вы хорошо восстановились! Отличный день для интенсивных и тяжёлых тренировок: организм готов к большой нагрузке.",
   "You've used {used} of {limit} {unit} on your plan.": "Использовано на вашем тарифе: {used} из {limit} ({unit}).",
+  "You: {text}": "Вы: {text}",
   "Your account": "Ваш аккаунт",
   "Your account is on the free plan.": "У вашего аккаунта бесплатный тариф.",
   "Your body needs recovery. Focus on easy aerobic work, mobility, or consider a rest day. Quality recovery now will pay dividends later.": "Организму нужно восстановление: лёгкая аэробная работа, мобильность или день отдыха. Это окупится позже.",
@@ -2286,6 +2292,12 @@
     "many": "{count} друзей присоединились по вашей ссылке",
     "other": "{count} друга присоединились по вашей ссылке"
   },
+  "{count} hours": {
+    "one": "{count} час",
+    "few": "{count} часа",
+    "many": "{count} часов",
+    "other": "{count} часа"
+  },
   "{count} intervals": {
     "one": "{count} интервал",
     "few": "{count} интервала",
@@ -2297,6 +2309,12 @@
     "few": "Осталось: {count}",
     "many": "Осталось: {count}",
     "other": "Осталось: {count}"
+  },
+  "{count} minutes": {
+    "one": "{count} минута",
+    "few": "{count} минуты",
+    "many": "{count} минут",
+    "other": "{count} минуты"
   },
   "{count} months": {
     "one": "{count} месяц",
@@ -2315,6 +2333,12 @@
     "few": "{count} повторения",
     "many": "{count} повторений",
     "other": "{count} повторения"
+  },
+  "{count} seconds": {
+    "one": "{count} секунда",
+    "few": "{count} секунды",
+    "many": "{count} секунд",
+    "other": "{count} секунды"
   },
   "{count} sets": {
     "one": "{count} подход",

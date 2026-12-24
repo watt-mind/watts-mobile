@@ -1,3 +1,4 @@
+import { useAnnounce } from '@/src/hooks/useAnnounce';
 import { useMemo, useState } from 'react';
 import { Alert, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 
@@ -75,8 +76,9 @@ function MetricPicker({ value, onChange }: { value: string; onChange: (next: str
             const active = activeCategory === cat.id;
             return (
               <Pressable
+                hitSlop={{ top: 6, bottom: 6 }}
                 key={cat.id}
-                accessibilityRole="button"
+                accessibilityRole="tab"
                 accessibilityLabel={cat.label}
                 accessibilityState={{ selected: active }}
                 className="rounded-full px-3 py-1.5 active:opacity-80"
@@ -109,9 +111,10 @@ function MetricPicker({ value, onChange }: { value: string; onChange: (next: str
           const active = value === metric.key;
           return (
             <Pressable
+              hitSlop={{ top: 6, bottom: 6 }}
               key={metric.key}
-              accessibilityRole="button"
-              accessibilityState={{ selected: active }}
+              accessibilityRole="radio"
+              accessibilityState={{ checked: active }}
               className="rounded-full border px-3 py-2 active:opacity-80"
               style={
                 active
@@ -158,7 +161,7 @@ function LatestCard({
   return (
     <View className="mb-2.5 rounded-xl border border-border bg-card px-4 py-3.5">
       <View className="flex-row items-start justify-between gap-3">
-        <View className="min-w-0 flex-1">
+        <View accessible className="min-w-0 flex-1">
           <View className="flex-row items-center gap-2">
             <Text className="text-sm font-semibold text-text-primary">
               {formatMetricName(entry)}
@@ -217,6 +220,7 @@ export function MeasurementsSection() {
 
   const [form, setForm] = useState<MeasurementFormValues>(emptyMeasurementForm(DEFAULT_METRIC_KEY));
   const [formError, setFormError] = useState<string | null>(null);
+  useAnnounce(formError);
   const [justSaved, setJustSaved] = useState(false);
   const [deletingId, setDeletingId] = useState<string | null>(null);
 
@@ -301,7 +305,10 @@ export function MeasurementsSection() {
     <View className="mt-4">
       <View className="flex-row items-center justify-between">
         <View>
-          <Text className="text-xs font-semibold uppercase tracking-widest text-text-muted">
+          <Text
+            accessibilityRole="header"
+            className="text-xs font-semibold uppercase tracking-widest text-text-muted"
+          >
             {t('Body Measurements')}
           </Text>
           <Text className="text-sm text-text-muted">
@@ -310,7 +317,7 @@ export function MeasurementsSection() {
         </View>
 
         <Pressable
-          accessibilityRole="button"
+          accessibilityRole="link"
           className="py-1 active:opacity-70"
           hitSlop={8}
           onPress={() => void openWeb()}
@@ -326,14 +333,22 @@ export function MeasurementsSection() {
           <Text className="text-sm text-danger">
             {friendlyError(error, t('Could not load measurements'))}
           </Text>
-          <Pressable className="mt-2" hitSlop={8} onPress={() => void refetch()}>
+          <Pressable
+            accessibilityRole="button"
+            className="mt-2"
+            hitSlop={8}
+            onPress={() => void refetch()}
+          >
             <Text className="font-semibold text-brand">{t('Retry')}</Text>
           </Pressable>
         </View>
       ) : null}
 
       {/* Latest Recorded Metrics First */}
-      <Text className="mb-2.5 mt-4 text-xs font-semibold uppercase tracking-widest text-text-muted">
+      <Text
+        accessibilityRole="header"
+        className="mb-2.5 mt-4 text-xs font-semibold uppercase tracking-widest text-text-muted"
+      >
         {t('Latest Recorded Metrics')}
       </Text>
       {data && data.latestByMetric.length === 0 ? (
@@ -375,6 +390,7 @@ export function MeasurementsSection() {
                 {t('Custom Metric Name')}
               </Text>
               <TextInput
+                accessibilityLabel={t('Custom Metric Name')}
                 className="rounded-xl border border-border-strong bg-surface px-4 py-3 text-base text-text-primary"
                 placeholderTextColor={theme.textMuted}
                 placeholder={t('e.g. Left bicep flexed')}
@@ -392,9 +408,10 @@ export function MeasurementsSection() {
                 const active = form.customUnit === option.value;
                 return (
                   <Pressable
+                    hitSlop={{ top: 6, bottom: 6 }}
                     key={option.value}
-                    accessibilityRole="button"
-                    accessibilityState={{ selected: active }}
+                    accessibilityRole="radio"
+                    accessibilityState={{ checked: active }}
                     className="rounded-full border px-3 py-1.5"
                     style={
                       active
@@ -428,6 +445,7 @@ export function MeasurementsSection() {
             {t('Value ({unitLabel})', { unitLabel })}
           </Text>
           <TextInput
+            accessibilityLabel={t('Value ({unitLabel})', { unitLabel })}
             className="rounded-xl border border-border-strong bg-surface px-4 py-3 text-base font-semibold text-text-primary"
             placeholderTextColor={theme.textMuted}
             placeholder={
@@ -450,6 +468,7 @@ export function MeasurementsSection() {
         <View className="mt-3">
           <Text className="mb-1 text-xs font-medium text-text-muted">{t('Notes (optional)')}</Text>
           <TextInput
+            accessibilityLabel={t('Notes (optional)')}
             className="rounded-xl border border-border-strong bg-surface px-4 py-3 text-base text-text-primary"
             placeholderTextColor={theme.textMuted}
             placeholder={t('Morning, after workout…')}
@@ -461,7 +480,11 @@ export function MeasurementsSection() {
           />
         </View>
 
-        {formError ? <Text className="mt-3 text-xs text-danger">{formError}</Text> : null}
+        {formError ? (
+          <Text accessibilityLiveRegion="polite" className="mt-3 text-xs text-danger">
+            {formError}
+          </Text>
+        ) : null}
 
         <Button
           className="mt-4"

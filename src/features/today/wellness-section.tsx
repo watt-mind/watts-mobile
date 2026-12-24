@@ -50,7 +50,7 @@ function TrendBadge({
 
   return (
     <View className={`rounded-full px-2 py-0.5 ${bgClass}`}>
-      <Text className={`text-[9px] font-bold ${textClass}`}>
+      <Text className={`text-[11px] font-bold ${textClass}`}>
         {sign} {percent}%
       </Text>
     </View>
@@ -79,13 +79,13 @@ function WellnessTile({
     <View className="flex-1">
       <View className="flex-row items-center gap-1.5">
         <AppSymbol sf={sfIcon} size={13} tintColor={theme.textMuted} fallback={emojiIcon} />
-        <Text className="text-[10px] font-bold uppercase tracking-wide text-text-muted">
+        <Text className="text-[11px] font-bold uppercase tracking-wide text-text-muted">
           {label}
         </Text>
       </View>
       <View className="mt-1 flex-row items-baseline gap-0.5">
         <Text className="text-xl font-semibold text-text-primary">{value}</Text>
-        <Text className="text-[10px] font-semibold text-text-muted"> {unit}</Text>
+        <Text className="text-[11px] font-semibold text-text-muted"> {unit}</Text>
       </View>
       <View className="mt-1.5 min-h-5 flex-row items-center">
         <TrendBadge value={trend} lowerIsBetter={lowerIsBetter} />
@@ -174,6 +174,15 @@ export function WellnessSection({
           <Pressable
             accessibilityRole="button"
             accessibilityLabel={t('Open wellness overview')}
+            accessibilityValue={{
+              text: [
+                sleepVal != null ? `${t('Sleep')} ${sleepVal} ${t('hrs')}` : null,
+                hrvVal != null ? `HRV ${hrvVal} ms` : null,
+                rhrVal != null ? `${t('Resting HR')} ${rhrVal} ${t('bpm')}` : null,
+              ]
+                .filter(Boolean)
+                .join(', '),
+            }}
             onPress={() => setOverviewOpen(true)}
             className="mt-3 flex-row gap-2.5 active:opacity-90"
           >
@@ -218,7 +227,12 @@ export function WellnessSection({
             {recoveryErrorMessage || t('Couldn’t load recovery events')}
           </Text>
           {onRetryRecovery ? (
-            <Pressable className="mt-2" hitSlop={8} onPress={onRetryRecovery}>
+            <Pressable
+              accessibilityRole="button"
+              className="mt-2"
+              hitSlop={8}
+              onPress={onRetryRecovery}
+            >
               <Text className="font-semibold text-brand">{t('Retry')}</Text>
             </Pressable>
           ) : null}
@@ -231,6 +245,7 @@ export function WellnessSection({
             <Pressable
               accessibilityRole="button"
               accessibilityLabel={t('View recovery context')}
+              accessibilityValue={{ text: recoveryItems!.map((item) => item.label).join(', ') }}
               className="active:opacity-80"
               hitSlop={8}
               onPress={() => openRecoveryEvent(recoveryItems![0])}

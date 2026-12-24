@@ -39,14 +39,19 @@ export function TrainingLoadSheet({ visible, onClose }: { visible: boolean; onCl
       <SafeAreaView className="flex-1 bg-surface" edges={PAGE_SHEET_EDGES}>
         <View className="flex-row items-start justify-between border-b border-border px-5 py-4">
           <View className="min-w-0 flex-1 pr-3">
-            <Text className="text-xl font-semibold text-text-primary">
+            <Text accessibilityRole="header" className="text-xl font-semibold text-text-primary">
               {t('Training Load & Form')}
             </Text>
             <Text className="mt-1 text-sm text-text-muted">
               {t('Fitness (CTL), Fatigue (ATL), and Form (TSB) over the selected period.')}
             </Text>
           </View>
-          <Pressable onPress={onClose} className="active:opacity-70" hitSlop={8}>
+          <Pressable
+            accessibilityRole="button"
+            onPress={onClose}
+            className="active:opacity-70"
+            hitSlop={8}
+          >
             <Text className="text-sm font-semibold text-brand">{t('Done')}</Text>
           </Pressable>
         </View>
@@ -59,6 +64,8 @@ export function TrainingLoadSheet({ visible, onClose }: { visible: boolean; onCl
                 <Pressable
                   key={period}
                   onPress={() => setDays(period)}
+                  accessibilityRole="radio"
+                  accessibilityState={{ selected: days === period, checked: days === period }}
                   className={`rounded-full px-3 py-1.5 ${
                     selected ? 'bg-brand' : 'border border-border-strong bg-card'
                   }`}
@@ -94,6 +101,7 @@ export function TrainingLoadSheet({ visible, onClose }: { visible: boolean; onCl
                 )}
               </Text>
               <Pressable
+                accessibilityRole="button"
                 className="mt-4 items-center rounded-xl border border-border-strong py-3.5 active:opacity-80"
                 onPress={() => void query.refetch()}
               >
@@ -146,6 +154,7 @@ export function TrainingLoadSheet({ visible, onClose }: { visible: boolean; onCl
               )}
 
               <Pressable
+                accessibilityRole="link"
                 className="mt-8 items-center rounded-xl border border-border-strong py-3.5 active:opacity-80"
                 onPress={() => void openWeb()}
               >
@@ -163,11 +172,11 @@ export function TrainingLoadSheet({ visible, onClose }: { visible: boolean; onCl
 
 function SummaryCard({ label, value, unit }: { label: string; value: number; unit: string }) {
   return (
-    <View className="w-[48%] rounded-xl border border-border bg-card px-3 py-3">
-      <Text className="text-[10px] font-bold uppercase tracking-wide text-text-muted">{label}</Text>
+    <View accessible className="w-[48%] rounded-xl border border-border bg-card px-3 py-3">
+      <Text className="text-[11px] font-bold uppercase tracking-wide text-text-muted">{label}</Text>
       <View className="mt-2 flex-row items-baseline gap-1">
         <Text className="text-xl font-semibold text-text-primary">{value}</Text>
-        {unit ? <Text className="text-[10px] font-semibold text-text-muted">{unit}</Text> : null}
+        {unit ? <Text className="text-[11px] font-semibold text-text-muted">{unit}</Text> : null}
       </View>
     </View>
   );

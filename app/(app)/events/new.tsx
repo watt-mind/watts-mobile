@@ -1,6 +1,7 @@
 /* Hallmark · genre: modern-minimal · macrostructure: Workbench · design-system: docs/DESIGN.md · designed-as-app
  * Events lite create — title + date + lite optionals.
  */
+import { useAnnounce } from '@/src/hooks/useAnnounce';
 import { router, Stack, type Href } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { ScrollView, Text, TextInput, View } from 'react-native';
@@ -36,6 +37,7 @@ export default function NewEventScreen() {
   const [description, setDescription] = useState('');
   const [startTime, setStartTime] = useState('');
   const [error, setError] = useState<string | null>(null);
+  useAnnounce(error);
 
   const values = useMemo(
     () => ({ title, date, type, priority, location, description, startTime }),
@@ -76,6 +78,7 @@ export default function NewEventScreen() {
 
           <Text className="mt-6 text-sm font-medium text-text-muted">{t('Title')}</Text>
           <TextInput
+            accessibilityLabel={t('Title')}
             testID="event-create-title"
             className="mt-2 rounded-xl border border-border-strong bg-card px-4 py-3 text-base text-text-primary"
             placeholder={t('e.g. Autumn gran fondo')}
@@ -101,8 +104,8 @@ export default function NewEventScreen() {
                 <AnimatedPressable
                   key={item.id}
                   testID={`event-create-type-${item.id}`}
-                  accessibilityRole="button"
-                  accessibilityState={{ selected }}
+                  accessibilityRole="radio"
+                  accessibilityState={{ checked: selected }}
                   hitSlop={8}
                   onPress={() => {
                     hapticLight();
@@ -132,8 +135,8 @@ export default function NewEventScreen() {
                 <AnimatedPressable
                   key={item.id || 'none'}
                   testID={`event-create-priority-${item.id || 'none'}`}
-                  accessibilityRole="button"
-                  accessibilityState={{ selected }}
+                  accessibilityRole="radio"
+                  accessibilityState={{ checked: selected }}
                   hitSlop={8}
                   onPress={() => {
                     hapticLight();
@@ -159,6 +162,7 @@ export default function NewEventScreen() {
             {t('Location (optional)')}
           </Text>
           <TextInput
+            accessibilityLabel={t('Location (optional)')}
             testID="event-create-location"
             className="mt-2 rounded-xl border border-border-strong bg-card px-4 py-3 text-base text-text-primary"
             placeholder={t('City or venue')}
@@ -171,6 +175,7 @@ export default function NewEventScreen() {
             {t('Start time (optional)')}
           </Text>
           <TextInput
+            accessibilityLabel={t('Start time (optional)')}
             testID="event-create-start-time"
             className="mt-2 rounded-xl border border-border-strong bg-card px-4 py-3 text-base text-text-primary"
             placeholder="09:00"
@@ -182,6 +187,7 @@ export default function NewEventScreen() {
 
           <Text className="mt-4 text-sm font-medium text-text-muted">{t('Notes (optional)')}</Text>
           <TextInput
+            accessibilityLabel={t('Notes (optional)')}
             testID="event-create-notes"
             className="mt-2 min-h-[88px] rounded-xl border border-border-strong bg-card px-4 py-3 text-base text-text-primary"
             placeholder={t('Course notes, travel, etc.')}
@@ -194,7 +200,9 @@ export default function NewEventScreen() {
 
           {error ? (
             <View className="mt-4 rounded-xl border border-danger/40 bg-tint-error p-3">
-              <Text className="text-sm text-danger">{error}</Text>
+              <Text accessibilityLiveRegion="polite" className="text-sm text-danger">
+                {error}
+              </Text>
               <AnimatedPressable
                 hitSlop={8}
                 onPress={() => {

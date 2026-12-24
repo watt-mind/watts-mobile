@@ -1,4 +1,5 @@
 /* Hallmark · genre: modern-minimal · design-system: docs/DESIGN.md · designed-as-app */
+import { useAnnounce } from '@/src/hooks/useAnnounce';
 import { Stack, useLocalSearchParams, router, type Href } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { Alert, Pressable, ScrollView, Text, View } from 'react-native';
@@ -78,6 +79,7 @@ export default function PlannedWorkoutDetailScreen() {
   });
   const [zonesExpanded, setZonesExpanded] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
+  useAnnounce(actionError);
   const [editorOpen, setEditorOpen] = useState(false);
 
   const openWeb = async () => {
@@ -182,7 +184,12 @@ export default function PlannedWorkoutDetailScreen() {
             <Text className="text-base text-danger">
               {friendlyError(error, t('Failed to load workout'))}
             </Text>
-            <Pressable className="mt-3" hitSlop={8} onPress={() => void refetch()}>
+            <Pressable
+              accessibilityRole="button"
+              className="mt-3"
+              hitSlop={8}
+              onPress={() => void refetch()}
+            >
               <Text className="text-sm font-semibold text-brand">{t('Retry')}</Text>
             </Pressable>
           </View>
@@ -192,7 +199,10 @@ export default function PlannedWorkoutDetailScreen() {
           <OfflineBanner visible={showCachedOffline} lastUpdatedLabel={lastUpdatedLabel} />
           <View className="flex-row items-center gap-3">
             <SportIcon type={data.type} size={18} />
-            <Text className="min-w-0 flex-1 text-2xl font-semibold text-text-primary">
+            <Text
+              accessibilityRole="header"
+              className="min-w-0 flex-1 text-2xl font-semibold text-text-primary"
+            >
               {data.title}
             </Text>
           </View>
@@ -247,7 +257,11 @@ export default function PlannedWorkoutDetailScreen() {
             </View>
           </View>
           {actionError ? (
-            <Text className="mt-3 text-sm text-danger" testID="planned-detail-action-error">
+            <Text
+              accessibilityLiveRegion="polite"
+              className="mt-3 text-sm text-danger"
+              testID="planned-detail-action-error"
+            >
               {actionError}
             </Text>
           ) : null}
@@ -273,7 +287,10 @@ export default function PlannedWorkoutDetailScreen() {
 
           {data.coachInstructions ? (
             <View className="mt-6">
-              <Text className="text-xs uppercase tracking-wide text-text-muted">
+              <Text
+                accessibilityRole="header"
+                className="text-xs uppercase tracking-wide text-text-muted"
+              >
                 {t('Coach cues')}
               </Text>
               <Text className="mt-2 text-base leading-6 text-text-body">
@@ -284,7 +301,10 @@ export default function PlannedWorkoutDetailScreen() {
 
           {fuelingQuery.data ? (
             <View className="mt-6">
-              <Text className="text-xs uppercase tracking-wide text-text-muted">
+              <Text
+                accessibilityRole="header"
+                className="text-xs uppercase tracking-wide text-text-muted"
+              >
                 {t('Fueling prep')}
               </Text>
               <View className="mt-2 flex-row flex-wrap">
@@ -311,7 +331,10 @@ export default function PlannedWorkoutDetailScreen() {
 
           {structureSteps.length > 0 ? (
             <View className="mt-6">
-              <Text className="text-xs uppercase tracking-wide text-text-muted">
+              <Text
+                accessibilityRole="header"
+                className="text-xs uppercase tracking-wide text-text-muted"
+              >
                 {data.structureIsStrength ? t('Exercises') : t('Structure')}
               </Text>
               {!data.structureIsStrength ? <StructureProfile blocks={chartBlocks} /> : null}

@@ -25,7 +25,7 @@ export function BarSeriesChart({ items, accent = Colors.brand }: Props) {
   return (
     <View>
       {items.map((item) => (
-        <View key={item.key} className="mt-3">
+        <View key={item.key} className="mt-3" accessible>
           <View className="flex-row items-baseline justify-between">
             <Text className="text-sm text-text-body">{item.label}</Text>
             <Text className="text-xs text-text-muted">{item.valueLabel}</Text>

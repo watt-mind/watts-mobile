@@ -72,7 +72,12 @@ export default function EventDetailScreen() {
       ) : isError && !data ? (
         <View className="flex-1 bg-surface px-6 pt-6">
           <Text className="text-danger">{friendlyError(error, t('Failed to load event'))}</Text>
-          <AnimatedPressable className="mt-4" hitSlop={8} onPress={() => void refetch()}>
+          <AnimatedPressable
+            accessibilityRole="button"
+            className="mt-4"
+            hitSlop={8}
+            onPress={() => void refetch()}
+          >
             <Text className="text-sm font-semibold text-brand">{t('Try again')}</Text>
           </AnimatedPressable>
         </View>
@@ -86,7 +91,9 @@ export default function EventDetailScreen() {
             </Text>
           ) : null}
 
-          <Text className="mt-2 text-2xl font-bold text-text-primary">{data.title}</Text>
+          <Text accessibilityRole="header" className="mt-2 text-2xl font-bold text-text-primary">
+            {data.title}
+          </Text>
 
           <View className="mt-2 flex-row flex-wrap items-center gap-2">
             {data.typeLine ? (
@@ -126,7 +133,10 @@ export default function EventDetailScreen() {
 
           {data.goals.length > 0 ? (
             <View className="mt-6">
-              <Text className="mb-2 text-xs font-semibold uppercase tracking-widest text-text-muted">
+              <Text
+                accessibilityRole="header"
+                className="mb-2 text-xs font-semibold uppercase tracking-widest text-text-muted"
+              >
                 {t('Linked goals')}
               </Text>
               {data.goals.map((goal) => {
@@ -138,6 +148,7 @@ export default function EventDetailScreen() {
                     key={goal.id}
                     accessibilityRole="button"
                     accessibilityLabel={goal.title}
+                    accessibilityValue={{ text: meta }}
                     className="flex-row items-center gap-3 border-b border-border/80 py-3"
                     onPress={() => {
                       hapticLight();

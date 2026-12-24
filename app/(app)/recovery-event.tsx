@@ -1,4 +1,6 @@
 /* Hallmark · genre: modern-minimal · design-system: docs/DESIGN.md · designed-as-app */
+import { useReduceMotion } from '@/src/hooks/useReduceMotion';
+import { useAnnounce } from '@/src/hooks/useAnnounce';
 import { Stack, router, useLocalSearchParams } from 'expo-router';
 import type { SFSymbol } from 'expo-symbols';
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -118,6 +120,7 @@ function animateList() {
 export default function RecoveryEventScreen() {
   const theme = useThemeColors();
   const { active: activeSelectStyle, idle: idleSelectStyle } = selectStyles(theme);
+  const reduceMotion = useReduceMotion();
 
   const params = useLocalSearchParams<{ id?: string }>();
   const sourceRecordId =
@@ -140,6 +143,7 @@ export default function RecoveryEventScreen() {
     existing ? formFromRecoveryItem(existing) : emptyRecoveryEventForm(),
   );
   const [error, setError] = useState<string | null>(null);
+  useAnnounce(error);
   const [hydrated, setHydrated] = useState(() => !isEdit || Boolean(existing));
   /** Full option list with subtitles — create starts open; edit starts settled. */
   const [browsingOptions, setBrowsingOptions] = useState(!isEdit);
@@ -186,7 +190,7 @@ export default function RecoveryEventScreen() {
 
   const onSelectOption = (id: JourneyEventOptionId) => {
     hapticLight();
-    animateList();
+    if (!reduceMotion) animateList();
     setError(null);
     setValues((prev) => ({ ...prev, optionId: id }));
     setBrowsingOptions(false);
@@ -195,7 +199,7 @@ export default function RecoveryEventScreen() {
 
   const onExpandOptions = () => {
     hapticLight();
-    animateList();
+    if (!reduceMotion) animateList();
     setBrowsingOptions(true);
   };
 
@@ -270,7 +274,12 @@ export default function RecoveryEventScreen() {
         <Text className="text-center text-base text-text-muted">
           {t('This recovery event is no longer available.')}
         </Text>
-        <Pressable className="mt-4" hitSlop={8} onPress={() => router.back()}>
+        <Pressable
+          accessibilityRole="button"
+          className="mt-4"
+          hitSlop={8}
+          onPress={() => router.back()}
+        >
           <Text className="font-semibold text-brand">{t('Go back')}</Text>
         </Pressable>
       </View>
@@ -280,7 +289,9 @@ export default function RecoveryEventScreen() {
   if (isEdit && existing && !existing.editable) {
     return (
       <View className="flex-1 bg-surface px-6 pt-4">
-        <Text className="text-2xl font-semibold text-text-primary">{existing.label}</Text>
+        <Text accessibilityRole="header" className="text-2xl font-semibold text-text-primary">
+          {existing.label}
+        </Text>
         <Text className="mt-2 text-sm text-text-muted">
           {t('Imported events are read-only. Open Coach Watts to review the source.')}
         </Text>
@@ -317,7 +328,10 @@ export default function RecoveryEventScreen() {
           </Text>
 
           <View className="mt-6 flex-row items-center justify-between">
-            <Text className="text-xs font-semibold uppercase tracking-widest text-text-muted">
+            <Text
+              accessibilityRole="header"
+              className="text-xs font-semibold uppercase tracking-widest text-text-muted"
+            >
               {t('What happened?')}
             </Text>
             {!browsingOptions ? (
@@ -380,7 +394,10 @@ export default function RecoveryEventScreen() {
 
           {detailsUnlocked ? (
             <Animated.View entering={FadeInDown.duration(280)}>
-              <Text className="mb-2 mt-6 text-xs font-semibold uppercase tracking-widest text-text-muted">
+              <Text
+                accessibilityRole="header"
+                className="mb-2 mt-6 text-xs font-semibold uppercase tracking-widest text-text-muted"
+              >
                 {t('How much did it affect you?')}
               </Text>
               <View className="gap-2">
@@ -388,6 +405,8 @@ export default function RecoveryEventScreen() {
                   const active = values.severityPreset === level.id;
                   return (
                     <Pressable
+                      accessibilityRole="radio"
+                      accessibilityState={{ checked: active }}
                       key={level.id}
                       className="rounded-xl border px-4 py-3"
                       style={active ? activeSelectStyle : idleSelectStyle}
@@ -413,7 +432,10 @@ export default function RecoveryEventScreen() {
                 })}
               </View>
 
-              <Text className="mb-2 mt-6 text-xs font-semibold uppercase tracking-widest text-text-muted">
+              <Text
+                accessibilityRole="header"
+                className="mb-2 mt-6 text-xs font-semibold uppercase tracking-widest text-text-muted"
+              >
                 {t('When did this happen?')}
               </Text>
               <View className="flex-row flex-wrap gap-2">
@@ -421,6 +443,9 @@ export default function RecoveryEventScreen() {
                   const active = values.timePreset === preset.id;
                   return (
                     <Pressable
+                      hitSlop={{ top: 6, bottom: 6 }}
+                      accessibilityRole="radio"
+                      accessibilityState={{ checked: active }}
                       key={preset.id}
                       className="rounded-full border px-3 py-2"
                       style={
@@ -443,6 +468,7 @@ export default function RecoveryEventScreen() {
                 })}
               </View>
               <TextInput
+                accessibilityLabel={t('When did this happen?')}
                 className="mt-3 rounded-xl border border-border-strong bg-card px-4 py-3 text-base text-text-primary"
                 placeholderTextColor={theme.textMuted}
                 placeholder="YYYY-MM-DDTHH:mm"
@@ -455,10 +481,14 @@ export default function RecoveryEventScreen() {
                 autoCorrect={false}
               />
 
-              <Text className="mb-2 mt-6 text-xs font-semibold uppercase tracking-widest text-text-muted">
+              <Text
+                accessibilityRole="header"
+                className="mb-2 mt-6 text-xs font-semibold uppercase tracking-widest text-text-muted"
+              >
                 {t('Tell Coach Watts more')}
               </Text>
               <TextInput
+                accessibilityLabel={t('Tell Coach Watts more')}
                 className="rounded-xl border border-border-strong bg-card px-4 py-3 text-base text-text-primary"
                 placeholderTextColor={theme.textMuted}
                 placeholder={t('Symptoms, trigger, what changed…')}
@@ -471,7 +501,11 @@ export default function RecoveryEventScreen() {
                 {values.description.length}/{DESCRIPTION_MAX}
               </Text>
 
-              {error ? <Text className="mt-4 text-sm text-danger">{error}</Text> : null}
+              {error ? (
+                <Text accessibilityLiveRegion="polite" className="mt-4 text-sm text-danger">
+                  {error}
+                </Text>
+              ) : null}
 
               <Button
                 className="mt-6"
@@ -483,6 +517,9 @@ export default function RecoveryEventScreen() {
 
               {isEdit && existing?.deletable ? (
                 <Pressable
+                  accessibilityRole="button"
+                  accessibilityState={{ busy: deleteMutation.isPending }}
+                  accessibilityLabel={t('Delete')}
                   className="mt-3 items-center rounded-xl border border-red-900/60 py-3.5"
                   onPress={onDelete}
                   disabled={pending}
@@ -498,6 +535,7 @@ export default function RecoveryEventScreen() {
           ) : null}
 
           <Pressable
+            accessibilityRole="button"
             className="mt-3 items-center rounded-xl border border-border-strong py-3.5"
             onPress={() => router.back()}
           >

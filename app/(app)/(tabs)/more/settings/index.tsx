@@ -81,7 +81,7 @@ function goBackToMore() {
 /** Only a handful of preferences are device-local; the rest follow the account. */
 function DeviceTag() {
   return (
-    <Text className="ml-2 shrink-0 text-[10px] font-semibold uppercase tracking-wider text-text-muted">
+    <Text className="ml-2 shrink-0 text-[11px] font-semibold uppercase tracking-wider text-text-muted">
       {t('This device')}
     </Text>
   );
@@ -90,7 +90,10 @@ function DeviceTag() {
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
     <View className="mt-8">
-      <Text className="mb-2 text-xs font-semibold uppercase tracking-widest text-text-muted">
+      <Text
+        accessibilityRole="header"
+        className="mb-2 text-xs font-semibold uppercase tracking-widest text-text-muted"
+      >
         {title}
       </Text>
       <View className="overflow-hidden rounded-xl border border-border bg-card">{children}</View>
@@ -154,6 +157,7 @@ function MenuRow({
       testID={testID}
       accessibilityRole="button"
       accessibilityLabel={title}
+      accessibilityValue={{ text: detail }}
       className="active:opacity-80"
       onPress={onPress}
     >

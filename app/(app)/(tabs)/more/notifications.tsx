@@ -58,6 +58,8 @@ function NotificationRow({
 
   return (
     <Pressable
+      accessibilityRole="button"
+      accessibilityValue={item.read ? undefined : { text: t('Unread') }}
       className={`mb-3 rounded-xl border px-4 py-3.5 active:opacity-80 ${
         item.read || item.isRepeat ? 'border-border bg-card/50' : 'border-border-strong bg-card/90'
       }`}
@@ -151,7 +153,12 @@ export default function NotificationsScreen() {
             <Text className="text-base text-danger">
               {friendlyError(error, t('Failed to load notifications'))}
             </Text>
-            <Pressable className="mt-3" hitSlop={8} onPress={() => void refetch()}>
+            <Pressable
+              accessibilityRole="button"
+              className="mt-3"
+              hitSlop={8}
+              onPress={() => void refetch()}
+            >
               <Text className="text-sm font-semibold text-brand">{t('Retry')}</Text>
             </Pressable>
           </View>

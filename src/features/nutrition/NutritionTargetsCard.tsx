@@ -80,7 +80,7 @@ function MacroColumn({
       <View className="flex-row items-center justify-between">
         <Text className="text-xs font-semibold text-text-muted">{tTerm(label)}</Text>
         {pct != null ? (
-          <Text className="text-[10px] font-semibold text-text-muted">{pct}%</Text>
+          <Text className="text-[11px] font-semibold text-text-muted">{pct}%</Text>
         ) : null}
       </View>
       <Text className="mt-1 text-sm font-bold text-text-primary">
@@ -233,6 +233,9 @@ export function NutritionTargetsCard({
           <Pressable
             accessibilityRole="button"
             accessibilityLabel={t('Calories breakdown analysis')}
+            accessibilityValue={{
+              text: `${day.calories}${day.caloriesGoal != null ? ` / ${t('{kcal} kcal', { kcal: day.caloriesGoal })}` : ` ${t('kcal')}`}`,
+            }}
             disabled={!canExplainMetric(day, 'Calories')}
             className="flex-row items-center justify-between gap-2 active:opacity-70"
             onPress={() => {
@@ -330,7 +333,7 @@ export function NutritionTargetsCard({
   return (
     <>
       {onPress ? (
-        <Pressable className="active:opacity-80" onPress={onPress}>
+        <Pressable accessible={false} className="active:opacity-80" onPress={onPress}>
           {cardContent}
         </Pressable>
       ) : (

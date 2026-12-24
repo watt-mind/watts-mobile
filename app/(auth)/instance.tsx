@@ -1,4 +1,5 @@
 /* Hallmark · genre: modern-minimal · design-system: docs/DESIGN.md · designed-as-app */
+import { useAnnounce } from '@/src/hooks/useAnnounce';
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { KeyboardAvoidingView, Platform, Pressable, Text, TextInput, View } from 'react-native';
@@ -33,6 +34,7 @@ export default function InstanceScreen() {
   };
 
   const message = localError || error;
+  useAnnounce(message);
 
   return (
     <SafeAreaView className="flex-1 bg-surface">
@@ -44,7 +46,9 @@ export default function InstanceScreen() {
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
       >
         <View className="flex-1 justify-center px-6">
-          <Text className="text-3xl font-semibold text-text-primary">{t('Coach Watts')}</Text>
+          <Text accessibilityRole="header" className="text-3xl font-semibold text-text-primary">
+            {t('Coach Watts')}
+          </Text>
           <Text className="mt-2 text-base text-text-muted">
             {t(
               'Enter your Coach Watts instance URL. Use the hosted app or your self-hosted base URL.',
@@ -53,6 +57,7 @@ export default function InstanceScreen() {
 
           <Text className="mb-2 mt-8 text-sm text-text-muted">{t('Instance URL')}</Text>
           <TextInput
+            accessibilityLabel={t('Instance URL')}
             className="rounded-xl border border-border-strong bg-card px-4 py-3 text-base text-text-primary"
             autoCapitalize="none"
             autoCorrect={false}
@@ -64,7 +69,11 @@ export default function InstanceScreen() {
             editable={!busy}
           />
 
-          {message ? <Text className="mt-3 text-sm text-danger">{message}</Text> : null}
+          {message ? (
+            <Text className="mt-3 text-sm text-danger" accessibilityLiveRegion="polite">
+              {message}
+            </Text>
+          ) : null}
 
           <Button
             className="mt-6"
@@ -74,6 +83,7 @@ export default function InstanceScreen() {
           />
 
           <Pressable
+            accessibilityRole="button"
             className="mt-3 items-center py-3 active:opacity-80"
             onPress={() => router.replace('/(auth)/login')}
             disabled={busy}

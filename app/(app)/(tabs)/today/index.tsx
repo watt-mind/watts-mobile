@@ -1,4 +1,5 @@
 /* Hallmark · genre: modern-minimal · design-system: docs/DESIGN.md · designed-as-app */
+import { useAnnounce } from '@/src/hooks/useAnnounce';
 import { router, type Href } from 'expo-router';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Alert, Pressable, RefreshControl, ScrollView, Text, View } from 'react-native';
@@ -138,6 +139,7 @@ function ConfidenceDots({ confidence, fillClass }: { confidence: number; fillCla
   if (filled == null) return null;
   return (
     <View
+      accessible
       accessibilityLabel={t('Confidence {filled} of 3', { filled })}
       className="ml-2 flex-row items-center gap-1"
     >
@@ -175,6 +177,7 @@ function PlannedSummaryCard({
 }) {
   return (
     <AnimatedPressable
+      accessibilityRole="button"
       className={`${hero ? 'mt-6 rounded-2xl' : 'mt-4 rounded-xl'} border border-border bg-card/80 p-4`}
       onPress={() => openPlannedWorkout(planned.id)}
     >
@@ -259,6 +262,7 @@ export default function TodayScreen() {
   const checkinCompleted = isDailyCheckinCompleted(dailyCheckinQuery.data);
 
   const [actionError, setActionError] = useState<string | null>(null);
+  useAnnounce(actionError);
   const [genState, setGenState] = useState<RequestState>('idle');
   const [genError, setGenError] = useState<string | null>(null);
   const [genQuota, setGenQuota] = useState<QuotaInfo | null>(null);
@@ -657,7 +661,10 @@ export default function TodayScreen() {
                   router.push(APP_HREFS.athlete as Href);
                 }}
               >
-                <Text className="text-2xl font-semibold text-text-primary">
+                <Text
+                  accessibilityRole="header"
+                  className="text-2xl font-semibold text-text-primary"
+                >
                   {greetingPhrase}
                   {greetingName ? (
                     <>
@@ -723,7 +730,12 @@ export default function TodayScreen() {
             <Text className="text-base text-danger">
               {friendlyError(error, t('Could not load today'))}
             </Text>
-            <Pressable className="mt-3" hitSlop={8} onPress={() => void refetch()}>
+            <Pressable
+              accessibilityRole="button"
+              className="mt-3"
+              hitSlop={8}
+              onPress={() => void refetch()}
+            >
               <Text className="font-semibold text-brand">{t('Retry')}</Text>
             </Pressable>
           </View>
@@ -744,7 +756,10 @@ export default function TodayScreen() {
                 {t('Coach Check-In')}
               </Text>
               <View className="mt-1 flex-row items-center justify-between">
-                <Text className="text-xl font-semibold text-text-primary">
+                <Text
+                  accessibilityRole="header"
+                  className="text-xl font-semibold text-text-primary"
+                >
                   {t('Daily Coach Check-In')}
                 </Text>
                 <AppSymbol
@@ -814,7 +829,7 @@ export default function TodayScreen() {
 
         {adhocState === 'error' ? (
           <View className="mt-6 rounded-2xl border border-danger/40 bg-tint-error p-5">
-            <Text className="text-lg font-semibold text-text-primary">
+            <Text accessibilityRole="header" className="text-lg font-semibold text-text-primary">
               {t('Couldn’t generate workout')}
             </Text>
             <Text className="mt-2 text-sm leading-5 text-danger">
@@ -851,7 +866,10 @@ export default function TodayScreen() {
           <EnterSection order={1}>
             <View className="mt-6">
               <View className="flex-row items-center">
-                <Text className="text-xs uppercase tracking-wide text-text-muted">
+                <Text
+                  accessibilityRole="header"
+                  className="text-xs uppercase tracking-wide text-text-muted"
+                >
                   {t('Today’s call')}
                 </Text>
                 {data!.confidence != null ? (
@@ -894,7 +912,11 @@ export default function TodayScreen() {
           </EnterSection>
         ) : null}
 
-        {actionError ? <Text className="mt-4 text-sm text-danger">{actionError}</Text> : null}
+        {actionError ? (
+          <Text accessibilityLiveRegion="polite" className="mt-4 text-sm text-danger">
+            {actionError}
+          </Text>
+        ) : null}
 
         {hasRecommendation ? (
           <EnterSection order={3}>

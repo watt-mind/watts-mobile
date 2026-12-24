@@ -1,4 +1,5 @@
 /* Hallmark · genre: modern-minimal · design-system: docs/DESIGN.md · designed-as-app */
+import { useAnnounce } from '@/src/hooks/useAnnounce';
 import { useEffect, useRef, useState } from 'react';
 import {
   Alert,
@@ -172,7 +173,10 @@ function DetectedItemsChips({
 
   return (
     <View className="mb-4">
-      <Text className="mb-1.5 text-xs font-semibold uppercase tracking-wider text-text-muted">
+      <Text
+        accessibilityRole="header"
+        className="mb-1.5 text-xs font-semibold uppercase tracking-wider text-text-muted"
+      >
         {t('Detected Components')}
       </Text>
       <View className="flex-row flex-wrap gap-1.5">
@@ -258,6 +262,7 @@ function MacroFields({
             placeholderTextColor={themeMuted}
             placeholder="kcal"
             value={form.calories}
+            accessibilityLabel={t('Calories (kcal)')}
             onChangeText={update('calories')}
             keyboardType="decimal-pad"
           />
@@ -269,6 +274,7 @@ function MacroFields({
             placeholderTextColor={themeMuted}
             placeholder="g"
             value={form.protein}
+            accessibilityLabel={t('Protein (g)')}
             onChangeText={update('protein')}
             keyboardType="decimal-pad"
           />
@@ -283,6 +289,7 @@ function MacroFields({
             placeholderTextColor={themeMuted}
             placeholder="g"
             value={form.carbs}
+            accessibilityLabel={t('Carbs (g)')}
             onChangeText={update('carbs')}
             keyboardType="decimal-pad"
           />
@@ -294,6 +301,7 @@ function MacroFields({
             placeholderTextColor={themeMuted}
             placeholder="g"
             value={form.fat}
+            accessibilityLabel={t('Fat (g)')}
             onChangeText={update('fat')}
             keyboardType="decimal-pad"
           />
@@ -318,9 +326,9 @@ function MealSlotPicker({
         return (
           <Pressable
             key={option.value}
-            accessibilityRole="button"
+            accessibilityRole="radio"
             accessibilityLabel={option.label}
-            accessibilityState={{ selected }}
+            accessibilityState={{ selected: selected, checked: selected }}
             className={`flex-1 items-center justify-center rounded-xl border py-2.5 ${
               selected ? 'border-brand bg-brand/10' : 'border-border bg-card'
             }`}
@@ -331,7 +339,7 @@ function MealSlotPicker({
               className={`mt-1 text-[11px] font-semibold ${
                 selected ? 'text-brand' : 'text-text-muted'
               }`}
-              numberOfLines={1}
+              numberOfLines={2}
             >
               {option.label}
             </Text>
@@ -379,6 +387,7 @@ function SuccessContributionTile({
 
   return (
     <Animated.View
+      accessible
       className="w-[48%] flex-row items-center gap-2.5 rounded-lg bg-surface px-3 py-2.5"
       style={style}
     >
@@ -392,10 +401,10 @@ function SuccessContributionTile({
         />
       </View>
       <View className="min-w-0 flex-1">
-        <Text className="text-xs text-text-muted" numberOfLines={1}>
+        <Text className="text-xs text-text-muted" numberOfLines={2}>
           {label}
         </Text>
-        <Text className="mt-0.5 text-base font-semibold text-text-primary" numberOfLines={1}>
+        <Text className="mt-0.5 text-base font-semibold text-text-primary" numberOfLines={2}>
           {value}
         </Text>
       </View>
@@ -424,6 +433,8 @@ function LoggedMealSuccess({
   const markScale = useSharedValue(reduceMotion ? 1 : 0.72);
   const headingOpacity = useSharedValue(reduceMotion ? 1 : 0);
   const headingTranslateY = useSharedValue(reduceMotion ? 0 : 10);
+  // The success panel has no live region, so Android announces it too.
+  useAnnounce(t('Meal logged successfully'), { android: true });
 
   useEffect(() => {
     const duration = reduceMotion ? 100 : 380;
@@ -566,6 +577,7 @@ export function LogMealSheet({
   const [historyItems, setHistoryItems] = useState<UserMealHistoryItem[]>([]);
   const [showMacros, setShowMacros] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  useAnnounce(error);
   /** Non-blocking "Save Photos to Library" outcome — never blocks meal logging. */
   const [libraryNotice, setLibraryNotice] = useState<string | null>(null);
   const [capturedPhoto, setCapturedPhoto] = useState<CapturedPhoto | null>(null);
@@ -1130,7 +1142,9 @@ export function LogMealSheet({
 
       <View className="mb-3 flex-row items-center justify-between">
         <View className="flex-1 pr-3">
-          <Text className="text-xl font-bold text-text-primary">{title}</Text>
+          <Text accessibilityRole="header" className="text-xl font-bold text-text-primary">
+            {title}
+          </Text>
           <Text className="text-xs text-text-muted">{subtitle}</Text>
         </View>
         <Pressable
@@ -1225,7 +1239,10 @@ export function LogMealSheet({
 
             <DetectedItemsChips items={estimateItems} onRemoveItem={handleRemoveDetectedItem} />
 
-            <Text className="mb-2 text-xs font-semibold uppercase tracking-wider text-text-muted">
+            <Text
+              accessibilityRole="header"
+              className="mb-2 text-xs font-semibold uppercase tracking-wider text-text-muted"
+            >
               {t('Meal Slot')}
             </Text>
             <MealSlotPicker value={form.meal} onSelect={setMeal} />
@@ -1246,6 +1263,7 @@ export function LogMealSheet({
                 }`}
                 placeholderTextColor={theme.textMuted}
                 placeholder={t('Meal name')}
+                accessibilityLabel={t('Meal name')}
                 value={form.name}
                 onChangeText={update('name')}
               />
@@ -1271,7 +1289,11 @@ export function LogMealSheet({
             {libraryNotice ? (
               <Text className="mb-3 text-xs text-modify">{libraryNotice}</Text>
             ) : null}
-            {error ? <Text className="mb-3 text-xs text-danger">{error}</Text> : null}
+            {error ? (
+              <Text accessibilityLiveRegion="polite" className="mb-3 text-xs text-danger">
+                {error}
+              </Text>
+            ) : null}
 
             <Button
               className="mt-1"
@@ -1288,6 +1310,7 @@ export function LogMealSheet({
               disabled={logMutation.isPending}
             />
             <Pressable
+              accessibilityRole="button"
               className="mt-3 self-center py-2 active:opacity-70"
               onPress={clearEstimate}
               disabled={logMutation.isPending}
@@ -1312,7 +1335,10 @@ export function LogMealSheet({
                   />
                 </View>
               )}
-              <Text className="mt-5 text-xl font-semibold text-text-primary">
+              <Text
+                accessibilityRole="header"
+                className="mt-5 text-xl font-semibold text-text-primary"
+              >
                 {t('Add a meal photo')}
               </Text>
               <Text className="mt-2 max-w-sm text-center text-sm leading-5 text-text-muted">
@@ -1321,7 +1347,14 @@ export function LogMealSheet({
               {libraryNotice ? (
                 <Text className="mt-4 text-center text-sm text-modify">{libraryNotice}</Text>
               ) : null}
-              {error ? <Text className="mt-4 text-center text-sm text-danger">{error}</Text> : null}
+              {error ? (
+                <Text
+                  accessibilityLiveRegion="polite"
+                  className="mt-4 text-center text-sm text-danger"
+                >
+                  {error}
+                </Text>
+              ) : null}
               <View className="mt-6 w-full gap-2.5">
                 {capturedPhoto ? (
                   <Button
@@ -1428,6 +1461,7 @@ export function LogMealSheet({
                       <TextInput
                         className="ml-2 flex-1 text-sm text-text-primary"
                         placeholder={t('Search food by name...')}
+                        accessibilityLabel={t('Search food by name...')}
                         placeholderTextColor={theme.textMuted}
                         value={searchQuery}
                         onChangeText={setSearchQuery}
@@ -1527,7 +1561,10 @@ export function LogMealSheet({
                         previous query's cards don't sit under the spinner. */}
                   {!isSearchingFood && searchResults.length > 0 ? (
                     <View>
-                      <Text className="mb-2 text-xs font-semibold uppercase tracking-wider text-text-muted">
+                      <Text
+                        accessibilityRole="header"
+                        className="mb-2 text-xs font-semibold uppercase tracking-wider text-text-muted"
+                      >
                         {t('Results ({count})', { count: searchResults.length })}
                       </Text>
                       {searchResults.map((item, idx) => (
@@ -1535,6 +1572,14 @@ export function LogMealSheet({
                           key={`${item.name}-${item.barcode || idx}`}
                           accessibilityRole="button"
                           accessibilityLabel={t('Select {name}', { name: item.name })}
+                          accessibilityValue={{
+                            text: [
+                              item.brand,
+                              `${item.nutrients_per_100g?.calories_kcal ?? 0} ${t('kcal/100g')}`,
+                            ]
+                              .filter(Boolean)
+                              .join(', '),
+                          }}
                           className="mb-2.5 rounded-xl border border-border bg-card p-3.5 active:opacity-80"
                           onPress={() => openPortionCalculator(item)}
                         >
@@ -1613,7 +1658,12 @@ export function LogMealSheet({
                     <Text className="mt-3 text-center text-xs text-modify">{libraryNotice}</Text>
                   ) : null}
                   {error ? (
-                    <Text className="mt-3 text-center text-xs text-danger">{error}</Text>
+                    <Text
+                      accessibilityLiveRegion="polite"
+                      className="mt-3 text-center text-xs text-danger"
+                    >
+                      {error}
+                    </Text>
                   ) : null}
                   {capturedPhoto ? (
                     <Button
@@ -1635,7 +1685,10 @@ export function LogMealSheet({
                 <>
                   {historyItems.length > 0 ? (
                     <>
-                      <Text className="mb-2 text-xs font-semibold uppercase tracking-wider text-text-muted">
+                      <Text
+                        accessibilityRole="header"
+                        className="mb-2 text-xs font-semibold uppercase tracking-wider text-text-muted"
+                      >
                         {t('Your Recent Food History')}
                       </Text>
                       <ScrollView
@@ -1649,6 +1702,11 @@ export function LogMealSheet({
                               key={item.id}
                               accessibilityRole="button"
                               accessibilityLabel={t('Add {name}', { name: item.name })}
+                              accessibilityValue={
+                                item.calories > 0
+                                  ? { text: t('{calories} kcal', { calories: item.calories }) }
+                                  : undefined
+                              }
                               className="flex-row items-center gap-1.5 rounded-full border border-border-strong bg-card px-3.5 py-2 active:opacity-80"
                               onPress={() => handleSelectHistoryItem(item)}
                             >
@@ -1657,13 +1715,13 @@ export function LogMealSheet({
                                 {item.name}
                               </Text>
                               {item.calories > 0 ? (
-                                <Text className="text-[10px] font-bold text-brand">
+                                <Text className="text-[11px] font-bold text-brand">
                                   {t('{calories} kcal', { calories: item.calories })}
                                 </Text>
                               ) : null}
                               {item.count > 1 ? (
                                 <View className="rounded bg-border-strong px-1.5 py-0.5">
-                                  <Text className="text-[9px] font-bold text-text-muted">
+                                  <Text className="text-[11px] font-bold text-text-muted">
                                     {t('{count}x', { count: item.count })}
                                   </Text>
                                 </View>
@@ -1675,7 +1733,10 @@ export function LogMealSheet({
                     </>
                   ) : null}
 
-                  <Text className="mb-2 text-xs font-semibold uppercase tracking-wider text-text-muted">
+                  <Text
+                    accessibilityRole="header"
+                    className="mb-2 text-xs font-semibold uppercase tracking-wider text-text-muted"
+                  >
                     {t('Meal Slot')}
                   </Text>
                   <MealSlotPicker value={form.meal} onSelect={setMeal} />
@@ -1688,14 +1749,17 @@ export function LogMealSheet({
                       className="rounded-xl border border-border-strong bg-card px-4 py-3 text-base text-text-primary"
                       placeholderTextColor={theme.textMuted}
                       placeholder={t('e.g. Banana, Greek yogurt, or custom meal')}
+                      accessibilityLabel={t('Item / Description')}
                       value={form.name}
                       onChangeText={update('name')}
                     />
                   </View>
 
                   <Pressable
+                    accessibilityRole="button"
                     className="mb-3 self-start py-1"
                     hitSlop={8}
+                    accessibilityState={{ expanded: showMacros }}
                     onPress={() => {
                       hapticLight();
                       setShowMacros((prev) => !prev);
@@ -1713,7 +1777,11 @@ export function LogMealSheet({
                   {libraryNotice ? (
                     <Text className="mb-3 text-xs text-modify">{libraryNotice}</Text>
                   ) : null}
-                  {error ? <Text className="mb-3 text-xs text-danger">{error}</Text> : null}
+                  {error ? (
+                    <Text accessibilityLiveRegion="polite" className="mb-3 text-xs text-danger">
+                      {error}
+                    </Text>
+                  ) : null}
                 </>
               )}
             </View>

@@ -80,7 +80,8 @@ function ProviderRow({
         </View>
       </View>
       <Pressable
-        accessibilityRole="button"
+        hitSlop={4}
+        accessibilityRole="link"
         accessibilityLabel={`${actionLabel(row.state)} ${row.label}`}
         className="rounded-lg border border-border-strong px-3 py-2 active:opacity-70"
         onPress={onAction}
@@ -141,12 +142,16 @@ export default function ConnectedAppsLiteScreen() {
             )}
           </Text>
 
-          <Text className="mb-2 mt-8 text-xs font-semibold uppercase tracking-widest text-text-muted">
+          <Text
+            accessibilityRole="header"
+            className="mb-2 mt-8 text-xs font-semibold uppercase tracking-widest text-text-muted"
+          >
             {t('On this phone')}
           </Text>
           <Pressable
             accessibilityRole="button"
             accessibilityLabel={t('Health Sync')}
+            accessibilityValue={{ text: healthDetail }}
             className="overflow-hidden rounded-xl border border-border bg-card active:opacity-80"
             onPress={() => router.push(APP_HREFS.settingsHealth as Href)}
           >
@@ -156,7 +161,7 @@ export default function ConnectedAppsLiteScreen() {
               </View>
               <View className="min-w-0 flex-1">
                 <Text className="text-base font-medium text-text-primary">{t('Health Sync')}</Text>
-                <Text className="mt-0.5 text-sm text-text-muted" numberOfLines={1}>
+                <Text className="mt-0.5 text-sm text-text-muted" numberOfLines={2}>
                   {healthDetail}
                 </Text>
               </View>
@@ -165,7 +170,10 @@ export default function ConnectedAppsLiteScreen() {
           </Pressable>
 
           <View className="mt-8 flex-row items-center justify-between">
-            <Text className="text-xs font-semibold uppercase tracking-widest text-text-muted">
+            <Text
+              accessibilityRole="header"
+              className="text-xs font-semibold uppercase tracking-widest text-text-muted"
+            >
               {t('Coach Watts Connected Apps')}
             </Text>
             {isFetching && !isLoading ? <Spinner size="small" tone="muted" /> : null}
@@ -208,7 +216,7 @@ export default function ConnectedAppsLiteScreen() {
           )}
 
           <Pressable
-            accessibilityRole="button"
+            accessibilityRole="link"
             accessibilityLabel={t('Manage all Connected Apps')}
             className="mt-6 items-center py-3 active:opacity-70"
             onPress={openAppsWeb}

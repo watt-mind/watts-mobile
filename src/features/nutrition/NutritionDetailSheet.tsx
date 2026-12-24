@@ -30,14 +30,19 @@ export function NutritionDetailSheet({ visible, onClose }: NutritionDetailSheetP
           {/* Header */}
           <View className="mb-2 flex-row items-center justify-between">
             <View>
-              <Text className="text-lg font-semibold text-text-primary">
+              <Text accessibilityRole="header" className="text-lg font-semibold text-text-primary">
                 {t('Nutrition & Hydration')}
               </Text>
               <Text className="text-xs text-text-muted">
                 {t('Daily macro breakdown and targets')}
               </Text>
             </View>
-            <Pressable hitSlop={8} onPress={onClose} className="p-1 active:opacity-70">
+            <Pressable
+              accessibilityRole="button"
+              hitSlop={8}
+              onPress={onClose}
+              className="p-1 active:opacity-70"
+            >
               <Text className="text-base font-semibold text-text-muted">{t('Close')}</Text>
             </Pressable>
           </View>

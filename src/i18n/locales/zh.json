@@ -154,6 +154,7 @@
   "athlete reports": "运动员报告",
   "Athlete Weight": "运动员体重",
   "Attach photo": "添加照片",
+  "Attached photo": "已添加的照片",
   "August": "八月",
   "Auto (BMR × Activity)": "自动（BMR × 活动量）",
   "Auto-calc from height/sex needs web Profile basics. Enter BMR manually here.": "按身高/性别自动计算需要先在网页端完善个人资料。可在此手动输入基础代谢率。",
@@ -1014,6 +1015,7 @@
   "Load": "负荷",
   "Load {loadLabel}": "负荷 {loadLabel}",
   "Load {trainingLoad}": "负荷 {trainingLoad}",
+  "Loading": "加载中",
   "Loading charts…": "正在加载图表…",
   "Location": "地点",
   "Location (optional)": "地点（选填）",
@@ -1401,6 +1403,7 @@
   "Phase structure will be sent to the server as currently listed.": "阶段结构将按当前列出的内容发送到服务器。",
   "Phase {index}": "阶段 {index}",
   "Phone health and Coach Watts Connected Apps are different pipes. Connect wearables here so Coach Watts can sync them on the server; use Health Sync for data already on this phone.": "手机健康数据和 Coach Watts 已连接应用是两条不同的通道。在这里连接可穿戴设备，由 Coach Watts 在服务器端同步；本机已有的数据请用 Health Sync。",
+  "Photo": "照片",
   "Photo access is off": "照片访问已关闭",
   "Photo attach needs a rebuilt native app. Run npx expo run:ios (or android) after adding expo-image-picker.": "添加照片功能需要重新构建原生应用。添加 expo-image-picker 后运行 npx expo run:ios（或 android）。",
   "Photo Estimate with AI": "AI 拍照估算",
@@ -1729,6 +1732,7 @@
   "Skipped": "已跳过",
   "Sleep": "睡眠",
   "Sleep Duration": "睡眠时长",
+  "Sleep hours": "睡眠时长",
   "Sleep quality": "睡眠质量",
   "Snack": "加餐",
   "snack": "加餐",
@@ -2015,6 +2019,7 @@
   "Unlock unlimited Coach AI chat": "解锁无限次 AI 教练聊天",
   "Unlock unlimited workout analysis": "解锁无限次训练分析",
   "Unlock unlimited workout generation": "解锁无限次训练生成",
+  "Unread": "未读",
   "Unsaved changes": "未保存的更改",
   "Untitled event": "未命名赛事",
   "Untitled goal": "未命名目标",
@@ -2176,6 +2181,7 @@
   "You signed in, but we could not load your account — try again": "你已登录，但账户加载失败，请重试",
   "You're well recovered! This is a great day for high-intensity training or hard workouts. Your body is ready to handle significant stress.": "恢复得很好！今天很适合高强度或艰苦训练，身体可以承受较大负荷。",
   "You've used {used} of {limit} {unit} on your plan.": "套餐内的{unit}额度已使用 {used}/{limit}。",
+  "You: {text}": "你：{text}",
   "Your account": "你的账户",
   "Your account is on the free plan.": "你的账户当前为免费套餐。",
   "Your body needs recovery. Focus on easy aerobic work, mobility, or consider a rest day. Quality recovery now will pay dividends later.": "身体需要恢复。以轻松有氧、灵活性训练为主，或考虑休息一天。现在恢复到位，之后会有回报。",
@@ -2241,11 +2247,17 @@
   "{count} friends joined via your link": {
     "other": "{count} 位好友已通过你的链接加入"
   },
+  "{count} hours": {
+    "other": "{count} 小时"
+  },
   "{count} intervals": {
     "other": "{count} 组间歇"
   },
   "{count} left": {
     "other": "剩 {count} 次"
+  },
+  "{count} minutes": {
+    "other": "{count} 分钟"
   },
   "{count} months": {
     "other": "{count} 个月"
@@ -2255,6 +2267,9 @@
   },
   "{count} reps": {
     "other": "{count} 次"
+  },
+  "{count} seconds": {
+    "other": "{count} 秒"
   },
   "{count} sets": {
     "other": "{count} 组"

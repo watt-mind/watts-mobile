@@ -43,14 +43,14 @@ function TrendText({ value, lowerIsBetter }: { value: number | null; lowerIsBett
 
 function MetricTile({ metric }: { metric: WellnessOverviewMetric }) {
   return (
-    <View className="w-[48%] rounded-xl border border-border bg-card px-3 py-3">
-      <Text className="text-[10px] font-bold uppercase tracking-wide text-text-muted">
+    <View accessible className="w-[48%] rounded-xl border border-border bg-card px-3 py-3">
+      <Text className="text-[11px] font-bold uppercase tracking-wide text-text-muted">
         {metric.label}
       </Text>
       <View className="mt-2 flex-row items-baseline gap-1">
         <Text className="text-xl font-semibold text-text-primary">{metric.value}</Text>
         {metric.unit ? (
-          <Text className="text-[10px] font-semibold text-text-muted">{metric.unit}</Text>
+          <Text className="text-[11px] font-semibold text-text-muted">{metric.unit}</Text>
         ) : null}
       </View>
       <TrendText value={metric.trendPercent} lowerIsBetter={metric.lowerIsBetter} />
@@ -133,7 +133,7 @@ export function WellnessOverviewSheet({
       <SafeAreaView className="flex-1 bg-surface" edges={PAGE_SHEET_EDGES}>
         <View className="flex-row items-start justify-between border-b border-border px-5 py-4">
           <View className="min-w-0 flex-1 pr-3">
-            <Text className="text-xl font-semibold text-text-primary">
+            <Text accessibilityRole="header" className="text-xl font-semibold text-text-primary">
               {t('Wellness Overview')}
             </Text>
             {date ? (
@@ -143,7 +143,12 @@ export function WellnessOverviewSheet({
               <Text className="mt-1 text-xs font-semibold text-modify">{t('Not from today')}</Text>
             ) : null}
           </View>
-          <Pressable onPress={onClose} className="active:opacity-70" hitSlop={8}>
+          <Pressable
+            accessibilityRole="button"
+            onPress={onClose}
+            className="active:opacity-70"
+            hitSlop={8}
+          >
             <Text className="text-sm font-semibold text-brand">{t('Done')}</Text>
           </Pressable>
         </View>
@@ -162,6 +167,7 @@ export function WellnessOverviewSheet({
               {friendlyError(query.error, t('Failed to load wellness overview'))}
             </Text>
             <Pressable
+              accessibilityRole="button"
               className="mt-4 items-center rounded-xl border border-border-strong py-3.5 active:opacity-80"
               onPress={() => void query.refetch()}
             >
@@ -172,6 +178,7 @@ export function WellnessOverviewSheet({
           <View className="flex-1 px-5 pt-8">
             <Text className="text-base text-text-muted">{t('No wellness data for this day.')}</Text>
             <Pressable
+              accessibilityRole="button"
               className="mt-6 items-center rounded-xl bg-brand py-3.5 active:opacity-80"
               onPress={onCheckIn}
             >
@@ -192,7 +199,10 @@ export function WellnessOverviewSheet({
 
             {query.data.barSeries.length > 0 ? (
               <View className="mt-8">
-                <Text className="text-xs uppercase tracking-wide text-text-muted">
+                <Text
+                  accessibilityRole="header"
+                  className="text-xs uppercase tracking-wide text-text-muted"
+                >
                   {t('7-day trends')}
                 </Text>
                 {query.data.barSeries.map((series) => (
@@ -203,7 +213,10 @@ export function WellnessOverviewSheet({
 
             {query.data.coachNote ? (
               <View className="mt-8 rounded-xl border border-border bg-card/80 px-4 py-4">
-                <Text className="text-xs uppercase tracking-wide text-text-muted">
+                <Text
+                  accessibilityRole="header"
+                  className="text-xs uppercase tracking-wide text-text-muted"
+                >
                   {t('Coach note')}
                 </Text>
                 <Text className="mt-2 text-sm leading-5 text-text-body">
@@ -213,12 +226,14 @@ export function WellnessOverviewSheet({
             ) : null}
 
             <Pressable
+              accessibilityRole="button"
               className="mt-8 items-center rounded-xl bg-brand py-3.5 active:opacity-80"
               onPress={onCheckIn}
             >
               <Text className="text-base font-semibold text-ink">{t('Check in')}</Text>
             </Pressable>
             <Pressable
+              accessibilityRole="link"
               className="mt-3 items-center rounded-xl border border-border-strong py-3.5 active:opacity-80"
               onPress={() => void openWeb()}
             >

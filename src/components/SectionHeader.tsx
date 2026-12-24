@@ -11,6 +11,7 @@ import { Text } from 'react-native';
 export function SectionHeader({ title, className }: { title: string; className?: string }) {
   return (
     <Text
+      accessibilityRole="header"
       className={`text-sm font-semibold uppercase tracking-widest text-brand ${className ?? ''}`}
     >
       {title}

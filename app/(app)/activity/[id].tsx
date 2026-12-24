@@ -1,4 +1,5 @@
 /* Hallmark · genre: modern-minimal · design-system: docs/DESIGN.md · designed-as-app */
+import { useAnnounce } from '@/src/hooks/useAnnounce';
 import { Stack, useLocalSearchParams, router, type Href } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
@@ -93,7 +94,9 @@ function AnalysisGlance({
 
   return (
     <View className="mt-6">
-      <Text className="text-xs uppercase tracking-wide text-text-muted">{t('AI analysis')}</Text>
+      <Text accessibilityRole="header" className="text-xs uppercase tracking-wide text-text-muted">
+        {t('AI analysis')}
+      </Text>
       <Text
         className={`mt-2 text-sm ${
           analysis.phase === 'failed' || analysis.phase === 'quota'
@@ -144,7 +147,9 @@ function AnalysisGlance({
       ) : null}
 
       {analyzeError && !limited ? (
-        <Text className="mt-3 text-sm text-danger">{analyzeError}</Text>
+        <Text className="mt-3 text-sm text-danger" accessibilityLiveRegion="polite">
+          {analyzeError}
+        </Text>
       ) : null}
 
       {showCta && !limited ? (
@@ -197,7 +202,10 @@ function FullAnalysisDisclosure({ analysis }: { analysis: ActivityAnalysis }) {
 
           {analysis.recommendations.length > 0 ? (
             <View className="mt-4">
-              <Text className="text-xs uppercase tracking-wide text-text-muted">
+              <Text
+                accessibilityRole="header"
+                className="text-xs uppercase tracking-wide text-text-muted"
+              >
                 {t('Recommendations')}
               </Text>
               {analysis.recommendations.map((rec) => (
@@ -213,7 +221,10 @@ function FullAnalysisDisclosure({ analysis }: { analysis: ActivityAnalysis }) {
 
           {analysis.strengths.length > 0 ? (
             <View className="mt-4">
-              <Text className="text-xs uppercase tracking-wide text-text-muted">
+              <Text
+                accessibilityRole="header"
+                className="text-xs uppercase tracking-wide text-text-muted"
+              >
                 {t('Strengths')}
               </Text>
               {analysis.strengths.map((item) => (
@@ -226,7 +237,10 @@ function FullAnalysisDisclosure({ analysis }: { analysis: ActivityAnalysis }) {
 
           {analysis.weaknesses.length > 0 ? (
             <View className="mt-4">
-              <Text className="text-xs uppercase tracking-wide text-text-muted">
+              <Text
+                accessibilityRole="header"
+                className="text-xs uppercase tracking-wide text-text-muted"
+              >
                 {t('Focus areas')}
               </Text>
               {analysis.weaknesses.map((item) => (
@@ -246,7 +260,9 @@ function PlanAdherenceBlock({ adherence }: { adherence: PlanAdherenceGlance }) {
   const planId = adherence.plannedWorkoutId;
   return (
     <View className="mt-6">
-      <Text className="text-xs uppercase tracking-wide text-text-muted">{t('Plan adherence')}</Text>
+      <Text accessibilityRole="header" className="text-xs uppercase tracking-wide text-text-muted">
+        {t('Plan adherence')}
+      </Text>
       {adherence.phase === 'pending' || adherence.phase === 'failed' ? (
         <Text
           className={`mt-2 text-sm ${
@@ -357,6 +373,7 @@ export default function ActivitySummaryScreen() {
     analyzeMutation.error && !analyzeQuota
       ? friendlyError(analyzeMutation.error, t('Failed to start analysis'))
       : null;
+  useAnnounce(analyzeError);
 
   return (
     <>
@@ -369,7 +386,12 @@ export default function ActivitySummaryScreen() {
             <Text className="text-base text-danger">
               {friendlyError(error, t('Failed to load activity'))}
             </Text>
-            <Pressable className="mt-3" hitSlop={8} onPress={() => void refetch()}>
+            <Pressable
+              accessibilityRole="button"
+              className="mt-3"
+              hitSlop={8}
+              onPress={() => void refetch()}
+            >
               <Text className="text-sm font-semibold text-brand">{t('Retry')}</Text>
             </Pressable>
           </View>
@@ -379,7 +401,10 @@ export default function ActivitySummaryScreen() {
           <OfflineBanner visible={showCachedOffline} lastUpdatedLabel={lastUpdatedLabel} />
           <View className="flex-row items-center gap-3">
             <SportIcon type={data.type} size={18} />
-            <Text className="min-w-0 flex-1 text-2xl font-semibold text-text-primary">
+            <Text
+              accessibilityRole="header"
+              className="min-w-0 flex-1 text-2xl font-semibold text-text-primary"
+            >
               {data.title}
             </Text>
           </View>
@@ -399,7 +424,10 @@ export default function ActivitySummaryScreen() {
 
           {data.metrics.length > 0 ? (
             <View className="mt-6">
-              <Text className="text-xs uppercase tracking-wide text-text-muted">
+              <Text
+                accessibilityRole="header"
+                className="text-xs uppercase tracking-wide text-text-muted"
+              >
                 {t('Summary')}
               </Text>
               <View className="mt-3 flex-row flex-wrap">
@@ -417,7 +445,10 @@ export default function ActivitySummaryScreen() {
 
           {data.exercises.length > 0 ? (
             <View className="mt-6">
-              <Text className="text-xs uppercase tracking-wide text-text-muted">
+              <Text
+                accessibilityRole="header"
+                className="text-xs uppercase tracking-wide text-text-muted"
+              >
                 {t('Exercises')}
               </Text>
               {data.exercises.map((exercise, index) => (

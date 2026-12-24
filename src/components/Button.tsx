@@ -62,14 +62,14 @@ export function Button({
           an unlabelled pill with no way forward. */}
       {loading && variant === 'primary' ? (
         // Dark ink on the brand fill, which is the same in both themes.
-        <ActivityIndicator size="small" color={Colors.ink} />
+        <ActivityIndicator accessible={false} size="small" color={Colors.ink} />
       ) : null}
       {loading && variant !== 'primary' ? (
         <Spinner tone={variant === 'danger' ? 'danger' : 'brand'} />
       ) : null}
       <Text
         className={`shrink text-base font-semibold ${labelByVariant[variant]}`}
-        numberOfLines={1}
+        numberOfLines={2}
       >
         {label}
       </Text>

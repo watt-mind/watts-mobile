@@ -111,7 +111,10 @@ export default function SubscriptionScreen() {
 
           {/* Current Access */}
           <View className="rounded-2xl border border-border bg-card p-5">
-            <Text className="text-xs font-semibold uppercase tracking-widest text-text-muted">
+            <Text
+              accessibilityRole="header"
+              className="text-xs font-semibold uppercase tracking-widest text-text-muted"
+            >
               {t('Current access')}
             </Text>
             {summary.isLoading ? (
@@ -126,7 +129,12 @@ export default function SubscriptionScreen() {
                 <Text className="text-sm text-danger">
                   {t('Could not load subscription status.')}
                 </Text>
-                <Pressable className="mt-2" hitSlop={8} onPress={() => void summary.refetch()}>
+                <Pressable
+                  accessibilityRole="button"
+                  className="mt-2"
+                  hitSlop={8}
+                  onPress={() => void summary.refetch()}
+                >
                   <Text className="text-sm font-semibold text-brand">{t('Retry')}</Text>
                 </Pressable>
               </View>
@@ -259,7 +267,7 @@ export default function SubscriptionScreen() {
 
           {showPlans ? (
             <View className="mt-8">
-              <Text className="text-2xl font-bold text-text-primary">
+              <Text accessibilityRole="header" className="text-2xl font-bold text-text-primary">
                 {currentTier === 'FREE' ? t('Choose a plan') : t('Change plan')}
               </Text>
               <Text className="mt-1 text-sm leading-5 text-text-muted">

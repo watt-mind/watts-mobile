@@ -1,6 +1,7 @@
 /* Hallmark · genre: modern-minimal · design-system: docs/DESIGN.md · designed-as-app
  * pre-emit critique: P4 H4 E4 S4 R5 V4 — empty week = one CTA, not seven hollow cards
  */
+import { useAnnounce } from '@/src/hooks/useAnnounce';
 import { router, type Href } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { Text, View } from 'react-native';
@@ -47,7 +48,7 @@ function NutritionSubmodeSegment({
           <AnimatedPressable
             key={value}
             testID={`plan-nutrition-submode-${value}`}
-            accessibilityRole="button"
+            accessibilityRole="tab"
             accessibilityState={{ selected }}
             accessibilityLabel={label}
             hitSlop={8}
@@ -91,6 +92,7 @@ export function PlanNutritionSegment() {
   const [pickerWindow, setPickerWindow] = useState<NutritionPlanWindowView | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  useAnnounce(error);
 
   const plan = planQuery.data as NutritionPlanApi | null | undefined;
   const days = useMemo(() => mapNutritionPlanDays(plan ?? null, range), [plan, range]);
@@ -111,7 +113,7 @@ export function PlanNutritionSegment() {
   if (!trackingOn) {
     return (
       <View testID="plan-nutrition-tracking-off" className="gap-4 px-6 pt-6">
-        <Text className="text-2xl font-semibold text-text-primary">
+        <Text accessibilityRole="header" className="text-2xl font-semibold text-text-primary">
           {t('Nutrition tracking is off')}
         </Text>
         <Text className="text-sm text-text-muted">
@@ -172,7 +174,9 @@ export function PlanNutritionSegment() {
           ) : null}
           {error ? (
             <View className="rounded-xl border border-danger/40 bg-tint-error p-3">
-              <Text className="text-sm text-danger">{error}</Text>
+              <Text accessibilityLiveRegion="polite" className="text-sm text-danger">
+                {error}
+              </Text>
             </View>
           ) : null}
 
@@ -283,6 +287,18 @@ export function PlanNutritionSegment() {
                       className="border-b border-border/80 py-3.5"
                       accessibilityRole="button"
                       accessibilityLabel={day.weekdayLabel}
+                      accessibilityValue={{
+                        text: [
+                          day.workoutTitles?.length ? day.workoutTitles.join(', ') : t('Rest day'),
+                          day.targetCarbsTotal
+                            ? t('{targetCarbsTotal}g carbs', {
+                                targetCarbsTotal: day.targetCarbsTotal,
+                              })
+                            : null,
+                        ]
+                          .filter(Boolean)
+                          .join(', '),
+                      }}
                     >
                       <View className="flex-row items-start justify-between gap-2">
                         <View className="flex-1">
@@ -345,7 +361,10 @@ export function PlanNutritionSegment() {
             onClose={() => setSelectedDateKey(null)}
             testID="plan-nutrition-day-sheet"
           >
-            <Text className="mb-3 text-lg font-semibold text-text-primary">
+            <Text
+              accessibilityRole="header"
+              className="mb-3 text-lg font-semibold text-text-primary"
+            >
               {selectedDay?.weekdayLabel}
             </Text>
             <Button
@@ -538,16 +557,36 @@ function MealActions({
       <Text className="text-sm font-medium text-text-primary">{meal.title}</Text>
       <Text className="mt-0.5 text-xs text-text-muted">{humanizeMealStatus(meal.status)}</Text>
       <View className="mt-2 flex-row flex-wrap gap-4">
-        <AnimatedPressable hitSlop={8} disabled={busy} onPress={() => onAction('complete')}>
+        <AnimatedPressable
+          accessibilityRole="button"
+          hitSlop={8}
+          disabled={busy}
+          onPress={() => onAction('complete')}
+        >
           <Text className="text-sm font-semibold text-brand">{t('Done')}</Text>
         </AnimatedPressable>
-        <AnimatedPressable hitSlop={8} disabled={busy} onPress={() => onAction('skip')}>
+        <AnimatedPressable
+          accessibilityRole="button"
+          hitSlop={8}
+          disabled={busy}
+          onPress={() => onAction('skip')}
+        >
           <Text className="text-sm font-semibold text-text-muted">{t('Skip')}</Text>
         </AnimatedPressable>
-        <AnimatedPressable hitSlop={8} disabled={busy} onPress={() => onAction('unlock')}>
+        <AnimatedPressable
+          accessibilityRole="button"
+          hitSlop={8}
+          disabled={busy}
+          onPress={() => onAction('unlock')}
+        >
           <Text className="text-sm font-semibold text-text-muted">{t('Unlock')}</Text>
         </AnimatedPressable>
-        <AnimatedPressable hitSlop={8} disabled={busy} onPress={onReplace}>
+        <AnimatedPressable
+          accessibilityRole="button"
+          hitSlop={8}
+          disabled={busy}
+          onPress={onReplace}
+        >
           <Text className="text-sm font-semibold text-brand">{t('Replace')}</Text>
         </AnimatedPressable>
       </View>

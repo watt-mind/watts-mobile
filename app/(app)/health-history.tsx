@@ -1,4 +1,5 @@
 /* Hallmark · genre: modern-minimal · design-system: docs/DESIGN.md · designed-as-app */
+import { useAnnounce } from '@/src/hooks/useAnnounce';
 import { Stack } from 'expo-router';
 import { memo, useCallback, useMemo, useState } from 'react';
 import { FlatList, Pressable, Text, View } from 'react-native';
@@ -65,6 +66,8 @@ function FilterChip({
 }) {
   return (
     <Pressable
+      hitSlop={{ top: 6, bottom: 6 }}
+      accessibilityRole="button"
       onPress={onPress}
       className={`mr-2 rounded-full border px-3 py-1.5 ${
         active ? 'border-brand/40 bg-brand/15' : 'border-border bg-transparent'
@@ -130,6 +133,7 @@ export default function HealthSyncHistoryScreen() {
   const [filter, setFilter] = useState<Filter>('all');
   const [busyId, setBusyId] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
+  useAnnounce(actionError);
   const [syncingAll, setSyncingAll] = useState(false);
   const [resyncing, setResyncing] = useState(false);
 
@@ -219,7 +223,9 @@ export default function HealthSyncHistoryScreen() {
             {t('Resync all re-reads the full lookback window and re-uploads changed items.')}
           </Text>
           {actionError ? (
-            <Text className="mt-2 text-xs leading-4 text-danger">{actionError}</Text>
+            <Text accessibilityLiveRegion="polite" className="mt-2 text-xs leading-4 text-danger">
+              {actionError}
+            </Text>
           ) : null}
           {diagnostic ? (
             <View className="mt-3 rounded-xl border border-danger/40 bg-danger/10 px-3 py-3">
@@ -232,6 +238,8 @@ export default function HealthSyncHistoryScreen() {
                 {diagnostic.message}
               </Text>
               <Pressable
+                hitSlop={12}
+                accessibilityRole="button"
                 onPress={() => {
                   hapticLight();
                   void clearSyncDiagnostic();

@@ -98,7 +98,7 @@ export function PortionCalculatorModal({
           {/* Header */}
           <View className="mb-4 flex-row items-center justify-between">
             <View className="flex-1 pr-3">
-              <Text className="text-xl font-bold text-text-primary" numberOfLines={1}>
+              <Text className="text-xl font-bold text-text-primary" numberOfLines={2}>
                 {item.name}
               </Text>
               {item.brand ? (
@@ -121,7 +121,10 @@ export function PortionCalculatorModal({
           <ScrollView keyboardShouldPersistTaps="handled" className="flex-shrink-1">
             {/* Gram Weight Input */}
             <View className="mb-4 rounded-xl border border-border bg-card p-4">
-              <Text className="mb-1.5 text-xs font-semibold uppercase tracking-wider text-text-muted">
+              <Text
+                accessibilityRole="header"
+                className="mb-1.5 text-xs font-semibold uppercase tracking-wider text-text-muted"
+              >
                 {t('Portion Size (Grams)')}
               </Text>
               <View className="flex-row items-center gap-3">
@@ -131,6 +134,7 @@ export function PortionCalculatorModal({
                   value={gramsInput}
                   onChangeText={setGramsInput}
                   placeholder="100"
+                  accessibilityLabel={t('Portion Size (Grams)')}
                   placeholderTextColor={theme.textMuted}
                 />
                 <Text className="text-base font-semibold text-text-primary">{t('g')}</Text>
@@ -144,6 +148,8 @@ export function PortionCalculatorModal({
                     <Pressable
                       key={preset}
                       onPress={() => handlePresetGrams(preset)}
+                      accessibilityRole="radio"
+                      accessibilityState={{ selected: grams === preset, checked: grams === preset }}
                       className={`rounded-full border px-3 py-1 ${
                         isSelected ? 'border-brand bg-tint-success' : 'border-border bg-surface'
                       }`}
@@ -165,7 +171,10 @@ export function PortionCalculatorModal({
 
             {/* Calculated Macro Summary Card */}
             <View className="mb-5 rounded-2xl border border-border bg-card p-4">
-              <Text className="mb-2 text-xs font-semibold uppercase tracking-wider text-text-muted">
+              <Text
+                accessibilityRole="header"
+                className="mb-2 text-xs font-semibold uppercase tracking-wider text-text-muted"
+              >
                 {t('Nutritional Breakdown ({grams}g)', { grams })}
               </Text>
 

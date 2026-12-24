@@ -1,4 +1,5 @@
 /* Hallmark · genre: modern-minimal · design-system: docs/DESIGN.md · designed-as-app */
+import { useAnnounce } from '@/src/hooks/useAnnounce';
 import { useMemo, useState } from 'react';
 import { Modal, Pressable, Text, View } from 'react-native';
 
@@ -42,6 +43,7 @@ export function HydrationQuickAddSheet({
 
   const [lastAddedMl, setLastAddedMl] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
+  useAnnounce(error);
 
   const handleAdd = async (volumeMl: number) => {
     hapticLight();
@@ -62,8 +64,8 @@ export function HydrationQuickAddSheet({
 
   return (
     <Modal visible={visible} animationType="slide" transparent onRequestClose={onClose}>
-      <Pressable className="flex-1 justify-end bg-black/60" onPress={onClose}>
-        <Pressable className="rounded-t-3xl bg-surface px-6 pb-10 pt-4">
+      <Pressable accessible={false} className="flex-1 justify-end bg-black/60" onPress={onClose}>
+        <Pressable accessible={false} className="rounded-t-3xl bg-surface px-6 pb-10 pt-4">
           <View className="mb-4 h-1 w-10 self-center rounded-full bg-border-strong" />
 
           <View className="mb-2 flex-row items-center justify-between">
@@ -74,9 +76,16 @@ export function HydrationQuickAddSheet({
                 tintColor={NutritionAccents.hydration}
                 fallback="ml"
               />
-              <Text className="text-lg font-semibold text-text-primary">{t('Add water')}</Text>
+              <Text accessibilityRole="header" className="text-lg font-semibold text-text-primary">
+                {t('Add water')}
+              </Text>
             </View>
-            <Pressable hitSlop={8} onPress={onClose} className="p-1 active:opacity-70">
+            <Pressable
+              accessibilityRole="button"
+              hitSlop={8}
+              onPress={onClose}
+              className="p-1 active:opacity-70"
+            >
               <Text className="text-base font-semibold text-text-muted">{t('Close')}</Text>
             </Pressable>
           </View>
@@ -100,6 +109,7 @@ export function HydrationQuickAddSheet({
                 key={`${p.ml}-${index}`}
                 accessibilityRole="button"
                 accessibilityLabel={t('Add {label}', { label: p.label })}
+                accessibilityValue={{ text: p.sub }}
                 className="flex-row items-center justify-between rounded-xl border border-border bg-card px-4 py-3.5 active:opacity-80"
                 onPress={() => void handleAdd(p.ml)}
                 disabled={hydrationMutation.isPending}
@@ -114,7 +124,11 @@ export function HydrationQuickAddSheet({
           </View>
 
           {hydrationMutation.isPending ? <Spinner className="mt-4" /> : null}
-          {error ? <Text className="mt-3 text-xs text-danger">{error}</Text> : null}
+          {error ? (
+            <Text accessibilityLiveRegion="polite" className="mt-3 text-xs text-danger">
+              {error}
+            </Text>
+          ) : null}
           {lastAddedMl ? (
             <View className="mt-4 rounded-xl border border-success/40 bg-tint-success p-3">
               <Text className="text-center text-xs font-bold text-success">

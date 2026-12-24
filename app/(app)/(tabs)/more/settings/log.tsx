@@ -89,7 +89,9 @@ export default function LogSettingsScreen() {
           contentContainerClassName="px-6 pt-4"
           contentContainerStyle={{ paddingBottom: tabBottomPad }}
         >
-          <Text className="text-2xl font-semibold text-text-primary">{t('Default log view')}</Text>
+          <Text accessibilityRole="header" className="text-2xl font-semibold text-text-primary">
+            {t('Default log view')}
+          </Text>
           <Text className="mt-2 text-sm text-text-muted">
             {t(
               'Choose what opens when you enter the Log tab. Deep links (Check in, Nutrition, Measurements) always win over this default.',
@@ -104,8 +106,8 @@ export default function LogSettingsScreen() {
               return (
                 <Pressable
                   key={option.value}
-                  accessibilityRole="button"
-                  accessibilityState={{ selected, disabled }}
+                  accessibilityRole="radio"
+                  accessibilityState={{ checked: selected, disabled }}
                   disabled={disabled}
                   className={`px-4 py-4 ${isLast ? '' : 'border-b border-border/80'} ${
                     disabled ? 'opacity-40' : 'active:opacity-80'
@@ -147,7 +149,7 @@ export default function LogSettingsScreen() {
             })}
           </Text>
 
-          <Text className="mt-8 text-xl font-semibold text-text-primary">
+          <Text accessibilityRole="header" className="mt-8 text-xl font-semibold text-text-primary">
             {t('Meal Photo Camera Settings')}
           </Text>
           <Text className="mt-1 text-sm text-text-muted">
@@ -161,8 +163,8 @@ export default function LogSettingsScreen() {
               return (
                 <Pressable
                   key={option.value}
-                  accessibilityRole="button"
-                  accessibilityState={{ selected }}
+                  accessibilityRole="radio"
+                  accessibilityState={{ checked: selected }}
                   className={`px-4 py-4 ${isLast ? '' : 'border-b border-border/80'} active:opacity-80`}
                   onPress={() => {
                     hapticLight();
@@ -204,6 +206,7 @@ export default function LogSettingsScreen() {
                 </Text>
               </View>
               <Switch
+                accessibilityLabel={t('Save Photos to Library')}
                 value={saveToLibrary}
                 onValueChange={(val) => {
                   hapticLight();

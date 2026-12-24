@@ -1,4 +1,5 @@
 /* Hallmark · genre: modern-minimal · design-system: docs/DESIGN.md · designed-as-app */
+import { useAnnounce } from '@/src/hooks/useAnnounce';
 import { useEffect, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 
@@ -55,6 +56,7 @@ function PickerBody({
   const [options, setOptions] = useState<MealRecommendationOption[]>([]);
   const [selectedIndex, setSelectedIndex] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
+  useAnnounce(error);
   const [quota, setQuota] = useState<QuotaInfo | null>(null);
   const [slowHint, setSlowHint] = useState(false);
   const [confirming, setConfirming] = useState(false);
@@ -137,7 +139,9 @@ function PickerBody({
 
   return (
     <>
-      <Text className="mb-1 text-lg font-semibold text-text-primary">{t('Choose a meal')}</Text>
+      <Text accessibilityRole="header" className="mb-1 text-lg font-semibold text-text-primary">
+        {t('Choose a meal')}
+      </Text>
       <Text className="mb-3 text-sm text-text-muted">
         {window.label}
         {window.targetKcal ? ` · ${t('~{kcal} kcal', { kcal: window.targetKcal })}` : ''}
@@ -166,7 +170,11 @@ function PickerBody({
 
       {error ? (
         <View className="mb-3 rounded-xl border border-danger/40 bg-tint-error p-3">
-          <Text className="text-sm text-danger" testID="plan-nutrition-meal-picker-error">
+          <Text
+            accessibilityLiveRegion="polite"
+            className="text-sm text-danger"
+            testID="plan-nutrition-meal-picker-error"
+          >
             {error}
           </Text>
         </View>
@@ -186,8 +194,8 @@ function PickerBody({
             <Pressable
               key={`${option.title}-${index}`}
               testID={`plan-nutrition-meal-option-${index}`}
-              accessibilityRole="button"
-              accessibilityState={{ selected }}
+              accessibilityRole="radio"
+              accessibilityState={{ selected: selected, checked: selected }}
               className={`rounded-xl border px-3 py-3 ${
                 selected ? 'border-brand bg-brand/10' : 'border-border bg-card'
               }`}

@@ -88,7 +88,10 @@ function AthleteAvatar({ name }: { name?: string | null }) {
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
     <View className="mt-8">
-      <Text className="mb-2 text-xs font-semibold uppercase tracking-widest text-text-muted">
+      <Text
+        accessibilityRole="header"
+        className="mb-2 text-xs font-semibold uppercase tracking-widest text-text-muted"
+      >
         {title}
       </Text>
       <View className="overflow-hidden rounded-xl border border-border bg-card">{children}</View>
@@ -149,6 +152,7 @@ function MenuRow({
       testID={testID}
       accessibilityRole="button"
       accessibilityLabel={title}
+      accessibilityValue={{ text: detail }}
       className="active:opacity-80"
       onPress={onPress}
     >
@@ -244,13 +248,16 @@ export default function MoreScreen() {
           />
         }
       >
-        <Text className="text-2xl font-semibold text-text-primary">{t('More')}</Text>
+        <Text accessibilityRole="header" className="text-2xl font-semibold text-text-primary">
+          {t('More')}
+        </Text>
 
         {/* Interactive Profile Header Card */}
         <Pressable
           testID="more-athlete-profile"
           accessibilityRole="button"
           accessibilityLabel={t('Athlete profile')}
+          accessibilityValue={{ text: user?.name || user?.email || t('Athlete') }}
           className="mt-6 flex-row items-center rounded-xl border border-border bg-card p-4 active:opacity-80"
           onPress={() => router.push(APP_HREFS.athlete as Href)}
         >

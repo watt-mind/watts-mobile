@@ -54,10 +54,11 @@ export function WellnessScoreCard({
             <Pressable
               key={score}
               testID={`${label.toLowerCase()}-score-${score}`}
-              accessibilityRole="button"
+              accessibilityRole="radio"
               accessibilityLabel={`${label} ${score}`}
-              accessibilityState={{ selected: active }}
-              className="h-9 flex-1 items-center justify-center rounded-lg active:opacity-80"
+              accessibilityState={{ checked: active }}
+              hitSlop={{ top: 4, bottom: 4 }}
+              className="min-h-9 flex-1 items-center justify-center rounded-lg active:opacity-80"
               style={{
                 backgroundColor: active ? tintColor : isFilled ? `${tintColor}22` : theme.border,
                 borderWidth: active ? 1.5 : 0,

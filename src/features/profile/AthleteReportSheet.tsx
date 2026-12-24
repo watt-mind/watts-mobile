@@ -54,7 +54,10 @@ function FitnessLead({ section }: { section: AthleteReportSection }) {
   return (
     <View className="mt-6 border-t border-border/80 pt-5">
       <View className="flex-row items-start justify-between gap-3">
-        <Text className="min-w-0 flex-1 text-lg font-semibold text-text-primary">
+        <Text
+          accessibilityRole="header"
+          className="min-w-0 flex-1 text-lg font-semibold text-text-primary"
+        >
           {section.title}
         </Text>
         {section.badge ? <AthleteStatusBadge badge={section.badge} /> : null}
@@ -81,7 +84,10 @@ function SecondarySection({ section }: { section: AthleteReportSection }) {
   return (
     <View className="mt-5 border-t border-border/80 pt-4">
       <View className="flex-row items-start justify-between gap-3">
-        <Text className="min-w-0 flex-1 text-base font-semibold text-text-primary">
+        <Text
+          accessibilityRole="header"
+          className="min-w-0 flex-1 text-base font-semibold text-text-primary"
+        >
           {section.title}
         </Text>
         {section.badge ? <AthleteStatusBadge badge={section.badge} /> : null}
@@ -157,7 +163,7 @@ export function AthleteReportSheet({
       <SafeAreaView className="flex-1 bg-surface" edges={PAGE_SHEET_EDGES}>
         <View className="flex-row items-start justify-between border-b border-border px-6 py-4">
           <View className="min-w-0 flex-1 pr-3">
-            <Text className="text-xl font-semibold text-text-primary">
+            <Text accessibilityRole="header" className="text-xl font-semibold text-text-primary">
               {t('AI Athlete Profile')}
             </Text>
             <Text className="mt-1 text-sm text-text-muted">
@@ -183,7 +189,10 @@ export function AthleteReportSheet({
           ) : (
             <>
               <View>
-                <Text className="text-xs font-semibold uppercase tracking-widest text-text-muted">
+                <Text
+                  accessibilityRole="header"
+                  className="text-xs font-semibold uppercase tracking-widest text-text-muted"
+                >
                   {t('Profile overview')}
                 </Text>
                 {report.executiveSummary ? (
@@ -209,6 +218,7 @@ export function AthleteReportSheet({
               ))}
 
               <AnimatedPressable
+                accessibilityRole="link"
                 className="mt-6 self-start"
                 hitSlop={8}
                 onPress={() => {

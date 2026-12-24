@@ -49,11 +49,17 @@ export function SportsSection() {
           <Text className="text-sm text-danger">
             {friendlyError(error, t('Could not load sport profiles'))}
           </Text>
-          <Pressable className="mt-2" hitSlop={8} onPress={() => void refetch()}>
+          <Pressable
+            accessibilityRole="button"
+            className="mt-2"
+            hitSlop={8}
+            onPress={() => void refetch()}
+          >
             <Text className="font-semibold text-brand">{t('Retry')}</Text>
           </Pressable>
         </View>
         <Pressable
+          accessibilityRole="link"
           className="mt-4 py-1 active:opacity-70"
           hitSlop={8}
           onPress={() => void openWeb()}
@@ -68,7 +74,10 @@ export function SportsSection() {
 
   return (
     <View className="mt-6">
-      <Text className="mb-1 text-xs font-semibold uppercase tracking-widest text-text-muted">
+      <Text
+        accessibilityRole="header"
+        className="mb-1 text-xs font-semibold uppercase tracking-widest text-text-muted"
+      >
         {t('Sport profiles')}
       </Text>
 
@@ -85,6 +94,15 @@ export function SportsSection() {
                 key={profile.id}
                 accessibilityRole="button"
                 accessibilityLabel={displaySportName(profile)}
+                accessibilityValue={{
+                  text: [
+                    profile.isDefault ? t('Default') : null,
+                    subtitle,
+                    thresholdSummary(profile),
+                  ]
+                    .filter(Boolean)
+                    .join(', '),
+                }}
                 className="rounded-xl border border-border bg-card/80 px-4 py-3 active:opacity-80"
                 onPress={() => router.push(APP_HREFS.sportProfile(profile.id) as Href)}
               >
@@ -93,18 +111,18 @@ export function SportsSection() {
                     <View className="flex-row items-center justify-between gap-2">
                       <Text
                         className="flex-1 text-base font-semibold text-text-primary"
-                        numberOfLines={1}
+                        numberOfLines={2}
                       >
                         {displaySportName(profile)}
                       </Text>
                       {profile.isDefault ? (
-                        <Text className="text-[10px] font-semibold uppercase tracking-wide text-brand">
+                        <Text className="text-[11px] font-semibold uppercase tracking-wide text-brand">
                           {t('Default')}
                         </Text>
                       ) : null}
                     </View>
                     {subtitle ? (
-                      <Text className="mt-1 text-xs text-text-muted" numberOfLines={1}>
+                      <Text className="mt-1 text-xs text-text-muted" numberOfLines={2}>
                         {subtitle}
                       </Text>
                     ) : null}
@@ -121,6 +139,7 @@ export function SportsSection() {
       )}
 
       <Pressable
+        accessibilityRole="link"
         className="mt-4 py-1 active:opacity-70"
         hitSlop={8}
         onPress={() => void openWeb()}
