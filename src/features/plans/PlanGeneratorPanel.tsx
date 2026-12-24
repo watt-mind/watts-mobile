@@ -1,7 +1,7 @@
 /* Hallmark · genre: modern-minimal · design-system: docs/DESIGN.md · designed-as-app
  * pre-emit critique: P5 H5 E5 S4 R5 V4 — goal → days → volume → sports → timeline → approach
  */
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Text, TextInput, View } from 'react-native';
@@ -37,6 +37,7 @@ import {
   DURATION_WEEK_CHIPS,
   formatGenerateProgress,
   isPlanSpanValid,
+  addWeeksToYmd,
   mapPhaseGlance,
   mergeAvailability,
   PLAN_STRATEGY_OPTIONS,
@@ -74,6 +75,7 @@ type FormStep = (typeof FORM_STEPS)[number];
 type LastAction = 'generate' | 'preview' | 'activate';
 
 const DEFAULT_TRAINING_DAYS = [1, 3, 5];
+const DRAFT_QUERY_KEY = ['plans', 'draft'] as const;
 
 type Props = {
   /** Preferred default when multiple goals exist (activation primary / host). */
@@ -198,6 +200,7 @@ export function PlanGeneratorPanel({
     selectedGoalIdOverride && goalIds.includes(selectedGoalIdOverride)
       ? selectedGoalIdOverride
       : defaultGoalId;
+  const queryClient = useQueryClient();
   const availabilityQuery = useQuery({
     queryKey: ['plans', 'availability'],
     queryFn: fetchAvailability,
@@ -209,7 +212,12 @@ export function PlanGeneratorPanel({
   /** Null until the athlete changes them: the saved schedule counts until then. */
   const [pickedDays, setPickedDays] = useState<number[] | null>(null);
   const days = pickedDays ?? (savedDays.length > 0 ? savedDays : DEFAULT_TRAINING_DAYS);
-  const draftQuery = useQuery({ queryKey: ['plans', 'draft'], queryFn: fetchDraftPlan });
+  const draftQuery = useQuery({ queryKey: DRAFT_QUERY_KEY, queryFn: fetchDraftPlan });
+  // Activation moves the start but not the weeks, so an old draft would begin in its middle.
+  const draftStart = localDateKey(draftQuery.data?.plan?.startDate);
+  const canResumeDraft =
+    draftQuery.data != null && draftStart != null && draftStart > addWeeksToYmd(localDateYmd(), -1);
+
   const [volumeHours, setVolumeHours] = useState(6);
   const [sports, setSports] = useState<string[]>(['Ride']);
   const [strategy, setStrategy] = useState<PlanStrategy>('LINEAR');
@@ -354,8 +362,15 @@ export function PlanGeneratorPanel({
       hapticSuccess();
     } catch (err) {
       if (signal.aborted) throw err;
+      const quotaReached = parseQuotaError(err, 'WORKOUT_GENERATION') != null;
+      setOutOfAllowance(quotaReached);
       setError(
-        `${friendlyError(err, 'Could not generate the first week')} Your plan is saved, and you can activate it without the preview.`,
+        `${friendlyError(err, 'Could not generate the first week')} ${
+          // Activating draws on the same allowance.
+          quotaReached
+            ? 'Your plan is saved, so you can activate it later.'
+            : 'Your plan is saved, and you can activate it without the preview.'
+        }`,
       );
       hapticError();
     }
@@ -396,6 +411,8 @@ export function PlanGeneratorPanel({
         startingPhase,
         ...(customInstructions.trim() ? { customInstructions: customInstructions.trim() } : {}),
       });
+      // The server replaced any earlier draft, also when Cancel was tapped meanwhile.
+      queryClient.setQueryData(DRAFT_QUERY_KEY, result);
       if (signal.aborted) return;
       showPlan(result, startYmd);
       await previewFirstWeek(result, signal);
@@ -414,8 +431,7 @@ export function PlanGeneratorPanel({
     hapticLight();
     setError(null);
     setLastAction(null);
-    const start = localDateKey(draft.plan?.startDate);
-    showPlan(draft, start && start > localDateYmd() ? start : localDateYmd());
+    showPlan(draft, draftStart && draftStart > localDateYmd() ? draftStart : localDateYmd());
     setPhase('preview');
   };
 
@@ -439,6 +455,7 @@ export function PlanGeneratorPanel({
     setError(null);
     try {
       await activatePlan(planId, activateStartYmd ?? undefined);
+      queryClient.setQueryData(DRAFT_QUERY_KEY, null);
       hapticSuccess();
       await onActivated(planId);
     } catch (err) {
@@ -530,7 +547,7 @@ export function PlanGeneratorPanel({
 
       {phase === 'form' && formStep === 'goal' ? (
         <>
-          {draftQuery.data ? (
+          {canResumeDraft ? (
             <View
               testID="plan-generator-draft"
               className="gap-3 rounded-xl border border-brand/40 bg-card p-4"

@@ -158,3 +158,10 @@ describe('convertWeightText', () => {
     expect(convertWeightText('abc', 'Kilograms', 'Pounds')).toBe('abc');
   });
 });
+
+describe('logFormInvalidFields', () => {
+  it('rejects a weight of zero, which the server never accepts', () => {
+    expect(logFormInvalidFields({ ...emptyLogForm(), weight: '0' })).toEqual(['weight']);
+    expect(logFormInvalidFields({ ...emptyLogForm(), weight: '70' })).toEqual([]);
+  });
+});

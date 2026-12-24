@@ -1,6 +1,7 @@
+import * as WebBrowser from 'expo-web-browser';
 import { Alert } from 'react-native';
 
-import { dangerZoneWebPath } from '@/src/features/profile/mapProfile';
+import { absoluteInstanceUrl, dangerZoneWebPath } from '@/src/features/profile/mapProfile';
 
 import { openInstanceWebAsCurrentAccount } from './openInstanceWeb';
 
@@ -10,13 +11,26 @@ type Account = {
 };
 
 async function openDeletionPage(account: Account): Promise<void> {
-  if (await openInstanceWebAsCurrentAccount(account.instanceUrl, dangerZoneWebPath())) return;
+  const { instanceUrl } = account;
+  const who = account.user?.email || account.user?.name || 'the account you want to delete';
+  if (await openInstanceWebAsCurrentAccount(instanceUrl, dangerZoneWebPath())) return;
   Alert.alert(
     'Could not open account deletion',
-    'We could not sign you in to the page where you confirm the deletion. Nothing was deleted. Check your connection and try again.',
+    `We could not sign you in to the page where you confirm the deletion. Nothing was deleted. Try again, or open the page yourself and make sure the browser is signed in as ${who}.`,
     [
       { text: 'Cancel', style: 'cancel' },
       { text: 'Try again', onPress: () => void openDeletionPage(account) },
+      ...(instanceUrl
+        ? [
+            {
+              text: 'Open in browser',
+              onPress: () =>
+                void WebBrowser.openBrowserAsync(
+                  absoluteInstanceUrl(instanceUrl, dangerZoneWebPath()),
+                ),
+            },
+          ]
+        : []),
     ],
   );
 }

@@ -1,3 +1,4 @@
+import { settleWithin } from '@/src/lib/settleWithin';
 import { deleteItemAsync, getItemAsync, setItemAsync } from '@/src/storage/secureStorage';
 
 import { fetchNotificationPreferences, registerMobileDevice, unregisterMobileDevice } from './api';
@@ -32,6 +33,13 @@ async function clearPendingPushUnregister(): Promise<void> {
   }
 }
 
+/**
+ * The removal of the last sign-out. Sign-out itself stops waiting after a while, but a new
+ * registration must come after it, or the late removal would detach the new account.
+ */
+let signOutRemoval: Promise<void> = Promise.resolve();
+const SIGN_OUT_REMOVAL_WAIT_MS = 60_000;
+
 export type PushRegistrationStatus =
   | { state: 'skipped'; reason: string }
   | { state: 'registered'; token: string }
@@ -39,6 +47,8 @@ export type PushRegistrationStatus =
   | { state: 'failed'; error: string };
 
 export async function registerPushForAuthenticatedSession(): Promise<PushRegistrationStatus> {
+  await settleWithin(signOutRemoval, SIGN_OUT_REMOVAL_WAIT_MS);
+
   const platform = resolveDevicePlatform();
   if (!platform) {
     return { state: 'skipped', reason: 'Push registration is not supported on this platform' };
@@ -81,12 +91,16 @@ export async function registerPushForAuthenticatedSession(): Promise<PushRegistr
 /** Sign-out waits for this, so a dead connection must not hold it up for long. */
 const SIGN_OUT_UNREGISTER_TIMEOUT_MS = 5_000;
 
-export async function clearPushRegistrationOnSignOut({
-  sessionUsable,
-}: {
+export function clearPushRegistrationOnSignOut(options: {
   /** False once the server rejected the session: it can't authenticate the request anymore. */
   sessionUsable: boolean;
 }): Promise<void> {
+  const removal = removePushRegistration(options.sessionUsable);
+  signOutRemoval = removal.catch(() => undefined);
+  return removal;
+}
+
+async function removePushRegistration(sessionUsable: boolean): Promise<void> {
   const token = await getStoredPushToken();
   if (token) {
     try {
@@ -95,10 +109,10 @@ export async function clearPushRegistrationOnSignOut({
       await clearPendingPushUnregister();
     } catch (error) {
       console.warn('Failed to unregister push device on sign-out', error);
-      // The server still knows this device. Stop delivery on the device itself, and
-      // remember the token for the next session that can authenticate.
-      await stopPushDelivery();
+      // The server still knows this device. Remember the token for the next session that can
+      // authenticate, and stop delivery on the device itself, which can take long offline.
       await markPendingPushUnregister(token);
+      await stopPushDelivery();
     }
   }
   try {

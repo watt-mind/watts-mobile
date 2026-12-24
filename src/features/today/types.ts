@@ -75,6 +75,7 @@ export type ActivityRecommendationApi = {
   confidence?: number | null;
   reasoning?: string | null;
   status?: string | null;
+  createdAt?: string | null;
   userAccepted?: boolean | null;
   analysisJson?: {
     key_factors?: string[] | null;

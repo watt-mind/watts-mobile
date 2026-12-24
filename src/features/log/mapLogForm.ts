@@ -81,7 +81,8 @@ export function logFormInvalidFields(values: LogFormValues): ('sleepHours' | 'we
   if (values.sleepHours.trim() && parseOptionalNumber(values.sleepHours) === undefined) {
     invalid.push('sleepHours');
   }
-  if (values.weight.trim() && parseOptionalNumber(values.weight) === undefined) {
+  // Zero is a number, but the server only takes a real weight.
+  if (values.weight.trim() && !((parseOptionalNumber(values.weight) ?? 0) > 0)) {
     invalid.push('weight');
   }
   return invalid;

@@ -10,9 +10,23 @@ import {
   wellnessQueueSession,
   wellnessQueueTimestamp,
 } from './offlineWellnessQueue';
-import type { WellnessUploadPayload } from './types';
+import type { WellnessDay, WellnessUploadPayload } from './types';
 
 export const TODAY_WELLNESS_KEY = ['wellness', 'today'] as const;
+
+function emptyWellnessDay(date: string): WellnessDay {
+  return {
+    id: `queued-${date}`,
+    date,
+    mood: null,
+    stress: null,
+    fatigue: null,
+    soreness: null,
+    sleepHours: null,
+    comments: null,
+    weight: null,
+  };
+}
 
 export type SaveWellnessResult = {
   /** True when the payload was queued locally and will sync on reconnect. */
@@ -53,8 +67,14 @@ export function useSaveWellnessCheckin() {
       await retireSupersededWellness(payload, startedAt, session);
       return { queuedOffline: false };
     },
-    onSuccess: async (result) => {
-      if (!result.queuedOffline) {
+    onSuccess: async (result, payload) => {
+      if (result.queuedOffline) {
+        // Show the queued values, or a later edit is compared with the old ones and lost.
+        queryClient.setQueryData<WellnessDay | null>(
+          [...TODAY_WELLNESS_KEY, payload.date],
+          (saved) => ({ ...(saved ?? emptyWellnessDay(payload.date)), ...payload }),
+        );
+      } else {
         await queryClient.invalidateQueries({ queryKey: TODAY_WELLNESS_KEY });
       }
     },

@@ -247,6 +247,21 @@ export function isRecommendationReady(raw: ActivityRecommendationApi): boolean {
   return raw.status == null || raw.status.toUpperCase() === 'COMPLETED';
 }
 
+/** An analysis normally takes a minute or two; one that is still open after this has died. */
+const ANALYSIS_MAX_MS = 5 * 60_000;
+
+/** State of an analysis that is not advice (yet), or null when there is none or it is ready. */
+export function unfinishedAnalysis(
+  raw: ActivityRecommendationApi | null | undefined,
+  now = Date.now(),
+): 'running' | 'failed' | null {
+  if (!raw?.id || isRecommendationReady(raw)) return null;
+  const startedAt = raw.createdAt ? new Date(raw.createdAt).getTime() : NaN;
+  return raw.status?.toUpperCase() !== 'FAILED' && now - startedAt < ANALYSIS_MAX_MS
+    ? 'running'
+    : 'failed';
+}
+
 function unfinishedLabel(status: string | null | undefined): string {
   return status?.toUpperCase() === 'FAILED' ? 'Analysis didn’t finish' : 'Analyzing your day…';
 }

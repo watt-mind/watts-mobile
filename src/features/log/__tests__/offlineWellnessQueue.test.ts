@@ -4,6 +4,8 @@ import { onlineManager } from '@tanstack/react-query';
 
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
+import { ApiError } from '@/src/api/errors';
+
 import { saveWellnessCheckin } from '../api';
 import {
   MAX_PENDING_WELLNESS_CHECKINS,
@@ -270,5 +272,23 @@ describe('account changes and parallel saves', () => {
       session,
     );
     expect(await loadPendingWellnessCheckin()).toBeNull();
+  });
+});
+
+describe('a check-in the server does not accept', () => {
+  it('is dropped, so later days still sync', async () => {
+    await clearPendingWellnessCheckin();
+    vi.mocked(onlineManager.isOnline).mockReturnValue(true);
+    await enqueueWellnessCheckin({ date: '2026-07-19', weight: 0 });
+    await enqueueWellnessCheckin({ date: '2026-07-20', mood: 5 });
+    vi.mocked(saveWellnessCheckin)
+      .mockReset()
+      .mockRejectedValueOnce(new ApiError('Invalid', 400))
+      .mockResolvedValue(undefined);
+
+    expect(await flushPendingWellnessCheckin()).toBe(true);
+
+    expect(saveWellnessCheckin).toHaveBeenLastCalledWith({ date: '2026-07-20', mood: 5 });
+    expect(await loadPendingWellnessCheckins()).toEqual([]);
   });
 });

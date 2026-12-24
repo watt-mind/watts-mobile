@@ -115,6 +115,8 @@ export async function rememberIdentity(identity: string): Promise<void> {
 
 /** Call when an account leaves the device, so the next one never starts on its permission. */
 export async function forgetLastIdentity(): Promise<void> {
+  // The next sign-in looks the answer up again: it may have been given on another device.
+  states.clear();
   await AsyncStorage.removeItem(LAST_IDENTITY_KEY);
 }
 

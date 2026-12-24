@@ -1,6 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { onlineManager } from '@tanstack/react-query';
 
+import { ApiError } from '@/src/api/errors';
 import { getAuthSessionGeneration } from '@/src/auth/authSessionGeneration';
 
 import { saveWellnessCheckin } from './api';
@@ -229,6 +230,12 @@ export async function flushPendingWellnessCheckin(): Promise<boolean> {
     try {
       await saveWellnessCheckin(entry.payload);
     } catch (error) {
+      if (error instanceof ApiError && (error.status === 400 || error.status === 422)) {
+        // It will never be accepted, and would hold back every later day.
+        console.warn('Dropping an offline check-in the server does not accept', error);
+        await clearEntryIfUnchanged(entry, session);
+        continue;
+      }
       // Almost certainly connectivity: stop here so the rest stay queued.
       if (!synced) throw error;
       console.warn('Partial offline wellness flush; remaining check-ins stay queued', error);

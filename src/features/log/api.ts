@@ -1,4 +1,5 @@
 import { apiFetch } from '@/src/api/client';
+import { ApiError } from '@/src/api/errors';
 
 import { localDateYmd } from '@/src/lib/date';
 import { pickTodayWellness } from './mapLogForm';
@@ -30,6 +31,6 @@ export async function saveWellnessCheckin(payload: WellnessUploadPayload): Promi
     } catch {
       // ignore
     }
-    throw new Error(message);
+    throw new ApiError(message, response.status);
   }
 }

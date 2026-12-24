@@ -71,6 +71,8 @@ const queryClient = createAppQueryClient();
  */
 async function runTeardown(sessionRejected: boolean): Promise<void> {
   if (sessionRejected) await clearPushForAccount(false);
+  // A response that arrives now would put the previous athlete back on the widget.
+  await queryClient.cancelQueries();
   await clearLocalAccountData();
   await teardownSessionCaches({
     cancelQueries: () => queryClient.cancelQueries(),

@@ -12,6 +12,7 @@ import {
   recoverySentimentFromLabel,
   recoverySentimentFromNumber,
   recoverySentimentFromValue,
+  unfinishedAnalysis,
 } from '../mapTodayPayload';
 import type { ActivityRecommendationApi } from '../types';
 
@@ -300,5 +301,19 @@ describe('unfinished analysis', () => {
       const raw = { ...placeholder, status } as ActivityRecommendationApi;
       expect(mapTodayPayload(raw).action).toBe('proceed');
     }
+  });
+});
+
+describe('unfinishedAnalysis', () => {
+  const now = Date.parse('2026-12-24T08:10:00Z');
+  const at = (status: string, createdAt: string) =>
+    unfinishedAnalysis({ id: 'rec-1', status, createdAt } as ActivityRecommendationApi, now);
+
+  it('tells a running analysis from one that failed or died', () => {
+    expect(at('PROCESSING', '2026-12-24T08:09:00Z')).toBe('running');
+    expect(at('PROCESSING', '2026-12-24T07:00:00Z')).toBe('failed');
+    expect(at('FAILED', '2026-12-24T08:09:00Z')).toBe('failed');
+    expect(at('COMPLETED', '2026-12-24T08:09:00Z')).toBeNull();
+    expect(unfinishedAnalysis(null, now)).toBeNull();
   });
 });

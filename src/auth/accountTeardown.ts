@@ -1,3 +1,5 @@
+import { settleWithin } from '@/src/lib/settleWithin';
+
 /**
  * Everything on this device that belongs to one athlete and must not reach the next one.
  * Each exit from a session (sign-out, rejected session, instance switch) runs all of it.
@@ -5,6 +7,10 @@
  * Modules are imported on demand: this file is reachable from the auth context, and the
  * features below import the API client, which depends on auth.
  */
+
+/** Signing out has to work without a connection, where these requests only end in timeouts. */
+const PUSH_REMOVAL_LIMIT_MS = 8_000;
+
 type Step = { label: string; run: () => Promise<unknown> };
 
 const LOCAL_STEPS: Step[] = [
@@ -65,11 +71,12 @@ export async function clearLocalAccountData(): Promise<void> {
  * `sessionUsable`: whether the session can still authenticate, so call it before revoking.
  */
 export async function clearPushForAccount(sessionUsable: boolean): Promise<void> {
-  await runStep({
+  const removal = runStep({
     label: 'push registration',
     run: async () =>
       (
         await import('@/src/features/notifications/pushRegistration')
       ).clearPushRegistrationOnSignOut({ sessionUsable }),
   });
+  await settleWithin(removal, PUSH_REMOVAL_LIMIT_MS);
 }
