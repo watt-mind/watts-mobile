@@ -11,6 +11,7 @@ import { WellnessOverviewSheet } from '@/src/features/wellness/WellnessOverviewS
 import { localDateYmd } from '@/src/lib/date';
 import { useThemeColors } from '@/src/theme/useThemeColors';
 import { t, tn } from '@/src/i18n';
+import { useLargeText } from '@/src/hooks/useLargeText';
 
 function staleCaption(
   hasCurrentDayWellness: boolean,
@@ -71,9 +72,10 @@ function WellnessTile({
   lowerIsBetter?: boolean;
   icon: IconName;
 }) {
+  const { columnStyle } = useLargeText();
   const theme = useThemeColors();
   return (
-    <View className="flex-1">
+    <View className="flex-1" style={columnStyle}>
       <View className="flex-row items-center gap-1.5">
         <AppIcon name={icon} size={13} tintColor={theme.textMuted} />
         <Text className="text-[11px] font-bold uppercase tracking-wide text-text-muted">
@@ -181,7 +183,7 @@ export function WellnessSection({
                 .join(', '),
             }}
             onPress={() => setOverviewOpen(true)}
-            className="mt-3 flex-row gap-2.5 active:opacity-90"
+            className="mt-3 flex-row flex-wrap gap-2.5 active:opacity-90"
           >
             {sleepVal != null ? (
               <WellnessTile

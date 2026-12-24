@@ -17,6 +17,7 @@ import {
 import { TrainingLoadSheet } from './TrainingLoadSheet';
 import { usePmcQuery } from './usePmc';
 import { t } from '@/src/i18n';
+import { useLargeText } from '@/src/hooks/useLargeText';
 
 function TrendBadge({
   value,
@@ -97,7 +98,7 @@ export function TrainingLoadGlance() {
         onPress={() => setOpen(true)}
         className="mt-3 active:opacity-90"
       >
-        <View className="flex-row items-end justify-between gap-3">
+        <View className="flex-row flex-wrap items-end justify-between gap-3">
           <LoadCell
             label={t('Fitness')}
             sublabel="CTL"
@@ -142,8 +143,9 @@ function LoadCell({
   trend: number | null;
   lowerIsBetter?: boolean;
 }) {
+  const { columnStyle } = useLargeText();
   return (
-    <View className="flex-1">
+    <View className="flex-1" style={columnStyle}>
       <Text className="text-[11px] font-bold uppercase tracking-wide text-text-muted">{label}</Text>
       <Text className="text-[11px] font-normal lowercase text-text-muted">({sublabel})</Text>
       <View className="mt-1 flex-row flex-wrap items-center gap-1.5">

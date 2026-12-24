@@ -257,7 +257,7 @@ export default function LogScreen() {
           keyboardShouldPersistTaps="handled"
         >
           {/* Top Header */}
-          <View className="mb-1 flex-row items-baseline justify-between">
+          <View className="mb-1 flex-row flex-wrap items-baseline justify-between gap-x-3">
             <Text accessibilityRole="header" className="text-2xl font-semibold text-text-primary">
               {t('Today’s Log')}
             </Text>

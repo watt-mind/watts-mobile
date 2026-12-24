@@ -13,6 +13,7 @@ import { useUpcomingPlannedQuery } from '@/src/features/activity/useActivity';
 import { localDateKey } from '@/src/lib/date';
 import { APP_HREFS } from '@/src/linking/appHrefs';
 import { t } from '@/src/i18n';
+import { useLargeText } from '@/src/hooks/useLargeText';
 
 const TEASER_LIMIT = 3;
 
@@ -70,6 +71,7 @@ export function ComingUpStrip({ excludePlannedId }: ComingUpStripProps) {
 }
 
 function ComingUpRow({ item }: { item: PlannedListItem }) {
+  const { lineLimit } = useLargeText();
   const meta = [
     formatActivityDate(item.date),
     humanizeWorkoutType(item.type),
@@ -87,7 +89,7 @@ function ComingUpRow({ item }: { item: PlannedListItem }) {
     >
       <SportIcon type={item.type} size={32} />
       <View className="min-w-0 flex-1">
-        <Text className="text-base font-medium text-text-primary" numberOfLines={2}>
+        <Text className="text-base font-medium text-text-primary" numberOfLines={lineLimit(2)}>
           {item.title}
         </Text>
         {meta ? <Text className="mt-1 text-sm text-text-muted">{meta}</Text> : null}

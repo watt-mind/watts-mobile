@@ -24,6 +24,7 @@ import { humanizeWorkoutType } from '@/src/lib/humanizeWorkoutType';
 import { APP_HREFS } from '@/src/linking/appHrefs';
 import { useThemeColors } from '@/src/theme/useThemeColors';
 import { t } from '@/src/i18n';
+import { useLargeText } from '@/src/hooks/useLargeText';
 
 /** Root-stack lists opened from tabs/deep links often omit the native back chevron. */
 function goBackFromUpcomingList() {
@@ -35,6 +36,7 @@ function goBackFromUpcomingList() {
 }
 
 function PlannedRow({ item, mark }: { item: PlannedListItem; mark: ComplianceMark | undefined }) {
+  const { lineLimit } = useLargeText();
   // Date lives in the section header — keep type · duration · TSS only.
   const meta = [
     humanizeWorkoutType(item.type),
@@ -55,7 +57,10 @@ function PlannedRow({ item, mark }: { item: PlannedListItem; mark: ComplianceMar
         <SportIcon type={item.type} size={32} />
         <View className="min-w-0 flex-1">
           <View className="flex-row items-center">
-            <Text className="shrink text-base font-semibold text-text-primary" numberOfLines={2}>
+            <Text
+              className="shrink text-base font-semibold text-text-primary"
+              numberOfLines={lineLimit(2)}
+            >
               {item.title}
             </Text>
             <ComplianceMarkView mark={mark} />

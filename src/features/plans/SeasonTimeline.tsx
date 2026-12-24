@@ -10,6 +10,7 @@ import { blockTypeColor } from '@/src/theme/colors';
 import { formatVolumeHours, humanizeBlockType, timelineBlockLabels } from './formatPlanCopy';
 import type { PlanBlockShell, PlanWeekShell } from './types';
 import { t, tn, tTerm } from '@/src/i18n';
+import { useLargeText } from '@/src/hooks/useLargeText';
 
 const MIN_PHASE_WIDTH = 48;
 
@@ -28,10 +29,12 @@ export function SeasonTimeline({
   todayPercent,
   onSelectBlock,
 }: TimelineProps) {
+  const { fontScale, isLarge } = useLargeText();
   if (blocks.length === 0) return null;
 
   const totalWeeks = blocks.reduce((sum, b) => sum + Math.max(1, b.durationWeeks), 0);
-  const scrollDense = blocks.length > 6 || totalWeeks > 24;
+  const minPhaseWidth = MIN_PHASE_WIDTH * fontScale;
+  const scrollDense = isLarge || blocks.length > 6 || totalWeeks > 24;
   // Only label “Today” when the needle is actually drawable inside the season.
   const showToday = todayPercent != null && todayPercent > 0 && todayPercent < 100 && !scrollDense;
   const labels = timelineBlockLabels(blocks);
@@ -68,7 +71,7 @@ export function SeasonTimeline({
                 block={block}
                 label={tTerm(labels.get(block.id) ?? block.name)}
                 selected={block.id === selectedBlockId}
-                width={Math.max(MIN_PHASE_WIDTH, Math.max(1, block.durationWeeks) * 36)}
+                width={Math.max(minPhaseWidth, Math.max(1, block.durationWeeks) * 36)}
                 onPress={() => onSelectBlock(block.id)}
               />
             ))}

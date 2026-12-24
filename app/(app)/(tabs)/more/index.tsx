@@ -25,6 +25,7 @@ import { openExternalUrl } from '@/src/features/subscriptions/links';
 import { useSubscriptionSummary } from '@/src/features/subscriptions/useSubscriptions';
 import { useTabScrollPadding } from '@/src/hooks/useTabScrollPadding';
 import { APP_HREFS } from '@/src/linking/appHrefs';
+import { DynamicTypeRules } from '@/src/theme/typography';
 import { useThemeColors } from '@/src/theme/useThemeColors';
 import { openInstanceWeb } from '@/src/features/account/openInstanceWeb';
 import { canUseAthleteReferralShare } from '@/src/features/referrals/isHostedReferralInstance';
@@ -77,7 +78,12 @@ function AthleteAvatar({ name }: { name?: string | null }) {
 
   return (
     <View className="h-12 w-12 items-center justify-center rounded-full border border-brand/40 bg-brand/20">
-      <Text className="text-base font-bold text-brand">{initials}</Text>
+      <Text
+        className="text-base font-bold text-brand"
+        maxFontSizeMultiplier={DynamicTypeRules.maxFontSizeMultiplierBadge}
+      >
+        {initials}
+      </Text>
     </View>
   );
 }

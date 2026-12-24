@@ -20,6 +20,7 @@ import { hapticLight } from '@/src/lib/haptics';
 import { APP_HREFS } from '@/src/linking/appHrefs';
 import { useThemeColors } from '@/src/theme/useThemeColors';
 import { t } from '@/src/i18n';
+import { useLargeText } from '@/src/hooks/useLargeText';
 
 export default function GoalsListScreen() {
   const theme = useThemeColors();
@@ -148,6 +149,7 @@ export default function GoalsListScreen() {
 }
 
 function GoalListRow({ goal }: { goal: GoalGlance }) {
+  const { lineLimit } = useLargeText();
   const theme = useThemeColors();
   const meta = [goal.typeLabel, goal.targetDateLabel, goal.statusLabel].filter(Boolean).join(' · ');
 
@@ -168,11 +170,11 @@ function GoalListRow({ goal }: { goal: GoalGlance }) {
         </Text>
       </View>
       <View className="min-w-0 flex-1">
-        <Text className="text-base font-medium text-text-primary" numberOfLines={2}>
+        <Text className="text-base font-medium text-text-primary" numberOfLines={lineLimit(2)}>
           {goal.title}
         </Text>
         {meta ? (
-          <Text className="mt-1 text-sm text-text-muted" numberOfLines={2}>
+          <Text className="mt-1 text-sm text-text-muted" numberOfLines={lineLimit(2)}>
             {meta}
           </Text>
         ) : null}

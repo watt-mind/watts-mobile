@@ -46,6 +46,7 @@ import {
   type NutritionQuickLogForm,
 } from './types';
 import { t, tn, tTerm } from '@/src/i18n';
+import { useLargeText } from '@/src/hooks/useLargeText';
 
 const COLLAPSED_ENTRIES = 3;
 
@@ -161,11 +162,12 @@ function MacroTile({
   barClassName: string;
   onPress?: () => void;
 }) {
+  const { columnStyle } = useLargeText();
   const pct = goalProgressPct(value, goal);
 
   const body = (
     <>
-      <View className="flex-row items-center justify-between">
+      <View className="flex-row flex-wrap items-center justify-between gap-x-2">
         <Text className="text-[11px] font-bold uppercase tracking-wider text-text-muted">
           {tTerm(label)}
         </Text>
@@ -185,7 +187,11 @@ function MacroTile({
 
   if (!onPress) {
     return (
-      <View accessible className="flex-1 rounded-xl border border-border bg-card p-3">
+      <View
+        accessible
+        className="flex-1 rounded-xl border border-border bg-card p-3"
+        style={columnStyle}
+      >
         {body}
       </View>
     );
@@ -199,6 +205,7 @@ function MacroTile({
         text: `${formatMacroGrams(value)}${goal != null ? ` / ${formatMacroGrams(goal)}${unit}` : unit}`,
       }}
       className="flex-1 rounded-xl border border-border bg-card p-3 active:opacity-80"
+      style={columnStyle}
       onPress={() => {
         hapticLight();
         onPress();
@@ -548,7 +555,7 @@ export function NutritionSection({ entriesMode = 'full' }: NutritionSectionProps
               </View>
 
               {/* Macros Breakdown Row */}
-              <View className="flex-row gap-2.5">
+              <View className="flex-row flex-wrap gap-2.5">
                 <MacroTile
                   label="Carbs"
                   value={today.carbs}

@@ -60,6 +60,7 @@ import {
   useReplanStructureMutation,
 } from './usePlans';
 import { t, tn } from '@/src/i18n';
+import { useLargeText } from '@/src/hooks/useLargeText';
 
 type SessionEditorContext =
   | {
@@ -1151,6 +1152,7 @@ function SessionRow({
   onMove: () => void;
   onGenerateStructure?: () => void;
 }) {
+  const { lineLimit } = useLargeText();
   const dayKey = localDateKey(item.date);
   const isToday = Boolean(dayKey && dayKey === todayKey);
   const meta = [
@@ -1202,7 +1204,10 @@ function SessionRow({
           <SportIcon type={item.type} size={28} />
           <View className="min-w-0 flex-1">
             <View className="flex-row items-center">
-              <Text className="shrink text-base font-medium text-text-primary" numberOfLines={2}>
+              <Text
+                className="shrink text-base font-medium text-text-primary"
+                numberOfLines={lineLimit(2)}
+              >
                 {item.title}
               </Text>
               <ComplianceMarkView mark={mark} />

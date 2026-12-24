@@ -1,7 +1,7 @@
 /* Hallmark · genre: modern-minimal · design-system: docs/DESIGN.md · designed-as-app */
 import { Link } from 'expo-router';
 import { type ReactNode, useEffect, useState } from 'react';
-import { Image, Linking, Pressable, Text, View } from 'react-native';
+import { Image, Linking, Pressable, ScrollView, Text, View } from 'react-native';
 import Animated, {
   useAnimatedStyle,
   useSharedValue,
@@ -81,7 +81,12 @@ export default function LoginScreen() {
     <SafeAreaView testID="login-screen" className="flex-1 bg-surface">
       <AuthAtmosphere />
 
-      <View className="flex-1 justify-center px-6">
+      <ScrollView
+        // Scrolls once a large text size or a small phone makes the page taller than the screen.
+        contentContainerStyle={{ flexGrow: 1 }}
+        contentContainerClassName="justify-center px-6 py-6"
+        alwaysBounceVertical={false}
+      >
         <EnterSection order={0} reduceMotion={reduceMotion}>
           <Pressable
             accessible={false}
@@ -243,7 +248,7 @@ export default function LoginScreen() {
             </Pressable>
           </View>
         ) : null}
-      </View>
+      </ScrollView>
     </SafeAreaView>
   );
 }

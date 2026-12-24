@@ -7,6 +7,7 @@ import type { CalendarEventGlance } from '@/src/features/events/types';
 import { useUpcomingEventsQuery } from '@/src/features/events/useEvents';
 import { APP_HREFS } from '@/src/linking/appHrefs';
 import { t } from '@/src/i18n';
+import { useLargeText } from '@/src/hooks/useLargeText';
 
 const GLANCE_LIMIT = 3;
 
@@ -44,6 +45,7 @@ export function UpcomingEventsGlance() {
 }
 
 function EventGlanceRow({ event }: { event: CalendarEventGlance }) {
+  const { lineLimit } = useLargeText();
   return (
     <Pressable
       accessibilityRole="button"
@@ -66,11 +68,11 @@ function EventGlanceRow({ event }: { event: CalendarEventGlance }) {
       </View>
 
       <View className="min-w-0 flex-1">
-        <Text className="text-base font-medium text-text-primary" numberOfLines={2}>
+        <Text className="text-base font-medium text-text-primary" numberOfLines={lineLimit(2)}>
           {event.title}
         </Text>
         {event.meta ? (
-          <Text className="mt-1 text-sm text-text-muted" numberOfLines={2}>
+          <Text className="mt-1 text-sm text-text-muted" numberOfLines={lineLimit(2)}>
             {event.meta}
           </Text>
         ) : null}

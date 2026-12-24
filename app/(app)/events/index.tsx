@@ -19,6 +19,7 @@ import { hapticLight } from '@/src/lib/haptics';
 import { APP_HREFS } from '@/src/linking/appHrefs';
 import { useThemeColors } from '@/src/theme/useThemeColors';
 import { t } from '@/src/i18n';
+import { useLargeText } from '@/src/hooks/useLargeText';
 
 export default function UpcomingEventsListScreen() {
   const theme = useThemeColors();
@@ -151,6 +152,7 @@ export default function UpcomingEventsListScreen() {
 }
 
 function EventListRow({ event }: { event: CalendarEventGlance }) {
+  const { lineLimit } = useLargeText();
   const theme = useThemeColors();
 
   return (
@@ -181,10 +183,10 @@ function EventListRow({ event }: { event: CalendarEventGlance }) {
         ) : null}
       </View>
       <View className="min-w-0 flex-1">
-        <Text className="text-base font-medium text-text-primary" numberOfLines={2}>
+        <Text className="text-base font-medium text-text-primary" numberOfLines={lineLimit(2)}>
           {event.title}
         </Text>
-        <Text className="mt-1 text-sm text-text-muted" numberOfLines={2}>
+        <Text className="mt-1 text-sm text-text-muted" numberOfLines={lineLimit(2)}>
           {[event.countdownLabel, event.meta].filter(Boolean).join(' · ')}
         </Text>
       </View>

@@ -32,6 +32,7 @@ import {
 } from './useNutrition';
 import { useNutritionSettingsQuery } from './useNutritionSettings';
 import { t, tTerm } from '@/src/i18n';
+import { useLargeText } from '@/src/hooks/useLargeText';
 
 function openNutritionLog() {
   router.push('/(app)/(tabs)/log?section=nutrition' as Href);
@@ -66,6 +67,7 @@ function MacroColumn({
   color: string;
   onPress?: () => void;
 }) {
+  const { columnStyle } = useLargeText();
   const pct = goalProgressPct(value, goal);
   const Container = onPress ? Pressable : View;
 
@@ -82,8 +84,9 @@ function MacroColumn({
           }
         : {})}
       className={`flex-1 ${onPress ? 'active:opacity-70' : ''}`}
+      style={columnStyle}
     >
-      <View className="flex-row items-center justify-between">
+      <View className="flex-row flex-wrap items-center justify-between gap-x-2">
         <Text className="text-xs font-semibold text-text-muted">{tTerm(label)}</Text>
         {pct != null ? <Text className="text-xs font-medium text-text-muted">{pct}%</Text> : null}
       </View>
@@ -145,7 +148,7 @@ export function NutritionGlance() {
         <View className="mt-3 rounded-2xl border border-border bg-card p-4">
           <Skeleton className="h-7 w-40" />
           <Skeleton className="mt-3 h-1.5 w-full rounded-full" />
-          <View className="mt-4 flex-row gap-3">
+          <View className="mt-4 flex-row flex-wrap gap-3">
             <Skeleton className="h-12 flex-1" />
             <Skeleton className="h-12 flex-1" />
             <Skeleton className="h-12 flex-1" />
@@ -211,7 +214,7 @@ export function NutritionGlance() {
               />
 
               {/* Macros Breakdown Row (Tappable for Carbs, Protein, Fat) */}
-              <View className="mt-4 flex-row gap-3">
+              <View className="mt-4 flex-row flex-wrap gap-3">
                 <MacroColumn
                   label="Carbs"
                   value={today.carbs}
