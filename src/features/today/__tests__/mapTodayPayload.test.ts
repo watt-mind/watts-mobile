@@ -12,6 +12,7 @@ import {
   recoverySentimentFromLabel,
   recoverySentimentFromNumber,
   recoverySentimentFromValue,
+  unfinishedAnalysis,
 } from '../mapTodayPayload';
 import type { ActivityRecommendationApi } from '../types';
 
@@ -278,5 +279,41 @@ describe('recovery sentiment helpers', () => {
     expect(fatigueSentimentFromLabel('elevated')).toBe('poor');
     expect(fatigueSentimentFromLabel('low')).toBe('good');
     expect(fatigueSentimentFromLabel('moderate')).toBe('ok');
+  });
+});
+
+describe('unfinished analysis', () => {
+  const placeholder = { id: 'rec-1', recommendation: 'proceed', reasoning: 'Pending' };
+
+  it.each(['PENDING', 'PROCESSING', 'FAILED'])('shows no advice while it is %s', (status) => {
+    const raw = { ...placeholder, status } as ActivityRecommendationApi;
+    expect(mapTodayPayload(raw)).toMatchObject({
+      recommendationId: null,
+      action: null,
+      rationale: null,
+      canAccept: false,
+    });
+    expect(mapRecommendationDetail(raw)).toBeNull();
+  });
+
+  it('shows a finished one, also from servers that send no status', () => {
+    for (const status of ['COMPLETED', undefined]) {
+      const raw = { ...placeholder, status } as ActivityRecommendationApi;
+      expect(mapTodayPayload(raw).action).toBe('proceed');
+    }
+  });
+});
+
+describe('unfinishedAnalysis', () => {
+  const now = Date.parse('2026-12-24T08:10:00Z');
+  const at = (status: string, createdAt: string) =>
+    unfinishedAnalysis({ id: 'rec-1', status, createdAt } as ActivityRecommendationApi, now);
+
+  it('tells a running analysis from one that failed or died', () => {
+    expect(at('PROCESSING', '2026-12-24T08:09:00Z')).toBe('running');
+    expect(at('PROCESSING', '2026-12-24T07:00:00Z')).toBe('failed');
+    expect(at('FAILED', '2026-12-24T08:09:00Z')).toBe('failed');
+    expect(at('COMPLETED', '2026-12-24T08:09:00Z')).toBeNull();
+    expect(unfinishedAnalysis(null, now)).toBeNull();
   });
 });

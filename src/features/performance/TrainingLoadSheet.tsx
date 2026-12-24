@@ -120,6 +120,9 @@ export function TrainingLoadSheet({ visible, onClose }: { visible: boolean; onCl
                   <LineSeriesChart
                     series={chart.series}
                     durationSec={chart.durationSec}
+                    xUnit="days"
+                    startXLabel={chart.startLabel}
+                    endXLabel={chart.endLabel}
                     height={180}
                   />
                 </View>

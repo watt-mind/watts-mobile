@@ -5,6 +5,7 @@ import { View } from 'react-native';
 
 import { useAuth } from '@/src/auth/AuthContext';
 import { Skeleton, SkeletonScreen } from '@/src/components/Skeleton';
+import { AccountHeaderButton } from '@/src/features/activation/AccountExit';
 import { ActivationConnectivityNotice } from '@/src/features/activation/ActivationConnectivityNotice';
 import { ActivationUnavailable } from '@/src/features/activation/ActivationUnavailable';
 import { activationStepRank, canDismissActivationError } from '@/src/features/activation/mapStatus';
@@ -95,6 +96,7 @@ export default function ActivationLayout() {
           headerTintColor: theme.textPrimary,
           contentStyle: { backgroundColor: theme.surface },
           headerBackButtonDisplayMode: 'minimal',
+          headerRight: () => <AccountHeaderButton />,
         }}
       >
         <Stack.Screen name="index" options={{ headerShown: false }} />

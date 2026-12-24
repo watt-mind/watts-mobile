@@ -133,6 +133,8 @@ Keep this table honest when you add or remove IDs.
 | `ai-consent-screen` / `ai-consent-agree` / `ai-consent-sign-out` | One-time permission to share data with the AI provider, shown once per account after a fresh install | `subflows/e2e-login` |
 | `settings-ai-consent` | Settings → Account → AI data sharing (withdraw) | (reserved) |
 | `consent-ai-switch` | AI permission switch in activation | (reserved; incomplete-activation fixture) |
+| `activation-account` / `activation-sign-out` / `activation-delete-account` | Ways out of activation: header button on every step, buttons on the consent and connection error screens | (reserved; incomplete-activation fixture) |
+| `plan-generator-draft` / `plan-generator-resume-draft` / `plan-generator-continue-without-plan` | Plan generator: continue a saved draft, or go on without a plan when the allowance is used up | (reserved; incomplete-activation fixture) |
 | `finish-setup-card` | Activation card on Today | (reserved; incomplete-activation fixture) |
 
 **Store-gated IDs.** `RestoreRow`, `PlanChooser` and the paywall's plan section mount only when

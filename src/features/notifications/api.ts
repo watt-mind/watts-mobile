@@ -1,5 +1,5 @@
 import { apiFetch } from '@/src/api/client';
-import { getItemAsync, setItemAsync } from '@/src/storage/secureStorage';
+import { deleteItemAsync, getItemAsync, setItemAsync } from '@/src/storage/secureStorage';
 
 import { mapNotificationsList } from './mapNotifications';
 import { DEFAULT_NOTIFICATION_PREFERENCES, normalizeNotificationPreferences } from './preferences';
@@ -18,6 +18,11 @@ async function readErrorMessage(response: Response, fallback: string): Promise<s
 
 async function cachePreferences(preferences: NotificationPreferences): Promise<void> {
   await setItemAsync(PREFS_STORAGE_KEY, JSON.stringify(preferences));
+}
+
+/** The cache is sent along with the next registration, so it must not outlive its account. */
+export async function clearCachedNotificationPreferences(): Promise<void> {
+  await deleteItemAsync(PREFS_STORAGE_KEY);
 }
 
 async function readCachedPreferences(): Promise<NotificationPreferences | null> {
@@ -106,18 +111,25 @@ export async function registerMobileDevice(
   return { ok: true };
 }
 
-export async function unregisterMobileDevice(token: string): Promise<void> {
+/** Throws unless the server no longer has the device, so callers can keep it for a retry. */
+export async function unregisterMobileDevice(
+  token: string,
+  options: { timeoutMs?: number } = {},
+): Promise<void> {
   const response = await apiFetch('/api/mobile/devices', {
     method: 'DELETE',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ token }),
+    timeoutMs: options.timeoutMs,
   });
 
   if (response.status === 404 || response.ok) {
     return;
   }
 
-  console.warn(await readErrorMessage(response, `Device unregister failed (${response.status})`));
+  throw new Error(
+    await readErrorMessage(response, `Device unregister failed (${response.status})`),
+  );
 }
 
 /**

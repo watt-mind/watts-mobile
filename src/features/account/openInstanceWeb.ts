@@ -33,3 +33,23 @@ export async function openInstanceWeb(
   }
   return true;
 }
+
+/**
+ * Open an instance web path only as the account signed in here. The browser may hold
+ * another account's session, so unlike {@link openInstanceWeb} there is no fallback to the
+ * bare URL. Returns `false`, without opening anything, when the handoff isn't available.
+ */
+export async function openInstanceWebAsCurrentAccount(
+  instanceUrl: string | null | undefined,
+  path: string,
+): Promise<boolean> {
+  if (!instanceUrl) return false;
+  try {
+    const { url } = await mintAppWebHandoff(path);
+    if (new URL(url).origin !== new URL(instanceUrl).origin) return false;
+    await WebBrowser.openBrowserAsync(url);
+    return true;
+  } catch {
+    return false;
+  }
+}

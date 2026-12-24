@@ -17,7 +17,7 @@ export function buildCoachSeedContext(input: SeedContextInput): string | null {
   const lines: string[] = [];
   const today = input.today;
 
-  if (today?.action || today?.actionLabel) {
+  if (today?.action) {
     const action = today.actionLabel || today.action;
     lines.push(`Today's recommendation: ${action}.`);
     if (today.rationale?.trim()) {

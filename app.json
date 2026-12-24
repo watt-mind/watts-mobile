@@ -188,6 +188,7 @@
           "background": true
         }
       ],
+      "./plugins/withHealthConnectPrivacyScreen",
       "react-native-health-connect",
       "./plugins/withHealthConnectPermissionDelegate",
       "./plugins/withAndroidReleaseSigning",

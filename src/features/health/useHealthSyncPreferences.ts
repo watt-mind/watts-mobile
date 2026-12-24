@@ -18,7 +18,12 @@ import {
   healthPermissionFailureMessage,
   requestHealthSyncPermissionsResult,
 } from './syncPermissions';
-import { runHealthSyncPass, type SyncPassResult } from './orchestrator';
+import {
+  awaitInFlightHealthSyncPass,
+  bumpHealthSyncGeneration,
+  runHealthSyncPass,
+  type SyncPassResult,
+} from './orchestrator';
 
 /**
  * Result of a preference change, including the first sync pass it kicked off.
@@ -42,11 +47,26 @@ export type HealthSyncPreferenceChange = {
  */
 async function runFirstSyncPass(): Promise<SyncPassResult | null> {
   try {
+    // A pass stopped by switching off may still be winding down, and would be returned instead.
+    await awaitInFlightHealthSyncPass();
     return await runHealthSyncPass();
   } catch (err) {
     console.warn('[HealthSync] First sync pass after preference change failed:', err);
     return null;
   }
+}
+
+/**
+ * Store a switched-off preference and stop uploads that started before it. Stopping comes
+ * last too: a pass starting while the preference is stored may still have read the old one.
+ */
+async function storeAndStopSync(
+  store: () => Promise<HealthSyncPreferences>,
+): Promise<HealthSyncPreferences> {
+  bumpHealthSyncGeneration();
+  const next = await store();
+  bumpHealthSyncGeneration();
+  return next;
 }
 
 export function useHealthSyncPreferences() {
@@ -72,7 +92,7 @@ export function useHealthSyncPreferences() {
       await registerHealthSyncBackgroundTask();
       return { preferences: next, syncPass: await runFirstSyncPass() };
     }
-    const next = await setHealthSyncEnabled(false);
+    const next = await storeAndStopSync(() => setHealthSyncEnabled(false));
     await unregisterHealthSyncBackgroundTask();
     return { preferences: next, syncPass: null };
   }, []);
@@ -84,7 +104,9 @@ export function useHealthSyncPreferences() {
         throw new Error(healthPermissionFailureMessage(request, Platform.OS));
       }
     }
-    const next = await setHealthSyncWorkouts(enabled);
+    const next = enabled
+      ? await setHealthSyncWorkouts(true)
+      : await storeAndStopSync(() => setHealthSyncWorkouts(false));
     if (next.syncEnabled && enabled) {
       return { preferences: next, syncPass: await runFirstSyncPass() };
     }

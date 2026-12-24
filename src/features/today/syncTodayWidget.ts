@@ -4,6 +4,13 @@ import { formatDuration } from '@/src/features/today/mapTodayPayload';
 import type { TodayViewModel } from '@/src/features/today/types';
 import { humanizeWorkoutType } from '@/src/lib/humanizeWorkoutType';
 
+/** Back to the widget's own placeholder texts, so it shows nothing about the previous account. */
+export async function clearTodayWidget(): Promise<void> {
+  if (Platform.OS !== 'ios') return;
+  const widget = (await import('../../../widgets/TodaySessionWidget')).default;
+  widget.updateSnapshot({ actionLabel: '', sessionTitle: '', metaLine: '' });
+}
+
 /** Push Today payload into the iOS home-screen widget (no-op on other platforms). */
 export async function syncTodayWidget(data: TodayViewModel | undefined): Promise<void> {
   if (Platform.OS !== 'ios' || !data) return;

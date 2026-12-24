@@ -73,6 +73,8 @@ export function PushNotificationsBootstrap() {
     registrationInFlightRef.current = true;
     void (async () => {
       try {
+        // A removal that failed at the last sign-out comes first: registering reclaims the device.
+        await retryPendingPushUnregistration();
         const result = await registerPushForAuthenticatedSession();
         if (cancelledRef.current) return;
         if (result.state === 'failed') {
@@ -94,27 +96,6 @@ export function PushNotificationsBootstrap() {
     }
     void Notifications.setBadgeCountAsync(unreadCount);
   }, [status, unreadCount]);
-
-  // Retry any push-device unregistration that failed on a previous sign-out, on launch
-  // and whenever the app returns to the foreground — independent of current auth status,
-  // since the whole point is clearing out a stale registration left over from before.
-  useEffect(() => {
-    if (Platform.OS === 'web') {
-      return;
-    }
-
-    void retryPendingPushUnregistration();
-
-    const subscription = AppState.addEventListener('change', (nextState: AppStateStatus) => {
-      if (nextState === 'active') {
-        void retryPendingPushUnregistration();
-      }
-    });
-
-    return () => {
-      subscription.remove();
-    };
-  }, []);
 
   useEffect(() => {
     if (status !== 'authenticated' || Platform.OS === 'web') {

@@ -2,7 +2,9 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 
 import { COMMON_FREQUENT_FOODS } from './frequentFoods';
 
-export const MEAL_HISTORY_STORAGE_KEY = '@watts_user_meal_history';
+export const MEAL_HISTORY_STORAGE_KEY = 'watts.nutrition.mealHistory.v2';
+/** Survived sign-out in older versions, so it may hold another account's meals: never read it. */
+const LEGACY_STORAGE_KEY = '@watts_user_meal_history';
 const MAX_HISTORY_ITEMS = 20;
 
 export type UserMealHistoryItem = {
@@ -105,11 +107,7 @@ export async function saveMealToHistory(meal: {
   }
 }
 
-/** Clear stored meal history. */
+/** Clear stored meal history, for when an account leaves this device. */
 export async function clearMealHistory(): Promise<void> {
-  try {
-    await AsyncStorage.removeItem(MEAL_HISTORY_STORAGE_KEY);
-  } catch {
-    // ignore
-  }
+  await AsyncStorage.multiRemove([MEAL_HISTORY_STORAGE_KEY, LEGACY_STORAGE_KEY]);
 }

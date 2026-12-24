@@ -1,9 +1,12 @@
 /* Hallmark · genre: modern-minimal · design-system: docs/DESIGN.md · designed-as-app */
-import { useRouter } from 'expo-router';
+import { useRouter, type Href } from 'expo-router';
 import { ScrollView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { useAuth } from '@/src/auth/AuthContext';
 import { trackActivationEvent } from '@/src/features/activation/analytics';
+import { activationIdentity } from '@/src/features/activation/connectLater';
+import { skipPlanForNow } from '@/src/features/activation/skipPlan';
 import {
   useActivationStatus,
   useAdvanceActivationStatus,
@@ -11,9 +14,12 @@ import {
 import { usePrimaryGoalQuery } from '@/src/features/goals/useGoals';
 import { PlanGeneratorPanel } from '@/src/features/plans/PlanGeneratorPanel';
 import { useKeyboardOverlap } from '@/src/hooks/useKeyboardOverlap';
+import { APP_HREFS } from '@/src/linking/appHrefs';
 
 export default function ActivationPlanScreen() {
   const router = useRouter();
+  const { instanceUrl, user } = useAuth();
+  const identity = activationIdentity(instanceUrl, user);
   const { data: activation } = useActivationStatus();
   const primaryGoal = usePrimaryGoalQuery();
   const advance = useAdvanceActivationStatus();
@@ -36,6 +42,14 @@ export default function ActivationPlanScreen() {
           <PlanGeneratorPanel
             preferredGoalId={preferredGoalId}
             onCreateGoal={() => router.replace('/(activation)/goal')}
+            onContinueWithoutPlan={
+              identity
+                ? () => {
+                    skipPlanForNow(identity);
+                    router.replace(APP_HREFS.today as Href);
+                  }
+                : undefined
+            }
             onActivated={async (planId) => {
               trackActivationEvent('activation_plan_activated');
               await advance({ mobileActivationStep: 'insight', activePlanId: planId });

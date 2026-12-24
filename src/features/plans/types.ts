@@ -33,6 +33,7 @@ export type PlanInitializeResult = {
   planId: string;
   plan?: {
     id: string;
+    startDate?: string | null;
     blocks?: {
       id?: string;
       name?: string | null;

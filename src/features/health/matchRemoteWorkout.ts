@@ -12,6 +12,24 @@ export function platformWorkoutExternalId(session: PlatformWorkoutSession): stri
   return `health_${session.platform}_${session.platformSessionId}`.slice(0, 500);
 }
 
+/** Recorded on this platform as a different session, so it can't be the same workout. */
+function isOtherPlatformSession(
+  session: PlatformWorkoutSession,
+  remote: RemoteWorkoutMatchCandidate,
+): boolean {
+  return remote.externalId?.startsWith(`health_${session.platform}_`) ?? false;
+}
+
+/**
+ * Sources measure one workout differently (moving or elapsed time), so durations may differ
+ * a lot. Beyond this they are two workouts that started around the same time.
+ */
+function areDurationsIncompatible(a: number, b: number): boolean {
+  const longer = Math.max(a, b);
+  const shorter = Math.min(a, b);
+  return longer - shorter > DATE_ONLY_DURATION_TOLERANCE_S && shorter < longer / 2;
+}
+
 function normalizedSport(value?: string | null): string | null {
   if (!value) return null;
   const sport = value.toLowerCase().replace(/[^a-z]/g, '');
@@ -46,7 +64,7 @@ export function matchRemoteWorkout(
   let best: { remote: RemoteWorkoutMatchCandidate; score: number } | null = null;
 
   for (const remote of remotes) {
-    if (!remote.date) continue;
+    if (!remote.date || isOtherPlatformSession(session, remote)) continue;
     const remoteSport = normalizedSport(remote.type);
     if (sessionSport && remoteSport && sessionSport !== remoteSport) continue;
 
@@ -79,6 +97,7 @@ export function matchRemoteWorkout(
         remote.durationSec != null &&
         Number.isFinite(remote.durationSec)
       ) {
+        if (areDurationsIncompatible(session.durationSec, remote.durationSec)) continue;
         const durDelta = Math.abs(session.durationSec - remote.durationSec);
         // Prefer closer duration when starts are similar
         score += durDelta * 10;

@@ -7,6 +7,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { friendlyError } from '@/src/api/errors';
 import { Button } from '@/src/components/Button';
 import { PRIVACY_POLICY_URL, TERMS_OF_SERVICE_URL } from '@/src/features/account/paths';
+import { AccountExit } from '@/src/features/activation/AccountExit';
 import { trackActivationEvent } from '@/src/features/activation/analytics';
 import { POLICY_VERSIONS, submitConsent } from '@/src/features/activation/api';
 import { useAdvanceActivationStatus } from '@/src/features/activation/useActivationStatus';
@@ -175,6 +176,7 @@ export default function ActivationConsentScreen() {
           loading={busy}
           onPress={() => void onContinue()}
         />
+        <AccountExit signOutLabel="Don’t agree and sign out" />
       </ScrollView>
     </SafeAreaView>
   );

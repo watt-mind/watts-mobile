@@ -1,10 +1,32 @@
 import { onlineManager, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
+import { isReachabilityError } from '@/src/api/errors';
+import { useLocalToday } from '@/src/hooks/useLocalToday';
+
 import { fetchTodayWellness, saveWellnessCheckin } from './api';
-import { enqueueWellnessCheckin } from './offlineWellnessQueue';
-import type { WellnessUploadPayload } from './types';
+import {
+  enqueueWellnessCheckin,
+  retireSupersededWellness,
+  wellnessQueueSession,
+  wellnessQueueTimestamp,
+} from './offlineWellnessQueue';
+import type { WellnessDay, WellnessUploadPayload } from './types';
 
 export const TODAY_WELLNESS_KEY = ['wellness', 'today'] as const;
+
+function emptyWellnessDay(date: string): WellnessDay {
+  return {
+    id: `queued-${date}`,
+    date,
+    mood: null,
+    stress: null,
+    fatigue: null,
+    soreness: null,
+    sleepHours: null,
+    comments: null,
+    weight: null,
+  };
+}
 
 export type SaveWellnessResult = {
   /** True when the payload was queued locally and will sync on reconnect. */
@@ -12,9 +34,11 @@ export type SaveWellnessResult = {
 };
 
 export function useTodayWellnessQuery() {
+  // Yesterday's check-in, kept in the cache, must not count as today's.
+  const today = useLocalToday();
   return useQuery({
-    queryKey: TODAY_WELLNESS_KEY,
-    queryFn: fetchTodayWellness,
+    queryKey: [...TODAY_WELLNESS_KEY, today],
+    queryFn: () => fetchTodayWellness(today),
   });
 }
 
@@ -23,33 +47,34 @@ export function useSaveWellnessCheckin() {
 
   return useMutation({
     mutationFn: async (payload: WellnessUploadPayload): Promise<SaveWellnessResult> => {
-      if (!onlineManager.isOnline()) {
-        await enqueueWellnessCheckin(payload);
+      const session = wellnessQueueSession();
+      const startedAt = wellnessQueueTimestamp();
+      const queue = async (): Promise<SaveWellnessResult> => {
+        if (!(await enqueueWellnessCheckin(payload, session))) {
+          throw new Error('Account changed before the check-in was saved');
+        }
         return { queuedOffline: true };
-      }
+      };
+
+      if (!onlineManager.isOnline()) return queue();
       try {
         await saveWellnessCheckin(payload);
-        return { queuedOffline: false };
       } catch (err) {
         // Network blip with a still-"online" manager — queue instead of losing the field check-in.
-        const message = err instanceof Error ? err.message.toLowerCase() : '';
-        const looksNetwork =
-          message.includes('network') ||
-          message.includes('offline') ||
-          message.includes('failed to fetch') ||
-          (typeof err === 'object' &&
-            err !== null &&
-            'status' in err &&
-            (err as { status?: number }).status === 0);
-        if (looksNetwork) {
-          await enqueueWellnessCheckin(payload);
-          return { queuedOffline: true };
-        }
+        if (isReachabilityError(err)) return queue();
         throw err;
       }
+      await retireSupersededWellness(payload, startedAt, session);
+      return { queuedOffline: false };
     },
-    onSuccess: async (result) => {
-      if (!result.queuedOffline) {
+    onSuccess: async (result, payload) => {
+      if (result.queuedOffline) {
+        // Show the queued values, or a later edit is compared with the old ones and lost.
+        queryClient.setQueryData<WellnessDay | null>(
+          [...TODAY_WELLNESS_KEY, payload.date],
+          (saved) => ({ ...(saved ?? emptyWellnessDay(payload.date)), ...payload }),
+        );
+      } else {
         await queryClient.invalidateQueries({ queryKey: TODAY_WELLNESS_KEY });
       }
     },

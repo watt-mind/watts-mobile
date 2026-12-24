@@ -26,7 +26,7 @@ export function takeSessionDiscuss(): SessionDiscussContext | null {
   return value;
 }
 
-/** Test helper — clear without consuming. */
+/** Clear without consuming, e.g. when the account leaves this device. */
 export function clearSessionDiscuss(): void {
   pending = null;
 }

@@ -18,6 +18,7 @@ vi.mock('@/src/storage/secureStorage', () => ({
 }));
 
 const unregisterMobileDevice = vi.fn();
+const stopPushDelivery = vi.fn();
 
 vi.mock('../api', () => ({
   fetchNotificationPreferences: vi.fn(),
@@ -36,6 +37,7 @@ vi.mock('../pushToken', () => ({
   clearStoredPushToken: async () => {
     store.delete(PUSH_TOKEN_KEY);
   },
+  stopPushDelivery: async () => stopPushDelivery(),
   resolveDevicePlatform: () => 'ios',
   getAppVersion: () => '0.1.0',
 }));
@@ -46,15 +48,17 @@ describe('clearPushRegistrationOnSignOut', () => {
   beforeEach(() => {
     store.clear();
     unregisterMobileDevice.mockReset();
+    stopPushDelivery.mockReset();
   });
 
   it('clears the stored token and does not leave a pending flag when unregister succeeds', async () => {
     store.set(PUSH_TOKEN_KEY, 'tok-1');
     unregisterMobileDevice.mockResolvedValueOnce(undefined);
 
-    await clearPushRegistrationOnSignOut();
+    await clearPushRegistrationOnSignOut({ sessionUsable: true });
 
-    expect(unregisterMobileDevice).toHaveBeenCalledWith('tok-1');
+    expect(unregisterMobileDevice).toHaveBeenCalledWith('tok-1', { timeoutMs: 5_000 });
+    expect(stopPushDelivery).not.toHaveBeenCalled();
     expect(store.has(PUSH_TOKEN_KEY)).toBe(false);
     expect(store.has(PENDING_UNREGISTER_KEY)).toBe(false);
   });
@@ -63,15 +67,26 @@ describe('clearPushRegistrationOnSignOut', () => {
     store.set(PUSH_TOKEN_KEY, 'tok-2');
     unregisterMobileDevice.mockRejectedValueOnce(new Error('network down'));
 
-    await clearPushRegistrationOnSignOut();
+    await clearPushRegistrationOnSignOut({ sessionUsable: true });
 
+    expect(stopPushDelivery).toHaveBeenCalledTimes(1);
     expect(store.get(PENDING_UNREGISTER_KEY)).toBe('tok-2');
     // Local token is still cleared so a fresh registration can happen on next sign-in.
     expect(store.has(PUSH_TOKEN_KEY)).toBe(false);
   });
 
+  it('stops delivery on the device without a request when the session was rejected', async () => {
+    store.set(PUSH_TOKEN_KEY, 'tok-5');
+
+    await clearPushRegistrationOnSignOut({ sessionUsable: false });
+
+    expect(unregisterMobileDevice).not.toHaveBeenCalled();
+    expect(stopPushDelivery).toHaveBeenCalledTimes(1);
+    expect(store.get(PENDING_UNREGISTER_KEY)).toBe('tok-5');
+  });
+
   it('is a no-op when there is no stored token', async () => {
-    await clearPushRegistrationOnSignOut();
+    await clearPushRegistrationOnSignOut({ sessionUsable: true });
     expect(unregisterMobileDevice).not.toHaveBeenCalled();
     expect(store.has(PENDING_UNREGISTER_KEY)).toBe(false);
   });
@@ -81,6 +96,7 @@ describe('retryPendingPushUnregistration', () => {
   beforeEach(() => {
     store.clear();
     unregisterMobileDevice.mockReset();
+    stopPushDelivery.mockReset();
   });
 
   it('does nothing when no unregistration is pending', async () => {

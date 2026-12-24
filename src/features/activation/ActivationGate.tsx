@@ -1,8 +1,11 @@
 import { Redirect, type Href } from 'expo-router';
 import { View } from 'react-native';
 
+import { useAuth } from '@/src/auth/AuthContext';
 import { Spinner } from '@/src/components/Spinner';
 
+import { activationIdentity } from './connectLater';
+import { isPlanSkipped } from './skipPlan';
 import { activationHrefForStatus, useActivationStatus } from './useActivationStatus';
 import { wizardRequired } from './mapStatus';
 
@@ -16,6 +19,7 @@ type Props = {
  * failures degrade open (children) so returning athletes are not locked out.
  */
 export function ActivationGate({ children }: Props) {
+  const { instanceUrl, user } = useAuth();
   const { data, isLoading, isError } = useActivationStatus(true);
 
   if (isLoading && !data) {
@@ -30,7 +34,10 @@ export function ActivationGate({ children }: Props) {
     return <>{children}</>;
   }
 
-  if (data && wizardRequired(data)) {
+  const planSkipped =
+    data?.mobileActivationStep === 'plan' && isPlanSkipped(activationIdentity(instanceUrl, user));
+
+  if (data && wizardRequired(data) && !planSkipped) {
     const href = activationHrefForStatus(data);
     if (href) {
       return <Redirect href={href as Href} />;

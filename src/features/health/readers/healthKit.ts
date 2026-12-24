@@ -11,7 +11,12 @@ import { canonicalSportFromHealthKit, sportLabel } from '../sportTypes';
 import type { DailyWellnessSample, HealthReadWindow, PlatformWorkoutSession } from '../types';
 import { LOOKBACK_DAYS } from '../types';
 import { kilocalories, lapsFromWorkout, meters, seconds } from './healthKitShape';
-import { bucketHealthKitSleep, dayWindowLocal, sleepWindowForDate } from './sleepShared';
+import {
+  bucketHealthKitSleep,
+  clipHealthKitSleepToWindow,
+  dayWindowLocal,
+  sleepWindowForDate,
+} from './sleepShared';
 import {
   summarizeCadence,
   summarizeHeartRate,
@@ -142,11 +147,12 @@ async function readDailyWellness(HK: HK, date: string): Promise<DailyWellnessSam
           },
         },
       });
-      return (sleepSamples ?? []).map((s) => ({
+      const parsed = (sleepSamples ?? []).map((s) => ({
         value: typeof s.value === 'number' ? s.value : Number(s.value),
         start: new Date(s.startDate).getTime(),
         end: new Date(s.endDate).getTime(),
       }));
+      return clipHealthKitSleepToWindow(parsed, sleepWin.start.getTime(), sleepWin.end.getTime());
     } catch {
       return [];
     }

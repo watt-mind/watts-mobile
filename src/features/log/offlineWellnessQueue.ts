@@ -1,6 +1,9 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { onlineManager } from '@tanstack/react-query';
 
+import { ApiError } from '@/src/api/errors';
+import { getAuthSessionGeneration } from '@/src/auth/authSessionGeneration';
+
 import { saveWellnessCheckin } from './api';
 import type { WellnessUploadPayload } from './types';
 
@@ -19,6 +22,26 @@ export type PendingWellnessCheckin = {
   payload: WellnessUploadPayload;
   queuedAt: number;
 };
+
+/** Raised when an account leaves the device: work started before then must not touch the queue. */
+let queueEpoch = 0;
+
+/**
+ * Identifies whose check-ins are being handled. Take it before any network wait and pass
+ * it along, so a request that settles after an account change can't queue or send the
+ * previous athlete's data for the next one.
+ */
+export function wellnessQueueSession(): string {
+  return `${queueEpoch}:${getAuthSessionGeneration()}`;
+}
+
+/** Every read-modify-write of the stored queue runs alone, or parallel saves lose entries. */
+let queueLock: Promise<unknown> = Promise.resolve();
+function withQueue<T>(operation: () => Promise<T>): Promise<T> {
+  const result = queueLock.then(operation, operation);
+  queueLock = result.catch(() => undefined);
+  return result;
+}
 
 // `Date.now()` alone can collide when two check-ins are queued within the
 // same millisecond (e.g. a save arriving while a flush's POST is in flight).
@@ -43,17 +66,20 @@ function sortByQueuedAt(entries: PendingWellnessCheckin[]): PendingWellnessCheck
 
 /**
  * Insert an entry, keeping at most one entry per date: a re-submission for a
- * date replaces the older queued entry for that same date rather than
- * duplicating it (the server-side check-in is per-date anyway).
+ * date is merged into the queued entry for that date (the server-side
+ * check-in is per-date anyway). Payloads only hold the fields that were filled
+ * in, so replacing the entry would lose the others; the newer value wins.
  */
 function upsertByDate(
   entries: PendingWellnessCheckin[],
   entry: PendingWellnessCheckin,
 ): PendingWellnessCheckin[] {
   const existing = entries.find((item) => item.payload.date === entry.payload.date);
-  const winner = existing && existing.queuedAt > entry.queuedAt ? existing : entry;
+  const [older, newer] =
+    existing && existing.queuedAt > entry.queuedAt ? [entry, existing] : [existing, entry];
+  const merged = { ...newer, payload: { ...older?.payload, ...newer.payload } };
   const rest = entries.filter((item) => item.payload.date !== entry.payload.date);
-  return sortByQueuedAt([...rest, winner]);
+  return sortByQueuedAt([...rest, merged]);
 }
 
 async function writeQueue(entries: PendingWellnessCheckin[]): Promise<void> {
@@ -107,24 +133,64 @@ async function readQueue(): Promise<PendingWellnessCheckin[]> {
 
 /** All queued check-ins, oldest first. */
 export async function loadPendingWellnessCheckins(): Promise<PendingWellnessCheckin[]> {
-  return readQueue();
+  return withQueue(readQueue);
 }
 
 /** The oldest queued check-in, or null when the queue is empty. */
 export async function loadPendingWellnessCheckin(): Promise<PendingWellnessCheckin | null> {
-  const entries = await readQueue();
+  const entries = await withQueue(readQueue);
   return entries[0] ?? null;
 }
 
-export async function enqueueWellnessCheckin(payload: WellnessUploadPayload): Promise<void> {
-  const entries = await readQueue();
-  await writeQueue(upsertByDate(entries, { payload, queuedAt: nextQueuedAt() }));
+/** Returns false, storing nothing, when `session` is over. */
+export async function enqueueWellnessCheckin(
+  payload: WellnessUploadPayload,
+  session = wellnessQueueSession(),
+): Promise<boolean> {
+  return withQueue(async () => {
+    if (session !== wellnessQueueSession()) return false;
+    const entries = await readQueue();
+    await writeQueue(upsertByDate(entries, { payload, queuedAt: nextQueuedAt() }));
+    return true;
+  });
 }
 
 /** Drop every queued check-in (used on sign-out / identity transitions). */
 export async function clearPendingWellnessCheckin(): Promise<void> {
-  await AsyncStorage.removeItem(QUEUE_KEY);
-  await AsyncStorage.removeItem(LEGACY_QUEUE_KEY);
+  queueEpoch += 1;
+  await withQueue(async () => {
+    await AsyncStorage.removeItem(QUEUE_KEY);
+    await AsyncStorage.removeItem(LEGACY_QUEUE_KEY);
+  });
+}
+
+/**
+ * Drop queued values that a later online save for the same date replaced. Otherwise the
+ * next flush would write the older value over the newer one.
+ */
+export async function retireSupersededWellness(
+  saved: WellnessUploadPayload,
+  savedAt: number,
+  session: string,
+): Promise<void> {
+  await withQueue(async () => {
+    if (session !== wellnessQueueSession()) return;
+    const entries = await readQueue();
+    const queued = entries.find((item) => item.payload.date === saved.date);
+    if (!queued || queued.queuedAt > savedAt) return;
+
+    const remaining = Object.fromEntries(
+      Object.entries(queued.payload).filter(([field]) => field === 'date' || !(field in saved)),
+    ) as WellnessUploadPayload;
+    const others = entries.filter((item) => item !== queued);
+    const hasValues = Object.keys(remaining).length > 1;
+    await writeQueue(hasValues ? [...others, { ...queued, payload: remaining }] : others);
+  });
+}
+
+/** Position in the queue's own ordering, for {@link retireSupersededWellness}. */
+export function wellnessQueueTimestamp(): number {
+  return nextQueuedAt();
 }
 
 /**
@@ -132,11 +198,17 @@ export async function clearPendingWellnessCheckin(): Promise<void> {
  * just synced (matched by date + `queuedAt`). If the athlete re-saved that
  * date while the POST was in flight, the newer entry stays queued.
  */
-async function clearEntryIfUnchanged(entry: PendingWellnessCheckin): Promise<void> {
-  const entries = await readQueue();
-  const current = entries.find((item) => item.payload.date === entry.payload.date);
-  if (current && current.queuedAt !== entry.queuedAt) return;
-  await writeQueue(entries.filter((item) => item.payload.date !== entry.payload.date));
+async function clearEntryIfUnchanged(
+  entry: PendingWellnessCheckin,
+  session: string,
+): Promise<void> {
+  await withQueue(async () => {
+    if (session !== wellnessQueueSession()) return;
+    const entries = await readQueue();
+    const current = entries.find((item) => item.payload.date === entry.payload.date);
+    if (current && current.queuedAt !== entry.queuedAt) return;
+    await writeQueue(entries.filter((item) => item.payload.date !== entry.payload.date));
+  });
 }
 
 /**
@@ -146,20 +218,30 @@ async function clearEntryIfUnchanged(entry: PendingWellnessCheckin): Promise<voi
  */
 export async function flushPendingWellnessCheckin(): Promise<boolean> {
   if (!onlineManager.isOnline()) return false;
-  const entries = await readQueue();
-  if (entries.length === 0) return false;
+  const session = wellnessQueueSession();
+  const entries = await withQueue(readQueue);
 
   let synced = false;
-  for (const entry of entries) {
+  for (const { payload } of entries) {
+    // Read again: an online save may have replaced values while an earlier entry was sent.
+    const entry = (await withQueue(readQueue)).find((item) => item.payload.date === payload.date);
+    if (session !== wellnessQueueSession()) return synced;
+    if (!entry) continue;
     try {
       await saveWellnessCheckin(entry.payload);
     } catch (error) {
+      if (error instanceof ApiError && (error.status === 400 || error.status === 422)) {
+        // It will never be accepted, and would hold back every later day.
+        console.warn('Dropping an offline check-in the server does not accept', error);
+        await clearEntryIfUnchanged(entry, session);
+        continue;
+      }
       // Almost certainly connectivity: stop here so the rest stay queued.
       if (!synced) throw error;
       console.warn('Partial offline wellness flush; remaining check-ins stay queued', error);
       return synced;
     }
-    await clearEntryIfUnchanged(entry);
+    await clearEntryIfUnchanged(entry, session);
     synced = true;
   }
   return synced;

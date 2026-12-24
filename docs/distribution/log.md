@@ -14,6 +14,15 @@ Format:
 
 ---
 
+## 2026-12-24 — Fixes from a full review before the store builds
+
+- Account changes on one device: sign-out and account switching now clear everything kept for the previous athlete, and push notifications are unregistered before the session ends.
+- Starting offline keeps the athlete signed in. Offline check-ins are merged per day and never sent for another account.
+- The AI permission follows the account when the server supports it (`/api/user/ai-consent`), so a withdrawal counts on every device.
+- Every activation step offers sign-out and account deletion. An unfinished plan can be continued, also when the weekly allowance is used up.
+- Android has a privacy screen for Health Connect that needs no sign-in (`plugins/withHealthConnectPrivacyScreen.js`), for the links in Android's permission settings. It needs a new prebuild.
+- Before submitting, the matching server fixes must be live in production.
+
 ## 2026-12-24 — Resubmission fixes: AI permission, purchases off, package alignment (CW-1207)
 
 - App Review rejected iOS **0.1.1 (5)** on 2026-08-26 under guideline **2.1(a)**: an error message during sign-in or registration on an iPad Air 11-inch (M3), iPadOS 26.6.1. The sign-in fixes are CW-723 to CW-726 and CW-729; the sign-in check now also retries short network drops.

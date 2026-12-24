@@ -10,7 +10,10 @@ import { bucketStreamEnvelope, niceThreeTickDomain } from '../streamEnvelope';
 
 type Props = {
   series: StreamSeries[];
+  /** Length of the x-axis, in `xUnit`. */
   durationSec: number;
+  /** What one x step means: seconds into a workout, or calendar days. */
+  xUnit?: 'seconds' | 'days';
   height?: number;
   /** Override right-side x-axis label (default: duration as mm:ss). */
   endXLabel?: string;
@@ -53,6 +56,7 @@ function accessibleSeriesSummary(series: StreamSeries): string {
 export function LineSeriesChart({
   series,
   durationSec,
+  xUnit = 'seconds',
   height = 160,
   endXLabel,
   startXLabel = '0:00',
@@ -109,9 +113,11 @@ export function LineSeriesChart({
           const toX = (x: number) => padL + (x / maxX) * innerW;
           const toY = (y: number) =>
             padT + (1 - (y - domainMin) / (domainMax - domainMin)) * innerH;
-          const accessibilityLabel = `${group.series
-            .map(accessibleSeriesSummary)
-            .join('. ')}. Duration ${accessibleDuration(maxX)}`;
+          const accessibilityLabel = `${group.series.map(accessibleSeriesSummary).join('. ')}. ${
+            xUnit === 'days'
+              ? `Period ${Math.round(maxX) + 1} days`
+              : `Duration ${accessibleDuration(maxX)}`
+          }`;
 
           return (
             <View

@@ -1,8 +1,13 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-const { store, storage } = vi.hoisted(() => {
+const { store, storage, account } = vi.hoisted(() => {
+  const account = {
+    fetchAccountAiConsent: vi.fn(),
+    saveAccountAiConsent: vi.fn(),
+  };
   const store = new Map<string, string>();
   return {
+    account,
     store,
     storage: {
       getItem: vi.fn(async (key: string) => store.get(key) ?? null),
@@ -17,6 +22,7 @@ const { store, storage } = vi.hoisted(() => {
 });
 
 vi.mock('@react-native-async-storage/async-storage', () => ({ default: storage }));
+vi.mock('../aiConsentApi', () => account);
 
 const A = 'https://coachwatts.com|athlete-a';
 const B = 'https://coachwatts.com|athlete-b';
@@ -31,6 +37,8 @@ describe('aiConsent', () => {
   beforeEach(() => {
     store.clear();
     vi.clearAllMocks();
+    account.fetchAccountAiConsent.mockReset().mockResolvedValue(null);
+    account.saveAccountAiConsent.mockReset().mockResolvedValue(undefined);
   });
 
   it('is missing until the athlete allows it', async () => {
@@ -118,5 +126,72 @@ describe('aiConsent', () => {
 
     expect(await m.loadLastIdentity('https://coachwatts.com')).toBeNull();
     expect(await m.isCurrentAccountGranted()).toBe(false);
+  });
+});
+
+describe('aiConsent and the account', () => {
+  const V = '1';
+
+  beforeEach(() => {
+    store.clear();
+    account.fetchAccountAiConsent.mockReset().mockResolvedValue(null);
+    account.saveAccountAiConsent.mockReset().mockResolvedValue(undefined);
+  });
+
+  it('asks the account before the athlete on a new device', async () => {
+    const m = await freshModule();
+    await m.loadAiConsent(A, { askAccountNext: true });
+    expect(m.getAiConsentState(A)).toBe('unknown');
+
+    account.fetchAccountAiConsent.mockResolvedValue({ granted: true, version: V });
+    await m.syncAiConsent(A);
+    expect(m.getAiConsentState(A)).toBe('granted');
+  });
+
+  it('asks the athlete when the account agreed to an older version or cannot be reached', async () => {
+    for (const answer of [{ granted: true, version: '0' }, null]) {
+      const m = await freshModule();
+      account.fetchAccountAiConsent.mockResolvedValue(answer);
+      await m.syncAiConsent(A);
+      expect(m.getAiConsentState(A)).toBe('missing');
+    }
+  });
+
+  it('follows a withdrawal on another device', async () => {
+    const m = await freshModule();
+    await m.grantAiConsent(A);
+    account.fetchAccountAiConsent.mockResolvedValue({ granted: false, version: V });
+    await m.syncAiConsent(A);
+    expect(m.getAiConsentState(A)).toBe('missing');
+    expect(store.size).toBe(0);
+  });
+
+  it('tells the account about a permission given before it could store one', async () => {
+    const m = await freshModule();
+    await m.grantAiConsent(A);
+    account.saveAccountAiConsent.mockClear();
+    account.fetchAccountAiConsent.mockResolvedValue({ granted: null, version: null });
+    await m.syncAiConsent(A);
+    expect(account.saveAccountAiConsent).toHaveBeenCalledWith(true, V);
+    expect(m.getAiConsentState(A)).toBe('granted');
+  });
+
+  it('keeps the permission when a withdrawal does not reach the account', async () => {
+    const m = await freshModule();
+    await m.grantAiConsent(A);
+    account.saveAccountAiConsent.mockRejectedValueOnce(new Error('offline'));
+    await expect(m.withdrawAiConsent(A)).rejects.toThrow('offline');
+    expect(m.getAiConsentState(A)).toBe('granted');
+  });
+
+  it('ignores a lookup that is older than an answer given here', async () => {
+    const m = await freshModule();
+    let answer!: (value: unknown) => void;
+    account.fetchAccountAiConsent.mockReturnValue(new Promise((resolve) => (answer = resolve)));
+    const sync = m.syncAiConsent(A);
+    await m.grantAiConsent(A);
+    answer({ granted: false, version: V });
+    await sync;
+    expect(m.getAiConsentState(A)).toBe('granted');
   });
 });

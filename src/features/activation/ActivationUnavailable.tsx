@@ -3,6 +3,7 @@ import { Text, View } from 'react-native';
 import { friendlyError } from '@/src/api/errors';
 import { useAuth } from '@/src/auth/AuthContext';
 import { Button } from '@/src/components/Button';
+import { AccountExit } from '@/src/features/activation/AccountExit';
 import { openInstanceWeb } from '@/src/features/account/openInstanceWeb';
 
 type Props = {
@@ -48,6 +49,7 @@ export function ActivationUnavailable({ error, isFetching, onRetry, onDismiss }:
           label="Open Coach Watts on web"
           onPress={() => void openInstanceWeb(instanceUrl, '/onboarding')}
         />
+        <AccountExit />
       </View>
     </View>
   );

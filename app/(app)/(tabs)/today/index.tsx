@@ -58,6 +58,7 @@ import {
   heroToneForAction,
   mapRecommendationDetail,
   type HeroTone,
+  unfinishedAnalysis,
 } from '@/src/features/today/mapTodayPayload';
 import { RecentlyTeaser } from '@/src/features/today/recently-teaser';
 import { CreateAdHocWorkoutSheet } from '@/src/features/today/CreateAdHocWorkoutSheet';
@@ -68,7 +69,7 @@ import { fetchRecommendationStatus, fetchTodayView } from '@/src/features/today/
 import { syncTodayWidget } from '@/src/features/today/syncTodayWidget';
 import type { ActivityRecommendationApi, TodayPlannedWorkout } from '@/src/features/today/types';
 import {
-  TODAY_QUERY_KEY,
+  todayQueryKey,
   useAcceptRecommendation,
   useGenerateAdHocWorkout,
   useGenerateTodayRecommendation,
@@ -419,7 +420,7 @@ export default function TodayScreen() {
             adhocFailRef.current = 0;
 
             const latest = await fetchTodayView();
-            void queryClient.setQueryData(TODAY_QUERY_KEY, latest);
+            void queryClient.setQueryData(todayQueryKey(), latest);
             void upcomingQuery.refetch();
 
             const nextId = latest.plannedWorkout?.id ?? null;
@@ -535,8 +536,18 @@ export default function TodayScreen() {
   const recommendationDetail = mapRecommendationDetail(
     (data?.raw as ActivityRecommendationApi | null | undefined) ?? null,
   );
+  const unfinished = unfinishedAnalysis(data?.raw as ActivityRecommendationApi | null | undefined);
+  // What this screen started comes first; otherwise show how the server's own analysis stands.
+  const panelState =
+    genState !== 'idle' || !unfinished
+      ? genState
+      : unfinished === 'running'
+        ? 'generating'
+        : 'error';
   const showGeneratePanel =
-    (!showFinishSetup && emptyNoDecision) || (hasRecommendation && genState !== 'idle');
+    (!showFinishSetup && emptyNoDecision) ||
+    unfinished !== null ||
+    (hasRecommendation && genState !== 'idle');
   const moreActions: MoreAction[] = [
     { key: 'details', label: 'View details', onPress: () => setDetailOpen(true) },
     ...(planned
@@ -695,8 +706,8 @@ export default function TodayScreen() {
 
         {showGeneratePanel ? (
           <AnalyzeReadinessPanel
-            state={genState}
-            errorMessage={genError}
+            state={panelState}
+            errorMessage={genError ?? 'The analysis didn’t finish. Try again.'}
             quotaInfo={genQuota}
             generatingPending={generateMutation.isPending}
             onAnalyze={() => void onGenerate()}

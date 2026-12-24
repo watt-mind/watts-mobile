@@ -61,8 +61,34 @@ export type AvailabilityDay = {
   afternoon?: boolean;
   evening?: boolean;
   /** Required for week gen — empty slots are treated as rest days on the server. */
-  slots?: AvailabilitySlot[];
+  slots?: AvailabilitySlot[] | null;
 };
+
+export async function fetchAvailability(): Promise<AvailabilityDay[]> {
+  const response = await apiFetch('/api/availability');
+  if (!response.ok) {
+    const body = await readErrorBody(response);
+    throw new ApiError(
+      errorMessage(body, `Failed to load availability (${response.status})`),
+      response.status,
+      body,
+    );
+  }
+  const days = (await response.json()) as AvailabilityDay[] | null;
+  return Array.isArray(days) ? days : [];
+}
+
+/** The athlete's plan that was generated but not activated yet, if there is one. */
+export async function fetchDraftPlan(): Promise<PlanInitializeResult | null> {
+  const response = await apiFetch('/api/plans');
+  if (!response.ok) return null;
+  const plans = (await response.json()) as
+    { id: string; status?: string; isTemplate?: boolean }[] | null;
+  const draft = Array.isArray(plans)
+    ? plans.find((plan) => plan.status === 'DRAFT' && !plan.isTemplate)
+    : undefined;
+  return draft ? fetchPlan(draft.id) : null;
+}
 
 export async function saveAvailability(days: AvailabilityDay[]): Promise<void> {
   const response = await apiFetch('/api/availability', {
@@ -97,7 +123,8 @@ export async function initializePlan(input: PlanInitializeInput): Promise<PlanIn
   return (await response.json()) as PlanInitializeResult;
 }
 
-async function fetchPlan(planId: string): Promise<PlanInitializeResult> {
+/** The plan as the server has it now, in the shape `initializePlan` returns. */
+export async function fetchPlan(planId: string): Promise<PlanInitializeResult> {
   const response = await apiFetch(`/api/plans/${encodeURIComponent(planId)}`);
   if (!response.ok) {
     const body = await readErrorBody(response);

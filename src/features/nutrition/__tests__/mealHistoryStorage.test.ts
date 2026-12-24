@@ -19,6 +19,9 @@ vi.mock('@react-native-async-storage/async-storage', () => ({
     removeItem: vi.fn(async (key: string) => {
       storage.delete(key);
     }),
+    multiRemove: vi.fn(async (keys: string[]) => {
+      keys.forEach((key) => storage.delete(key));
+    }),
   },
 }));
 

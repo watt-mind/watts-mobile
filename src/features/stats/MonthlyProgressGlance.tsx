@@ -78,6 +78,7 @@ export function MonthlyProgressGlance() {
             <LineSeriesChart
               series={chart.series}
               durationSec={chart.durationSec}
+              xUnit="days"
               height={64}
               showLegend={false}
               showGrid={false}

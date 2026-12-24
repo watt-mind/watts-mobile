@@ -405,6 +405,7 @@ export function CoachChat({
   const listMessages = useTypingFloor(chat.displayMessages, chat.roomId);
   const dictation = useCoachDictation({
     canStart: !chat.isReadOnly && !chat.sending,
+    roomId: chat.roomId,
     input: chat.input,
     setInput: chat.setInput,
   });
@@ -724,6 +725,7 @@ export function CoachChat({
                 </View>
               ) : null}
               <Pressable
+                disabled={chat.sending}
                 className="absolute -right-1 -top-1 h-5 w-5 items-center justify-center rounded-full bg-border-strong"
                 hitSlop={8}
                 accessibilityRole="button"

@@ -1,5 +1,7 @@
 import { Platform } from 'react-native';
 
+import { filterHealthKitSleepSamples } from '@/src/features/health/readers/sleepShared';
+
 import { lastNightSleepWindow, mergeIntervalDurationMs } from './sleepIntervals';
 import type { HealthPrefill } from './healthPrefillTypes';
 
@@ -11,11 +13,6 @@ function addLocalDays(d: Date, days: number): Date {
   next.setDate(next.getDate() + days);
   return next;
 }
-
-/** Asleep category values in HealthKit (core/deep/rem/asleepUnspecified). */
-const ASLEEP_UNSPECIFIED = 1;
-const STAGE_VALUES = new Set([3, 4, 5]); // core / deep / rem
-const ALL_ASLEEP_VALUES = new Set([ASLEEP_UNSPECIFIED, 3, 4, 5]);
 
 async function prefillFromHealthKit(): Promise<HealthPrefill | null> {
   const HK = await import('@kingstinct/react-native-healthkit');
@@ -45,20 +42,13 @@ async function prefillFromHealthKit(): Promise<HealthPrefill | null> {
     },
   });
 
-  const parsed = samples
-    .map((sample) => {
-      const value = typeof sample.value === 'number' ? sample.value : Number(sample.value);
-      const start = new Date(sample.startDate).getTime();
-      const end = new Date(sample.endDate).getTime();
-      return { value, start, end };
-    })
-    .filter((s) => ALL_ASLEEP_VALUES.has(s.value) && s.end > s.start);
-
-  // Prefer stage samples when present so watch stages + phone "asleep" don't double-count.
-  const hasStages = parsed.some((s) => STAGE_VALUES.has(s.value));
-  const accepted = hasStages
-    ? parsed.filter((s) => STAGE_VALUES.has(s.value))
-    : parsed.filter((s) => ALL_ASLEEP_VALUES.has(s.value));
+  const accepted = filterHealthKitSleepSamples(
+    samples.map((sample) => ({
+      value: typeof sample.value === 'number' ? sample.value : Number(sample.value),
+      start: new Date(sample.startDate).getTime(),
+      end: new Date(sample.endDate).getTime(),
+    })),
+  );
 
   const asleepMs = mergeIntervalDurationMs(accepted.map((s) => ({ start: s.start, end: s.end })));
   if (asleepMs > 0) {

@@ -166,6 +166,7 @@ export function MonthlyProgressSheet({
                 <LineSeriesChart
                   series={chart.series}
                   durationSec={chart.durationSec}
+                  xUnit="days"
                   height={200}
                   startXLabel="1"
                   endXLabel={String(chart.endDay)}

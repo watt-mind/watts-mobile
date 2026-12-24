@@ -9,6 +9,7 @@ import {
   loadLastIdentity,
   rememberIdentity,
   subscribeAiConsent,
+  syncAiConsent,
   type AiConsentState,
 } from './aiConsent';
 
@@ -43,7 +44,8 @@ export function useAiConsent(): AiConsent {
     void (async () => {
       // Background sync looks the account up here, so record it before the gate can open.
       if (identity) await rememberIdentity(identity).catch(() => undefined);
-      await loadAiConsent(known);
+      await loadAiConsent(known, { askAccountNext: identity !== null });
+      if (identity) await syncAiConsent(identity).catch(() => undefined);
     })();
   }, [identity, known]);
 

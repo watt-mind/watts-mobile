@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 
 import {
+  convertWeightText,
+  editedLogFields,
   emptyLogForm,
   formHasContent,
   formFromWellness,
@@ -137,5 +139,29 @@ describe('comma-decimal numeric input (CW-484)', () => {
   it('still omits a field that cannot be parsed at all', () => {
     const payload = toWellnessPayload({ ...emptyLogForm(), weight: 'heavy' }, '2026-01-05');
     expect(payload.weight).toBeUndefined();
+  });
+});
+
+describe('editedLogFields', () => {
+  it('keeps only what differs from the opened form', () => {
+    const opened = { ...emptyLogForm(), mood: 6, weight: '158.7' };
+    expect(editedLogFields(opened, opened)).toEqual(emptyLogForm());
+    expect(editedLogFields({ ...opened, mood: 8 }, opened)).toEqual({ ...emptyLogForm(), mood: 8 });
+  });
+});
+
+describe('convertWeightText', () => {
+  it('restates the weight and leaves other text alone', () => {
+    expect(Number(convertWeightText('70', 'Kilograms', 'Pounds'))).toBeCloseTo(154.3, 1);
+    expect(convertWeightText('70', 'Kilograms', 'Kilograms')).toBe('70');
+    expect(convertWeightText('', 'Kilograms', 'Pounds')).toBe('');
+    expect(convertWeightText('abc', 'Kilograms', 'Pounds')).toBe('abc');
+  });
+});
+
+describe('logFormInvalidFields', () => {
+  it('rejects a weight of zero, which the server never accepts', () => {
+    expect(logFormInvalidFields({ ...emptyLogForm(), weight: '0' })).toEqual(['weight']);
+    expect(logFormInvalidFields({ ...emptyLogForm(), weight: '70' })).toEqual([]);
   });
 });

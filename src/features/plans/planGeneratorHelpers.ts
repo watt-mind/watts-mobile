@@ -179,6 +179,58 @@ export function buildAvailabilityDays(dayOfWeeks: number[], sports: string[]): A
   }));
 }
 
+/** Days with room for training in a saved schedule. */
+export function trainingDaysOf(schedule: AvailabilityDay[]): number[] {
+  return schedule
+    .filter((day) => day.slots?.length || day.morning || day.afternoon || day.evening)
+    .map((day) => day.dayOfWeek)
+    .sort((a, b) => a - b);
+}
+
+/**
+ * The schedule to save for a plan, or null when the saved one already fits. The panel only
+ * knows days and sports, while saving replaces the whole schedule, so every kept day keeps
+ * its slots, equipment and notes from the web.
+ */
+export function mergeAvailability(
+  saved: AvailabilityDay[],
+  dayOfWeeks: number[],
+  sports: string[],
+): AvailabilityDay[] | null {
+  const savedDays = trainingDaysOf(saved);
+  const sameDays =
+    savedDays.length === dayOfWeeks.length && dayOfWeeks.every((day) => savedDays.includes(day));
+  // Older schedules only say "morning"; the week generator needs a slot to plan into.
+  const allHaveSlots = saved
+    .filter((day) => savedDays.includes(day.dayOfWeek))
+    .every((day) => day.slots?.length);
+  // A slot without sports takes any.
+  const slots = saved
+    .filter((day) => dayOfWeeks.includes(day.dayOfWeek))
+    .flatMap((day) => day.slots ?? []);
+  const missingSports = slots.some((slot) => !slot.activityTypes?.length)
+    ? []
+    : sports.filter((sport) => !slots.some((slot) => slot.activityTypes.includes(sport)));
+  if (sameDays && allHaveSlots && missingSports.length === 0) return null;
+
+  const kept = saved
+    .filter((day) => savedDays.includes(day.dayOfWeek) && dayOfWeeks.includes(day.dayOfWeek))
+    .map((day) => ({
+      ...day,
+      slots: day.slots?.length
+        ? day.slots.map((slot) =>
+            slot.activityTypes?.length
+              ? { ...slot, activityTypes: [...slot.activityTypes, ...missingSports] }
+              : slot,
+          )
+        : buildAvailabilityDays([day.dayOfWeek], sports)[0].slots,
+    }));
+  const added = dayOfWeeks.filter((day) => !savedDays.includes(day));
+  return [...kept, ...buildAvailabilityDays(added, sports)].sort(
+    (a, b) => a.dayOfWeek - b.dayOfWeek,
+  );
+}
+
 /** SVG path `d` for web PlanWizard strategy sparklines (viewBox 0 0 100 20). */
 export const STRATEGY_SPARKLINE_PATHS: Record<PlanStrategy, string> = {
   LINEAR: 'M0 18 L20 15 L40 12 L60 8 L80 4 L100 0',

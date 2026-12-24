@@ -1,4 +1,12 @@
+import { localDateYmd } from '@/src/lib/date';
+
+/** Prefix of every day's entry: use it to invalidate. */
 export const TODAY_QUERY_KEY = ['today'] as const;
+
+/** One entry per calendar day, so yesterday's advice never shows as today's. */
+export function todayQueryKey(ymd = localDateYmd()) {
+  return [...TODAY_QUERY_KEY, ymd] as const;
+}
 
 export type RecommendationAction = 'proceed' | 'modify' | 'reduce_intensity' | 'rest' | string;
 
@@ -67,6 +75,7 @@ export type ActivityRecommendationApi = {
   confidence?: number | null;
   reasoning?: string | null;
   status?: string | null;
+  createdAt?: string | null;
   userAccepted?: boolean | null;
   analysisJson?: {
     key_factors?: string[] | null;

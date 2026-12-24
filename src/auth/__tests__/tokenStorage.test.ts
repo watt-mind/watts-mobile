@@ -85,3 +85,22 @@ describe('saveTokens', () => {
     expect(store.has('cw.authSessionGeneration')).toBe(false);
   });
 });
+
+describe('clearTokens after an app restart', () => {
+  beforeEach(() => {
+    store.clear();
+    resetAuthSessionGenerationForTests();
+  });
+
+  it.each(['3', 'earlier-process:3'])(
+    'clears tokens tagged %s by an earlier start',
+    async (tag) => {
+      await saveTokens({ accessToken: 'a1', refreshToken: 'r1', expiresIn: 60 });
+      store.set('cw.authSessionGeneration', tag);
+
+      await clearTokens(0);
+
+      expect(await loadTokens()).toBeNull();
+    },
+  );
+});
