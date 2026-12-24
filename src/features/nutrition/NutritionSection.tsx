@@ -7,7 +7,7 @@ import { friendlyError } from '@/src/api/errors';
 import { useAuth } from '@/src/auth/AuthContext';
 import { showActionSheet } from '@/src/components/ActionSheet';
 import { Button } from '@/src/components/Button';
-import { AppSymbol } from '@/src/components/AppSymbol';
+import { AppIcon } from '@/src/components/AppIcon';
 import { Spinner } from '@/src/components/Spinner';
 import { openInstanceWeb } from '@/src/features/account/openInstanceWeb';
 import { useAthleteProfileQuery } from '@/src/features/profile/useProfile';
@@ -44,6 +44,7 @@ import {
   type NutritionLoggedItem,
   type NutritionQuickLogForm,
 } from './types';
+import { t, tn, tTerm } from '@/src/i18n';
 
 const COLLAPSED_ENTRIES = 3;
 
@@ -72,18 +73,18 @@ function DayNotesEditor({
       setNotesSaved(true);
     } catch (err) {
       hapticError();
-      setNotesError(friendlyError(err, 'Could not save notes'));
+      setNotesError(friendlyError(err, t('Could not save notes')));
     }
   };
 
   return (
     <View className="mt-6 rounded-xl border border-border bg-card p-4" testID="nutrition-day-notes">
-      <Text className="text-sm font-semibold text-text-primary">Day notes</Text>
+      <Text className="text-sm font-semibold text-text-primary">{t('Day notes')}</Text>
       <TextInput
         testID="nutrition-day-notes-input"
         className="mt-2 min-h-[72px] rounded-xl border border-border-strong bg-surface px-3 py-2.5 text-base text-text-primary"
         placeholderTextColor={theme.textMuted}
-        placeholder="Optional note for this day"
+        placeholder={t('Optional note for this day')}
         multiline
         value={notesDraft}
         onChangeText={(text) => {
@@ -98,11 +99,11 @@ function DayNotesEditor({
         </Text>
       ) : null}
       {notesSaved ? (
-        <Text className="mt-2 text-xs font-semibold text-brand">Notes saved.</Text>
+        <Text className="mt-2 text-xs font-semibold text-brand">{t('Notes saved.')}</Text>
       ) : null}
       <Button
         className="mt-3"
-        label="Save notes"
+        label={t('Save notes')}
         testID="nutrition-day-notes-save"
         loading={patchNotes.isPending}
         onPress={() => void onSaveNotes()}
@@ -114,11 +115,11 @@ function DayNotesEditor({
 const HYDRATION_BUTTONS = [{ ml: 250 }, { ml: 500 }, { ml: 750 }, { ml: 1000 }];
 
 const MEAL_ICONS: Record<MealSlot, { label: string; icon: string }> = {
-  BREAKFAST: { label: 'Breakfast', icon: '🥣' },
-  LUNCH: { label: 'Lunch', icon: '🥗' },
-  DINNER: { label: 'Dinner', icon: '🍽️' },
-  SNACK: { label: 'Snack', icon: '🍎' },
-  OTHER: { label: 'Other', icon: '🍴' },
+  BREAKFAST: { label: t('Breakfast'), icon: '🥣' },
+  LUNCH: { label: t('Lunch'), icon: '🥗' },
+  DINNER: { label: t('Dinner'), icon: '🍽️' },
+  SNACK: { label: t('Snack'), icon: '🍎' },
+  OTHER: { label: t('Other'), icon: '🍴' },
 };
 
 function GoalBar({ pct, barClassName }: { pct: number | null; barClassName: string }) {
@@ -156,7 +157,7 @@ function MacroTile({
     <>
       <View className="flex-row items-center justify-between">
         <Text className="text-[10px] font-bold uppercase tracking-wider text-text-muted">
-          {label}
+          {tTerm(label)}
         </Text>
         {pct != null ? (
           <Text className="text-[10px] font-semibold text-text-muted">{pct}%</Text>
@@ -179,7 +180,7 @@ function MacroTile({
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={`${label} analysis`}
+      accessibilityLabel={t('{label} analysis', { label: tTerm(label) })}
       className="flex-1 rounded-xl border border-border bg-card p-3 active:opacity-80"
       onPress={() => {
         hapticLight();
@@ -282,7 +283,7 @@ export function NutritionSection({ entriesMode = 'full' }: NutritionSectionProps
 
   const onLogItem = async () => {
     if (!quickLogHasContent(form)) {
-      setFormError('Enter a name or at least one macro before saving.');
+      setFormError(t('Enter a name or at least one macro before saving.'));
       return;
     }
     // Same rules as the edit sheet (CW-349): unparseable or negative macros are
@@ -302,7 +303,7 @@ export function NutritionSection({ entriesMode = 'full' }: NutritionSectionProps
       setForm(emptyQuickLogForm(form.meal));
       setSaved(true);
     } catch (err) {
-      setFormError(friendlyError(err, 'Save failed'));
+      setFormError(friendlyError(err, t('Save failed')));
     }
   };
 
@@ -313,9 +314,9 @@ export function NutritionSection({ entriesMode = 'full' }: NutritionSectionProps
     try {
       await hydrationMutation.mutateAsync({ date: selectedDate, volumeMl });
       hapticSuccess();
-      setHydrationSaved(`Added ${formatFluid(volumeMl)}`);
+      setHydrationSaved(t('Added {fluid}', { fluid: formatFluid(volumeMl) }));
     } catch (err) {
-      setHydrationError(friendlyError(err, 'Hydration save failed'));
+      setHydrationError(friendlyError(err, t('Hydration save failed')));
     }
   };
 
@@ -327,29 +328,36 @@ export function NutritionSection({ entriesMode = 'full' }: NutritionSectionProps
 
   const confirmDeleteItem = (item: NutritionLoggedItem) => {
     if (!item.id) return;
-    Alert.alert('Delete this item?', `"${item.name}" will be removed from this day's log.`, [
-      { text: 'Cancel', style: 'cancel' },
-      {
-        text: 'Delete',
-        style: 'destructive',
-        onPress: () => {
-          void (async () => {
-            try {
-              await deleteItem.mutateAsync({
-                nutritionId: nutritionPatchId,
-                mealType: item.mealType,
-                itemId: item.id!,
-                date: selectedDate,
-              });
-              hapticSuccess();
-            } catch (err) {
-              hapticError();
-              Alert.alert('Delete failed', friendlyError(err, 'Could not delete this item'));
-            }
-          })();
+    Alert.alert(
+      t('Delete this item?'),
+      t('"{name}" will be removed from this day\'s log.', { name: item.name }),
+      [
+        { text: t('Cancel'), style: 'cancel' },
+        {
+          text: t('Delete'),
+          style: 'destructive',
+          onPress: () => {
+            void (async () => {
+              try {
+                await deleteItem.mutateAsync({
+                  nutritionId: nutritionPatchId,
+                  mealType: item.mealType,
+                  itemId: item.id!,
+                  date: selectedDate,
+                });
+                hapticSuccess();
+              } catch (err) {
+                hapticError();
+                Alert.alert(
+                  t('Delete failed'),
+                  friendlyError(err, t('Could not delete this item')),
+                );
+              }
+            })();
+          },
         },
-      },
-    ]);
+      ],
+    );
   };
 
   const onEntryPress = (item: NutritionLoggedItem) => {
@@ -359,15 +367,15 @@ export function NutritionSection({ entriesMode = 'full' }: NutritionSectionProps
       title: item.name,
       options: [
         {
-          label: 'Edit',
+          label: t('Edit'),
           onPress: () => setEditingItem(item),
         },
         {
-          label: 'Delete',
+          label: t('Delete'),
           style: 'destructive',
           onPress: () => confirmDeleteItem(item),
         },
-        { label: 'Cancel', style: 'cancel' },
+        { label: t('Cancel'), style: 'cancel' },
       ],
     });
   };
@@ -375,17 +383,17 @@ export function NutritionSection({ entriesMode = 'full' }: NutritionSectionProps
   return (
     <View className="mt-4">
       <Text className="mb-1 text-xs font-semibold uppercase tracking-widest text-text-muted">
-        Nutrition Tracker
+        {t('Nutrition Tracker')}
       </Text>
       <Text className="text-sm text-text-muted">
-        Macronutrients, quick meal logging, and hydration history.
+        {t('Macronutrients, quick meal logging, and hydration history.')}
       </Text>
 
       {/* Multi-Day Date Pager Bar */}
       <View className="mt-3 flex-row items-center justify-between">
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel="Previous day"
+          accessibilityLabel={t('Previous day')}
           className="text-text-secondary p-1"
           onPress={() => {
             hapticLight();
@@ -394,12 +402,12 @@ export function NutritionSection({ entriesMode = 'full' }: NutritionSectionProps
             setSelectedDate(localDateYmd(d));
           }}
         >
-          <Text className="text-text-secondary text-sm font-semibold">‹ Prev</Text>
+          <Text className="text-text-secondary text-sm font-semibold">{t('‹ Prev')}</Text>
         </Pressable>
 
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel="Reset to today"
+          accessibilityLabel={t('Reset to today')}
           className="items-center"
           onPress={() => {
             hapticLight();
@@ -407,14 +415,14 @@ export function NutritionSection({ entriesMode = 'full' }: NutritionSectionProps
           }}
         >
           <Text className="text-xs font-bold text-text-primary">
-            {isToday ? 'Today' : selectedDate === yesterdayYmd ? 'Yesterday' : selectedDate}
+            {isToday ? t('Today') : selectedDate === yesterdayYmd ? t('Yesterday') : selectedDate}
           </Text>
           <Text className="text-[10px] text-text-muted">{selectedDate}</Text>
         </Pressable>
 
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel="Next day"
+          accessibilityLabel={t('Next day')}
           disabled={isToday}
           className={`p-1.5 ${isToday ? 'opacity-30' : 'active:opacity-70'}`}
           onPress={() => {
@@ -425,19 +433,20 @@ export function NutritionSection({ entriesMode = 'full' }: NutritionSectionProps
             setSelectedDate(localDateYmd(d));
           }}
         >
-          <AppSymbol sf="chevron.right" size={16} tintColor={theme.textPrimary} fallback="›" />
+          <AppIcon name="caret-right" size={16} tintColor={theme.textPrimary} />
         </Pressable>
       </View>
 
       {isLoading && !today ? <Spinner className="mt-4" /> : null}
 
-      {isError ? (
+      {/* Offline, the query waits: no error, no loading and no data. */}
+      {isError || (!today && !isLoading) ? (
         <View className="mt-3 rounded-xl border border-danger/40 bg-tint-error p-3">
           <Text className="text-sm text-danger">
-            {friendlyError(error, 'Could not load nutrition')}
+            {friendlyError(error, t('Could not load nutrition'))}
           </Text>
           <Pressable className="mt-2" onPress={() => void refetch()}>
-            <Text className="font-semibold text-brand">Retry</Text>
+            <Text className="font-semibold text-brand">{t('Retry')}</Text>
           </Pressable>
         </View>
       ) : null}
@@ -446,7 +455,7 @@ export function NutritionSection({ entriesMode = 'full' }: NutritionSectionProps
         <View className="mt-4">
           {today.isEmpty && !today.hasGoals ? (
             <View className="rounded-xl border border-border bg-card px-4 py-4">
-              <Text className="text-sm text-text-muted">No meals logged yet today.</Text>
+              <Text className="text-sm text-text-muted">{t('No meals logged yet today.')}</Text>
             </View>
           ) : (
             <View className="gap-3">
@@ -455,25 +464,22 @@ export function NutritionSection({ entriesMode = 'full' }: NutritionSectionProps
                 {canExplainMetric(today, 'Calories') ? (
                   <Pressable
                     accessibilityRole="button"
-                    accessibilityLabel="Calories analysis"
+                    accessibilityLabel={t('Calories analysis')}
                     className="flex-1 rounded-xl border border-border bg-card p-3.5 active:opacity-80"
                     onPress={() => openExplain('Calories')}
                   >
                     <View className="flex-row items-center justify-between">
                       <Text className="text-[10px] font-bold uppercase tracking-wide text-text-muted">
-                        Calories
+                        {t('Calories')}
                       </Text>
-                      <AppSymbol
-                        sf="flame"
-                        size={14}
-                        tintColor={theme.modifyOnSurface}
-                        fallback="🔥"
-                      />
+                      <AppIcon name="fire" size={14} tintColor={theme.modifyOnSurface} />
                     </View>
                     <Text className="mt-2 text-2xl font-semibold text-text-primary">
                       {today.calories}
                       <Text className="text-xs font-semibold text-text-muted">
-                        {today.caloriesGoal != null ? ` / ${today.caloriesGoal} kcal` : ' kcal'}
+                        {today.caloriesGoal != null
+                          ? ` / ${t('{kcal} kcal', { kcal: today.caloriesGoal })}`
+                          : ` ${t('kcal')}`}
                       </Text>
                     </Text>
                     <GoalBar
@@ -485,18 +491,13 @@ export function NutritionSection({ entriesMode = 'full' }: NutritionSectionProps
                   <View className="flex-1 rounded-xl border border-border bg-card p-3.5">
                     <View className="flex-row items-center justify-between">
                       <Text className="text-[10px] font-bold uppercase tracking-wide text-text-muted">
-                        Calories
+                        {t('Calories')}
                       </Text>
-                      <AppSymbol
-                        sf="flame"
-                        size={14}
-                        tintColor={theme.modifyOnSurface}
-                        fallback="🔥"
-                      />
+                      <AppIcon name="fire" size={14} tintColor={theme.modifyOnSurface} />
                     </View>
                     <Text className="mt-2 text-2xl font-semibold text-text-primary">
                       {today.calories}
-                      <Text className="text-xs font-semibold text-text-muted"> kcal</Text>
+                      <Text className="text-xs font-semibold text-text-muted"> {t('kcal')}</Text>
                     </Text>
                   </View>
                 )}
@@ -505,14 +506,9 @@ export function NutritionSection({ entriesMode = 'full' }: NutritionSectionProps
                 <View className="flex-1 rounded-xl border border-border bg-card p-3.5">
                   <View className="flex-row items-center justify-between">
                     <Text className="text-[10px] font-bold uppercase tracking-wide text-text-muted">
-                      Hydration
+                      {t('Hydration')}
                     </Text>
-                    <AppSymbol
-                      sf="drop.fill"
-                      size={14}
-                      tintColor={NutritionAccents.hydration}
-                      fallback="ml"
-                    />
+                    <AppIcon name="drop" size={14} tintColor={NutritionAccents.hydration} />
                   </View>
                   <Text className="mt-2 text-2xl font-semibold text-text-primary">
                     {formatFluid(today.waterMl)}
@@ -577,13 +573,15 @@ export function NutritionSection({ entriesMode = 'full' }: NutritionSectionProps
       {/* Day entries — correctable logged items */}
       {!isError ? (
         <View className="mt-6" testID="nutrition-entries-list">
-          <Text className="text-sm font-semibold text-text-primary">Logged items</Text>
-          <Text className="mt-1 text-xs text-text-muted">Tap an item to edit or delete.</Text>
+          <Text className="text-sm font-semibold text-text-primary">{t('Logged items')}</Text>
+          <Text className="mt-1 text-xs text-text-muted">
+            {t('Tap an item to edit or delete.')}
+          </Text>
 
           {allItems.length === 0 ? (
             <View className="mt-3 rounded-xl border border-border bg-card px-4 py-4">
               <Text className="text-sm text-text-muted" testID="nutrition-entries-empty">
-                No meals logged yet.
+                {t('No meals logged yet.')}
               </Text>
             </View>
           ) : (
@@ -618,12 +616,15 @@ export function NutritionSection({ entriesMode = 'full' }: NutritionSectionProps
                         </Text>
                       </View>
                       <Text className="text-text-secondary text-xs font-semibold">
-                        {item.calories} kcal
+                        {t('{calories} kcal', { calories: item.calories })}
                       </Text>
                     </View>
                     <Text className="mt-1.5 text-[11px] text-text-muted">
-                      C {formatMacroGrams(item.carbs)}g · P {formatMacroGrams(item.protein)}g · F{' '}
-                      {formatMacroGrams(item.fat)}g
+                      {t('C {carbs}g · P {protein}g · F {fat}g', {
+                        carbs: formatMacroGrams(item.carbs),
+                        protein: formatMacroGrams(item.protein),
+                        fat: formatMacroGrams(item.fat),
+                      })}
                     </Text>
                   </Pressable>
                 );
@@ -631,7 +632,11 @@ export function NutritionSection({ entriesMode = 'full' }: NutritionSectionProps
               {hiddenCount > 0 ? (
                 <Pressable
                   accessibilityRole="button"
-                  accessibilityLabel={`Show ${hiddenCount} more items`}
+                  accessibilityLabel={tn(
+                    hiddenCount,
+                    'Show {count} more item',
+                    'Show {count} more items',
+                  )}
                   className="py-2 active:opacity-70"
                   onPress={() => {
                     hapticLight();
@@ -639,7 +644,7 @@ export function NutritionSection({ entriesMode = 'full' }: NutritionSectionProps
                   }}
                 >
                   <Text className="text-center text-xs font-semibold text-brand">
-                    Show {hiddenCount} more
+                    {t('Show {count} more', { count: hiddenCount })}
                   </Text>
                 </Pressable>
               ) : null}
@@ -668,12 +673,12 @@ export function NutritionSection({ entriesMode = 'full' }: NutritionSectionProps
       {/* Hydration Quick-Add Widget */}
       <View className="mt-6 rounded-xl border border-border bg-card p-4">
         <View className="flex-row items-center justify-between">
-          <Text className="text-sm font-semibold text-text-primary">Quick Hydration</Text>
+          <Text className="text-sm font-semibold text-text-primary">{t('Quick Hydration')}</Text>
           {today?.fluidGoalMl != null ? (
             <Text className="text-xs text-text-muted">
               {today.waterMl >= today.fluidGoalMl
-                ? '✓ Goal Reached'
-                : `${formatFluid(today.fluidGoalMl - today.waterMl)} remaining`}
+                ? t('✓ Goal Reached')
+                : t('{fluid} remaining', { fluid: formatFluid(today.fluidGoalMl - today.waterMl) })}
             </Text>
           ) : null}
         </View>
@@ -683,7 +688,7 @@ export function NutritionSection({ entriesMode = 'full' }: NutritionSectionProps
             <Pressable
               key={btn.ml}
               accessibilityRole="button"
-              accessibilityLabel={`Add ${formatFluid(btn.ml)} hydration`}
+              accessibilityLabel={t('Add {fluid} hydration', { fluid: formatFluid(btn.ml) })}
               className="min-w-[45%] flex-1 flex-row items-center justify-center gap-1.5 rounded-xl border border-border-strong bg-surface py-2.5 active:opacity-80"
               onPress={() => void onHydration(btn.ml)}
               disabled={hydrationMutation.isPending}
@@ -704,9 +709,9 @@ export function NutritionSection({ entriesMode = 'full' }: NutritionSectionProps
 
       {/* Quick Meal Logger Card */}
       <View className="mt-6 rounded-xl border border-border bg-card p-4">
-        <Text className="text-sm font-semibold text-text-primary">Quick Log Meal</Text>
+        <Text className="text-sm font-semibold text-text-primary">{t('Quick Log Meal')}</Text>
         <Text className="mt-1 text-xs text-text-muted">
-          Select meal type and enter items or macros
+          {t('Select meal type and enter items or macros')}
         </Text>
 
         {/* Meal Slot Selector */}
@@ -740,11 +745,11 @@ export function NutritionSection({ entriesMode = 'full' }: NutritionSectionProps
         </View>
 
         <View className="mt-3">
-          <Text className="mb-1 text-xs text-text-muted">Item Description (optional)</Text>
+          <Text className="mb-1 text-xs text-text-muted">{t('Item Description (optional)')}</Text>
           <TextInput
             className="rounded-xl border border-border-strong bg-surface px-3 py-2.5 text-base text-text-primary"
             placeholderTextColor={theme.textMuted}
-            placeholder="e.g. Oatmeal with blueberries & whey"
+            placeholder={t('e.g. Oatmeal with blueberries & whey')}
             value={form.name}
             onChangeText={update('name')}
           />
@@ -752,13 +757,13 @@ export function NutritionSection({ entriesMode = 'full' }: NutritionSectionProps
 
         <View className="flex-row gap-2">
           <MacroField
-            label="Calories"
+            label={t('Calories')}
             value={form.calories}
             onChangeText={update('calories')}
             placeholder="kcal"
           />
           <MacroField
-            label="Protein (g)"
+            label={t('Protein (g)')}
             value={form.protein}
             onChangeText={update('protein')}
             placeholder="g"
@@ -766,13 +771,13 @@ export function NutritionSection({ entriesMode = 'full' }: NutritionSectionProps
         </View>
         <View className="flex-row gap-2">
           <MacroField
-            label="Carbs (g)"
+            label={t('Carbs (g)')}
             value={form.carbs}
             onChangeText={update('carbs')}
             placeholder="g"
           />
           <MacroField
-            label="Fat (g)"
+            label={t('Fat (g)')}
             value={form.fat}
             onChangeText={update('fat')}
             placeholder="g"
@@ -781,12 +786,14 @@ export function NutritionSection({ entriesMode = 'full' }: NutritionSectionProps
 
         {formError ? <Text className="mt-3 text-xs text-danger">{formError}</Text> : null}
         {saved ? (
-          <Text className="mt-3 text-xs font-semibold text-success">Logged — totals updated.</Text>
+          <Text className="mt-3 text-xs font-semibold text-success">
+            {t('Logged — totals updated.')}
+          </Text>
         ) : null}
 
         <Button
           className="mt-4"
-          label="Log meal"
+          label={t('Log meal')}
           onPress={() => void onLogItem()}
           loading={logMutation.isPending}
           disabled={!quickLogHasContent(form)}
@@ -795,7 +802,7 @@ export function NutritionSection({ entriesMode = 'full' }: NutritionSectionProps
         <Button
           variant="secondary"
           className="mt-2.5"
-          label="Log with AI photo estimate"
+          label={t('Log with AI photo estimate')}
           onPress={() =>
             router.push({
               pathname: '/(app)/(tabs)/coach',
@@ -808,7 +815,7 @@ export function NutritionSection({ entriesMode = 'full' }: NutritionSectionProps
       <Button
         variant="secondary"
         className="mt-6"
-        label="Full meal plans & grocery on web"
+        label={t('Full meal plans & grocery on web')}
         onPress={() => void openWeb()}
       />
     </View>

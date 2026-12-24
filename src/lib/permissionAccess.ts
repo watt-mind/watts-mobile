@@ -1,4 +1,5 @@
 import { Alert, Linking, Platform } from 'react-native';
+import { t } from '@/src/i18n';
 
 type PermissionAnswer = { granted: boolean; canAskAgain: boolean };
 
@@ -19,21 +20,21 @@ export async function requestAccess(
     if (answer.granted || before.canAskAgain) return answer.granted;
   }
   Alert.alert(blocked.title, blocked.message, [
-    { text: 'Not now', style: 'cancel' },
-    { text: 'Open Settings', onPress: () => void Linking.openSettings() },
+    { text: t('Not now'), style: 'cancel' },
+    { text: t('Open Settings'), onPress: () => void Linking.openSettings() },
   ]);
   return false;
 }
 
 export const CAMERA_BLOCKED = {
-  title: 'Camera access is off',
-  message: 'Turn on Camera for Coach Watts in Settings.',
+  title: t('Camera access is off'),
+  message: t('Turn on Camera for Coach Watts in Settings.'),
 };
 export const PHOTOS_BLOCKED = {
-  title: 'Photo access is off',
-  message: 'Turn on Photos for Coach Watts in Settings.',
+  title: t('Photo access is off'),
+  message: t('Turn on Photos for Coach Watts in Settings.'),
 };
 export const MICROPHONE_BLOCKED = {
-  title: 'Microphone access is off',
-  message: 'Turn on Microphone for Coach Watts in Settings.',
+  title: t('Microphone access is off'),
+  message: t('Turn on Microphone for Coach Watts in Settings.'),
 };

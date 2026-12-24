@@ -1,6 +1,5 @@
 /* Hallmark · genre: modern-minimal · design-system: docs/DESIGN.md · designed-as-app */
 import { Stack, router, useLocalSearchParams } from 'expo-router';
-import type { SFSymbol } from 'expo-symbols';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Alert,
@@ -18,7 +17,7 @@ import Animated, { FadeInDown } from 'react-native-reanimated';
 import { friendlyError } from '@/src/api/errors';
 import { Button } from '@/src/components/Button';
 import { Spinner } from '@/src/components/Spinner';
-import { AppSymbol } from '@/src/components/AppSymbol';
+import { AppIcon, type IconName } from '@/src/components/AppIcon';
 import {
   applyTimePreset,
   emptyRecoveryEventForm,
@@ -48,18 +47,18 @@ import type {
 } from '@/src/features/recovery/types';
 import { useKeyboardOverlap } from '@/src/hooks/useKeyboardOverlap';
 import { hapticLight } from '@/src/lib/haptics';
-import { Colors } from '@/src/theme/colors';
 import { useThemeColors } from '@/src/theme/useThemeColors';
+import { t } from '@/src/i18n';
 
 if (Platform.OS === 'android' && UIManager.setLayoutAnimationEnabledExperimental) {
   UIManager.setLayoutAnimationEnabledExperimental(true);
 }
 
 const TIME_PRESETS: { id: TimePresetId; label: string }[] = [
-  { id: 'now', label: 'Now' },
-  { id: 'earlier-today', label: 'Earlier today' },
-  { id: 'yesterday', label: 'Yesterday' },
-  { id: 'custom', label: 'Custom' },
+  { id: 'now', label: t('Now') },
+  { id: 'earlier-today', label: t('Earlier today') },
+  { id: 'yesterday', label: t('Yesterday') },
+  { id: 'custom', label: t('Custom') },
 ];
 
 const LIST_LAYOUT = {
@@ -78,7 +77,7 @@ const LIST_LAYOUT = {
 function selectStyles(theme: ReturnType<typeof useThemeColors>) {
   return {
     active: {
-      borderColor: Colors.brand,
+      borderColor: theme.brand,
       backgroundColor: 'rgba(0, 220, 130, 0.1)',
     } as const,
     idle: {
@@ -89,23 +88,19 @@ function selectStyles(theme: ReturnType<typeof useThemeColors>) {
 }
 
 function OptionGlyph({
-  sf,
+  icon,
   active,
   size = 'md',
 }: {
-  sf: SFSymbol;
+  icon: IconName;
   active?: boolean;
   size?: 'sm' | 'md';
 }) {
   const theme = useThemeColors();
-  const tint = active ? Colors.brand : theme.textMuted;
-  const icon = size === 'sm' ? 15 : 17;
+  const tint = active ? theme.brand : theme.textMuted;
   return (
     <View className="mr-3 h-5 w-5 items-center justify-center">
-      {/* A mapped glyph always wins; the dot only shows if one ever goes
-          unmapped, so the option still reads as a row rather than a blank box.
-          `appSymbolCoverage.test.ts` guards `taxonomy.ts`, which feeds `sf`. */}
-      <AppSymbol sf={sf} size={icon} tintColor={tint} fallback="•" />
+      <AppIcon name={icon} size={size === 'sm' ? 15 : 17} tintColor={tint} />
     </View>
   );
 }
@@ -209,11 +204,11 @@ export default function RecoveryEventScreen() {
 
   const onSave = async () => {
     if (!isDescriptionValid(values.description)) {
-      setError(`Notes must be ${DESCRIPTION_MAX} characters or fewer.`);
+      setError(t('Notes must be {max} characters or fewer.', { max: DESCRIPTION_MAX }));
       return;
     }
     if (!isLocalTimestampValid(values.localTimestamp)) {
-      setError('Enter a valid date and time (YYYY-MM-DDTHH:mm).');
+      setError(t('Enter a valid date and time (YYYY-MM-DDTHH:mm).'));
       return;
     }
     setError(null);
@@ -226,29 +221,33 @@ export default function RecoveryEventScreen() {
       }
       router.back();
     } catch (err) {
-      setError(friendlyError(err, 'Save failed'));
+      setError(friendlyError(err, t('Save failed')));
     }
   };
 
   const onDelete = () => {
     if (!sourceRecordId || !existing?.deletable) return;
-    Alert.alert('Delete recovery event?', 'This removes the event from your recovery history.', [
-      { text: 'Cancel', style: 'cancel' },
-      {
-        text: 'Delete',
-        style: 'destructive',
-        onPress: () => {
-          void (async () => {
-            try {
-              await deleteMutation.mutateAsync(sourceRecordId);
-              router.back();
-            } catch (err) {
-              setError(friendlyError(err, 'Delete failed'));
-            }
-          })();
+    Alert.alert(
+      t('Delete recovery event?'),
+      t('This removes the event from your recovery history.'),
+      [
+        { text: t('Cancel'), style: 'cancel' },
+        {
+          text: t('Delete'),
+          style: 'destructive',
+          onPress: () => {
+            void (async () => {
+              try {
+                await deleteMutation.mutateAsync(sourceRecordId);
+                router.back();
+              } catch (err) {
+                setError(friendlyError(err, t('Delete failed')));
+              }
+            })();
+          },
         },
-      },
-    ]);
+      ],
+    );
   };
 
   if (isEdit && isLoading && !hydrated) {
@@ -263,10 +262,10 @@ export default function RecoveryEventScreen() {
     return (
       <View className="flex-1 items-center justify-center bg-surface px-6">
         <Text className="text-center text-base text-text-muted">
-          This recovery event is no longer available.
+          {t('This recovery event is no longer available.')}
         </Text>
         <Pressable className="mt-4" hitSlop={8} onPress={() => router.back()}>
-          <Text className="font-semibold text-brand">Go back</Text>
+          <Text className="font-semibold text-brand">{t('Go back')}</Text>
         </Pressable>
       </View>
     );
@@ -277,12 +276,17 @@ export default function RecoveryEventScreen() {
       <View className="flex-1 bg-surface px-6 pt-4">
         <Text className="text-2xl font-semibold text-text-primary">{existing.label}</Text>
         <Text className="mt-2 text-sm text-text-muted">
-          Imported events are read-only. Open Coach Watts to review the source.
+          {t('Imported events are read-only. Open Coach Watts to review the source.')}
         </Text>
         <Text className="mt-4 text-base text-text-body">
-          {existing.description || 'No additional context provided.'}
+          {existing.description || t('No additional context provided.')}
         </Text>
-        <Button variant="secondary" className="mt-8" label="Close" onPress={() => router.back()} />
+        <Button
+          variant="secondary"
+          className="mt-8"
+          label={t('Close')}
+          onPress={() => router.back()}
+        />
       </View>
     );
   }
@@ -291,7 +295,7 @@ export default function RecoveryEventScreen() {
     <>
       <Stack.Screen
         options={{
-          title: isEdit ? 'Edit recovery event' : 'Log recovery event',
+          title: isEdit ? t('Edit recovery event') : t('Log recovery event'),
           headerShown: true,
         }}
       />
@@ -303,21 +307,21 @@ export default function RecoveryEventScreen() {
           keyboardShouldPersistTaps="handled"
         >
           <Text className="text-base text-text-muted">
-            Capture what helps explain unusual recovery, sleep, or training response.
+            {t('Capture what helps explain unusual recovery, sleep, or training response.')}
           </Text>
 
           <View className="mt-6 flex-row items-center justify-between">
             <Text className="text-xs font-semibold uppercase tracking-widest text-text-muted">
-              What happened?
+              {t('What happened?')}
             </Text>
             {!browsingOptions ? (
               <Pressable
                 hitSlop={8}
                 onPress={onExpandOptions}
                 accessibilityRole="button"
-                accessibilityLabel="Back to all options"
+                accessibilityLabel={t('Back to all options')}
               >
-                <Text className="text-sm font-semibold text-brand">Back</Text>
+                <Text className="text-sm font-semibold text-brand">{t('Back')}</Text>
               </Pressable>
             ) : null}
           </View>
@@ -345,7 +349,7 @@ export default function RecoveryEventScreen() {
                   }}
                 >
                   <View className="flex-row items-start">
-                    <OptionGlyph sf={option.sf} active={active} />
+                    <OptionGlyph icon={option.icon} active={active} />
                     <View className="min-w-0 flex-1">
                       <Text className="text-sm font-semibold text-text-primary">
                         {option.title}
@@ -360,16 +364,18 @@ export default function RecoveryEventScreen() {
 
           {!browsingOptions ? (
             <Text className="mt-3 text-xs text-text-muted">
-              Logged as {eventTypeBadgeLabel(selectedOption.eventType).toLowerCase()}
+              {t('Logged as {eventTypeBadgeLabel}', {
+                eventTypeBadgeLabel: eventTypeBadgeLabel(selectedOption.eventType).toLowerCase(),
+              })}
             </Text>
           ) : (
-            <Text className="mt-3 text-xs text-text-muted">Tap an option to continue.</Text>
+            <Text className="mt-3 text-xs text-text-muted">{t('Tap an option to continue.')}</Text>
           )}
 
           {detailsUnlocked ? (
             <Animated.View entering={FadeInDown.duration(280)}>
               <Text className="mb-2 mt-6 text-xs font-semibold uppercase tracking-widest text-text-muted">
-                How much did it affect you?
+                {t('How much did it affect you?')}
               </Text>
               <View className="gap-2">
                 {SEVERITY_PRESETS.map((level) => {
@@ -385,7 +391,7 @@ export default function RecoveryEventScreen() {
                       }}
                     >
                       <View className="flex-row items-start">
-                        <OptionGlyph sf={level.sf} active={active} />
+                        <OptionGlyph icon={level.icon} active={active} />
                         <View className="min-w-0 flex-1">
                           <View className="flex-row items-center justify-between">
                             <Text className="text-sm font-semibold text-text-primary">
@@ -402,7 +408,7 @@ export default function RecoveryEventScreen() {
               </View>
 
               <Text className="mb-2 mt-6 text-xs font-semibold uppercase tracking-widest text-text-muted">
-                When did this happen?
+                {t('When did this happen?')}
               </Text>
               <View className="flex-row flex-wrap gap-2">
                 {TIME_PRESETS.map((preset) => {
@@ -444,12 +450,12 @@ export default function RecoveryEventScreen() {
               />
 
               <Text className="mb-2 mt-6 text-xs font-semibold uppercase tracking-widest text-text-muted">
-                Tell Coach Watts more
+                {t('Tell Coach Watts more')}
               </Text>
               <TextInput
                 className="rounded-xl border border-border-strong bg-card px-4 py-3 text-base text-text-primary"
                 placeholderTextColor={theme.textMuted}
-                placeholder="Symptoms, trigger, what changed…"
+                placeholder={t('Symptoms, trigger, what changed…')}
                 value={values.description}
                 onChangeText={(text) => patch('description', text)}
                 multiline
@@ -463,7 +469,7 @@ export default function RecoveryEventScreen() {
 
               <Button
                 className="mt-6"
-                label={isEdit ? 'Save changes' : 'Log event'}
+                label={isEdit ? t('Save changes') : t('Log event')}
                 onPress={() => void onSave()}
                 loading={createMutation.isPending || updateMutation.isPending}
                 disabled={!canSave}
@@ -471,14 +477,14 @@ export default function RecoveryEventScreen() {
 
               {isEdit && existing?.deletable ? (
                 <Pressable
-                  className="mt-3 items-center rounded-xl border border-red-900/60 py-3.5"
+                  className="mt-3 items-center rounded-xl border border-danger/40 py-3.5"
                   onPress={onDelete}
                   disabled={pending}
                 >
                   {deleteMutation.isPending ? (
                     <Spinner tone="danger" />
                   ) : (
-                    <Text className="text-base font-semibold text-danger">Delete</Text>
+                    <Text className="text-base font-semibold text-danger">{t('Delete')}</Text>
                   )}
                 </Pressable>
               ) : null}
@@ -489,7 +495,7 @@ export default function RecoveryEventScreen() {
             className="mt-3 items-center rounded-xl border border-border-strong py-3.5"
             onPress={() => router.back()}
           >
-            <Text className="text-base font-semibold text-text-primary">Cancel</Text>
+            <Text className="text-base font-semibold text-text-primary">{t('Cancel')}</Text>
           </Pressable>
         </ScrollView>
       </View>

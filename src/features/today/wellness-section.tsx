@@ -1,16 +1,16 @@
 /* Hallmark · genre: modern-minimal · design-system: docs/DESIGN.md · designed-as-app */
 import { router, type Href } from 'expo-router';
-import type { SFSymbol } from 'expo-symbols';
 import { useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { SectionHeader } from '@/src/components/SectionHeader';
 
-import { AppSymbol } from '@/src/components/AppSymbol';
+import { AppIcon, type IconName } from '@/src/components/AppIcon';
 import { useRecentWellness } from '@/src/features/profile/useRecentWellness';
 import type { RecoveryContextItem } from '@/src/features/recovery/types';
 import { WellnessOverviewSheet } from '@/src/features/wellness/WellnessOverviewSheet';
 import { localDateYmd } from '@/src/lib/date';
 import { useThemeColors } from '@/src/theme/useThemeColors';
+import { t, tn } from '@/src/i18n';
 
 function staleCaption(
   hasCurrentDayWellness: boolean,
@@ -25,8 +25,8 @@ function staleCaption(
   const now = new Date(`${today}T12:00:00`);
   const diffDays = Math.round((now.getTime() - latest.getTime()) / (24 * 60 * 60 * 1000));
   if (diffDays <= 0) return null;
-  if (diffDays === 1) return 'Yesterday';
-  return `${diffDays} days ago`;
+  if (diffDays === 1) return t('Yesterday');
+  return tn(diffDays, '{count} day ago', '{count} days ago');
 }
 
 function TrendBadge({
@@ -62,22 +62,20 @@ function WellnessTile({
   unit,
   trend,
   lowerIsBetter = false,
-  sfIcon,
-  emojiIcon,
+  icon,
 }: {
   label: string;
   value: string | number;
   unit: string;
   trend: number | null;
   lowerIsBetter?: boolean;
-  sfIcon: SFSymbol;
-  emojiIcon: string;
+  icon: IconName;
 }) {
   const theme = useThemeColors();
   return (
     <View className="flex-1">
       <View className="flex-row items-center gap-1.5">
-        <AppSymbol sf={sfIcon} size={13} tintColor={theme.textMuted} fallback={emojiIcon} />
+        <AppIcon name={icon} size={13} tintColor={theme.textMuted} />
         <Text className="text-[10px] font-bold uppercase tracking-wide text-text-muted">
           {label}
         </Text>
@@ -147,43 +145,42 @@ export function WellnessSection({
   return (
     <View className="mt-6">
       <View className="flex-row items-center justify-between">
-        <SectionHeader title="Wellness" />
+        <SectionHeader title={t('Wellness')} />
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel="Wellness history"
+          accessibilityLabel={t('Wellness history')}
           onPress={() => router.push('/(app)/(tabs)/log?section=recovery' as Href)}
           hitSlop={8}
         >
-          <Text className="text-xs font-semibold text-brand">History</Text>
+          <Text className="text-xs font-semibold text-brand">{t('History')}</Text>
         </Pressable>
       </View>
 
       {!hasAnyMetric ? (
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel="No recent wellness. Check in"
+          accessibilityLabel={t('No recent wellness. Check in')}
           onPress={goToWellnessCheckIn}
           className="mt-3 active:opacity-90"
         >
-          <Text className="text-sm text-text-body">No recent wellness · Check in</Text>
+          <Text className="text-sm text-text-body">{t('No recent wellness · Check in')}</Text>
         </Pressable>
       ) : (
         <>
           {caption ? <Text className="mt-1 text-[11px] text-text-muted">{caption}</Text> : null}
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel="Open wellness overview"
+            accessibilityLabel={t('Open wellness overview')}
             onPress={() => setOverviewOpen(true)}
             className="mt-3 flex-row gap-2.5 active:opacity-90"
           >
             {sleepVal != null ? (
               <WellnessTile
-                label="Sleep"
+                label={t('Sleep')}
                 value={sleepVal}
-                unit="hrs"
+                unit={t('hrs')}
                 trend={sleepTrend}
-                sfIcon="moon.stars"
-                emojiIcon="🌙"
+                icon="moon-stars"
               />
             ) : null}
             {hrvVal != null ? (
@@ -192,18 +189,16 @@ export function WellnessSection({
                 value={hrvVal}
                 unit="ms"
                 trend={hrvTrend}
-                sfIcon="waveform.path.ecg"
-                emojiIcon="💓"
+                icon="heartbeat"
               />
             ) : null}
             {rhrVal != null ? (
               <WellnessTile
-                label="Resting HR"
+                label={t('Resting HR')}
                 value={rhrVal}
-                unit="bpm"
+                unit={t('bpm')}
                 trend={rhrTrend}
-                sfIcon="heart.fill"
-                emojiIcon="❤️"
+                icon="heart"
                 lowerIsBetter
               />
             ) : null}
@@ -214,11 +209,11 @@ export function WellnessSection({
       {recoveryError ? (
         <View className="mt-3 rounded-xl border border-danger/40 bg-tint-error p-3">
           <Text className="text-sm text-danger">
-            {recoveryErrorMessage || 'Couldn’t load recovery events'}
+            {recoveryErrorMessage || t('Couldn’t load recovery events')}
           </Text>
           {onRetryRecovery ? (
             <Pressable className="mt-2" hitSlop={8} onPress={onRetryRecovery}>
-              <Text className="font-semibold text-brand">Retry</Text>
+              <Text className="font-semibold text-brand">{t('Retry')}</Text>
             </Pressable>
           ) : null}
         </View>
@@ -229,7 +224,7 @@ export function WellnessSection({
           {hasRecoveryItems ? (
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel="View recovery context"
+              accessibilityLabel={t('View recovery context')}
               className="active:opacity-80"
               hitSlop={8}
               onPress={() => openRecoveryEvent(recoveryItems![0])}
@@ -237,18 +232,20 @@ export function WellnessSection({
               <Text className="text-sm text-text-body">
                 {recoveryItems![0]!.label}
                 {recoveryItems![0]!.severity != null ? ` · ${recoveryItems![0]!.severity}/10` : ''}
-                {recoveryItems!.length > 1 ? ` · +${recoveryItems!.length - 1} more` : ''}
+                {recoveryItems!.length > 1
+                  ? ` · ${tn(recoveryItems!.length - 1, '+{count} more', '+{count} more')}`
+                  : ''}
               </Text>
             </Pressable>
           ) : null}
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel="Log recovery event"
+            accessibilityLabel={t('Log recovery event')}
             className="mt-1 self-start active:opacity-80"
             hitSlop={8}
             onPress={() => openRecoveryEvent()}
           >
-            <Text className="text-sm font-semibold text-brand">Log recovery event</Text>
+            <Text className="text-sm font-semibold text-brand">{t('Log recovery event')}</Text>
           </Pressable>
         </View>
       ) : null}

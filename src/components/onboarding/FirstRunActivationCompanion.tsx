@@ -1,12 +1,13 @@
 import { router, type Href } from 'expo-router';
 import { Text, View } from 'react-native';
 
-import { AppSymbol } from '@/src/components/AppSymbol';
+import { AppIcon } from '@/src/components/AppIcon';
 import { Button } from '@/src/components/Button';
 import { useActivationStatus } from '@/src/features/activation/useActivationStatus';
 import { hapticLight } from '@/src/lib/haptics';
 import { APP_HREFS } from '@/src/linking/appHrefs';
 import { useThemeColors } from '@/src/theme/useThemeColors';
+import { t } from '@/src/i18n';
 
 export type FirstRunActivationCompanionProps = {
   /** Optional custom title header */
@@ -34,8 +35,10 @@ export type FirstRunActivationCompanionProps = {
  * Guides new or zero-data users to connect wearables, setup goals, or log their first activity.
  */
 export function FirstRunActivationCompanion({
-  title = 'Welcome to Coach Watts! 👋',
-  subtitle = 'Your personalized AI endurance coach is ready. Connect your health data or log an activity to unlock real-time recovery, strain, and workout guidance.',
+  title = t('Welcome to Coach Watts! 👋'),
+  subtitle = t(
+    'Your personalized AI endurance coach is ready. Connect your health data or log an activity to unlock real-time recovery, strain, and workout guidance.',
+  ),
   variant = 'card',
   onConnectHealth,
   onLogActivity,
@@ -91,7 +94,7 @@ export function FirstRunActivationCompanion({
     >
       {/* Icon Badge */}
       <View className="mb-3 h-12 w-12 items-center justify-center rounded-full bg-brand/10">
-        <AppSymbol sf="bolt.fill" size={24} tintColor={theme.successOnSurface} fallback="⚡" />
+        <AppIcon name="flag" size={24} tintColor={theme.successOnSurface} />
       </View>
 
       {/* Header & Subtitle */}
@@ -113,31 +116,21 @@ export function FirstRunActivationCompanion({
       {/* Quick Setup Checklist */}
       <View className="my-4 gap-2.5 rounded-xl border border-border/50 bg-surface p-3.5">
         <View className="flex-row items-center gap-2.5">
-          <AppSymbol sf="heart.fill" size={16} tintColor={theme.dangerOnSurface} fallback="❤️" />
+          <AppIcon name="heartbeat" size={16} tintColor={theme.dangerOnSurface} />
           <Text className="flex-1 text-xs font-medium text-text-primary">
-            1. Sync Health data (Apple Health / Garmin / Strava)
+            {t('1. Sync Health data (Apple Health / Garmin / Strava)')}
           </Text>
         </View>
         <View className="flex-row items-center gap-2.5">
-          <AppSymbol
-            sf="figure.run"
-            size={16}
-            tintColor={theme.macroProteinOnSurface}
-            fallback="🏃"
-          />
+          <AppIcon name="person-simple-run" size={16} tintColor={theme.macroProteinOnSurface} />
           <Text className="flex-1 text-xs font-medium text-text-primary">
-            2. Log your first workout or daily check-in
+            {t('2. Log your first workout or daily check-in')}
           </Text>
         </View>
         <View className="flex-row items-center gap-2.5">
-          <AppSymbol
-            sf="bubble.left.and.bubble.right"
-            size={16}
-            tintColor={theme.macroFatOnSurface}
-            fallback="💬"
-          />
+          <AppIcon name="chat-circle-dots" size={16} tintColor={theme.macroFatOnSurface} />
           <Text className="flex-1 text-xs font-medium text-text-primary">
-            3. Chat with Coach Watts for personalized training targets
+            {t('3. Chat with Coach Watts for personalized training targets')}
           </Text>
         </View>
       </View>
@@ -145,7 +138,7 @@ export function FirstRunActivationCompanion({
       {/* Actions */}
       <View className="gap-2">
         <Button
-          label="Connect Health Sync"
+          label={t('Connect Health Sync')}
           onPress={handleConnectHealth}
           testID="companion-connect-health-btn"
         />
@@ -153,7 +146,7 @@ export function FirstRunActivationCompanion({
           <View className="flex-1">
             <Button
               variant="secondary"
-              label="Log Activity"
+              label={t('Log Activity')}
               onPress={handleLogActivity}
               testID="companion-log-activity-btn"
             />
@@ -161,7 +154,7 @@ export function FirstRunActivationCompanion({
           <View className="flex-1">
             <Button
               variant="secondary"
-              label="Ask Coach"
+              label={t('Ask Coach')}
               onPress={handleAskCoach}
               testID="companion-ask-coach-btn"
             />

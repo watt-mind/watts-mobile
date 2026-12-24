@@ -7,13 +7,15 @@ import { Button } from '@/src/components/Button';
 import { useKeyboardSheetInset } from '@/src/hooks/useKeyboardSheetInset';
 import type { AdHocWorkoutRequest } from '@/src/features/today/adHocApi';
 import { validateAdHocForm } from '@/src/features/today/adHocForm';
+import { PAGE_SHEET_EDGES } from '@/src/lib/pageSheetEdges';
 import { useThemeColors } from '@/src/theme/useThemeColors';
+import { t, tTerm } from '@/src/i18n';
 
 const ACTIVITY_OPTIONS: { label: string; value: AdHocWorkoutRequest['type'] }[] = [
-  { label: 'Cycling', value: 'Ride' },
-  { label: 'Running', value: 'Run' },
-  { label: 'Swimming', value: 'Swim' },
-  { label: 'Strength', value: 'WeightTraining' },
+  { label: t('Cycling'), value: 'Ride' },
+  { label: t('Running'), value: 'Run' },
+  { label: t('Swimming'), value: 'Swim' },
+  { label: t('Strength'), value: 'WeightTraining' },
 ];
 
 const INTENSITY_OPTIONS: AdHocWorkoutRequest['intensity'][] = [
@@ -52,10 +54,12 @@ function ChipRow<T extends string>({
             key={option}
             onPress={() => onChange(option)}
             className={`rounded-full px-3 py-1.5 ${
-              selected ? 'bg-brand' : 'border border-border-strong bg-card'
+              selected ? 'bg-brand-action' : 'border border-border-strong bg-card'
             }`}
           >
-            <Text className={`text-xs font-semibold ${selected ? 'text-ink' : 'text-text-body'}`}>
+            <Text
+              className={`text-xs font-semibold ${selected ? 'text-on-brand' : 'text-text-body'}`}
+            >
               {labelFor ? labelFor(option) : option}
             </Text>
           </Pressable>
@@ -68,11 +72,13 @@ function ChipRow<T extends string>({
 export function CreateAdHocWorkoutSheet({
   visible,
   submitting = false,
+  error = null,
   onClose,
   onSubmit,
 }: {
   visible: boolean;
   submitting?: boolean;
+  error?: string | null;
   onClose: () => void;
   onSubmit: (payload: AdHocWorkoutRequest) => void;
 }) {
@@ -83,15 +89,16 @@ export function CreateAdHocWorkoutSheet({
   const [durationText, setDurationText] = useState('60');
   const [formError, setFormError] = useState<string | null>(null);
 
-  const [prevVisible, setPrevVisible] = useState(visible);
-  if (visible !== prevVisible) {
-    setPrevVisible(visible);
-    if (visible) {
+  // Closing drops the form, except while a request can still fail or after it did.
+  const close = () => {
+    if (!submitting && !error) {
       setForm(DEFAULT_FORM);
       setDurationText('60');
-      setFormError(null);
     }
-  }
+    setFormError(null);
+    onClose();
+  };
+  const closeLabel = submitting ? t('Close') : t('Cancel');
 
   const submit = () => {
     const result = validateAdHocForm({
@@ -113,9 +120,9 @@ export function CreateAdHocWorkoutSheet({
       visible={visible}
       animationType="slide"
       presentationStyle="pageSheet"
-      onRequestClose={onClose}
+      onRequestClose={close}
     >
-      <SafeAreaView className="flex-1 bg-surface" edges={['top', 'bottom']}>
+      <SafeAreaView className="flex-1 bg-surface" edges={PAGE_SHEET_EDGES}>
         {/* The notes field sits at the end of the scroll content and the footer is pinned, so
             both are covered by the keyboard without this. Both KeyboardAvoidingView and
             useKeyboardOverlap under-measure inside a pageSheet (window vs screen coords),
@@ -124,19 +131,14 @@ export function CreateAdHocWorkoutSheet({
           <View className="flex-row items-start justify-between border-b border-border px-5 py-4">
             <View className="min-w-0 flex-1 pr-3">
               <Text className="text-xl font-semibold text-text-primary">
-                Generate Ad-Hoc Workout
+                {t('Generate Ad-Hoc Workout')}
               </Text>
               <Text className="mt-1 text-sm leading-5 text-text-muted">
-                Create a custom workout for today instantly.
+                {t('Create a custom workout for today instantly.')}
               </Text>
             </View>
-            <Pressable
-              onPress={onClose}
-              className="active:opacity-70"
-              hitSlop={8}
-              disabled={submitting}
-            >
-              <Text className="text-sm font-semibold text-brand">Cancel</Text>
+            <Pressable onPress={close} className="active:opacity-70" hitSlop={8}>
+              <Text className="text-sm font-semibold text-brand">{closeLabel}</Text>
             </Pressable>
           </View>
 
@@ -147,9 +149,11 @@ export function CreateAdHocWorkoutSheet({
             keyboardShouldPersistTaps="handled"
           >
             <Text className="text-xs font-semibold uppercase tracking-wide text-text-muted">
-              Activity Type
+              {t('Activity Type')}
             </Text>
-            <Text className="mt-1 text-sm text-text-muted">What kind of session is this?</Text>
+            <Text className="mt-1 text-sm text-text-muted">
+              {t('What kind of session is this?')}
+            </Text>
             <ChipRow
               options={ACTIVITY_OPTIONS.map((o) => o.value)}
               value={form.type}
@@ -158,9 +162,9 @@ export function CreateAdHocWorkoutSheet({
             />
 
             <Text className="mt-5 text-xs font-semibold uppercase tracking-wide text-text-muted">
-              Duration
+              {t('Duration')}
             </Text>
-            <Text className="mt-1 text-sm text-text-muted">Target time in minutes</Text>
+            <Text className="mt-1 text-sm text-text-muted">{t('Target time in minutes')}</Text>
             <TextInput
               className="mt-2 rounded-xl border border-border-strong bg-card px-3 py-3 text-base text-text-primary"
               keyboardType="number-pad"
@@ -172,19 +176,24 @@ export function CreateAdHocWorkoutSheet({
             />
 
             <Text className="mt-5 text-xs font-semibold uppercase tracking-wide text-text-muted">
-              Intensity
+              {t('Intensity')}
             </Text>
-            <Text className="mt-1 text-sm text-text-muted">Effort level for the session</Text>
+            <Text className="mt-1 text-sm text-text-muted">
+              {t('Effort level for the session')}
+            </Text>
             <ChipRow
               options={INTENSITY_OPTIONS}
               value={form.intensity}
               onChange={(intensity) => setForm((prev) => ({ ...prev, intensity }))}
+              labelFor={tTerm}
             />
 
             <Text className="mt-5 text-xs font-semibold uppercase tracking-wide text-text-muted">
-              Instructions / Focus
+              {t('Instructions / Focus')}
             </Text>
-            <Text className="mt-1 text-sm text-text-muted">Any specific intervals or goals?</Text>
+            <Text className="mt-1 text-sm text-text-muted">
+              {t('Any specific intervals or goals?')}
+            </Text>
             <TextInput
               className="mt-2 min-h-[100px] rounded-xl border border-border-strong bg-card px-3 py-3 text-base text-text-primary"
               multiline
@@ -197,7 +206,7 @@ export function CreateAdHocWorkoutSheet({
                 requestAnimationFrame(() => scrollRef.current?.scrollToEnd({ animated: true }))
               }
               editable={!submitting}
-              placeholder="e.g. 'Focus on high cadence', 'Hill repeats', 'Upper body focus'"
+              placeholder={t("e.g. 'Focus on high cadence', 'Hill repeats', 'Upper body focus'")}
               placeholderTextColor={theme.textMuted}
             />
 
@@ -205,8 +214,13 @@ export function CreateAdHocWorkoutSheet({
           </ScrollView>
 
           <View className="gap-3 border-t border-border px-5 py-4">
-            <Button label="Generate Workout" onPress={submit} loading={submitting} />
-            <Button variant="secondary" label="Cancel" onPress={onClose} disabled={submitting} />
+            {error ? (
+              <Text accessibilityLiveRegion="polite" className="text-sm leading-5 text-danger">
+                {error}
+              </Text>
+            ) : null}
+            <Button label={t('Generate Workout')} onPress={submit} loading={submitting} />
+            <Button variant="secondary" label={closeLabel} onPress={close} />
           </View>
         </View>
       </SafeAreaView>

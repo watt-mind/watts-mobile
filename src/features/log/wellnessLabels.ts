@@ -1,3 +1,5 @@
+import { t } from '@/src/i18n';
+
 /** Labels match coach-wattz `app/utils/wellness.ts` (Daily Logs & Subjective Metrics). */
 
 export function normalizeStressScore(score: number | null | undefined): number | null {
@@ -7,26 +9,26 @@ export function normalizeStressScore(score: number | null | undefined): number |
 }
 
 export function getMoodLabel(score: number): string {
-  if (score >= 8) return 'Great';
-  if (score >= 6) return 'Good';
+  if (score >= 8) return t('Great');
+  if (score >= 6) return t('Good');
   if (score >= 4) return 'OK';
-  return 'Grumpy';
+  return t('Grumpy');
 }
 
 export function getStressLabel(score: number): string {
   const normalized = normalizeStressScore(score) ?? 0;
-  if (normalized >= 8) return 'Extreme';
-  if (normalized >= 6) return 'High';
-  if (normalized >= 4) return 'Average';
-  return 'Low';
+  if (normalized >= 8) return t('Extreme');
+  if (normalized >= 6) return t('High');
+  if (normalized >= 4) return t('Average');
+  return t('Low');
 }
 
 export function getFatigueHelp(score: number): string {
-  return score > 7 ? 'Feeling very tired' : 'Normal fatigue';
+  return score > 7 ? t('Feeling very tired') : t('Normal fatigue');
 }
 
 export function getSorenessHelp(score: number): string {
-  return score > 7 ? 'Significant muscle pain' : 'Normal recovery';
+  return score > 7 ? t('Significant muscle pain') : t('Normal recovery');
 }
 
 export function clampSubjectiveScore(score: number): number {

@@ -26,6 +26,7 @@ import { hapticError, hapticSuccess } from '@/src/lib/haptics';
 import { useThemeColors } from '@/src/theme/useThemeColors';
 import { openInstanceWeb } from '@/src/features/account/openInstanceWeb';
 import { APP_HREFS } from '@/src/linking/appHrefs';
+import { t } from '@/src/i18n';
 
 export default function SportProfileEditorScreen() {
   const params = useLocalSearchParams<{ id?: string }>();
@@ -39,7 +40,7 @@ export default function SportProfileEditorScreen() {
     [profiles, profileId],
   );
 
-  const title = profile ? displaySportName(profile) : 'Sport profile';
+  const title = profile ? displaySportName(profile) : t('Sport profile');
 
   return (
     <>
@@ -49,23 +50,23 @@ export default function SportProfileEditorScreen() {
       ) : isError && !profiles ? (
         <View className="flex-1 bg-surface px-6 pt-6">
           <Text className="text-danger">
-            {friendlyError(error, 'Failed to load sport profiles')}
+            {friendlyError(error, t('Failed to load sport profiles'))}
           </Text>
           <Pressable className="mt-4" hitSlop={8} onPress={() => void refetch()}>
-            <Text className="font-semibold text-brand">Retry</Text>
+            <Text className="font-semibold text-brand">{t('Retry')}</Text>
           </Pressable>
         </View>
       ) : !profile ? (
         <View className="flex-1 bg-surface px-6 pt-6">
           <Text className="text-base text-text-muted">
-            This sport profile is no longer available.
+            {t('This sport profile is no longer available.')}
           </Text>
           <Pressable
             className="mt-4"
             hitSlop={8}
             onPress={() => router.replace(APP_HREFS.settingsSports as Href)}
           >
-            <Text className="font-semibold text-brand">Back to Sports</Text>
+            <Text className="font-semibold text-brand">{t('Back to Sports')}</Text>
           </Pressable>
         </View>
       ) : (
@@ -135,22 +136,22 @@ function SportProfileForm({
     setSuccessMessage(null);
     if (formHasInvalidNumbers(values, includePace, paceUnit)) {
       hapticError();
-      setFormError('Enter valid numbers for each threshold you want to update.');
+      setFormError(t('Enter valid numbers for each threshold you want to update.'));
       return;
     }
     const body = toSportThresholdPatch(values, includePace, paceUnit);
     if (!body) {
       hapticError();
-      setFormError('Enter valid numbers for each threshold you want to update.');
+      setFormError(t('Enter valid numbers for each threshold you want to update.'));
       return;
     }
     try {
       await saveMutation.mutateAsync({ profile, patch: body });
       hapticSuccess();
-      setSuccessMessage('Thresholds saved.');
+      setSuccessMessage(t('Thresholds saved.'));
     } catch (err) {
       hapticError();
-      setFormError(friendlyError(err, 'Failed to save sport profile'));
+      setFormError(friendlyError(err, t('Failed to save sport profile')));
     }
   };
 
@@ -165,24 +166,24 @@ function SportProfileForm({
         keyboardShouldPersistTaps="handled"
       >
         <Text className="text-2xl font-semibold text-text-primary">{title}</Text>
-        <Text className="mt-2 text-sm text-text-muted">Edit thresholds for this sport.</Text>
+        <Text className="mt-2 text-sm text-text-muted">{t('Edit thresholds for this sport.')}</Text>
 
         <Field
-          label="FTP (W)"
+          label={t('FTP (W)')}
           value={values.ftp}
           onChangeText={(text) => patch('ftp', text)}
           keyboardType="number-pad"
           editable={!saveMutation.isPending}
         />
         <Field
-          label="LTHR (bpm)"
+          label={t('LTHR (bpm)')}
           value={values.lthr}
           onChangeText={(text) => patch('lthr', text)}
           keyboardType="number-pad"
           editable={!saveMutation.isPending}
         />
         <Field
-          label="Max HR (bpm)"
+          label={t('Max HR (bpm)')}
           value={values.maxHr}
           onChangeText={(text) => patch('maxHr', text)}
           keyboardType="number-pad"
@@ -195,7 +196,9 @@ function SportProfileForm({
             onChangeText={(text) => patch('thresholdPace', text)}
             keyboardType="decimal-pad"
             editable={!saveMutation.isPending}
-            placeholder={paceUnit === 'per-100m' ? 'e.g. 1:45' : 'e.g. 5:15'}
+            placeholder={t('e.g. {example}', {
+              example: paceUnit === 'per-100m' ? '1:45' : '5:15',
+            })}
             helperText={thresholdPaceHelperText(paceUnit)}
           />
         ) : null}
@@ -207,7 +210,7 @@ function SportProfileForm({
 
         <Button
           className="mt-6"
-          label="Save thresholds"
+          label={t('Save thresholds')}
           onPress={() => void onSave()}
           loading={saveMutation.isPending}
         />
@@ -216,14 +219,16 @@ function SportProfileForm({
           className="mt-3 items-center rounded-xl border border-border-strong py-3.5 active:opacity-80"
           onPress={() => void openWeb()}
         >
-          <Text className="text-base font-semibold text-text-primary">Open Sport Settings</Text>
+          <Text className="text-base font-semibold text-text-primary">
+            {t('Open Sport Settings')}
+          </Text>
         </Pressable>
 
         <Pressable
           className="mt-3 items-center rounded-xl border border-border-strong py-3.5 active:opacity-80"
           onPress={() => router.back()}
         >
-          <Text className="text-base font-semibold text-text-primary">Cancel</Text>
+          <Text className="text-base font-semibold text-text-primary">{t('Cancel')}</Text>
         </Pressable>
       </ScrollView>
     </View>
@@ -252,7 +257,7 @@ function Field({
     <View className="mt-5">
       <Text className="text-xs uppercase tracking-wide text-text-muted">{label}</Text>
       <TextInput
-        className="mt-2 rounded-xl border border-border-strong bg-card/80 px-4 py-3 text-base text-text-primary"
+        className="mt-2 rounded-xl border border-border-strong bg-card px-4 py-3 text-base text-text-primary"
         value={value}
         onChangeText={onChangeText}
         keyboardType={keyboardType}

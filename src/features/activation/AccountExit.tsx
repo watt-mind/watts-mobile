@@ -4,9 +4,10 @@ import { Alert, Pressable, Text, View } from 'react-native';
 import { useAuth } from '@/src/auth/AuthContext';
 import { Button } from '@/src/components/Button';
 import { confirmAccountDeletion } from '@/src/features/account/confirmAccountDeletion';
+import { t } from '@/src/i18n';
 
 /** Setup can't be skipped, so every step needs a way to leave without agreeing to anything. */
-export function AccountExit({ signOutLabel = 'Sign out' }: { signOutLabel?: string }) {
+export function AccountExit({ signOutLabel = t('Sign out') }: { signOutLabel?: string }) {
   const { instanceUrl, user, signOut } = useAuth();
   const [busy, setBusy] = useState(false);
 
@@ -15,7 +16,7 @@ export function AccountExit({ signOutLabel = 'Sign out' }: { signOutLabel?: stri
     try {
       await signOut();
     } catch {
-      Alert.alert('Could not sign you out', 'Please try again.');
+      Alert.alert(t('Could not sign you out'), t('Please try again.'));
     } finally {
       setBusy(false);
     }
@@ -37,7 +38,7 @@ export function AccountExit({ signOutLabel = 'Sign out' }: { signOutLabel?: stri
         hitSlop={8}
         onPress={() => confirmAccountDeletion({ instanceUrl, user })}
       >
-        <Text className="text-sm font-medium text-text-muted">Delete my account</Text>
+        <Text className="text-sm font-medium text-text-muted">{t('Delete my account')}</Text>
       </Pressable>
     </View>
   );
@@ -49,11 +50,11 @@ export function AccountHeaderButton() {
 
   const onPress = () => {
     const who = user?.email || user?.name;
-    Alert.alert('Your account', who ? `You’re signed in as ${who}.` : undefined, [
-      { text: 'Cancel', style: 'cancel' },
-      { text: 'Sign out', onPress: () => void signOut() },
+    Alert.alert(t('Your account'), who ? t('You’re signed in as {who}.', { who }) : undefined, [
+      { text: t('Cancel'), style: 'cancel' },
+      { text: t('Sign out'), onPress: () => void signOut() },
       {
-        text: 'Delete account',
+        text: t('Delete account'),
         style: 'destructive',
         onPress: () => confirmAccountDeletion({ instanceUrl, user }),
       },
@@ -68,7 +69,7 @@ export function AccountHeaderButton() {
       className="px-2 py-1"
       onPress={onPress}
     >
-      <Text className="text-sm font-semibold text-brand">Account</Text>
+      <Text className="text-sm font-semibold text-brand">{t('Account')}</Text>
     </Pressable>
   );
 }

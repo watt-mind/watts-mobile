@@ -36,6 +36,7 @@ export default defineConfig({
   },
   resolve: {
     alias: {
+      '@/src/i18n/device': path.resolve(__dirname, 'src/test/mocks/i18n-device.ts'),
       'react-native': path.resolve(__dirname, 'src/test/mocks/react-native.ts'),
       'expo-constants': path.resolve(__dirname, 'src/test/mocks/expo-constants.ts'),
       '@react-native-async-storage/async-storage': path.resolve(

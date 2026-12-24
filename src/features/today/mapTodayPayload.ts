@@ -6,6 +6,7 @@ import type {
   TodayRecoveryStrip,
   TodayViewModel,
 } from './types';
+import { t, tn } from '@/src/i18n';
 
 /** Visual category for the Today recommendation hero accent. */
 export type HeroTone = 'train' | 'rest' | 'modify';
@@ -60,15 +61,15 @@ export function confidenceFilledCount(confidence: number | null | undefined): nu
 function actionLabel(action: string | null | undefined): string {
   switch (action) {
     case 'proceed':
-      return 'Proceed as planned';
+      return t('Proceed as planned');
     case 'modify':
-      return 'Modify workout';
+      return t('Modify workout');
     case 'reduce_intensity':
-      return 'Reduce intensity';
+      return t('Reduce intensity');
     case 'rest':
-      return 'Rest day';
+      return t('Rest day');
     default:
-      return action ? action.replace(/_/g, ' ') : 'No recommendation yet';
+      return action ? action.replace(/_/g, ' ') : t('No recommendation yet');
   }
 }
 
@@ -76,11 +77,11 @@ function structureSummary(structure: unknown): string | null {
   if (!structure || typeof structure !== 'object') return null;
   const steps = (structure as { steps?: unknown[] }).steps;
   if (Array.isArray(steps) && steps.length > 0) {
-    return `${steps.length} structured step${steps.length === 1 ? '' : 's'}`;
+    return tn(steps.length, '{count} structured step', '{count} structured steps');
   }
   const intervals = (structure as { intervals?: unknown[] }).intervals;
   if (Array.isArray(intervals) && intervals.length > 0) {
-    return `${intervals.length} interval${intervals.length === 1 ? '' : 's'}`;
+    return tn(intervals.length, '{count} interval', '{count} intervals');
   }
   return null;
 }
@@ -263,7 +264,9 @@ export function unfinishedAnalysis(
 }
 
 function unfinishedLabel(status: string | null | undefined): string {
-  return status?.toUpperCase() === 'FAILED' ? 'Analysis didn’t finish' : 'Analyzing your day…';
+  return status?.toUpperCase() === 'FAILED'
+    ? t('Analysis didn’t finish')
+    : t('Analyzing your day…');
 }
 
 const EMPTY_RECOVERY: TodayRecoveryStrip = {
@@ -280,7 +283,7 @@ export function mapTodayPayload(raw: ActivityRecommendationApi | null): TodayVie
     return {
       recommendationId: null,
       action: null,
-      actionLabel: 'No recommendation yet',
+      actionLabel: t('No recommendation yet'),
       rationale: null,
       confidence: null,
       status: null,
@@ -310,7 +313,7 @@ export function mapTodayPayload(raw: ActivityRecommendationApi | null): TodayVie
     plannedWorkout: planned
       ? {
           id: planned.id,
-          title: planned.title || 'Planned workout',
+          title: planned.title || t('Planned workout'),
           type: planned.type ?? null,
           date: planned.date ? String(planned.date) : null,
           durationSec: planned.durationSec ?? null,
@@ -327,10 +330,10 @@ export function mapTodayPayload(raw: ActivityRecommendationApi | null): TodayVie
 export function formatDuration(durationSec: number | null): string | null {
   if (durationSec == null || durationSec <= 0) return null;
   const minutes = Math.round(durationSec / 60);
-  if (minutes < 60) return `${minutes} min`;
+  if (minutes < 60) return t('{minutes} min', { minutes });
   const h = Math.floor(minutes / 60);
   const m = minutes % 60;
-  return m ? `${h}h ${m}m` : `${h}h`;
+  return m ? t('{h}h {m}m', { h, m }) : t('{h}h', { h });
 }
 
 function asFiniteNumber(value: unknown): number | null {
@@ -369,13 +372,13 @@ export function mapRecommendationDetail(
   let originalPlan: RecommendationDetailViewModel['originalPlan'] = null;
   if (analysisPlan && (analysisPlan.original_title || analysisPlan.original_duration_min != null)) {
     originalPlan = {
-      title: analysisPlan.original_title?.trim() || 'Original plan',
+      title: analysisPlan.original_title?.trim() || t('Original plan'),
       durationMin: asFiniteNumber(analysisPlan.original_duration_min),
       tss: asFiniteNumber(analysisPlan.original_tss),
     };
   } else if (linked) {
     originalPlan = {
-      title: linked.title?.trim() || 'Planned workout',
+      title: linked.title?.trim() || t('Planned workout'),
       durationMin:
         linked.durationSec != null && linked.durationSec > 0
           ? Math.round(linked.durationSec / 60)

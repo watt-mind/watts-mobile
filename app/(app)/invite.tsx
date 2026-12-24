@@ -6,13 +6,14 @@ import QRCode from 'react-native-qrcode-svg';
 import { SafeAreaView } from 'react-native-screens/experimental';
 
 import { AnimatedPressable } from '@/src/components/AnimatedPressable';
-import { AppSymbol } from '@/src/components/AppSymbol';
+import { AppIcon } from '@/src/components/AppIcon';
 import { Button } from '@/src/components/Button';
 import { Skeleton } from '@/src/components/Skeleton';
 import { copyText } from '@/src/features/referrals/copyText';
 import { useMyReferral } from '@/src/features/referrals/useMyReferral';
 import { hapticError, hapticLight, hapticSuccess } from '@/src/lib/haptics';
 import { useThemeColors } from '@/src/theme/useThemeColors';
+import { t, tn } from '@/src/i18n';
 
 /** QR modules stay pure B/W for scanner reliability (DESIGN.md exception). */
 const QR_MODULE_DARK = '#000000';
@@ -51,7 +52,9 @@ export default function InviteFriendsScreen() {
     if (!data?.shareUrl) return;
     hapticLight();
     await Share.share({
-      message: `Join me on Coach Watts — adaptive training coaching:\n${data.shareUrl}`,
+      message: t('Join me on Coach Watts — adaptive training coaching:\n{shareUrl}', {
+        shareUrl: data.shareUrl,
+      }),
       url: data.shareUrl,
     });
   };
@@ -65,15 +68,15 @@ export default function InviteFriendsScreen() {
       <View className="flex-row items-center px-4 pb-2 pt-2">
         <AnimatedPressable
           accessibilityRole="button"
-          accessibilityLabel="Back"
+          accessibilityLabel={t('Back')}
           hitSlop={12}
           className="h-10 w-10 items-center justify-center rounded-full"
           onPress={() => router.back()}
         >
-          <AppSymbol sf="chevron.left" size={20} tintColor={theme.textPrimary} fallback="‹" />
+          <AppIcon name="caret-left" size={20} tintColor={theme.textPrimary} />
         </AnimatedPressable>
         <Text className="ml-1 flex-1 text-2xl font-semibold text-text-primary">
-          Invite a friend
+          {t('Invite a friend')}
         </Text>
       </View>
 
@@ -83,8 +86,9 @@ export default function InviteFriendsScreen() {
         contentContainerStyle={{ flexGrow: 1 }}
       >
         <Text className="text-sm leading-5 text-text-muted">
-          Show this QR at the gym or share the link. Friends create a Coach Watts account from your
-          invite.
+          {t(
+            'Show this QR at the gym or share the link. Friends create a Coach Watts account from your invite.',
+          )}
         </Text>
 
         {isLoading ? (
@@ -94,23 +98,25 @@ export default function InviteFriendsScreen() {
             </View>
             <Skeleton className="mt-6 h-3 w-16" />
             <Skeleton className="mt-2 h-8 w-44" />
-            <Text className="mt-4 text-sm text-text-muted">Preparing your invite…</Text>
+            <Text className="mt-4 text-sm text-text-muted">{t('Preparing your invite…')}</Text>
           </View>
         ) : null}
 
         {isError ? (
           <View className="mt-10 rounded-xl border border-danger/40 bg-tint-error p-4">
-            <Text className="text-base font-medium text-danger">Couldn’t load invite</Text>
-            <Text className="mt-1 text-sm text-danger">Check your connection and try again.</Text>
+            <Text className="text-base font-medium text-danger">{t('Couldn’t load invite')}</Text>
+            <Text className="mt-1 text-sm text-danger">
+              {t('Check your connection and try again.')}
+            </Text>
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel="Retry"
+              accessibilityLabel={t('Retry')}
               hitSlop={8}
               className="mt-3 self-start"
               onPress={() => void refetch()}
             >
               <Text className="text-sm font-semibold text-brand">
-                {isFetching ? 'Retrying…' : 'Retry'}
+                {isFetching ? t('Retrying…') : t('Retry')}
               </Text>
             </Pressable>
           </View>
@@ -121,7 +127,7 @@ export default function InviteFriendsScreen() {
             <View
               testID="invite-qr"
               className="rounded-3xl border border-border bg-card p-5"
-              accessibilityLabel="Invite QR code"
+              accessibilityLabel={t('Invite QR code')}
             >
               <View className="rounded-2xl p-2" style={{ backgroundColor: QR_MODULE_LIGHT }}>
                 <QRCode
@@ -137,35 +143,41 @@ export default function InviteFriendsScreen() {
             <AnimatedPressable
               testID="invite-code"
               accessibilityRole="button"
-              accessibilityLabel={`Invite code ${data.code}. Double tap to copy.`}
+              accessibilityLabel={t('Invite code {code}. Double tap to copy.', { code: data.code })}
               hitSlop={8}
               className="mt-6"
               onPress={() => void onCopyCode()}
             >
               <Text className="text-center text-xs font-semibold uppercase tracking-widest text-text-muted">
-                Code
+                {t('Code')}
               </Text>
               <Text className="mt-1 text-center font-mono text-2xl font-bold tracking-widest text-brand">
                 {data.code}
               </Text>
               <Text className="mt-1 text-center text-xs text-text-muted">
-                {copied === 'code' ? 'Copied' : 'Tap to copy'}
+                {copied === 'code' ? t('Copied') : t('Tap to copy')}
               </Text>
             </AnimatedPressable>
 
             {data.stats.attributedCount > 0 ? (
               <Text className="mt-4 text-center text-sm text-text-muted">
-                {data.stats.attributedCount === 1
-                  ? '1 friend joined via your link'
-                  : `${data.stats.attributedCount} friends joined via your link`}
+                {tn(
+                  data.stats.attributedCount,
+                  '{count} friend joined via your link',
+                  '{count} friends joined via your link',
+                )}
               </Text>
             ) : null}
 
             <View className="mt-8 w-full gap-3">
-              <Button testID="invite-share" label="Share link" onPress={() => void onShare()} />
+              <Button
+                testID="invite-share"
+                label={t('Share link')}
+                onPress={() => void onShare()}
+              />
               <Button
                 testID="invite-copy-link"
-                label={copied === 'link' ? 'Link copied' : 'Copy link'}
+                label={copied === 'link' ? t('Link copied') : t('Copy link')}
                 variant="secondary"
                 onPress={() => void onCopyLink()}
               />

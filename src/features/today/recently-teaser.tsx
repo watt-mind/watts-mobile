@@ -14,6 +14,7 @@ import {
   useUpcomingPlannedQuery,
 } from '@/src/features/activity/useActivity';
 import { APP_HREFS } from '@/src/linking/appHrefs';
+import { t } from '@/src/i18n';
 
 const TEASER_LIMIT = 2;
 
@@ -33,18 +34,18 @@ export function RecentlyTeaser() {
   return (
     <View className="mt-8">
       <View className="flex-row items-baseline justify-between">
-        <SectionHeader title="Recently" />
+        <SectionHeader title={t('Recently')} />
         <Pressable
           className="py-1 active:opacity-70"
           hitSlop={8}
           onPress={() => router.push(APP_HREFS.activityList as Href)}
         >
-          <Text className="text-sm font-semibold text-brand">See all</Text>
+          <Text className="text-sm font-semibold text-brand">{t('See all')}</Text>
         </Pressable>
       </View>
 
       {rows.length === 0 ? (
-        <Text className="mt-3 text-sm text-text-muted">No recent workouts yet.</Text>
+        <Text className="mt-3 text-sm text-text-muted">{t('No recent workouts yet.')}</Text>
       ) : (
         <View className="mt-2">
           {rows.map((item) => (
@@ -70,7 +71,7 @@ function RecentRow({ item, mark }: { item: ActivityListItem; mark: ComplianceMar
       className="flex-row items-center gap-3 border-b border-border/80 py-3 active:opacity-80"
       onPress={() => router.push(APP_HREFS.activityDetail(item.id) as Href)}
     >
-      <SportIcon type={item.type} size={13} />
+      <SportIcon type={item.type} size={32} />
       <View className="min-w-0 flex-1">
         <View className="flex-row items-start justify-between gap-3">
           <View className="min-w-0 flex-1 flex-row items-center">

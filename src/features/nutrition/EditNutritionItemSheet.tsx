@@ -14,6 +14,7 @@ import { apiMealTypeToMealSlot, mealSlotToApiMealType } from './mapNutrition';
 import type { ApiMealType, MealSlot, NutritionLoggedItem } from './types';
 import { MEAL_OPTIONS } from './types';
 import { usePatchNutritionItem } from './useNutrition';
+import { t } from '@/src/i18n';
 
 type Props = {
   visible: boolean;
@@ -114,18 +115,18 @@ function EditForm({
       onClose();
     } catch (err) {
       hapticError();
-      setError(friendlyError(err, 'Could not update this item'));
+      setError(friendlyError(err, t('Could not update this item')));
     }
   };
 
   return (
     <>
-      <Text className="mb-1 text-lg font-semibold text-text-primary">Edit item</Text>
+      <Text className="mb-1 text-lg font-semibold text-text-primary">{t('Edit item')}</Text>
       <Text className="mb-2 text-sm text-text-muted">
-        Changes update day totals from the server.
+        {t('Changes update day totals from the server.')}
       </Text>
 
-      <Text className="mb-1 mt-2 text-xs text-text-muted">Meal slot</Text>
+      <Text className="mb-1 mt-2 text-xs text-text-muted">{t('Meal slot')}</Text>
       <View className="flex-row flex-wrap gap-2" testID="nutrition-edit-meal-slot">
         {EDIT_MEAL_OPTIONS.map((option) => {
           const selected = meal === option.value;
@@ -154,16 +155,16 @@ function EditForm({
       </View>
 
       <Field
-        label="Name"
+        label={t('Name')}
         value={name}
         onChangeText={setName}
-        placeholder="Meal or food name"
+        placeholder={t('Meal or food name')}
         testID="nutrition-edit-name"
       />
       <View className="flex-row gap-2">
         <View className="flex-1">
           <Field
-            label="Calories"
+            label={t('Calories')}
             value={calories}
             onChangeText={setCalories}
             keyboardType="decimal-pad"
@@ -172,7 +173,7 @@ function EditForm({
         </View>
         <View className="flex-1">
           <Field
-            label="Protein (g)"
+            label={t('Protein (g)')}
             value={protein}
             onChangeText={setProtein}
             keyboardType="decimal-pad"
@@ -183,7 +184,7 @@ function EditForm({
       <View className="flex-row gap-2">
         <View className="flex-1">
           <Field
-            label="Carbs (g)"
+            label={t('Carbs (g)')}
             value={carbs}
             onChangeText={setCarbs}
             keyboardType="decimal-pad"
@@ -192,7 +193,7 @@ function EditForm({
         </View>
         <View className="flex-1">
           <Field
-            label="Fat (g)"
+            label={t('Fat (g)')}
             value={fat}
             onChangeText={setFat}
             keyboardType="decimal-pad"
@@ -211,13 +212,13 @@ function EditForm({
 
       <Button
         className="mt-4"
-        label="Save"
+        label={t('Save')}
         testID="nutrition-edit-save"
         loading={patchItem.isPending}
         onPress={() => void onSave()}
       />
       <View className="mt-2">
-        <Button label="Cancel" variant="secondary" onPress={onClose} />
+        <Button label={t('Cancel')} variant="secondary" onPress={onClose} />
       </View>
     </>
   );

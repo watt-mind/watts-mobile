@@ -1,3 +1,5 @@
+import { t } from '@/src/i18n';
+
 export type AuthFlowStage =
   | 'configuration'
   | 'instance'
@@ -24,16 +26,19 @@ const AUTH_ERROR_COPY: Record<
   Exclude<AuthFlowErrorCode, 'cancelled' | 'revocation_failed'>,
   string
 > = {
-  instance_unreachable: "Can't reach Coach Watts — check your connection and try again",
-  authorization_failed: 'Could not open Coach Watts sign-in — please try again',
-  provider_failed:
+  instance_unreachable: t("Can't reach Coach Watts — check your connection and try again"),
+  authorization_failed: t('Could not open Coach Watts sign-in — please try again'),
+  provider_failed: t(
     'Your sign-in provider could not complete the request — try again or choose another provider',
-  invalid_callback: 'Coach Watts could not complete sign-in — please try again',
-  token_exchange_failed: 'Coach Watts could not finish sign-in — please try again',
-  invalid_token_response: 'Coach Watts returned an incomplete session — please try again',
-  account_verification_unavailable: 'You signed in, but we could not load your account — try again',
-  account_verification_rejected: 'Coach Watts could not verify this account — sign in again',
-  configuration_error: 'Coach Watts sign-in is not configured correctly — contact support',
+  ),
+  invalid_callback: t('Coach Watts could not complete sign-in — please try again'),
+  token_exchange_failed: t('Coach Watts could not finish sign-in — please try again'),
+  invalid_token_response: t('Coach Watts returned an incomplete session — please try again'),
+  account_verification_unavailable: t(
+    'You signed in, but we could not load your account — try again',
+  ),
+  account_verification_rejected: t('Coach Watts could not verify this account — sign in again'),
+  configuration_error: t('Coach Watts sign-in is not configured correctly — contact support'),
 };
 
 export class AuthFlowError extends Error {
@@ -64,9 +69,9 @@ export function isAuthCancellation(error: unknown): boolean {
 
 export function authErrorMessage(error: unknown): string {
   if (!(error instanceof AuthFlowError)) {
-    return 'Sign-in could not be completed — please try again';
+    return t('Sign-in could not be completed — please try again');
   }
   if (error.code === 'cancelled') return '';
-  if (error.code === 'revocation_failed') return 'Could not revoke the hosted session';
+  if (error.code === 'revocation_failed') return t('Could not revoke the hosted session');
   return AUTH_ERROR_COPY[error.code];
 }

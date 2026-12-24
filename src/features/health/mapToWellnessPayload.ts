@@ -1,6 +1,7 @@
 import { localDateYmd } from '@/src/lib/date';
 
 import type { DailyWellnessSample, HealthWellnessUploadPayload } from './types';
+import { dateLocale, t } from '@/src/i18n';
 
 /** True when the sample has at least one objective metric to upload. */
 export function sampleHasMetrics(sample: DailyWellnessSample): boolean {
@@ -138,8 +139,10 @@ export function wellnessHistoryTitle(date: string): string {
   try {
     const [y = NaN, m = 1, d = 1] = date.split('-').map(Number);
     const dt = new Date(y, m - 1, d);
-    return `Wellness · ${dt.toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}`;
+    return t('Wellness · {date}', {
+      date: dt.toLocaleDateString(dateLocale(), { month: 'short', day: 'numeric' }),
+    });
   } catch {
-    return `Wellness · ${date}`;
+    return t('Wellness · {date}', { date });
   }
 }

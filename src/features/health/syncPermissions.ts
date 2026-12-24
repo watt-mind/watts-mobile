@@ -17,6 +17,7 @@ import type {
   Permission,
   RecordType,
 } from 'react-native-health-connect';
+import { t } from '@/src/i18n';
 
 /** HealthKit types for wellness + workout sync (read-only). */
 export const HEALTHKIT_SYNC_READ_TYPES = [
@@ -179,7 +180,7 @@ export type HealthPermissionRequestResult = { ok: true } | HealthPermissionFailu
 
 function errorMessage(err: unknown): string {
   if (err instanceof Error && err.message) return err.message;
-  return typeof err === 'string' && err ? err : 'Unknown error';
+  return typeof err === 'string' && err ? err : t('Unknown error');
 }
 
 /**
@@ -238,13 +239,16 @@ export function healthPermissionFailureMessage(
   const store = platformOS === 'ios' ? 'Apple Health' : 'Health Connect';
   switch (failure.reason) {
     case 'unavailable':
-      return `${store} is not available on this device.`;
+      return t('{store} is not available on this device.', { store });
     case 'denied':
-      return `${store} permissions are required to enable sync. Grant the missing data types and try again.`;
+      return t(
+        '{store} permissions are required to enable sync. Grant the missing data types and try again.',
+        { store },
+      );
     case 'error':
       // Surfacing the underlying error matters: this used to be reported as a
       // permissions problem, which sent people to a settings screen that could
       // not fix it (CW-571).
-      return `${store} could not be reached: ${failure.message}`;
+      return t('{store} could not be reached: {message}', { store, message: failure.message });
   }
 }

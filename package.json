@@ -34,6 +34,7 @@
     "release:android:github": "node scripts/publish-android-github-release.mjs",
     "release:android:github:local": "node scripts/publish-android-github-release.mjs --local",
     "release:android:internal": "node scripts/android-internal-release.mjs",
+    "store:texts": "node scripts/store-texts.mjs",
     "release:android:listing-upload": "node scripts/play-listing-upload.mjs",
     "prepare": "husky"
   },
@@ -69,6 +70,7 @@
     "expo-haptics": "~57.0.3",
     "expo-image-picker": "~57.0.22",
     "expo-linking": "~57.0.14",
+    "expo-localization": "~57.0.2",
     "expo-media-library": "~57.0.6",
     "expo-notifications": "~57.0.26",
     "expo-quick-actions": "^6.0.2",
@@ -76,7 +78,6 @@
     "expo-secure-store": "~57.0.4",
     "expo-splash-screen": "~57.0.12",
     "expo-status-bar": "~57.0.1",
-    "expo-symbols": "~57.0.3",
     "expo-task-manager": "~57.0.24",
     "expo-web-browser": "~57.0.3",
     "expo-widgets": "~57.0.28",

@@ -14,6 +14,7 @@ import type {
   ReplanBlockInput,
   WeekTuneInput,
 } from './types';
+import { t } from '@/src/i18n';
 
 const PLAN_JOB_FAILURE = new Set([
   'FAILURE',
@@ -183,7 +184,7 @@ export async function generateFirstWeekPreview(
   const blockId = initialized.plan?.blocks?.[0]?.id;
   const weekId = initialized.plan?.blocks?.[0]?.weeks?.[0]?.id;
   if (!blockId || !weekId) {
-    throw new ApiError('The draft plan did not include a previewable first week', 422);
+    throw new ApiError(t('The draft plan did not include a previewable first week'), 422);
   }
 
   await requestWeekPreview(blockId, weekId);
@@ -201,7 +202,7 @@ export async function generateFirstWeekPreview(
     if (preview.length > 0) return preview;
   }
 
-  throw new ApiError('Plan preview is still generating — try again shortly', 408);
+  throw new ApiError(t('Plan preview is still generating — try again shortly'), 408);
 }
 
 export async function activatePlan(planId: string, startDate?: string): Promise<void> {

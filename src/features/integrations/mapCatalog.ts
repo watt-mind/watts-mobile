@@ -5,6 +5,7 @@ import type {
   IntegrationsStatusResponse,
   ProviderRowState,
 } from './types';
+import { t, tn } from '@/src/i18n';
 
 function toIsoOrNull(value: string | Date | null | undefined): string | null {
   if (value == null) return null;
@@ -71,6 +72,6 @@ export function connectedAppsHubDetail(
   if (opts.isLoading && !rows) return '—';
   if (opts.isError && !rows) return '—';
   const n = countConnectedCurated(rows ?? []);
-  if (n === 0) return 'None connected';
-  return `${n} connected`;
+  if (n === 0) return t('None connected');
+  return tn(n, '{count} connected', '{count} connected');
 }

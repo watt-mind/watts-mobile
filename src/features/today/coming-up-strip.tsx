@@ -12,6 +12,7 @@ import type { PlannedListItem } from '@/src/features/activity/types';
 import { useUpcomingPlannedQuery } from '@/src/features/activity/useActivity';
 import { localDateKey } from '@/src/lib/date';
 import { APP_HREFS } from '@/src/linking/appHrefs';
+import { t } from '@/src/i18n';
 
 const TEASER_LIMIT = 3;
 
@@ -44,18 +45,18 @@ export function ComingUpStrip({ excludePlannedId }: ComingUpStripProps) {
   return (
     <View className="mt-8">
       <View className="flex-row items-baseline justify-between">
-        <SectionHeader title="Coming up" />
+        <SectionHeader title={t('Coming up')} />
         <Pressable
           className="py-1 active:opacity-70"
           hitSlop={8}
           onPress={() => router.push(APP_HREFS.upcoming as Href)}
         >
-          <Text className="text-sm font-semibold text-brand">See all</Text>
+          <Text className="text-sm font-semibold text-brand">{t('See all')}</Text>
         </Pressable>
       </View>
 
       {rows.length === 0 ? (
-        <Text className="mt-3 text-sm text-text-muted">No upcoming planned workouts.</Text>
+        <Text className="mt-3 text-sm text-text-muted">{t('No upcoming planned workouts.')}</Text>
       ) : (
         <View className="mt-2">
           {rows.map((item) => (
@@ -82,7 +83,7 @@ function ComingUpRow({ item }: { item: PlannedListItem }) {
       className="flex-row items-center gap-3 border-b border-border/80 py-3 active:opacity-80"
       onPress={() => router.push(APP_HREFS.plannedDetail(item.id) as Href)}
     >
-      <SportIcon type={item.type} size={13} />
+      <SportIcon type={item.type} size={32} />
       <View className="min-w-0 flex-1">
         <Text className="text-base font-medium text-text-primary" numberOfLines={1}>
           {item.title}

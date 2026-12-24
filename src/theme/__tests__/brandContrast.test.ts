@@ -1,4 +1,5 @@
 import { readFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
 
 import { describe, expect, it } from 'vitest';
 
@@ -22,6 +23,18 @@ function luminance(hex: string): number {
 export function contrastRatio(a: string, b: string): number {
   const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x);
   return (hi! + 0.05) / (lo! + 0.05);
+}
+
+/** `top` painted over `base` at the given opacity. */
+function mix(top: string, base: string, opacity: number): string {
+  const part = (hex: string, i: number) => parseInt(hex.slice(1 + i * 2, 3 + i * 2), 16);
+  return (
+    '#' +
+    [0, 1, 2]
+      .map((i) => Math.round(part(top, i) * opacity + part(base, i) * (1 - opacity)))
+      .map((v) => v.toString(16).padStart(2, '0'))
+      .join('')
+  );
 }
 
 const AA_NORMAL = 4.5;
@@ -67,45 +80,37 @@ describe('every accent foreground', () => {
     }
   });
 
-  it('leaves the dark palette on its original vivid accents', () => {
-    // Danger is the deliberate exception — red-400 reads better on #450a0a.
-    expect(Themes.dark.modifyOnSurface).toBe(Themes.dark.modify);
-    expect(Themes.dark.recoveryOnSurface).toBe(Themes.dark.recovery);
-    expect(Themes.dark.successOnSurface).toBe(Themes.dark.success);
-    expect(Themes.dark.macroCarbsOnSurface).toBe(Themes.dark.macroCarbs);
-  });
-
-  it('documents that the raw accents fail as light-mode text', () => {
-    // The regression these tokens exist to prevent — all were under AA.
-    for (const accent of [
-      Themes.light.brand,
-      Themes.light.modify,
-      Themes.light.recovery,
-      Themes.light.success,
-      Themes.light.macroCarbs,
-    ]) {
-      expect(contrastRatio(accent, Themes.light.surface)).toBeLessThan(AA_NORMAL);
-    }
-  });
-});
-
-describe('brand as foreground', () => {
-  it('keeps the vivid brand on dark, where it already passes', () => {
-    expect(Themes.dark.brandOnSurface).toBe(Themes.dark.brand);
-  });
-
-  it('documents why light mode cannot reuse the fill colour', () => {
-    // Under even the relaxed large-text floor, not just AA normal.
-    expect(contrastRatio(Themes.light.brand, Themes.light.surface)).toBeLessThan(AA_LARGE);
-  });
-});
-
-describe('brand as fill', () => {
-  it('stays theme-invariant so ink-on-brand keeps its contrast', () => {
-    expect(Themes.light.brand).toBe(Themes.dark.brand);
+  it('keeps accent text readable on a chip tinted with the accent itself', () => {
+    // `bg-brand/10` and the like: the tint sits on a card and moves its color toward the text.
     for (const theme of [Themes.light, Themes.dark]) {
-      expect(contrastRatio(theme.ink, theme.brand)).toBeGreaterThanOrEqual(AA_NORMAL);
+      expect(
+        contrastRatio(theme.brandOnSurface, mix(theme.brand, theme.card, 0.1)),
+      ).toBeGreaterThanOrEqual(AA_NORMAL);
+      expect(
+        contrastRatio(theme.modifyOnSurface, mix(theme.modify, theme.card, 0.1)),
+      ).toBeGreaterThanOrEqual(AA_NORMAL);
+      expect(
+        contrastRatio(theme.recoveryOnSurface, mix(theme.recovery, theme.card, 0.1)),
+      ).toBeGreaterThanOrEqual(AA_NORMAL);
     }
+  });
+});
+
+describe('text and icons on a filled color', () => {
+  const { brandAction, onBrand, danger, sports } = Themes.light;
+
+  it('keeps button labels readable, and the fill the same in both themes', () => {
+    expect(contrastRatio(onBrand, brandAction)).toBeGreaterThanOrEqual(AA_NORMAL);
+    expect(Themes.dark.brandAction).toBe(brandAction);
+    expect(Themes.dark.onBrand).toBe(onBrand);
+  });
+
+  it('keeps the icon on the recording button visible', () => {
+    expect(contrastRatio(onBrand, danger)).toBeGreaterThanOrEqual(AA_LARGE);
+  });
+
+  it.each(Object.entries(sports))('keeps the figure on the %s tile visible', (_tone, color) => {
+    expect(contrastRatio(onBrand, color)).toBeGreaterThanOrEqual(AA_LARGE);
   });
 });
 
@@ -142,19 +147,11 @@ describe('raw accents replaced by foreground tokens (CW-348)', () => {
     },
   );
 
-  it('keeps the muted token readable — it tints the denied/unknown glyphs', () => {
+  it('keeps muted text readable on the page and on cards', () => {
     for (const theme of [Themes.light, Themes.dark]) {
-      expect(contrastRatio(theme.textMuted, theme.surface)).toBeGreaterThanOrEqual(AA_LARGE);
+      expect(contrastRatio(theme.textMuted, theme.surface)).toBeGreaterThanOrEqual(AA_NORMAL);
+      expect(contrastRatio(theme.textMuted, theme.card)).toBeGreaterThanOrEqual(AA_NORMAL);
     }
-  });
-
-  it('keeps invariant white ink legible on the invariant recording fill', () => {
-    // CoachChat's dictation button paints `bg-red-500` in both themes, so its
-    // ink stays invariant white. Graphic, not text — the 3:1 floor applies.
-    expect(contrastRatio(Themes.dark.textPrimary, Themes.dark.danger)).toBeGreaterThanOrEqual(
-      AA_LARGE,
-    );
-    expect(Themes.dark.danger).toBe(Themes.light.danger);
   });
 });
 
@@ -183,63 +180,71 @@ describe('the guardrail script covers what these tokens protect', () => {
     for (const file of [
       'app/+html.tsx',
       'app/(app)/invite.tsx',
-      'src/features/auth/AuthAtmosphere.tsx',
-      'src/features/log/WellnessScoreCard.tsx',
       'src/features/nutrition/BarcodeScannerModal.tsx',
     ]) {
       expect(allowlist).toContain(file);
     }
     // One `reason:` per allowlisted file — no silent entries.
-    expect(allowlist.match(/reason:/g)?.length).toBe(5);
-    expect(allowlist.match(/literals:/g)?.length).toBe(5);
+    expect(allowlist.match(/reason:/g)?.length).toBe(3);
+    expect(allowlist.match(/literals:/g)?.length).toBe(3);
   });
 });
 
 describe('token sources agree', () => {
   const css = readFileSync('global.css', 'utf8');
 
-  /** `--color-<name>-on-surface: R G B;` → `#RRGGBB`, within one theme block. */
-  function cssVar(block: string, cssName: string): string {
+  /** `macroCarbsOnSurface` → `macro-carbs-on-surface` */
+  const kebab = (token: string) => token.replace(/([a-z])([A-Z])/g, '$1-$2').toLowerCase();
+
+  const NEUTRALS = [
+    'surface',
+    'card',
+    'border',
+    'borderStrong',
+    'textPrimary',
+    'textBody',
+    'textMuted',
+    'tintError',
+    'tintSuccess',
+  ] as const;
+
+  /** `--color-<name>: R G B;` → `#rrggbb`, within one theme block. */
+  function cssVar(block: string, token: string): string {
     const scope = css.split(block)[1] ?? '';
-    const re = new RegExp(`--color-${cssName}-on-surface:\\s*(\\d+)\\s+(\\d+)\\s+(\\d+)`);
-    const m = re.exec(scope);
-    if (!m) throw new Error(`no --color-${cssName}-on-surface after "${block}"`);
-    return (
-      '#' +
-      [m[1], m[2], m[3]]
-        .map((v) => Number(v).toString(16).padStart(2, '0'))
-        .join('')
-        .toUpperCase()
-    );
+    const m = new RegExp(`--color-${kebab(token)}:\\s*(\\d+)\\s+(\\d+)\\s+(\\d+)`).exec(scope);
+    if (!m) throw new Error(`no --color-${kebab(token)} after "${block}"`);
+    return '#' + [m[1], m[2], m[3]].map((v) => Number(v).toString(16).padStart(2, '0')).join('');
   }
 
-  /** `macroCarbsOnSurface` → `macro-carbs` */
-  function cssNameFor(token: string): string {
-    return token
-      .replace(/OnSurface$/, '')
-      .replace(/([a-z])([A-Z])/g, '$1-$2')
-      .toLowerCase();
-  }
-
-  it.each(FOREGROUND_TOKENS)('keeps global.css in sync with the TS map for %s', (token) => {
-    const name = cssNameFor(token);
-    expect(cssVar(':root {', name)).toBe(Themes.light[token].toUpperCase());
-    expect(cssVar('prefers-color-scheme: dark', name)).toBe(Themes.dark[token].toUpperCase());
+  it.each([...NEUTRALS, ...FOREGROUND_TOKENS])('keeps global.css in sync for %s', (token) => {
+    expect(cssVar(':root {', token)).toBe(Themes.light[token]);
+    expect(cssVar('prefers-color-scheme: dark', token)).toBe(Themes.dark[token]);
   });
 
   it('points every tailwind text accent at its variable, not a literal', () => {
-    const config = readFileSync('tailwind.config.js', 'utf8');
-    const textColor = config.split('textColor:')[1] ?? '';
-    expect(textColor).toContain('var(--color-brand-on-surface)');
+    const textColor = readFileSync('tailwind.config.js', 'utf8').split('textColor:')[1] ?? '';
     for (const token of FOREGROUND_TOKENS) {
-      expect(textColor).toContain(
-        `var(--color-${token
-          .replace(/OnSurface$/, '')
-          .replace(/([a-z])([A-Z])/g, '$1-$2')
-          .toLowerCase()}-on-surface)`,
-      );
+      expect(textColor).toContain(`var(--color-${kebab(token)})`);
     }
-    // bg-brand / border-brand must keep the invariant fill.
-    expect(config).toContain("DEFAULT: '#00DC82'");
+  });
+
+  it('gives tailwind fills the same values as the TS map', () => {
+    const { theme } = createRequire(import.meta.url)('../../../tailwind.config.js') as {
+      theme: { extend: { colors: Record<string, string & Record<string, string>> } };
+    };
+    const { colors } = theme.extend;
+    const t = Themes.light;
+    expect(colors.brand!.action).toBe(t.brandAction);
+    expect(colors['on-brand']).toBe(t.onBrand);
+    for (const name of ['recovery', 'modify', 'danger', 'success', 'hydration'] as const) {
+      expect(colors[name], name).toBe(t[name]);
+    }
+    expect(colors.macro).toEqual({
+      calories: t.macroCalories,
+      carbs: t.macroCarbs,
+      protein: t.macroProtein,
+      fat: t.macroFat,
+    });
+    expect(Object.values(colors.zone!)).toEqual([...t.zones, t.zoneNeutral]);
   });
 });

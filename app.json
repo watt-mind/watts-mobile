@@ -85,7 +85,18 @@
     },
     "plugins": [
       "expo-router",
-      ["expo-secure-store", { "faceIDPermission": false }],
+      [
+        "expo-localization",
+        {
+          "supportedLocales": ["en", "de", "es", "fr", "hu", "it", "ja", "nl", "ru", "zh-Hans"]
+        }
+      ],
+      [
+        "expo-secure-store",
+        {
+          "faceIDPermission": false
+        }
+      ],
       "expo-web-browser",
       [
         "@sentry/react-native/expo",
@@ -99,7 +110,7 @@
         "expo-notifications",
         {
           "icon": "./assets/images/android-icon-monochrome.png",
-          "color": "#00DC82",
+          "color": "#006b39",
           "defaultChannel": "default"
         }
       ],
@@ -156,12 +167,12 @@
         "expo-splash-screen",
         {
           "image": "./assets/images/splash-icon.png",
-          "imageWidth": 200,
+          "imageWidth": 130,
           "resizeMode": "contain",
-          "backgroundColor": "#fafafa",
+          "backgroundColor": "#e7efea",
           "dark": {
             "image": "./assets/images/splash-icon.png",
-            "backgroundColor": "#09090b"
+            "backgroundColor": "#0b1210"
           }
         }
       ],
@@ -188,6 +199,7 @@
           "background": true
         }
       ],
+      "./plugins/withHealthKitBackgroundLaunch",
       "./plugins/withHealthConnectPrivacyScreen",
       "react-native-health-connect",
       "./plugins/withHealthConnectPermissionDelegate",
@@ -218,6 +230,17 @@
         "projectId": "3fad7b8c-dc45-4616-8d77-d48f44d161b2"
       }
     },
-    "owner": "hdkillers-team"
+    "owner": "hdkillers-team",
+    "locales": {
+      "de": "./src/i18n/native/de.json",
+      "es": "./src/i18n/native/es.json",
+      "fr": "./src/i18n/native/fr.json",
+      "hu": "./src/i18n/native/hu.json",
+      "it": "./src/i18n/native/it.json",
+      "ja": "./src/i18n/native/ja.json",
+      "nl": "./src/i18n/native/nl.json",
+      "ru": "./src/i18n/native/ru.json",
+      "zh-Hans": "./src/i18n/native/zh.json"
+    }
   }
 }

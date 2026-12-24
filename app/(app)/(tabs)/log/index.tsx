@@ -36,6 +36,7 @@ import { hapticLight } from '@/src/lib/haptics';
 import { APP_HREFS } from '@/src/linking/appHrefs';
 import { Colors } from '@/src/theme/colors';
 import { useThemeColors } from '@/src/theme/useThemeColors';
+import { dateLocale, t, tc, tn } from '@/src/i18n';
 
 export default function LogScreen() {
   const theme = useThemeColors();
@@ -163,7 +164,7 @@ export default function LogScreen() {
   const isWellnessDone = todayWellness != null && formHasContent(formFromWellness(todayWellness));
   const todayDateStr = useMemo(
     () =>
-      new Date().toLocaleDateString([], {
+      new Date().toLocaleDateString(dateLocale(), {
         month: 'short',
         day: 'numeric',
       }),
@@ -185,11 +186,14 @@ export default function LogScreen() {
     if (isWellnessDone && todayWellness) {
       entries.push({
         id: 'wellness-today',
-        time: 'Today',
-        title: 'Daily Wellness Check-in',
-        sub: `Mood ${todayWellness.mood ?? '—'} · Sleep ${todayWellness.sleepHours ?? '—'}h`,
+        time: t('Today'),
+        title: t('Daily Wellness Check-in'),
+        sub: t('Mood {mood} · Sleep {sleepHours}h', {
+          mood: todayWellness.mood ?? '—',
+          sleepHours: todayWellness.sleepHours ?? '—',
+        }),
         type: 'wellness',
-        actionLabel: 'Edit',
+        actionLabel: t('Edit'),
         onAction: () => setWellnessSheetOpen(true),
       });
     }
@@ -197,11 +201,11 @@ export default function LogScreen() {
     if (todayNutrition && todayNutrition.waterMl > 0) {
       entries.push({
         id: 'hydration-today',
-        time: 'Today',
-        title: 'Water Hydration',
-        sub: `${formatFluid(todayNutrition.waterMl)} logged`,
+        time: t('Today'),
+        title: t('Water Hydration'),
+        sub: t('{fluid} logged', { fluid: formatFluid(todayNutrition.waterMl) }),
         type: 'hydration',
-        actionLabel: 'Add More',
+        actionLabel: t('Add More'),
         onAction: () => setHydrationSheetOpen(true),
       });
     }
@@ -210,11 +214,11 @@ export default function LogScreen() {
       activeTodayRecovery.forEach((item) => {
         entries.push({
           id: `recovery-${item.id}`,
-          time: 'Active',
-          title: `Recovery: ${item.label}`,
-          sub: `Severity ${item.severity ?? 5}/10`,
+          time: t('Active'),
+          title: t('Recovery: {label}', { label: item.label }),
+          sub: t('Severity {severity}/10', { severity: item.severity ?? 5 }),
           type: 'recovery',
-          actionLabel: 'View',
+          actionLabel: t('View'),
           onAction: () =>
             router.push(
               `/(app)/recovery-event?id=${encodeURIComponent(item.sourceRecordId)}` as Href,
@@ -227,11 +231,11 @@ export default function LogScreen() {
     if (topMeasurement) {
       entries.push({
         id: `measurement-${topMeasurement.id}`,
-        time: 'Latest',
-        title: `Measurement: ${topMeasurement.metricKey}`,
+        time: t('Latest'),
+        title: t('Measurement: {metricKey}', { metricKey: topMeasurement.metricKey }),
         sub: `${topMeasurement.value} ${topMeasurement.unit}`,
         type: 'measurement',
-        actionLabel: 'View',
+        actionLabel: t('View'),
         onAction: () => setMeasurementsDetailSheetOpen(true),
       });
     }
@@ -254,7 +258,7 @@ export default function LogScreen() {
         >
           {/* Top Header */}
           <View className="mb-1 flex-row items-baseline justify-between">
-            <Text className="text-2xl font-semibold text-text-primary">Today’s Log</Text>
+            <Text className="text-2xl font-semibold text-text-primary">{t('Today’s Log')}</Text>
             <Text className="text-sm font-semibold text-text-muted">{todayDateStr}</Text>
           </View>
 
@@ -268,13 +272,13 @@ export default function LogScreen() {
                   <View
                     className="h-2.5 w-2.5 rounded-full"
                     style={{
-                      backgroundColor: isWellnessDone ? Colors.brand : Colors.modify,
+                      backgroundColor: isWellnessDone ? theme.brand : Colors.modify,
                     }}
                   />
                   <Text className="text-sm font-medium text-text-primary">
-                    {isWellnessDone ? 'Wellness completed' : 'Wellness pending'}
+                    {isWellnessDone ? t('Wellness completed') : t('Wellness pending')}
                     {activeTodayRecovery.length > 0
-                      ? ` · ${activeTodayRecovery.length} recovery`
+                      ? ` · ${tn(activeTodayRecovery.length, '{count} recovery event', '{count} recovery events')}`
                       : ''}
                   </Text>
                 </View>
@@ -282,7 +286,7 @@ export default function LogScreen() {
                   testID="wellness-checkin"
                   accessibilityRole="button"
                   accessibilityLabel={
-                    isWellnessDone ? 'Update wellness check-in' : 'Wellness check-in'
+                    isWellnessDone ? t('Update wellness check-in') : t('Wellness check-in')
                   }
                   hitSlop={8}
                   onPress={() => {
@@ -291,14 +295,14 @@ export default function LogScreen() {
                   }}
                 >
                   <Text className="text-sm font-semibold text-brand">
-                    {isWellnessDone ? 'Update' : 'Check in'}
+                    {isWellnessDone ? t('Update') : t('Check in')}
                   </Text>
                 </Pressable>
               </View>
               {!isWellnessDone ? (
                 <Button
                   className="mt-3"
-                  label="Start wellness check-in"
+                  label={t('Start wellness check-in')}
                   onPress={() => {
                     hapticLight();
                     setWellnessSheetOpen(true);
@@ -314,19 +318,21 @@ export default function LogScreen() {
                         style={{ backgroundColor: Colors.modify }}
                       />
                       <Text className="text-sm font-medium text-text-primary">
-                        Coach check-in pending
+                        {t('Coach check-in pending')}
                       </Text>
                     </View>
                     <Pressable
                       accessibilityRole="button"
-                      accessibilityLabel="Start coach check-in"
+                      accessibilityLabel={t('Start coach check-in')}
                       hitSlop={8}
                       onPress={() => {
                         hapticLight();
                         router.push(APP_HREFS.dailyCheckin as Href);
                       }}
                     >
-                      <Text className="text-sm font-semibold text-brand">Start</Text>
+                      <Text className="text-sm font-semibold text-brand">
+                        {tc('button', 'Start')}
+                      </Text>
                     </Pressable>
                   </View>
                 </View>
@@ -336,7 +342,7 @@ export default function LogScreen() {
 
           {/* Text-first write list (replaces icon grid) */}
           <Text className="mb-2.5 mt-6 text-xs font-semibold uppercase tracking-widest text-text-muted">
-            Log
+            {t('Log')}
           </Text>
           <View className="overflow-hidden rounded-xl border border-border bg-card">
             {(
@@ -344,29 +350,29 @@ export default function LogScreen() {
                 nutritionEnabled
                   ? {
                       testID: 'log-meal',
-                      label: 'Log meal',
-                      detail: 'Food & macros',
+                      label: t('Log meal'),
+                      detail: t('Food & macros'),
                       onPress: () => setMealSheetOpen(true),
                     }
                   : null,
                 {
-                  label: 'Add water',
-                  detail: 'Hydration presets',
+                  label: t('Add water'),
+                  detail: t('Hydration presets'),
                   onPress: () => setHydrationSheetOpen(true),
                 },
                 {
-                  label: 'Recovery event',
-                  detail: 'Illness, stress, injury',
+                  label: t('Recovery event'),
+                  detail: t('Illness, stress, injury'),
                   onPress: () => router.push('/(app)/recovery-event' as Href),
                 },
                 {
-                  label: 'Measurement',
-                  detail: 'Weight, HR, body comp',
+                  label: t('Measurement'),
+                  detail: t('Weight, HR, body comp'),
                   onPress: () => setMeasurementSheetOpen(true),
                 },
                 {
-                  label: 'Coach check-in',
-                  detail: 'Tailored readiness questions',
+                  label: t('Coach check-in'),
+                  detail: t('Tailored readiness questions'),
                   onPress: () => router.push('/(app)/daily-checkin' as Href),
                 },
               ] as ({
@@ -395,20 +401,20 @@ export default function LogScreen() {
                     <Text className="text-base font-medium text-text-primary">{row.label}</Text>
                     <Text className="mt-0.5 text-sm text-text-muted">{row.detail}</Text>
                   </View>
-                  <Text className="ml-2 text-sm font-semibold text-brand">Add</Text>
+                  <Text className="ml-2 text-sm font-semibold text-brand">{t('Add')}</Text>
                 </AnimatedPressable>
               ))}
           </View>
 
           {/* Today's Entries Timeline Feed */}
           <Text className="mb-2.5 mt-6 text-xs font-semibold uppercase tracking-widest text-text-muted">
-            Today’s Entries
+            {t('Today’s Entries')}
           </Text>
 
           {todayEntries.length === 0 ? (
             <View className="rounded-xl border border-border bg-card p-4">
               <Text className="text-sm text-text-muted">
-                No entries logged yet today. Use Log above to start.
+                {t('No entries logged yet today. Use Log above to start.')}
               </Text>
             </View>
           ) : (
@@ -416,13 +422,13 @@ export default function LogScreen() {
               {todayEntries.map((entry) => (
                 <View
                   key={entry.id}
-                  className="flex-row items-center justify-between rounded-xl border border-border bg-card p-3.5"
+                  className="flex-row items-center justify-between gap-3 rounded-xl border border-border bg-card p-3.5"
                 >
-                  <View className="flex-row items-center gap-3">
+                  <View className="flex-1 flex-row items-center gap-3">
                     <View className="rounded bg-border px-2 py-1">
                       <Text className="text-[10px] font-bold text-text-muted">{entry.time}</Text>
                     </View>
-                    <View>
+                    <View className="flex-1">
                       <Text className="text-sm font-semibold text-text-primary">{entry.title}</Text>
                       <Text className="text-xs text-text-muted">{entry.sub}</Text>
                     </View>
@@ -441,15 +447,17 @@ export default function LogScreen() {
           )}
 
           {/* Secondary Summary Cards */}
-          <Text className="mb-2.5 mt-8 text-xs font-semibold uppercase tracking-widest text-text-muted">
-            Nutrition & Metrics Summary
-          </Text>
+          {(nutritionEnabled && todayNutrition) || measurementsData ? (
+            <Text className="mb-2.5 mt-8 text-xs font-semibold uppercase tracking-widest text-text-muted">
+              {t('Nutrition & Metrics Summary')}
+            </Text>
+          ) : null}
 
           {/* Nutrition Summary Card */}
           {nutritionEnabled && todayNutrition ? (
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel="Nutrition & Hydration Summary"
+              accessibilityLabel={t('Nutrition & Hydration Summary')}
               className="mb-3 rounded-xl border border-border bg-card p-4 active:opacity-80"
               onPress={() => {
                 hapticLight();
@@ -458,9 +466,9 @@ export default function LogScreen() {
             >
               <View className="mb-2 flex-row items-center justify-between">
                 <Text className="text-sm font-semibold text-text-primary">
-                  Nutrition & Hydration
+                  {t('Nutrition & Hydration')}
                 </Text>
-                <Text className="text-xs font-semibold text-brand">View Details ›</Text>
+                <Text className="text-xs font-semibold text-brand">{t('View Details ›')}</Text>
               </View>
 
               <View className="flex-row items-baseline gap-2">
@@ -468,8 +476,8 @@ export default function LogScreen() {
                   {todayNutrition.calories}
                   <Text className="text-xs font-semibold text-text-muted">
                     {todayNutrition.caloriesGoal != null
-                      ? ` / ${todayNutrition.caloriesGoal} kcal`
-                      : ' kcal'}
+                      ? ` / ${t('{kcal} kcal', { kcal: todayNutrition.caloriesGoal })}`
+                      : ` ${t('kcal')}`}
                   </Text>
                 </Text>
                 {todayNutrition.caloriesGoal != null ? (
@@ -480,9 +488,11 @@ export default function LogScreen() {
               </View>
 
               <Text className="mt-1 text-xs text-text-muted">
-                Carbs {formatMacroGrams(todayNutrition.carbs)}g · Protein{' '}
-                {formatMacroGrams(todayNutrition.protein)}g · Fat{' '}
-                {formatMacroGrams(todayNutrition.fat)}g
+                {t('Carbs {carbs}g · Protein {protein}g · Fat {fat}g', {
+                  carbs: formatMacroGrams(todayNutrition.carbs),
+                  protein: formatMacroGrams(todayNutrition.protein),
+                  fat: formatMacroGrams(todayNutrition.fat),
+                })}
               </Text>
             </Pressable>
           ) : null}
@@ -491,7 +501,7 @@ export default function LogScreen() {
           {measurementsData ? (
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel="Body Measurements Summary"
+              accessibilityLabel={t('Body Measurements Summary')}
               className="mb-3 rounded-xl border border-border bg-card p-4 active:opacity-80"
               onPress={() => {
                 hapticLight();
@@ -499,8 +509,10 @@ export default function LogScreen() {
               }}
             >
               <View className="mb-2 flex-row items-center justify-between">
-                <Text className="text-sm font-semibold text-text-primary">Body Measurements</Text>
-                <Text className="text-xs font-semibold text-brand">View Details ›</Text>
+                <Text className="text-sm font-semibold text-text-primary">
+                  {t('Body Measurements')}
+                </Text>
+                <Text className="text-xs font-semibold text-brand">{t('View Details ›')}</Text>
               </View>
 
               {measurementsData.latestByMetric.length > 0 ? (
@@ -517,7 +529,9 @@ export default function LogScreen() {
                   ))}
                 </View>
               ) : (
-                <Text className="text-xs text-text-muted">No measurements recorded yet.</Text>
+                <Text className="text-xs text-text-muted">
+                  {t('No measurements recorded yet.')}
+                </Text>
               )}
             </Pressable>
           ) : null}

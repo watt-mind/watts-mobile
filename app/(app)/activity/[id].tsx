@@ -42,15 +42,16 @@ import { useOfflineCached } from '@/src/hooks/useOfflineCached';
 import { hapticError, hapticSuccess } from '@/src/lib/haptics';
 import { humanizeWorkoutType } from '@/src/lib/humanizeWorkoutType';
 import { APP_HREFS } from '@/src/linking/appHrefs';
+import { t } from '@/src/i18n';
 
 function activityHeroStats(data: ActivitySummary): HeroStat[] {
   const stats: HeroStat[] = [];
   const duration = formatDuration(data.durationSec);
-  if (duration) stats.push({ label: 'Duration', value: duration });
+  if (duration) stats.push({ label: t('Duration'), value: duration });
   if (data.tss != null && Number.isFinite(data.tss)) {
     stats.push({ label: 'TSS', value: String(Math.round(data.tss)) });
   } else if (data.loadLabel) {
-    stats.push({ label: 'Load', value: data.loadLabel });
+    stats.push({ label: t('Load'), value: data.loadLabel });
   }
   const intensity = data.metrics.find((metric) => metric.key === 'intensity');
   if (intensity) {
@@ -85,12 +86,14 @@ function AnalysisGlance({
   const waiting = analyzing || analysis.phase === 'analyzing';
   const limited = analysis.phase === 'quota' || analyzeQuota !== null;
   const ctaLabel =
-    analysis.phase === 'ready' || analysis.hasContent ? 'Regenerate analysis' : 'Analyze workout';
+    analysis.phase === 'ready' || analysis.hasContent
+      ? t('Regenerate analysis')
+      : t('Analyze workout');
   const showCta = !waiting;
 
   return (
     <View className="mt-6">
-      <Text className="text-xs uppercase tracking-wide text-text-muted">AI analysis</Text>
+      <Text className="text-xs uppercase tracking-wide text-text-muted">{t('AI analysis')}</Text>
       <Text
         className={`mt-2 text-sm ${
           analysis.phase === 'failed' || analysis.phase === 'quota'
@@ -98,11 +101,11 @@ function AnalysisGlance({
             : 'text-text-muted'
         }`}
       >
-        {waiting ? 'Analyzing…' : analysis.statusLabel}
+        {waiting ? t('Analyzing…') : analysis.statusLabel}
       </Text>
 
       {waiting ? (
-        <View className="mt-3" accessibilityLabel="Analysis in progress">
+        <View className="mt-3" accessibilityLabel={t('Analysis in progress')}>
           <Skeleton className="h-4 w-full" />
           <Skeleton className="mt-2 h-4 w-4/5" />
           <Skeleton className="mt-2 h-4 w-3/5" />
@@ -127,7 +130,7 @@ function AnalysisGlance({
 
       {!waiting && !analysis.hasContent && analysis.phase === 'not_started' ? (
         <Text className="mt-3 text-sm text-text-muted">
-          Run analysis to get scores and coaching takeaways for this workout.
+          {t('Run analysis to get scores and coaching takeaways for this workout.')}
         </Text>
       ) : null}
 
@@ -173,7 +176,7 @@ function FullAnalysisDisclosure({ analysis }: { analysis: ActivityAnalysis }) {
         onPress={() => setOpen((v) => !v)}
       >
         <Text className="text-sm font-semibold text-brand">
-          {open ? 'Hide full analysis' : 'Full analysis'}
+          {open ? t('Hide full analysis') : t('Full analysis')}
         </Text>
       </Pressable>
       {open ? (
@@ -195,7 +198,7 @@ function FullAnalysisDisclosure({ analysis }: { analysis: ActivityAnalysis }) {
           {analysis.recommendations.length > 0 ? (
             <View className="mt-4">
               <Text className="text-xs uppercase tracking-wide text-text-muted">
-                Recommendations
+                {t('Recommendations')}
               </Text>
               {analysis.recommendations.map((rec) => (
                 <View key={`${rec.title}-${rec.description.slice(0, 24)}`} className="mt-3">
@@ -210,7 +213,9 @@ function FullAnalysisDisclosure({ analysis }: { analysis: ActivityAnalysis }) {
 
           {analysis.strengths.length > 0 ? (
             <View className="mt-4">
-              <Text className="text-xs uppercase tracking-wide text-text-muted">Strengths</Text>
+              <Text className="text-xs uppercase tracking-wide text-text-muted">
+                {t('Strengths')}
+              </Text>
               {analysis.strengths.map((item) => (
                 <Text key={item} className="mt-1.5 text-sm leading-5 text-text-body">
                   • {item}
@@ -221,7 +226,9 @@ function FullAnalysisDisclosure({ analysis }: { analysis: ActivityAnalysis }) {
 
           {analysis.weaknesses.length > 0 ? (
             <View className="mt-4">
-              <Text className="text-xs uppercase tracking-wide text-text-muted">Focus areas</Text>
+              <Text className="text-xs uppercase tracking-wide text-text-muted">
+                {t('Focus areas')}
+              </Text>
               {analysis.weaknesses.map((item) => (
                 <Text key={item} className="mt-1.5 text-sm leading-5 text-text-body">
                   • {item}
@@ -239,7 +246,7 @@ function PlanAdherenceBlock({ adherence }: { adherence: PlanAdherenceGlance }) {
   const planId = adherence.plannedWorkoutId;
   return (
     <View className="mt-6">
-      <Text className="text-xs uppercase tracking-wide text-text-muted">Plan adherence</Text>
+      <Text className="text-xs uppercase tracking-wide text-text-muted">{t('Plan adherence')}</Text>
       {adherence.phase === 'pending' || adherence.phase === 'failed' ? (
         <Text
           className={`mt-2 text-sm ${
@@ -260,12 +267,12 @@ function PlanAdherenceBlock({ adherence }: { adherence: PlanAdherenceGlance }) {
       {planId ? (
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel="View plan"
+          accessibilityLabel={t('View plan')}
           className="mt-3 self-start active:opacity-80"
           hitSlop={8}
           onPress={() => router.push(APP_HREFS.plannedDetail(planId) as Href)}
         >
-          <Text className="text-sm font-semibold text-brand">View plan →</Text>
+          <Text className="text-sm font-semibold text-brand">{t('View plan →')}</Text>
         </Pressable>
       ) : null}
     </View>
@@ -284,8 +291,10 @@ function DescriptionBlock({ text }: { text: string }) {
           hitSlop={8}
           onPress={() => setOpen((v) => !v)}
         >
-          <Text className="text-xs uppercase tracking-wide text-text-muted">Import notes</Text>
-          <Text className="text-xs font-semibold text-brand">{open ? 'Hide' : 'Show'}</Text>
+          <Text className="text-xs uppercase tracking-wide text-text-muted">
+            {t('Import notes')}
+          </Text>
+          <Text className="text-xs font-semibold text-brand">{open ? t('Hide') : t('Show')}</Text>
         </Pressable>
         {open ? (
           <Text className="mt-2 text-sm leading-5 text-text-muted">{text.trim()}</Text>
@@ -346,22 +355,22 @@ export default function ActivitySummaryScreen() {
     : null;
   const analyzeError =
     analyzeMutation.error && !analyzeQuota
-      ? friendlyError(analyzeMutation.error, 'Failed to start analysis')
+      ? friendlyError(analyzeMutation.error, t('Failed to start analysis'))
       : null;
 
   return (
     <>
-      <Stack.Screen options={{ title: 'Activity', headerShown: true }} />
+      <Stack.Screen options={{ title: t('Activity'), headerShown: true }} />
       {isLoading && !data ? (
         <DetailSkeleton />
       ) : isError && !data ? (
         <View className="flex-1 bg-surface px-6 pt-6">
           <View className="rounded-xl border border-danger/40 bg-tint-error p-4">
             <Text className="text-base text-danger">
-              {friendlyError(error, 'Failed to load activity')}
+              {friendlyError(error, t('Failed to load activity'))}
             </Text>
             <Pressable className="mt-3" hitSlop={8} onPress={() => void refetch()}>
-              <Text className="text-sm font-semibold text-brand">Retry</Text>
+              <Text className="text-sm font-semibold text-brand">{t('Retry')}</Text>
             </Pressable>
           </View>
         </View>
@@ -369,7 +378,7 @@ export default function ActivitySummaryScreen() {
         <ScrollView className="flex-1 bg-surface" contentContainerClassName="px-6 pb-10 pt-4">
           <OfflineBanner visible={showCachedOffline} lastUpdatedLabel={lastUpdatedLabel} />
           <View className="flex-row items-center gap-3">
-            <SportIcon type={data.type} size={18} />
+            <SportIcon type={data.type} size={40} />
             <Text className="min-w-0 flex-1 text-2xl font-semibold text-text-primary">
               {data.title}
             </Text>
@@ -390,7 +399,9 @@ export default function ActivitySummaryScreen() {
 
           {data.metrics.length > 0 ? (
             <View className="mt-6">
-              <Text className="text-xs uppercase tracking-wide text-text-muted">Summary</Text>
+              <Text className="text-xs uppercase tracking-wide text-text-muted">
+                {t('Summary')}
+              </Text>
               <View className="mt-3 flex-row flex-wrap">
                 {data.metrics.map((metric) => (
                   <View key={metric.key} className="mb-3 w-1/2 pr-3">
@@ -406,7 +417,9 @@ export default function ActivitySummaryScreen() {
 
           {data.exercises.length > 0 ? (
             <View className="mt-6">
-              <Text className="text-xs uppercase tracking-wide text-text-muted">Exercises</Text>
+              <Text className="text-xs uppercase tracking-wide text-text-muted">
+                {t('Exercises')}
+              </Text>
               {data.exercises.map((exercise, index) => (
                 <View
                   key={`${exercise.name}-${index}`}
@@ -441,13 +454,13 @@ export default function ActivitySummaryScreen() {
 
           <Button
             className="mt-8"
-            label="Discuss with Coach"
+            label={t('Discuss with Coach')}
             onPress={() => openActivitySessionDiscuss(data)}
           />
           <Button
             variant="secondary"
             className="mt-3"
-            label="Open in Coach Watts"
+            label={t('Open in Coach Watts')}
             onPress={() => void openWeb()}
           />
         </ScrollView>

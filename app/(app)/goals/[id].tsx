@@ -7,7 +7,7 @@ import { ScrollView, Text, View } from 'react-native';
 import { friendlyError } from '@/src/api/errors';
 import { useAuth } from '@/src/auth/AuthContext';
 import { AnimatedPressable } from '@/src/components/AnimatedPressable';
-import { AppSymbol } from '@/src/components/AppSymbol';
+import { AppIcon } from '@/src/components/AppIcon';
 import { Button } from '@/src/components/Button';
 import { HeroStatTiles, type HeroStat } from '@/src/components/HeroStatTiles';
 import { OfflineBanner } from '@/src/components/OfflineBanner';
@@ -20,17 +20,18 @@ import { useOfflineCached } from '@/src/hooks/useOfflineCached';
 import { hapticLight } from '@/src/lib/haptics';
 import { APP_HREFS } from '@/src/linking/appHrefs';
 import { useThemeColors } from '@/src/theme/useThemeColors';
+import { t } from '@/src/i18n';
 
 function progressStats(data: GoalDetail): HeroStat[] {
   const stats: HeroStat[] = [];
   if (data.startValue != null) {
-    stats.push({ label: 'Start', value: String(data.startValue) });
+    stats.push({ label: t('Start'), value: String(data.startValue) });
   }
   if (data.currentValue != null) {
-    stats.push({ label: 'Current', value: String(data.currentValue) });
+    stats.push({ label: t('Current'), value: String(data.currentValue) });
   }
   if (data.targetValue != null) {
-    stats.push({ label: 'Target', value: String(data.targetValue) });
+    stats.push({ label: t('Target'), value: String(data.targetValue) });
   }
   return stats.slice(0, 3);
 }
@@ -58,25 +59,25 @@ export default function GoalDetailScreen() {
 
   return (
     <>
-      <Stack.Screen options={{ title: 'Goal', headerShown: true }} />
+      <Stack.Screen options={{ title: t('Goal'), headerShown: true }} />
       {showSkeleton ? (
         <DetailSkeleton />
       ) : isError && !data ? (
         <View className="flex-1 bg-surface px-6 pt-6">
-          <Text className="text-danger">{friendlyError(error, 'Failed to load goal')}</Text>
+          <Text className="text-danger">{friendlyError(error, t('Failed to load goal'))}</Text>
           <AnimatedPressable className="mt-4" hitSlop={8} onPress={() => void refetch()}>
-            <Text className="text-sm font-semibold text-brand">Try again</Text>
+            <Text className="text-sm font-semibold text-brand">{t('Try again')}</Text>
           </AnimatedPressable>
         </View>
       ) : showMissing ? (
         <View className="flex-1 bg-surface px-6 pt-6">
-          <Text className="text-base text-text-muted">This goal was not found.</Text>
+          <Text className="text-base text-text-muted">{t('This goal was not found.')}</Text>
           <AnimatedPressable
             className="mt-4"
             hitSlop={8}
             onPress={() => router.replace(APP_HREFS.goalsList as Href)}
           >
-            <Text className="text-sm font-semibold text-brand">Back to Goals</Text>
+            <Text className="text-sm font-semibold text-brand">{t('Back to Goals')}</Text>
           </AnimatedPressable>
         </View>
       ) : data ? (
@@ -95,7 +96,7 @@ export default function GoalDetailScreen() {
             {data.priorityLabel ? (
               <View className="rounded-md border border-border bg-card px-2 py-0.5">
                 <Text className="text-xs font-semibold uppercase text-text-body">
-                  Priority {data.priorityLabel}
+                  {t('Priority {priorityLabel}', { priorityLabel: data.priorityLabel })}
                 </Text>
               </View>
             ) : null}
@@ -106,7 +107,7 @@ export default function GoalDetailScreen() {
           {data.targetDateLabel ? (
             <View className="mt-6">
               <Text className="text-xs font-semibold uppercase tracking-widest text-text-muted">
-                Target date
+                {t('Target date')}
               </Text>
               <Text className="mt-2 text-base text-text-body">{data.targetDateLabel}</Text>
             </View>
@@ -115,7 +116,7 @@ export default function GoalDetailScreen() {
           {data.metric ? (
             <View className="mt-6">
               <Text className="text-xs font-semibold uppercase tracking-widest text-text-muted">
-                Metric
+                {t('Metric')}
               </Text>
               <Text className="mt-2 text-base text-text-body">{data.metric}</Text>
             </View>
@@ -124,7 +125,7 @@ export default function GoalDetailScreen() {
           {data.description ? (
             <View className="mt-6">
               <Text className="text-xs font-semibold uppercase tracking-widest text-text-muted">
-                Description
+                {t('Description')}
               </Text>
               <Text className="mt-2 text-base leading-6 text-text-body">{data.description}</Text>
             </View>
@@ -133,7 +134,7 @@ export default function GoalDetailScreen() {
           {data.linkedEvents.length > 0 ? (
             <View className="mt-6">
               <Text className="mb-2 text-xs font-semibold uppercase tracking-widest text-text-muted">
-                Linked events
+                {t('Linked events')}
               </Text>
               {data.linkedEvents.map((event) => (
                 <AnimatedPressable
@@ -152,12 +153,7 @@ export default function GoalDetailScreen() {
                       <Text className="mt-1 text-sm text-text-muted">{event.dateLabel}</Text>
                     ) : null}
                   </View>
-                  <AppSymbol
-                    sf="chevron.right"
-                    size={14}
-                    tintColor={theme.textMuted}
-                    fallback="›"
-                  />
+                  <AppIcon name="caret-right" size={14} tintColor={theme.textMuted} />
                 </AnimatedPressable>
               ))}
             </View>
@@ -165,7 +161,7 @@ export default function GoalDetailScreen() {
 
           <Button
             className="mt-8"
-            label="Manage on web"
+            label={t('Manage on web')}
             variant="secondary"
             onPress={() => void openWeb()}
           />

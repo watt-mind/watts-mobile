@@ -1,3 +1,5 @@
+import { t, tn } from '@/src/i18n';
+
 /** Warn from this many uses left; above it the hint stays hidden. */
 export const LOW_ALLOWANCE_THRESHOLD = 2;
 
@@ -9,8 +11,8 @@ export const LOW_ALLOWANCE_THRESHOLD = 2;
 export function formatAllowanceHint(remaining: number | null | undefined): string | null {
   if (remaining === null || remaining === undefined || !Number.isFinite(remaining)) return null;
   if (remaining > LOW_ALLOWANCE_THRESHOLD) return null;
-  if (remaining <= 0) return 'None left';
-  return remaining === 1 ? '1 left' : `${remaining} left`;
+  if (remaining <= 0) return t('None left');
+  return tn(remaining, '{count} left', '{count} left');
 }
 
 /** Turn the server's window ("7 days", "calendar day") into readable copy. */
@@ -18,11 +20,13 @@ export function allowanceWindowSuffix(window: string | undefined): string {
   if (!window) return '';
   const normalized = window.toLowerCase();
   if (normalized.includes('calendar') || normalized === '1 day' || normalized === '24 hours') {
-    return ' today';
+    return ` ${t('today')}`;
   }
-  if (normalized === '7 days') return ' this week';
-  if (normalized === '30 days') return ' this month';
+  if (normalized === '7 days') return ` ${t('this week')}`;
+  if (normalized === '30 days') return ` ${t('this month')}`;
   if (normalized.includes('hour'))
-    return ` in this ${normalized.replace(' hours', '-hour')} window`;
-  return ` in the last ${normalized}`;
+    return ` ${tn(Number.parseInt(normalized, 10) || 1, 'in this {count}-hour window', 'in this {count}-hour window')}`;
+  const days = /^(\d+) days?$/.exec(normalized);
+  if (!days) return '';
+  return ` ${tn(Number(days[1]), 'in the last {count} day', 'in the last {count} days')}`;
 }

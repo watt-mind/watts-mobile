@@ -21,16 +21,15 @@ import Animated, {
   FadeOut,
   LinearTransition,
 } from 'react-native-reanimated';
-import type { SFSymbol } from 'expo-symbols';
 import { Button } from '@/src/components/Button';
 import { AnimatedPressable } from '@/src/components/AnimatedPressable';
 import { AnimatedView } from '@/src/components/AnimatedView';
-import { AppSymbol } from '@/src/components/AppSymbol';
+import { AppIcon, type IconName } from '@/src/components/AppIcon';
 import { hapticLight, hapticSuccess } from '@/src/lib/haptics';
 import { CoachChatSkeleton } from '@/src/components/Skeleton';
 import { Spinner } from '@/src/components/Spinner';
 import { useKeyboardOverlap } from '@/src/hooks/useKeyboardOverlap';
-import { Colors, type ThemeColors } from '@/src/theme/colors';
+import type { ThemeColors } from '@/src/theme/colors';
 import { useThemeColors } from '@/src/theme/useThemeColors';
 
 import {
@@ -65,21 +64,12 @@ import { useCoachChat } from './useCoachChat';
 import { useCoachDictation } from './useCoachDictation';
 import { useTypingFloor } from './useTypingFloor';
 import { QuotaLimitCard } from '@/src/features/subscriptions/QuotaLimitCard';
+import { t } from '@/src/i18n';
 
-function ChatGlyph({
-  sf,
-  emoji,
-  size = 18,
-  tint,
-}: {
-  sf: SFSymbol;
-  emoji: string;
-  size?: number;
-  tint?: string;
-}) {
+function ChatGlyph({ icon, size = 18, tint }: { icon: IconName; size?: number; tint?: string }) {
   const theme = useThemeColors();
   const color = tint ?? theme.textPrimary;
-  return <AppSymbol sf={sf} size={size} tintColor={color} fallback={emoji} />;
+  return <AppIcon name={icon} size={size} tintColor={color} />;
 }
 
 /**
@@ -87,21 +77,18 @@ function ChatGlyph({
  * its meaning while staying legible on both surfaces — the raw accents these
  * replaced ran 1.84:1–2.46:1 on light `#fafafa`, well under the AA 4.5:1 floor.
  */
-function domainGlyph(
-  domain: ToolDomain,
-  theme: ThemeColors,
-): { sf: SFSymbol; emoji: string; tint: string } {
+function domainGlyph(domain: ToolDomain, theme: ThemeColors): { icon: IconName; tint: string } {
   switch (domain) {
     case 'nutrition':
-      return { sf: 'fork.knife', emoji: '🍽', tint: theme.successOnSurface };
+      return { icon: 'fork-knife', tint: theme.successOnSurface };
     case 'wellness':
-      return { sf: 'heart.fill', emoji: '♥', tint: theme.dangerOnSurface };
+      return { icon: 'heartbeat', tint: theme.dangerOnSurface };
     case 'planning':
-      return { sf: 'calendar', emoji: '📅', tint: theme.macroFatOnSurface };
+      return { icon: 'calendar-dots', tint: theme.macroFatOnSurface };
     case 'workouts':
-      return { sf: 'figure.run', emoji: '🏃', tint: theme.recoveryOnSurface };
+      return { icon: 'person-simple-run', tint: theme.recoveryOnSurface };
     default:
-      return { sf: 'wrench.and.screwdriver', emoji: '🔧', tint: theme.textMuted };
+      return { icon: 'wrench', tint: theme.textMuted };
   }
 }
 
@@ -125,14 +112,14 @@ function ToolProgressChip({ item }: { item: ToolInProgressSummary }) {
   const glyph = domainGlyph(item.domain, theme);
   return (
     <View
-      className={`mt-2 flex-row items-center gap-2 rounded-xl border bg-card/80 px-3 py-2 ${domainAccentBorder(item.domain)}`}
+      className={`mt-2 flex-row items-center gap-2 rounded-xl border bg-card px-3 py-2 ${domainAccentBorder(item.domain)}`}
     >
       {/* Not `<Spinner />`: the tint is data-driven, not semantic — it carries the
           running tool's domain (one of five hues from `domainGlyph`) and must match
           the glyph beside it. A closed brand/muted/danger union cannot express that,
           and should not try to. Allowlisted in `spinnerUsage.test.ts`. */}
       <ActivityIndicator size="small" color={glyph.tint} />
-      <ChatGlyph sf={glyph.sf} emoji={glyph.emoji} size={14} tint={glyph.tint} />
+      <ChatGlyph icon={glyph.icon} size={14} tint={glyph.tint} />
       <Text className="flex-1 text-sm text-text-muted">{item.label}</Text>
     </View>
   );
@@ -143,10 +130,10 @@ function ToolOutcomeCard({ outcome }: { outcome: ToolOutcomeSummary }) {
   const glyph = domainGlyph(outcome.domain, theme);
   const containerClass =
     outcome.status === 'success'
-      ? 'border-green-700/50 bg-tint-success'
+      ? 'border-success/50 bg-tint-success'
       : outcome.status === 'denied'
         ? `bg-card ${domainAccentBorder(outcome.domain)}`
-        : 'border-red-800/50 bg-tint-error';
+        : 'border-danger/50 bg-tint-error';
   const textClass =
     outcome.status === 'success'
       ? 'text-success'
@@ -164,7 +151,7 @@ function ToolOutcomeCard({ outcome }: { outcome: ToolOutcomeSummary }) {
       className={`mt-2 flex-row items-start gap-2 rounded-xl border px-3 py-2 ${containerClass}`}
     >
       <View className="mt-0.5">
-        <ChatGlyph sf={glyph.sf} emoji={glyph.emoji} size={14} tint={iconTint} />
+        <ChatGlyph icon={glyph.icon} size={14} tint={iconTint} />
       </View>
       <Text className={`flex-1 text-sm font-medium ${textClass}`}>{outcome.message}</Text>
     </View>
@@ -231,12 +218,12 @@ function Bubble({
         // edge settles instead of wobbling past its final width.
         layout={morphing ? LinearTransition.springify().damping(28).stiffness(200) : undefined}
         className={`rounded-2xl px-4 py-3 ${
-          isUser ? 'bg-brand' : 'border border-border-strong bg-card'
+          isUser ? 'bg-brand-action' : 'border border-border-strong bg-card'
         }`}
       >
         {typing ? (
           <AnimatedView exiting={FadeOut.duration(150)} className="flex-row items-center gap-2">
-            <Text className="text-sm text-text-muted">Coach is typing…</Text>
+            <Text className="text-sm text-text-muted">{t('Coach is typing…')}</Text>
             <TypingIndicator />
           </AnimatedView>
         ) : (
@@ -251,13 +238,15 @@ function Bubble({
             ))}
             {text ? (
               isUser ? (
-                <Text className="text-base leading-6 text-ink">{text}</Text>
+                <Text className="text-base leading-6 text-on-brand">{text}</Text>
               ) : (
                 <MarkdownLite text={text} className="text-base leading-6 text-text-primary" />
               )
             ) : null}
             {!text && images.length === 0 && !typing ? (
-              <Text className={`text-base ${isUser ? 'text-ink' : 'text-text-primary'}`}>…</Text>
+              <Text className={`text-base ${isUser ? 'text-on-brand' : 'text-text-primary'}`}>
+                …
+              </Text>
             ) : null}
           </Animated.View>
         )}
@@ -267,12 +256,12 @@ function Bubble({
         <Pressable
           testID="coach-report-answer"
           accessibilityRole="button"
-          accessibilityLabel="Report this answer"
+          accessibilityLabel={t('Report this answer')}
           className="self-start px-1 py-1.5"
           hitSlop={6}
           onPress={() => askToReportAnswer(message.id)}
         >
-          <Text className="text-xs text-text-muted">Report</Text>
+          <Text className="text-xs text-text-muted">{t('Report')}</Text>
         </Pressable>
       ) : null}
 
@@ -294,9 +283,9 @@ function Bubble({
             className={`mt-2 rounded-xl border border-modify/40 bg-modify/10 px-3 py-3 ${domainAccentBorder(domain)}`}
           >
             <View className="flex-row items-center gap-2">
-              <ChatGlyph sf={glyph.sf} emoji={glyph.emoji} size={14} tint={glyph.tint} />
+              <ChatGlyph icon={glyph.icon} size={14} tint={glyph.tint} />
               <Text className="flex-1 text-sm font-semibold text-modify">
-                Approve {humanizeToolName(approval.toolName)}?
+                {t('Approve {toolName}?', { toolName: humanizeToolName(approval.toolName) })}
               </Text>
             </View>
             {preview ? (
@@ -307,13 +296,13 @@ function Bubble({
             <View className="mt-3 flex-row gap-2">
               <View className="flex-1">
                 <Button
-                  label="Approve"
+                  label={t('Approve')}
                   onPress={() => onApprove({ approvalId: approval.toolCallId, approved: true })}
                 />
               </View>
               <View className="flex-1">
                 <Button
-                  label="Deny"
+                  label={t('Deny')}
                   variant="secondary"
                   onPress={() => onApprove({ approvalId: approval.toolCallId, approved: false })}
                 />
@@ -347,9 +336,9 @@ function AttachSheet({
           <View className="mb-4 items-center">
             <View className="h-1 w-10 rounded-full bg-border-strong" />
           </View>
-          <Text className="text-lg font-semibold text-text-primary">Attach photo</Text>
+          <Text className="text-lg font-semibold text-text-primary">{t('Attach photo')}</Text>
           <Text className="mt-1 text-sm text-text-muted">
-            Send a meal or context photo to Coach.
+            {t('Send a meal or context photo to Coach.')}
           </Text>
           <Pressable
             className="mt-5 rounded-xl border border-border-strong px-4 py-3.5 active:opacity-80"
@@ -358,7 +347,7 @@ function AttachSheet({
               onCamera();
             }}
           >
-            <Text className="text-base font-semibold text-text-primary">Camera</Text>
+            <Text className="text-base font-semibold text-text-primary">{t('Camera')}</Text>
           </Pressable>
           <Pressable
             className="mt-2 rounded-xl border border-border-strong px-4 py-3.5 active:opacity-80"
@@ -367,10 +356,12 @@ function AttachSheet({
               onLibrary();
             }}
           >
-            <Text className="text-base font-semibold text-text-primary">Photo library</Text>
+            <Text className="text-base font-semibold text-text-primary">{t('Photo library')}</Text>
           </Pressable>
           <Pressable className="mt-3 px-4 py-3 active:opacity-80" onPress={onClose}>
-            <Text className="text-center text-base font-semibold text-text-muted">Cancel</Text>
+            <Text className="text-center text-base font-semibold text-text-muted">
+              {t('Cancel')}
+            </Text>
           </Pressable>
         </Pressable>
       </Pressable>
@@ -503,9 +494,9 @@ export function CoachChat({
     if (Platform.OS === 'ios') {
       ActionSheetIOS.showActionSheetWithOptions(
         {
-          title: 'Attach photo',
-          message: 'Send a meal or context photo to Coach.',
-          options: ['Cancel', 'Camera', 'Photo library'],
+          title: t('Attach photo'),
+          message: t('Send a meal or context photo to Coach.'),
+          options: [t('Cancel'), t('Camera'), t('Photo library')],
           cancelButtonIndex: 0,
         },
         (buttonIndex) => {
@@ -524,7 +515,7 @@ export function CoachChat({
         <Text className="text-center text-base text-text-primary">{chat.error}</Text>
         <Button
           className="mt-4 self-stretch"
-          label="Try again"
+          label={t('Try again')}
           onPress={() => void chat.refresh()}
         />
       </View>
@@ -551,10 +542,10 @@ export function CoachChat({
     dictation.statusLine ??
     (chat.streaming
       ? chat.isRealtimeConnected
-        ? 'Streaming reply…'
+        ? t('Streaming reply…')
         : chat.usingPollFallback
-          ? 'Waiting for reply (polling)…'
-          : 'Waiting for reply…'
+          ? t('Waiting for reply (polling)…')
+          : t('Waiting for reply…')
       : null);
 
   return (
@@ -564,7 +555,9 @@ export function CoachChat({
           <Pressable
             className="min-w-0 flex-1 active:opacity-80"
             accessibilityRole="button"
-            accessibilityLabel={`Switch chats. Current: ${chat.roomName || 'Coach Watts'}`}
+            accessibilityLabel={t('Switch chats. Current: {roomName}', {
+              roomName: chat.roomName || 'Coach Watts',
+            })}
             onPress={() => {
               void chat.refreshRooms();
               chat.setRoomListOpen(true);
@@ -573,14 +566,14 @@ export function CoachChat({
             <View className="flex-row items-center gap-2">
               <View
                 className={`h-2.5 w-2.5 rounded-full ${
-                  chat.isRealtimeConnected ? 'bg-green-400' : 'bg-text-muted'
+                  chat.isRealtimeConnected ? 'bg-success' : 'bg-text-muted'
                 }`}
                 accessibilityLabel={
                   chat.isRealtimeConnected
-                    ? 'Live connection'
+                    ? t('Live connection')
                     : chat.realtimeUnavailable
-                      ? 'Live connection unavailable — replies arrive by polling'
-                      : 'Polling connection'
+                      ? t('Live connection unavailable — replies arrive by polling')
+                      : t('Polling connection')
                 }
               />
               <Text
@@ -589,7 +582,7 @@ export function CoachChat({
               >
                 {chat.roomName || 'Coach Watts'}
               </Text>
-              <ChatGlyph sf="chevron.down" emoji="▾" size={14} tint={theme.textMuted} />
+              <ChatGlyph icon="caret-down" size={14} tint={theme.textMuted} />
             </View>
             {statusLine ? <Text className="mt-1 text-sm text-text-muted">{statusLine}</Text> : null}
           </Pressable>
@@ -597,15 +590,16 @@ export function CoachChat({
             className="rounded-xl border border-border-strong px-3 py-2 active:opacity-80"
             onPress={() => void chat.createRoom()}
           >
-            <Text className="text-sm font-semibold text-text-primary">New</Text>
+            <Text className="text-sm font-semibold text-text-primary">{t('New')}</Text>
           </Pressable>
         </View>
       </View>
 
       <View className="border-b border-border bg-surface px-5 py-2">
         <Text className="text-xs leading-4 text-text-muted">
-          Coach Watts provides general fitness guidance, not medical advice. Consult a healthcare
-          provider for medical concerns.
+          {t(
+            'Coach Watts provides general fitness guidance, not medical advice. Consult a healthcare provider for medical concerns.',
+          )}
         </Text>
       </View>
 
@@ -614,10 +608,10 @@ export function CoachChat({
       {chat.isReadOnly ? (
         <View className="mx-5 mt-3 rounded-xl border border-border-strong bg-card px-4 py-3">
           <Text className="text-sm text-text-muted">
-            This chat is read-only. Start a new chat to keep talking with Coach.
+            {t('This chat is read-only. Start a new chat to keep talking with Coach.')}
           </Text>
           <Pressable className="mt-2" hitSlop={8} onPress={() => void chat.createRoom()}>
-            <Text className="text-sm font-semibold text-brand">New chat</Text>
+            <Text className="text-sm font-semibold text-brand">{t('New chat')}</Text>
           </Pressable>
         </View>
       ) : null}
@@ -629,8 +623,9 @@ export function CoachChat({
           keyboardShouldPersistTaps="handled"
         >
           <Text className="text-base text-text-muted">
-            Ask Coach Watts about today’s recommendation or how you feel. Short questions work best
-            — or attach a meal photo to log nutrition.
+            {t(
+              'Ask Coach Watts about today’s recommendation or how you feel. Short questions work best — or attach a meal photo to log nutrition.',
+            )}
           </Text>
           <View className="mt-5">
             {COACH_STARTER_PROMPTS.map((prompt) => (
@@ -699,14 +694,14 @@ export function CoachChat({
               className="rounded-lg border border-border-strong px-3 py-2 active:opacity-80"
               onPress={() => void chat.resumeTurn()}
             >
-              <Text className="text-sm font-semibold text-text-primary">Resume</Text>
+              <Text className="text-sm font-semibold text-text-primary">{t('Resume')}</Text>
             </Pressable>
           ) : null}
           <Pressable
             className="rounded-lg border border-border-strong px-3 py-2 active:opacity-80"
             onPress={() => void chat.retryTurn()}
           >
-            <Text className="text-sm font-semibold text-text-primary">Retry</Text>
+            <Text className="text-sm font-semibold text-text-primary">{t('Retry')}</Text>
           </Pressable>
         </View>
       ) : null}
@@ -729,7 +724,7 @@ export function CoachChat({
                 className="absolute -right-1 -top-1 h-5 w-5 items-center justify-center rounded-full bg-border-strong"
                 hitSlop={8}
                 accessibilityRole="button"
-                accessibilityLabel="Remove attachment"
+                accessibilityLabel={t('Remove attachment')}
                 onPress={() => chat.removeAttachment(attachment.id)}
               >
                 <Text className="text-xs text-text-primary">×</Text>
@@ -746,15 +741,15 @@ export function CoachChat({
           }`}
           disabled={chat.isReadOnly || composerBusy}
           accessibilityRole="button"
-          accessibilityLabel="Attach photo"
+          accessibilityLabel={t('Attach photo')}
           onPress={openAttachMenu}
         >
-          <ChatGlyph sf="plus" emoji="＋" size={20} />
+          <ChatGlyph icon="plus" size={20} />
         </Pressable>
         <TextInput
           testID="coach-composer"
           className="max-h-28 min-h-11 flex-1 rounded-2xl border border-border-strong bg-card px-4 py-2.5 text-base leading-5 text-text-primary"
-          placeholder={chat.isReadOnly ? 'Read-only chat' : 'Message Coach Watts'}
+          placeholder={chat.isReadOnly ? t('Read-only chat') : t('Message Coach Watts')}
           placeholderTextColor={theme.textMuted}
           value={chat.input}
           onChangeText={(value) => {
@@ -774,14 +769,14 @@ export function CoachChat({
         <Pressable
           className={`h-11 w-11 shrink-0 items-center justify-center rounded-full ${
             dictation.isRecording
-              ? 'bg-red-500'
+              ? 'bg-danger'
               : composerEmpty
-                ? 'bg-brand'
+                ? 'bg-brand-action'
                 : 'border border-border-strong bg-card'
           } ${canDictate ? 'active:opacity-80' : 'opacity-40'}`}
           disabled={!canDictate}
           accessibilityRole="button"
-          accessibilityLabel={dictation.isRecording ? 'Stop dictation' : 'Dictate message'}
+          accessibilityLabel={dictation.isRecording ? t('Stop dictation') : t('Dictate message')}
           onPress={() => void dictation.toggleRecording()}
         >
           {dictation.isTranscribing ? (
@@ -789,24 +784,19 @@ export function CoachChat({
             // is on a fill in one state and a surface in the other — the
             // `Button.tsx` situation, which no surface-foreground tone can express.
             // Empty composer = brand fill, so ink. Otherwise the spinner sits on
-            // `bg-card` and needs the per-theme brand foreground: the raw fill is
-            // 1.74:1 on light #fafafa, brandOnSurface is 4.51:1.
+            // `bg-card` and needs the per-theme brand foreground.
             // Allowlisted in `spinnerUsage.test.ts`.
-            <ActivityIndicator color={composerEmpty ? theme.ink : theme.brandOnSurface} />
+            <ActivityIndicator color={composerEmpty ? theme.onBrand : theme.brandOnSurface} />
           ) : (
             <ChatGlyph
-              sf={dictation.isRecording ? 'stop.fill' : 'mic.fill'}
-              emoji={dictation.isRecording ? '■' : '🎙'}
+              icon={dictation.isRecording ? 'stop' : 'microphone'}
               size={18}
               tint={
                 dictation.isRecording
-                  ? // Recording paints the button `bg-red-500`, a theme-invariant
-                    // fill, so its ink must be invariant too — `theme.textPrimary`
-                    // would flip to near-black on light and lose the affordance.
-                    // #ffffff on #ef4444 is 3.76:1, over the 3:1 non-text floor.
-                    Colors.textPrimary
+                  ? // `bg-danger` is the same in both themes, so the icon on it stays white.
+                    theme.onBrand
                   : composerEmpty
-                    ? theme.ink
+                    ? theme.onBrand
                     : theme.textPrimary
               }
             />
@@ -815,11 +805,11 @@ export function CoachChat({
         <AnimatedPressable
           testID="coach-send"
           className={`h-11 w-11 shrink-0 items-center justify-center rounded-full ${
-            canSend ? 'bg-brand' : 'bg-border-strong'
+            canSend ? 'bg-brand-action' : 'bg-border-strong'
           }`}
           disabled={!canSend}
           accessibilityRole="button"
-          accessibilityLabel="Send message"
+          accessibilityLabel={t('Send message')}
           onPress={() => {
             hapticLight();
             void chat.send();
@@ -832,12 +822,7 @@ export function CoachChat({
             // `borderStrong` #3f3f46; `brandOnSurface` is 6.2:1 dark / 3.2:1 light.
             <Spinner />
           ) : (
-            <ChatGlyph
-              sf="arrow.up"
-              emoji="↑"
-              size={18}
-              tint={canSend ? theme.ink : theme.textMuted}
-            />
+            <ChatGlyph icon="arrow-up" size={18} tint={canSend ? theme.onBrand : theme.textMuted} />
           )}
         </AnimatedPressable>
       </View>

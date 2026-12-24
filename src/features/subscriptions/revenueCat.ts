@@ -22,6 +22,7 @@ import {
   monthlyEquivalentPrice,
   packagePeriod,
 } from './adapters';
+import { t } from '@/src/i18n';
 
 let configuredUserId: string | null = null;
 let identityOperation = Promise.resolve();
@@ -91,7 +92,7 @@ function mapIntroOffer(item: PurchasesPackage): StoreIntroOffer | null {
   if (!raw) return null;
   const isFree = raw.price === 0;
   return {
-    priceString: raw.priceString || (isFree ? 'Free' : `${raw.price}`),
+    priceString: raw.priceString || (isFree ? t('Free') : `${raw.price}`),
     price: raw.price,
     periodLabel: formatOfferPeriod(raw.periodUnit ?? 'month', raw.periodNumberOfUnits ?? 1),
     cycles: raw.cycles > 0 ? raw.cycles : 1,

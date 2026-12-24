@@ -12,6 +12,7 @@ import { markFirstInsightViewed } from '@/src/features/activation/api';
 import { useAdvanceActivationStatus } from '@/src/features/activation/useActivationStatus';
 import { fetchUpcomingPlanned } from '@/src/features/plans/api';
 import type { PlannedWorkoutPreview } from '@/src/features/plans/types';
+import { t } from '@/src/i18n';
 
 export default function ActivationInsightScreen() {
   const router = useRouter();
@@ -48,7 +49,7 @@ export default function ActivationInsightScreen() {
       await advance({ mobileActivationStep: 'connect', softActivated: true });
       router.replace('/(activation)/connect');
     } catch (err) {
-      setError(friendlyError(err, 'Could not continue'));
+      setError(friendlyError(err, t('Could not continue')));
     } finally {
       setBusy(false);
     }
@@ -57,10 +58,13 @@ export default function ActivationInsightScreen() {
   return (
     <SafeAreaView className="flex-1 bg-surface" edges={['bottom']}>
       <ScrollView contentContainerClassName="px-6 pb-10 pt-2">
-        <Text className="text-2xl font-semibold text-text-primary">Here’s your coaching start</Text>
+        <Text className="text-2xl font-semibold text-text-primary">
+          {t('Here’s your coaching start')}
+        </Text>
         <Text className="mt-2 text-base text-text-muted">
-          Your plan is active. Daily recommendations get sharper after you connect Health Sync or a
-          wearable — you can do that next.
+          {t(
+            'Your plan is active. Daily recommendations get sharper after you connect Health Sync or a wearable — you can do that next.',
+          )}
         </Text>
 
         {loading ? (
@@ -73,17 +77,17 @@ export default function ActivationInsightScreen() {
         ) : (
           <View className="mt-6 gap-2">
             <Text className="text-sm font-medium uppercase tracking-wide text-text-muted">
-              Coming up
+              {t('Coming up')}
             </Text>
             {items.length === 0 ? (
               <Text className="text-sm text-text-muted">
-                Planned sessions will show on Today once the plan finishes materializing.
+                {t('Planned sessions will show on Today once the plan finishes materializing.')}
               </Text>
             ) : (
               items.slice(0, 5).map((w, i) => (
                 <View key={w.id ?? `${i}`} className="rounded-xl border border-border bg-card p-3">
                   <Text className="text-base text-text-primary">
-                    {w.title || w.type || 'Session'}
+                    {w.title || w.type || t('Session')}
                   </Text>
                   {w.date ? (
                     <Text className="mt-1 text-sm text-text-muted">{String(w.date)}</Text>
@@ -98,7 +102,7 @@ export default function ActivationInsightScreen() {
 
         <Button
           className="mt-8"
-          label="Continue"
+          label={t('Continue')}
           loading={busy}
           onPress={() => void onContinue()}
         />

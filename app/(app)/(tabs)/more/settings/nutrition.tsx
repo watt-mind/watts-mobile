@@ -9,6 +9,7 @@ import { DetailSkeleton } from '@/src/components/Skeleton';
 import { NutritionSettingsForm } from '@/src/features/nutrition/NutritionSettingsForm';
 import { useNutritionSettingsQuery } from '@/src/features/nutrition/useNutritionSettings';
 import { useThemeColors } from '@/src/theme/useThemeColors';
+import { t } from '@/src/i18n';
 
 export default function NutritionSettingsScreen() {
   const theme = useThemeColors();
@@ -18,7 +19,7 @@ export default function NutritionSettingsScreen() {
     <>
       <Stack.Screen
         options={{
-          title: 'Nutrition tracking',
+          title: t('Nutrition tracking'),
           headerShown: true,
         }}
       />
@@ -28,11 +29,11 @@ export default function NutritionSettingsScreen() {
         ) : isError && !data ? (
           <View className="flex-1 items-center justify-center bg-surface px-6">
             <Text className="text-center text-base text-text-primary">
-              {friendlyError(error, 'Failed to load nutrition settings')}
+              {friendlyError(error, t('Failed to load nutrition settings'))}
             </Text>
             <Button
               className="mt-4"
-              label={isFetching ? 'Retrying…' : 'Retry'}
+              label={isFetching ? t('Retrying…') : t('Retry')}
               loading={isFetching}
               onPress={() => void refetch()}
             />

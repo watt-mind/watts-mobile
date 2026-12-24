@@ -1,5 +1,6 @@
 import { apiFetch } from '@/src/api/client';
 import { ApiError } from '@/src/api/errors';
+import { currentLocale } from '@/src/i18n';
 
 import { getConnectLater } from './connectLater';
 import { mapOnboardingStatus, unsupportedActivationStatus } from './mapStatus';
@@ -46,6 +47,7 @@ export async function submitConsent(input: {
       termsVersion: input.termsVersion,
       privacyPolicyVersion: input.privacyPolicyVersion,
       healthConsentAccepted: true,
+      uiLanguage: currentLocale(),
     }),
   });
   if (!response.ok) {

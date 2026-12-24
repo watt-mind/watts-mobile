@@ -31,14 +31,15 @@ import {
   resolveActivityGlanceTap,
   type ActivityGlanceDay,
 } from './activityGlance';
+import { dateLocale, t } from '@/src/i18n';
 
 type GlanceMode = 'activity' | 'nutrition';
 
 function rangeCaption(startKey: string, endKey: string): string {
   const start = parseLocalDate(startKey);
   const end = parseLocalDate(endKey);
-  const startLabel = start.toLocaleDateString(undefined, { month: 'short' });
-  const endLabel = end.toLocaleDateString(undefined, { month: 'short' });
+  const startLabel = start.toLocaleDateString(dateLocale(), { month: 'short' });
+  const endLabel = end.toLocaleDateString(dateLocale(), { month: 'short' });
   if (startLabel === endLabel) return startLabel;
   return `${startLabel}–${endLabel}`;
 }
@@ -58,7 +59,7 @@ function ModeSegment({
     <View testID="athlete-glance-mode" className="flex-row items-center gap-4 self-start">
       {(['activity', 'nutrition'] as const).map((value) => {
         const selected = mode === value;
-        const label = value === 'activity' ? 'Activity' : 'Nutrition';
+        const label = value === 'activity' ? t('Activity') : t('Nutrition');
         return (
           <AnimatedPressable
             key={value}
@@ -146,16 +147,16 @@ function ActivityGlancePage({ pageOffset, width }: { pageOffset: number; width: 
       <View style={{ width }}>
         <View className="rounded-xl border border-danger/40 bg-tint-error px-4 py-3">
           <Text className="text-sm text-danger">
-            {friendlyError(error, 'Could not load activity glance')}
+            {friendlyError(error, t('Could not load activity glance'))}
           </Text>
           <AnimatedPressable
             accessibilityRole="button"
-            accessibilityLabel="Retry activity glance"
+            accessibilityLabel={t('Retry activity glance')}
             className="mt-2 self-start"
             hitSlop={8}
             onPress={onRetry}
           >
-            <Text className="text-sm font-semibold text-brand">Retry</Text>
+            <Text className="text-sm font-semibold text-brand">{t('Retry')}</Text>
           </AnimatedPressable>
         </View>
       </View>
@@ -172,7 +173,7 @@ function ActivityGlancePage({ pageOffset, width }: { pageOffset: number; width: 
         {rangeCaption(glance.startKey, glance.endKey)}
       </Text>
       {emptyWindow ? (
-        <Text className="mt-1 text-sm text-text-muted">No sessions in this window.</Text>
+        <Text className="mt-1 text-sm text-text-muted">{t('No sessions in this window.')}</Text>
       ) : null}
       <View className="mt-3 flex-row justify-between">
         {glance.weeks.map((week) => (
@@ -245,11 +246,11 @@ function NutritionGlancePage({ pageOffset, width }: { pageOffset: number; width:
       <View style={{ width }}>
         <View className="rounded-xl border border-danger/40 bg-tint-error px-4 py-3">
           <Text className="text-sm text-danger">
-            {friendlyError(loggedQuery.error, 'Could not load nutrition glance')}
+            {friendlyError(loggedQuery.error, t('Could not load nutrition glance'))}
           </Text>
           <AnimatedPressable
             accessibilityRole="button"
-            accessibilityLabel="Retry nutrition glance"
+            accessibilityLabel={t('Retry nutrition glance')}
             className="mt-2 self-start"
             hitSlop={8}
             onPress={() => {
@@ -257,7 +258,7 @@ function NutritionGlancePage({ pageOffset, width }: { pageOffset: number; width:
               void loggedQuery.refetch();
             }}
           >
-            <Text className="text-sm font-semibold text-brand">Retry</Text>
+            <Text className="text-sm font-semibold text-brand">{t('Retry')}</Text>
           </AnimatedPressable>
         </View>
       </View>
@@ -274,7 +275,9 @@ function NutritionGlancePage({ pageOffset, width }: { pageOffset: number; width:
         {rangeCaption(glance.startKey, glance.endKey)}
       </Text>
       {emptyWindow ? (
-        <Text className="mt-1 text-sm text-text-muted">No nutrition logged in this window.</Text>
+        <Text className="mt-1 text-sm text-text-muted">
+          {t('No nutrition logged in this window.')}
+        </Text>
       ) : null}
       <View className="mt-3 flex-row justify-between">
         {glance.weeks.map((week) => (
@@ -351,7 +354,7 @@ export function ActivityGlanceStrip() {
         />
       ) : (
         <Text className="text-xs font-semibold uppercase tracking-widest text-text-muted">
-          Activity
+          {t('Activity')}
         </Text>
       )}
 
@@ -380,7 +383,7 @@ export function ActivityGlanceStrip() {
             }
           />
           {pageIndex < liveIndex ? (
-            <Text className="mt-2 text-center text-xs text-text-muted">Earlier window</Text>
+            <Text className="mt-2 text-center text-xs text-text-muted">{t('Earlier window')}</Text>
           ) : null}
         </View>
       ) : (

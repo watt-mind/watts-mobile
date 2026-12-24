@@ -4,7 +4,7 @@ import { useMemo, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { SectionHeader } from '@/src/components/SectionHeader';
 
-import { AppSymbol } from '@/src/components/AppSymbol';
+import { AppIcon } from '@/src/components/AppIcon';
 import { Skeleton } from '@/src/components/Skeleton';
 import { isNutritionTrackingEnabled } from '@/src/features/profile/mapProfile';
 import { useAthleteProfileQuery } from '@/src/features/profile/useProfile';
@@ -31,6 +31,7 @@ import {
   useTodayNutritionQuery,
 } from './useNutrition';
 import { useNutritionSettingsQuery } from './useNutritionSettings';
+import { t, tTerm } from '@/src/i18n';
 
 function openNutritionLog() {
   router.push('/(app)/(tabs)/log?section=nutrition' as Href);
@@ -73,7 +74,7 @@ function MacroColumn({
       {...(onPress
         ? {
             accessibilityRole: 'button',
-            accessibilityLabel: `${label} breakdown analysis`,
+            accessibilityLabel: t('{label} breakdown analysis', { label: tTerm(label) }),
             onPress: () => {
               hapticLight();
               onPress();
@@ -83,13 +84,13 @@ function MacroColumn({
       className={`flex-1 ${onPress ? 'active:opacity-70' : ''}`}
     >
       <View className="flex-row items-center justify-between">
-        <Text className="text-xs font-semibold text-text-muted">{label}</Text>
+        <Text className="text-xs font-semibold text-text-muted">{tTerm(label)}</Text>
         {pct != null ? <Text className="text-xs font-medium text-text-muted">{pct}%</Text> : null}
       </View>
       <Text className="mt-1 text-sm font-bold text-text-primary">
         {formatMacroGrams(value)}
         <Text className="text-xs font-normal text-text-muted">
-          {goal != null ? ` / ${formatMacroGrams(goal)} g` : ' g'}
+          {goal != null ? ` / ${t('{grams} g', { grams: formatMacroGrams(goal) })}` : ` ${t('g')}`}
         </Text>
       </Text>
       <GoalBar pct={pct} color={color} />
@@ -102,13 +103,7 @@ export function NutritionGlance() {
   const theme = useThemeColors();
   const profileQuery = useAthleteProfileQuery();
   const trackingEnabled = isNutritionTrackingEnabled(profileQuery.data);
-  const {
-    data: today,
-    isLoading,
-    isError,
-  } = useTodayNutritionQuery({
-    enabled: trackingEnabled,
-  });
+  const { data: today, isLoading } = useTodayNutritionQuery({ enabled: trackingEnabled });
   const { data: nextWindow } = useNextFuelingWindowQuery({ enabled: trackingEnabled });
   const hydrationAdd = useQuickAddHydration();
   const { data: nutritionSettings } = useNutritionSettingsQuery({ enabled: trackingEnabled });
@@ -124,7 +119,6 @@ export function NutritionGlance() {
   const [explainLabel, setExplainLabel] = useState<MacroExplainLabel | null>(null);
 
   if (!trackingEnabled) return null;
-  if (isError) return null;
 
   const hasGoals = today?.hasGoals ?? false;
 
@@ -136,14 +130,14 @@ export function NutritionGlance() {
   return (
     <View className="mt-8">
       <View className="flex-row items-baseline justify-between">
-        <SectionHeader title="Nutrition" />
+        <SectionHeader title={t('Nutrition')} />
         <Pressable hitSlop={8} className="py-1 active:opacity-70" onPress={openMealLogSheet}>
-          <Text className="text-sm font-semibold text-brand">Log meal</Text>
+          <Text className="text-sm font-semibold text-brand">{t('Log meal')}</Text>
         </Pressable>
       </View>
 
       {isLoading && !today ? (
-        <View className="mt-3 rounded-2xl border border-border bg-card/60 p-4">
+        <View className="mt-3 rounded-2xl border border-border bg-card p-4">
           <Skeleton className="h-7 w-40" />
           <Skeleton className="mt-3 h-1.5 w-full rounded-full" />
           <View className="mt-4 flex-row gap-3">
@@ -153,17 +147,19 @@ export function NutritionGlance() {
           </View>
         </View>
       ) : (
-        <View className="mt-3 rounded-2xl border border-border bg-card/60 p-4">
+        <View className="mt-3 rounded-2xl border border-border bg-card p-4">
           {!today || (today.isEmpty && !hasGoals) ? (
             <Pressable className="active:opacity-70" onPress={openNutritionLog}>
-              <Text className="text-sm text-text-muted">No meals logged yet today.</Text>
+              <Text className="text-sm text-text-muted">
+                {today ? t('No meals logged yet today.') : t('Could not load nutrition')}
+              </Text>
             </Pressable>
           ) : (
             <>
               {/* Calories Header (Tappable for breakdown) */}
               <Pressable
                 accessibilityRole="button"
-                accessibilityLabel="Calories breakdown analysis"
+                accessibilityLabel={t('Calories breakdown analysis')}
                 disabled={!canExplainMetric(today, 'Calories')}
                 className="flex-row items-center justify-between gap-2 active:opacity-70"
                 onPress={() => openExplain('Calories')}
@@ -171,14 +167,18 @@ export function NutritionGlance() {
                 <Text className="text-2xl font-semibold text-text-primary">
                   {today.calories}
                   <Text className="text-base font-normal text-text-muted">
-                    {today.caloriesGoal != null ? ` / ${today.caloriesGoal} kcal` : ' kcal'}
+                    {today.caloriesGoal != null
+                      ? ` / ${t('{kcal} kcal', { kcal: today.caloriesGoal })}`
+                      : ` ${t('kcal')}`}
                   </Text>
                 </Text>
 
                 <View className="flex-row items-center gap-2.5">
                   {today.caloriesGoal != null ? (
                     <Text className="text-xs font-medium text-text-muted">
-                      {Math.max(0, today.caloriesGoal - today.calories)} left
+                      {t('{kcal} left', {
+                        kcal: Math.max(0, today.caloriesGoal - today.calories),
+                      })}
                     </Text>
                   ) : null}
 
@@ -229,12 +229,7 @@ export function NutritionGlance() {
 
               {/* Hydration Row */}
               <View className="mt-3.5 flex-row items-center gap-2">
-                <AppSymbol
-                  sf="drop.fill"
-                  size={13}
-                  tintColor={NutritionAccents.hydration}
-                  fallback="ml"
-                />
+                <AppIcon name="drop" size={13} tintColor={NutritionAccents.hydration} />
                 <Text className="text-sm font-semibold text-text-primary">
                   {formatFluid(today.waterMl)}
                   <Text className="text-sm font-normal text-text-muted">
@@ -255,7 +250,7 @@ export function NutritionGlance() {
                   <Pressable
                     key={`${ml}-${index}`}
                     accessibilityRole="button"
-                    accessibilityLabel={`Log ${ml} milliliters of fluid`}
+                    accessibilityLabel={t('Log {ml} milliliters of fluid', { ml })}
                     disabled={hydrationAdd.isPending}
                     className={`rounded-full border border-border bg-surface px-3 py-1.5 active:opacity-70 ${
                       hydrationAdd.isPending ? 'opacity-50' : ''
@@ -275,7 +270,7 @@ export function NutritionGlance() {
                 ))}
                 {hydrationAdd.isError ? (
                   <Text className="flex-1 text-xs text-danger" numberOfLines={1}>
-                    Couldn’t log fluid
+                    {t('Couldn’t log fluid')}
                   </Text>
                 ) : null}
               </View>
@@ -288,16 +283,22 @@ export function NutritionGlance() {
               className="mt-3.5 flex-row items-center border-t border-border pt-3 active:opacity-70"
               onPress={openNutritionLog}
             >
-              <AppSymbol sf="clock.fill" size={14} tintColor={theme.textMuted} fallback="⏱" />
+              <AppIcon name="clock" size={14} tintColor={theme.textMuted} />
               <View className="ml-2 flex-1">
                 <Text className="text-xs text-text-muted">
-                  Next window · {nextWindow.label} {formatWindowTime(nextWindow.startTime)}
+                  {t('Next window · {label} {windowTime}', {
+                    label: nextWindow.label,
+                    windowTime: formatWindowTime(nextWindow.startTime),
+                  })}
                 </Text>
                 <Text className="mt-0.5 text-sm font-semibold text-text-primary">
-                  {nextWindow.targetCarbs} g carbs · {nextWindow.targetProtein} g protein
+                  {t('{targetCarbs} g carbs · {targetProtein} g protein', {
+                    targetCarbs: nextWindow.targetCarbs,
+                    targetProtein: nextWindow.targetProtein,
+                  })}
                 </Text>
               </View>
-              <AppSymbol sf="chevron.right" size={12} tintColor={theme.textMuted} fallback="›" />
+              <AppIcon name="caret-right" size={12} tintColor={theme.textMuted} />
             </Pressable>
           ) : null}
         </View>

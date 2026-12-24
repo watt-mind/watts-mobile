@@ -2,6 +2,7 @@
 import { Modal, Pressable, ScrollView, Text, View } from 'react-native';
 
 import { NutritionSection } from '@/src/features/nutrition/NutritionSection';
+import { t } from '@/src/i18n';
 
 interface NutritionDetailSheetProps {
   visible: boolean;
@@ -18,7 +19,7 @@ export function NutritionDetailSheet({ visible, onClose }: NutritionDetailSheetP
           className="flex-1"
           onPress={onClose}
           accessibilityRole="button"
-          accessibilityLabel="Dismiss"
+          accessibilityLabel={t('Dismiss')}
         />
         {/* 85% cap (not 90) keeps a tappable scrim band below the status bar, which
             swallows taps in the top ~50dp of the edge-to-edge window (CW-622). */}
@@ -29,11 +30,15 @@ export function NutritionDetailSheet({ visible, onClose }: NutritionDetailSheetP
           {/* Header */}
           <View className="mb-2 flex-row items-center justify-between">
             <View>
-              <Text className="text-lg font-semibold text-text-primary">Nutrition & Hydration</Text>
-              <Text className="text-xs text-text-muted">Daily macro breakdown and targets</Text>
+              <Text className="text-lg font-semibold text-text-primary">
+                {t('Nutrition & Hydration')}
+              </Text>
+              <Text className="text-xs text-text-muted">
+                {t('Daily macro breakdown and targets')}
+              </Text>
             </View>
             <Pressable hitSlop={8} onPress={onClose} className="p-1 active:opacity-70">
-              <Text className="text-base font-semibold text-text-muted">Close</Text>
+              <Text className="text-base font-semibold text-text-muted">{t('Close')}</Text>
             </Pressable>
           </View>
 

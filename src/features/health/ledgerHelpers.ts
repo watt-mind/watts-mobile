@@ -1,5 +1,6 @@
 import type { SyncLedgerItem, SyncLedgerKind, SyncLedgerStatus } from './types';
 import { WELLNESS_LEDGER_MAX, WORKOUT_LEDGER_MAX } from './types';
+import { t } from '@/src/i18n';
 
 export function wellnessLedgerId(date: string): string {
   return `wellness:${date}`;
@@ -155,15 +156,15 @@ export function isAttentionStatus(status: SyncLedgerStatus): boolean {
 export function formatLedgerStatusLabel(status: SyncLedgerStatus): string {
   switch (status) {
     case 'pending':
-      return 'Pending';
+      return t('Pending');
     case 'syncing':
-      return 'Syncing';
+      return t('Syncing');
     case 'synced':
-      return 'Synced';
+      return t('Synced');
     case 'failed':
-      return 'Failed';
+      return t('Failed');
     case 'needs_sync':
-      return 'Needs sync';
+      return t('Needs sync');
     default:
       return status;
   }

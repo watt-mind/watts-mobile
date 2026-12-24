@@ -1,0 +1,12 @@
+{
+  "ios": {
+    "NSCameraUsageDescription": "Coach Watts 使用相机，以便你为营养记录和教练聊天拍摄餐食，以及扫描食品包装条形码。",
+    "NSPhotoLibraryUsageDescription": "Coach Watts 访问你的照片图库，以便你在教练聊天中附上餐食照片用于营养记录。",
+    "NSPhotoLibraryAddUsageDescription": "开启保存照片到图库后，Coach Watts 会将你在应用内拍摄的餐食照片保存到你的照片图库。",
+    "NSMicrophoneUsageDescription": "Coach Watts 使用麦克风，以便你通过语音向教练聊天输入消息。",
+    "NSHealthShareUsageDescription": "Coach Watts 从 Apple Health 读取睡眠、心率（包括训练心率以及功率/踏频/速度数据流）、HRV、身体指标、步数、距离、锻炼分钟数、爬楼层数、训练 GPS 路线和训练记录，用于预填签到内容；当你启用 Health Sync 时，还会将这些数据上传到你的 Coach Watts 实例。",
+    "NSHealthUpdateUsageDescription": "Coach Watts 不会向 Apple Health 写入健康数据。",
+    "\"Scan Meal\"": "扫描餐食",
+    "\"Estimate macros from photo\"": "拍照估算宏量营养素"
+  }
+}

@@ -3,7 +3,7 @@ import { Pressable, Text, View } from 'react-native';
 
 import { friendlyError } from '@/src/api/errors';
 import { useAuth } from '@/src/auth/AuthContext';
-import { AppSymbol } from '@/src/components/AppSymbol';
+import { AppIcon } from '@/src/components/AppIcon';
 import { Skeleton } from '@/src/components/Skeleton';
 import { openInstanceWeb } from '@/src/features/account/openInstanceWeb';
 import { APP_HREFS } from '@/src/linking/appHrefs';
@@ -16,10 +16,11 @@ import {
   thresholdSummary,
 } from './mapSports';
 import { useSportProfilesQuery } from './useSports';
+import { t } from '@/src/i18n';
 
 function Chevron() {
   const theme = useThemeColors();
-  return <AppSymbol sf="chevron.right" size={14} tintColor={theme.textMuted} fallback="›" />;
+  return <AppIcon name="caret-right" size={14} tintColor={theme.textMuted} />;
 }
 
 export function SportsSection() {
@@ -46,10 +47,10 @@ export function SportsSection() {
       <View className="mt-6">
         <View className="rounded-xl border border-danger/40 bg-tint-error p-3">
           <Text className="text-sm text-danger">
-            {friendlyError(error, 'Could not load sport profiles')}
+            {friendlyError(error, t('Could not load sport profiles'))}
           </Text>
           <Pressable className="mt-2" hitSlop={8} onPress={() => void refetch()}>
-            <Text className="font-semibold text-brand">Retry</Text>
+            <Text className="font-semibold text-brand">{t('Retry')}</Text>
           </Pressable>
         </View>
         <Pressable
@@ -57,7 +58,7 @@ export function SportsSection() {
           hitSlop={8}
           onPress={() => void openWeb()}
         >
-          <Text className="text-sm font-semibold text-brand">Open Sport Settings</Text>
+          <Text className="text-sm font-semibold text-brand">{t('Open Sport Settings')}</Text>
         </Pressable>
       </View>
     );
@@ -68,12 +69,12 @@ export function SportsSection() {
   return (
     <View className="mt-6">
       <Text className="mb-1 text-xs font-semibold uppercase tracking-widest text-text-muted">
-        Sport profiles
+        {t('Sport profiles')}
       </Text>
 
       {profiles.length === 0 ? (
         <Text className="mt-4 text-sm text-text-muted">
-          No sport profiles yet. Create them in Coach Watts → Sports.
+          {t('No sport profiles yet. Create them in Coach Watts → Sports.')}
         </Text>
       ) : (
         <View className="mt-3 gap-2">
@@ -84,7 +85,7 @@ export function SportsSection() {
                 key={profile.id}
                 accessibilityRole="button"
                 accessibilityLabel={displaySportName(profile)}
-                className="rounded-xl border border-border bg-card/80 px-4 py-3 active:opacity-80"
+                className="rounded-xl border border-border bg-card px-4 py-3 active:opacity-80"
                 onPress={() => router.push(APP_HREFS.sportProfile(profile.id) as Href)}
               >
                 <View className="flex-row items-center gap-2">
@@ -98,7 +99,7 @@ export function SportsSection() {
                       </Text>
                       {profile.isDefault ? (
                         <Text className="text-[10px] font-semibold uppercase tracking-wide text-brand">
-                          Default
+                          {t('Default')}
                         </Text>
                       ) : null}
                     </View>
@@ -125,7 +126,7 @@ export function SportsSection() {
         onPress={() => void openWeb()}
         disabled={isRefetching}
       >
-        <Text className="text-sm font-semibold text-brand">Open Sport Settings</Text>
+        <Text className="text-sm font-semibold text-brand">{t('Open Sport Settings')}</Text>
       </Pressable>
     </View>
   );

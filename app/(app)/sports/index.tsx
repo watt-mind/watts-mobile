@@ -5,6 +5,7 @@ import { SafeAreaView } from 'react-native-screens/experimental';
 
 import { SportsSection } from '@/src/features/sports/SportsSection';
 import { useThemeColors } from '@/src/theme/useThemeColors';
+import { t } from '@/src/i18n';
 
 export default function SportsSettingsScreen() {
   const theme = useThemeColors();
@@ -13,14 +14,14 @@ export default function SportsSettingsScreen() {
     <>
       <Stack.Screen
         options={{
-          title: 'Sports & thresholds',
+          title: t('Sports & thresholds'),
           headerShown: true,
         }}
       />
       <SafeAreaView edges={{ bottom: true }} style={{ flex: 1, backgroundColor: theme.surface }}>
         <ScrollView className="flex-1 bg-surface" contentContainerClassName="px-6 pb-12 pt-4">
           <Text className="text-sm text-text-muted">
-            Edit FTP, LTHR, and Max HR for each sport.
+            {t('Edit FTP, LTHR, and Max HR for each sport.')}
           </Text>
           <SportsSection />
         </ScrollView>

@@ -6,28 +6,15 @@
  * so the copy is unit-testable without mounting a screen.
  */
 import type { SubscriptionSummary, SubscriptionTier } from '@/src/features/subscriptions/types';
+import { currentLocale, dateLocale, t, tn } from '@/src/i18n';
 
-const MONTHS = [
-  'Jan',
-  'Feb',
-  'Mar',
-  'Apr',
-  'May',
-  'Jun',
-  'Jul',
-  'Aug',
-  'Sep',
-  'Oct',
-  'Nov',
-  'Dec',
-] as const;
-
-/** Compact, locale-independent "12 Aug" used inside one-line row subtitles. */
+/** Compact "12 Aug" used inside one-line row subtitles. */
 export function shortDateLabel(iso: string | null | undefined): string | null {
   if (!iso) return null;
   const date = new Date(iso);
   if (Number.isNaN(date.getTime())) return null;
-  return `${date.getDate()} ${MONTHS[date.getMonth()]}`;
+  const tag = currentLocale() === 'en' ? 'en-GB' : dateLocale();
+  return date.toLocaleDateString(tag, { day: 'numeric', month: 'short' });
 }
 
 export function subscriptionTierLabel(tier: SubscriptionTier): string {
@@ -37,7 +24,7 @@ export function subscriptionTierLabel(tier: SubscriptionTier): string {
     case 'SUPPORTER':
       return 'Supporter';
     default:
-      return 'Free';
+      return t('Free');
   }
 }
 
@@ -52,16 +39,16 @@ export function subscriptionRowDetail(
   opts: { isLoading?: boolean; isError?: boolean; canPurchase?: boolean } = {},
 ): string {
   if (!summary) {
-    if (opts.isError) return 'Status unavailable';
-    if (opts.isLoading) return 'Checking…';
-    return opts.canPurchase ? 'Plan, billing & restore purchases' : 'Your current plan';
+    if (opts.isError) return t('Status unavailable');
+    if (opts.isLoading) return t('Checking…');
+    return opts.canPurchase ? t('Plan, billing & restore purchases') : t('Your current plan');
   }
 
   const tier = subscriptionTierLabel(summary.tier);
 
-  if (summary.hasCollision) return `${tier} · multiple active subscriptions`;
+  if (summary.hasCollision) return t('{tier} · multiple active subscriptions', { tier });
   if (summary.tier === 'FREE') {
-    return opts.canPurchase ? 'Free plan · see what Supporter unlocks' : 'Free plan';
+    return opts.canPurchase ? t('Free plan · see what Supporter unlocks') : t('Free plan');
   }
 
   // The entitlement the athlete is actually paying for drives the date line.
@@ -73,14 +60,14 @@ export function subscriptionRowDetail(
   if (!active) return tier;
 
   if (URGENT_STATUSES.includes(active.status as (typeof URGENT_STATUSES)[number])) {
-    return `${tier} · action required`;
+    return t('{tier} · action required', { tier });
   }
 
   const end = shortDateLabel(active.entitlementEnd);
   if (!end) return tier;
-  if (active.autoRenew === true) return `${tier} · renews ${end}`;
-  if (active.autoRenew === false) return `${tier} · ends ${end}`;
-  return `${tier} · through ${end}`;
+  if (active.autoRenew === true) return t('{tier} · renews {end}', { tier, end });
+  if (active.autoRenew === false) return t('{tier} · ends {end}', { tier, end });
+  return t('{tier} · through {end}', { tier, end });
 }
 
 /**
@@ -89,14 +76,12 @@ export function subscriptionRowDetail(
  */
 export function inviteRowDetail(attributedCount: number | undefined): string {
   if (!attributedCount || attributedCount < 1) {
-    return 'Share your code — they’ll be set up in minutes';
+    return t('Share your code — they’ll be set up in minutes');
   }
-  if (attributedCount === 1) return '1 friend joined so far';
-  return `${attributedCount} friends joined so far`;
+  return tn(attributedCount, '{count} friend joined so far', '{count} friends joined so far');
 }
 
 export function notificationsRowDetail(unreadCount: number): string {
-  if (unreadCount <= 0) return 'All caught up';
-  if (unreadCount === 1) return '1 unread';
-  return `${unreadCount} unread`;
+  if (unreadCount <= 0) return t('All caught up');
+  return tn(unreadCount, '{count} unread', '{count} unread');
 }

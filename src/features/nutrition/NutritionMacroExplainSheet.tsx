@@ -2,38 +2,37 @@
 import { Modal, ScrollView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { AppSymbol } from '@/src/components/AppSymbol';
+import { AppIcon, type IconName } from '@/src/components/AppIcon';
 import { Button } from '@/src/components/Button';
+import { PAGE_SHEET_EDGES } from '@/src/lib/pageSheetEdges';
 import { NutritionAccentClasses, NutritionAccents } from '@/src/theme/nutritionAccents';
 
 import { buildMacroExplainModel } from './macroExplain';
 import { goalProgressPct } from './mapNutrition';
 import type { MacroExplainLabel, NutritionDayTotals } from './types';
 import { useNutritionSettingsQuery } from './useNutritionSettings';
+import { t, tTerm } from '@/src/i18n';
 
-const ACCENT: Record<
-  MacroExplainLabel,
-  { color: string; barClass: string; sf: 'flame.fill' | 'leaf' | 'heart.fill' | 'drop.fill' }
-> = {
+const ACCENT: Record<MacroExplainLabel, { color: string; barClass: string; icon: IconName }> = {
   Calories: {
     color: NutritionAccents.calories,
     barClass: NutritionAccentClasses.calories.bg,
-    sf: 'flame.fill',
+    icon: 'fire',
   },
   Carbs: {
     color: NutritionAccents.carbs,
     barClass: NutritionAccentClasses.carbs.bg,
-    sf: 'leaf',
+    icon: 'grains',
   },
   Protein: {
     color: NutritionAccents.protein,
     barClass: NutritionAccentClasses.protein.bg,
-    sf: 'heart.fill',
+    icon: 'barbell',
   },
   Fat: {
     color: NutritionAccents.fat,
     barClass: NutritionAccentClasses.fat.bg,
-    sf: 'drop.fill',
+    icon: 'drop-half',
   },
 };
 
@@ -82,12 +81,14 @@ export function NutritionMacroExplainSheet({
       presentationStyle="pageSheet"
       onRequestClose={onClose}
     >
-      <SafeAreaView className="flex-1 bg-surface" edges={['top', 'bottom']}>
+      <SafeAreaView className="flex-1 bg-surface" edges={PAGE_SHEET_EDGES}>
         <ScrollView className="flex-1" contentContainerClassName="px-6 pb-8 pt-5">
           <View className="flex-row items-center justify-between">
             <View className="min-w-0 flex-1 flex-row items-center gap-2 pr-3">
-              <AppSymbol sf={accent.sf} size={22} tintColor={accent.color} fallback="·" />
-              <Text className="text-lg font-semibold text-text-primary">{label} analysis</Text>
+              <AppIcon name={accent.icon} size={22} tintColor={accent.color} />
+              <Text className="text-lg font-semibold text-text-primary">
+                {t('{label} analysis', { label: tTerm(label) })}
+              </Text>
             </View>
             <Text className="text-2xl font-semibold" style={{ color: accent.color }}>
               {Math.round(model.actual)}
@@ -98,7 +99,7 @@ export function NutritionMacroExplainSheet({
           <View className="mt-5 rounded-xl border border-border bg-card px-4 py-3.5">
             <View className="flex-row items-center justify-between">
               <Text className="text-xs font-semibold uppercase tracking-widest text-text-muted">
-                Total daily target
+                {t('Total daily target')}
               </Text>
               <Text className="text-sm font-semibold text-text-primary">
                 {Math.round(model.target)}
@@ -115,12 +116,12 @@ export function NutritionMacroExplainSheet({
 
           <View className="mt-6">
             <Text className="mb-2 text-xs font-semibold uppercase tracking-widest text-text-muted">
-              Calculation logic
+              {t('Calculation logic')}
             </Text>
 
             {model.rows.length === 0 ? (
               <Text className="py-3 text-sm text-text-muted">
-                Target details are not available for this day yet.
+                {t('Target details are not available for this day yet.')}
               </Text>
             ) : (
               model.rows.map((row) => (
@@ -150,11 +151,11 @@ export function NutritionMacroExplainSheet({
           </View>
 
           <View className="mt-5 rounded-xl border border-border bg-card px-4 py-3.5">
-            <Text className="text-sm font-semibold text-text-primary">Coach insight</Text>
+            <Text className="text-sm font-semibold text-text-primary">{t('Coach insight')}</Text>
             <Text className="mt-1.5 text-sm leading-6 text-text-body">{model.coachTip}</Text>
           </View>
 
-          <Button className="mt-6" label="Close" variant="secondary" onPress={onClose} />
+          <Button className="mt-6" label={t('Close')} variant="secondary" onPress={onClose} />
         </ScrollView>
       </SafeAreaView>
     </Modal>

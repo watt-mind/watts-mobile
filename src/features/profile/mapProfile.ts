@@ -9,11 +9,17 @@ import type {
   WeightUnits,
 } from './types';
 import { parseDecimal } from '@/src/lib/parseDecimal';
+import { t, tTerm } from '@/src/i18n';
 
 /** Matches coach-wattz `LBS_TO_KG`. */
 export const LBS_TO_KG = 0.45359237;
 
-const AI_PERSONAS: AiPersona[] = ['Analytical', 'Supportive', 'Drill Sergeant', 'Motivational'];
+export const AI_PERSONAS: AiPersona[] = [
+  'Analytical',
+  'Supportive',
+  'Drill Sergeant',
+  'Motivational',
+];
 
 export function profileSettingsWebPath(): string {
   return '/profile/settings';
@@ -90,11 +96,11 @@ export function displayWeightToKg(weight: number, units: WeightUnits): number {
 }
 
 export function weightUnitLabel(units: WeightUnits): string {
-  return units === 'Pounds' ? 'lbs' : 'kg';
+  return units === 'Pounds' ? t('lbs') : t('kg');
 }
 
 export function distanceUnitLabel(units: DistanceUnits): string {
-  return units === 'Miles' ? 'mi' : 'km';
+  return units === 'Miles' ? t('mi') : t('km');
 }
 
 export function temperatureUnitLabel(units: TemperatureUnits): string {
@@ -145,6 +151,7 @@ export function parseAthleteProfile(json: unknown): AthleteProfile {
     nutritionTrackingEnabled: profile.nutritionTrackingEnabled !== false,
     // PATCH /api/profile leaves some of these out: missing means unknown, not empty.
     ...('email' in profile ? { email: asNullableString(profile.email) } : {}),
+    ...('language' in profile ? { language: asNullableString(profile.language) } : {}),
     ...('dob' in profile ? { dob: asNullableString(profile.dob) } : {}),
     ...('aiContext' in profile ? { aiContext: asNullableString(profile.aiContext) } : {}),
   };
@@ -177,7 +184,7 @@ export function parseAiSettingsLite(json: unknown): AiSettingsLite {
 }
 
 export function aiPersonaOptions(): { value: AiPersona; label: string }[] {
-  return AI_PERSONAS.map((value) => ({ value, label: value }));
+  return AI_PERSONAS.map((value) => ({ value, label: tTerm(value) }));
 }
 
 /** Same gate as coach-wattz dashboard / nav. */

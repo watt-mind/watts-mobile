@@ -8,6 +8,7 @@ import { friendlyError } from '@/src/api/errors';
 import { useAuth } from '@/src/auth/AuthContext';
 import { Button } from '@/src/components/Button';
 import { useThemeColors } from '@/src/theme/useThemeColors';
+import { t } from '@/src/i18n';
 
 export default function InstanceScreen() {
   const theme = useThemeColors();
@@ -25,7 +26,7 @@ export default function InstanceScreen() {
       await saveInstance(url);
       router.replace('/(auth)/login');
     } catch (err) {
-      setLocalError(friendlyError(err, 'Could not save instance'));
+      setLocalError(friendlyError(err, t('Could not save instance')));
     } finally {
       setBusy(false);
     }
@@ -43,12 +44,14 @@ export default function InstanceScreen() {
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
       >
         <View className="flex-1 justify-center px-6">
-          <Text className="text-3xl font-semibold text-text-primary">Coach Watts</Text>
+          <Text className="text-3xl font-semibold text-text-primary">{t('Coach Watts')}</Text>
           <Text className="mt-2 text-base text-text-muted">
-            Enter your Coach Watts instance URL. Use the hosted app or your self-hosted base URL.
+            {t(
+              'Enter your Coach Watts instance URL. Use the hosted app or your self-hosted base URL.',
+            )}
           </Text>
 
-          <Text className="mb-2 mt-8 text-sm text-text-muted">Instance URL</Text>
+          <Text className="mb-2 mt-8 text-sm text-text-muted">{t('Instance URL')}</Text>
           <TextInput
             className="rounded-xl border border-border-strong bg-card px-4 py-3 text-base text-text-primary"
             autoCapitalize="none"
@@ -65,7 +68,7 @@ export default function InstanceScreen() {
 
           <Button
             className="mt-6"
-            label="Continue"
+            label={t('Continue')}
             loading={busy}
             onPress={() => void onContinue()}
           />
@@ -75,7 +78,7 @@ export default function InstanceScreen() {
             onPress={() => router.replace('/(auth)/login')}
             disabled={busy}
           >
-            <Text className="text-sm font-semibold text-text-muted">Cancel</Text>
+            <Text className="text-sm font-semibold text-text-muted">{t('Cancel')}</Text>
           </Pressable>
         </View>
       </KeyboardAvoidingView>

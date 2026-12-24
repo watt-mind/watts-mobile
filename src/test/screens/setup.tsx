@@ -3,13 +3,13 @@
  * inside a DOM: this checks what a screen shows and does, not how it looks on a phone.
  */
 import { cleanup } from '@testing-library/react';
-import type { ReactNode } from 'react';
 import { afterEach, vi } from 'vitest';
 
 vi.mock('react-native-safe-area-context', async () => {
   const { View } = await import('react-native');
   return {
     SafeAreaView: View,
+    initialWindowMetrics: null,
     useSafeAreaInsets: () => ({ top: 0, right: 0, bottom: 0, left: 0 }),
   };
 });
@@ -24,12 +24,7 @@ vi.mock('@/src/components/AnimatedPressable', async () => {
   return { AnimatedPressable: Pressable };
 });
 
-vi.mock('@/src/components/AppSymbol', async () => {
-  const { Text } = await import('react-native');
-  return {
-    AppSymbol: ({ fallback }: { fallback?: ReactNode }) => <Text>{fallback}</Text>,
-  };
-});
+vi.mock('react-native-svg', () => ({ default: () => null, Path: () => null }));
 
 vi.mock('@/src/lib/haptics', () => ({
   hapticLight: vi.fn(),

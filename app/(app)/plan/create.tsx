@@ -9,6 +9,7 @@ import { PlanGeneratorPanel } from '@/src/features/plans/PlanGeneratorPanel';
 import { ACTIVE_PLAN_QUERY_KEY, invalidatePlanCaches } from '@/src/features/plans/usePlans';
 import { useKeyboardOverlap } from '@/src/hooks/useKeyboardOverlap';
 import { APP_HREFS } from '@/src/linking/appHrefs';
+import { t } from '@/src/i18n';
 
 export default function PlanCreateScreen() {
   const { data: activation } = useActivationStatus();
@@ -19,7 +20,7 @@ export default function PlanCreateScreen() {
 
   return (
     <>
-      <Stack.Screen options={{ title: 'Create plan', headerShown: true }} />
+      <Stack.Screen options={{ title: t('Create plan'), headerShown: true }} />
       <View ref={containerRef} className="flex-1 bg-surface">
         <ScrollView
           className="flex-1"
@@ -28,7 +29,7 @@ export default function PlanCreateScreen() {
           keyboardShouldPersistTaps="handled"
         >
           <Text className="mb-4 text-sm text-text-muted">
-            Build a plan you can activate. We’ll preview the first week before it goes live.
+            {t('Build a plan you can activate. We’ll preview the first week before it goes live.')}
           </Text>
           <PlanGeneratorPanel
             preferredGoalId={preferredGoalId}

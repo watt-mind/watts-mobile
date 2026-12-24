@@ -9,6 +9,7 @@ import type {
   PlanWeekApi,
   PlanWeekShell,
 } from './types';
+import { t } from '@/src/i18n';
 
 function dateKey(value: string | Date | null | undefined): string | null {
   return localDateKey(value);
@@ -130,7 +131,7 @@ export function mapActivePlanShell(
   const title =
     (plan.name && String(plan.name).trim()) ||
     (plan.goal?.title && String(plan.goal.title).trim()) ||
-    'Training plan';
+    t('Training plan');
 
   const typeLabel = humanizeBlockType(currentBlock?.type);
   const phaseParts = [

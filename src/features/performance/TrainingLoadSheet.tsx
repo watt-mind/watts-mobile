@@ -12,6 +12,8 @@ import { formStatusTextClass, mapPmcChartSeries, performanceWebPath, roundLoad }
 import type { PmcPeriodDays } from './types';
 import { usePmcQuery } from './usePmc';
 import { openInstanceWeb } from '@/src/features/account/openInstanceWeb';
+import { PAGE_SHEET_EDGES } from '@/src/lib/pageSheetEdges';
+import { t } from '@/src/i18n';
 
 const PERIODS: PmcPeriodDays[] = [30, 60, 90];
 
@@ -34,16 +36,18 @@ export function TrainingLoadSheet({ visible, onClose }: { visible: boolean; onCl
       presentationStyle="pageSheet"
       onRequestClose={onClose}
     >
-      <SafeAreaView className="flex-1 bg-surface" edges={['top', 'bottom']}>
+      <SafeAreaView className="flex-1 bg-surface" edges={PAGE_SHEET_EDGES}>
         <View className="flex-row items-start justify-between border-b border-border px-5 py-4">
           <View className="min-w-0 flex-1 pr-3">
-            <Text className="text-xl font-semibold text-text-primary">Training Load & Form</Text>
+            <Text className="text-xl font-semibold text-text-primary">
+              {t('Training Load & Form')}
+            </Text>
             <Text className="mt-1 text-sm text-text-muted">
-              Fitness (CTL), Fatigue (ATL), and Form (TSB) over the selected period.
+              {t('Fitness (CTL), Fatigue (ATL), and Form (TSB) over the selected period.')}
             </Text>
           </View>
           <Pressable onPress={onClose} className="active:opacity-70" hitSlop={8}>
-            <Text className="text-sm font-semibold text-brand">Done</Text>
+            <Text className="text-sm font-semibold text-brand">{t('Done')}</Text>
           </Pressable>
         </View>
 
@@ -56,13 +60,13 @@ export function TrainingLoadSheet({ visible, onClose }: { visible: boolean; onCl
                   key={period}
                   onPress={() => setDays(period)}
                   className={`rounded-full px-3 py-1.5 ${
-                    selected ? 'bg-brand' : 'border border-border-strong bg-card'
+                    selected ? 'bg-brand-action' : 'border border-border-strong bg-card'
                   }`}
                 >
                   <Text
-                    className={`text-xs font-semibold ${selected ? 'text-ink' : 'text-text-body'}`}
+                    className={`text-xs font-semibold ${selected ? 'text-on-brand' : 'text-text-body'}`}
                   >
-                    {period}d
+                    {t('{period}d', { period })}
                   </Text>
                 </Pressable>
               );
@@ -82,27 +86,36 @@ export function TrainingLoadSheet({ visible, onClose }: { visible: boolean; onCl
           ) : query.isError ? (
             <View className="mt-8">
               <Text className="text-danger">
-                {friendlyError(query.error, 'Failed to load training load')}
+                {friendlyError(query.error, t('Failed to load training load'))}
               </Text>
               <Text className="mt-2 text-sm text-text-muted">
-                If this persists after a recent update, sign out and sign in again so the app can
-                request performance access.
+                {t(
+                  'If this persists after a recent update, sign out and sign in again so the app can request performance access.',
+                )}
               </Text>
               <Pressable
                 className="mt-4 items-center rounded-xl border border-border-strong py-3.5 active:opacity-80"
                 onPress={() => void query.refetch()}
               >
-                <Text className="text-base font-semibold text-text-primary">Retry</Text>
+                <Text className="text-base font-semibold text-text-primary">{t('Retry')}</Text>
               </Pressable>
             </View>
           ) : summary ? (
             <>
               <View className="mt-5 flex-row flex-wrap justify-between gap-y-3">
-                <SummaryCard label="Fitness" value={roundLoad(summary.currentCTL)} unit="CTL" />
-                <SummaryCard label="Fatigue" value={roundLoad(summary.currentATL)} unit="ATL" />
-                <SummaryCard label="Form" value={roundLoad(summary.currentTSB)} unit="TSB" />
+                <SummaryCard
+                  label={t('Fitness')}
+                  value={roundLoad(summary.currentCTL)}
+                  unit="CTL"
+                />
+                <SummaryCard
+                  label={t('Fatigue')}
+                  value={roundLoad(summary.currentATL)}
+                  unit="ATL"
+                />
+                <SummaryCard label={t('Form')} value={roundLoad(summary.currentTSB)} unit="TSB" />
                 {summary.avgTSS != null ? (
-                  <SummaryCard label="Avg TSS" value={roundLoad(summary.avgTSS)} unit="" />
+                  <SummaryCard label={t('Avg TSS')} value={roundLoad(summary.avgTSS)} unit="" />
                 ) : null}
               </View>
 
@@ -128,7 +141,7 @@ export function TrainingLoadSheet({ visible, onClose }: { visible: boolean; onCl
                 </View>
               ) : (
                 <Text className="mt-6 text-sm text-text-muted">
-                  Not enough training history to chart yet.
+                  {t('Not enough training history to chart yet.')}
                 </Text>
               )}
 
@@ -136,7 +149,9 @@ export function TrainingLoadSheet({ visible, onClose }: { visible: boolean; onCl
                 className="mt-8 items-center rounded-xl border border-border-strong py-3.5 active:opacity-80"
                 onPress={() => void openWeb()}
               >
-                <Text className="text-base font-semibold text-text-primary">Open Performance</Text>
+                <Text className="text-base font-semibold text-text-primary">
+                  {t('Open Performance')}
+                </Text>
               </Pressable>
             </>
           ) : null}

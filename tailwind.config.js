@@ -10,32 +10,26 @@ module.exports = {
     extend: {
       colors: {
         /**
-         * Brand as a FILL (bg-brand / border-brand) — theme-invariant.
-         * Safe on both themes because brand fills carry `text-ink` (10.95:1).
-         * Brand as a FOREGROUND is theme-aware — see `textColor.brand` below.
+         * `brand` marks and tints (dots, underlines, outlines), one shade per theme.
+         * `brand-action` fills buttons and selected controls, always under `text-on-brand`.
          */
         brand: {
-          DEFAULT: '#00DC82',
-          action: '#00C16A',
-          deep: '#00A155',
+          DEFAULT: 'rgb(var(--color-brand-on-surface) / <alpha-value>)',
+          action: '#006b39',
         },
-        recovery: '#38bdf8',
-        modify: '#f59e0b',
-        danger: '#ef4444',
-        success: '#22c55e',
+        'on-brand': '#ffffff',
+        recovery: '#1f6feb',
+        modify: '#f2a20c',
+        danger: '#e0362c',
+        success: '#0a9150',
         /** Nutrition macros — keep in sync with Colors.macro* / NutritionAccents */
         macro: {
-          calories: '#fb923c',
-          carbs: '#fbbf24',
-          protein: '#60a5fa',
-          fat: '#a78bfa',
+          calories: '#f0641e',
+          carbs: '#f2a20c',
+          protein: '#1f6feb',
+          fat: '#7c4ddb',
         },
-        hydration: '#38bdf8',
-        /** Dark ink for text on brand green — theme-invariant */
-        ink: {
-          DEFAULT: '#09090b',
-          muted: '#71717a', // legacy alias; prefer text-muted token
-        },
+        hydration: '#0c9db0',
         /** Semantic neutrals — CSS variables resolve per OS appearance */
         surface: 'rgb(var(--color-surface) / <alpha-value>)',
         card: 'rgb(var(--color-card) / <alpha-value>)',
@@ -54,14 +48,14 @@ module.exports = {
         },
         // Z1→Z7 — keep in sync with Colors.zones in src/theme/colors.ts
         zone: {
-          1: '#3b82f6',
-          2: '#14b8a6',
-          3: '#eab308',
-          4: '#f97316',
-          5: '#ef4444',
-          6: '#a855f7',
-          7: '#52525b',
-          neutral: '#52525b',
+          1: '#0a9150',
+          2: '#1f6feb',
+          3: '#f2a20c',
+          4: '#f0641e',
+          5: '#e0362c',
+          6: '#7c4ddb',
+          7: '#d63a8a',
+          neutral: '#8b938e',
         },
       },
       /**
@@ -69,17 +63,11 @@ module.exports = {
        * stay the vivid invariant value. Tailwind's `textColor` scale only feeds
        * text utilities, so the two diverge without touching a single call site.
        *
-       * The accent palette was designed against dark surfaces: on light #fafafa
-       * every accent lands between 1.6:1 and 3.8:1 as text, under the 4.5:1 AA
-       * floor. Light mode therefore uses the same hue one step darker.
-       * Values + ratios live in global.css; docs/DESIGN.md explains the rule.
+       * No accent reaches 4.5:1 as text on both the light and the dark surface, so text takes a
+       * darker or lighter shade. Values are in global.css; docs/DESIGN.md explains the rule.
        */
       textColor: {
-        brand: {
-          DEFAULT: 'rgb(var(--color-brand-on-surface) / <alpha-value>)',
-          action: '#00C16A',
-          deep: '#00A155',
-        },
+        brand: 'rgb(var(--color-brand-on-surface) / <alpha-value>)',
         modify: 'rgb(var(--color-modify-on-surface) / <alpha-value>)',
         recovery: 'rgb(var(--color-recovery-on-surface) / <alpha-value>)',
         hydration: 'rgb(var(--color-hydration-on-surface) / <alpha-value>)',

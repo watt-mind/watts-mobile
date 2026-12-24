@@ -24,6 +24,7 @@ import { useHealthSyncPreferences } from '@/src/features/health/useHealthSyncPre
 import { hapticError, hapticLight, hapticSuccess } from '@/src/lib/haptics';
 import { APP_HREFS } from '@/src/linking/appHrefs';
 import { useThemeColors } from '@/src/theme/useThemeColors';
+import { dateLocale, t } from '@/src/i18n';
 
 const RECENT_WORKOUTS_QUERY_KEY = ['health', 'recent-workouts'] as const;
 
@@ -46,7 +47,7 @@ function statusColor(status: SyncLedgerStatus): string {
 
 function formatWhen(iso: string): string {
   try {
-    return new Date(iso).toLocaleString(undefined, {
+    return new Date(iso).toLocaleString(dateLocale(), {
       month: 'short',
       day: 'numeric',
       hour: 'numeric',
@@ -84,7 +85,7 @@ export default function HealthRecentWorkoutsScreen() {
     workoutsQuery.isError && !workoutsQuery.data
       ? workoutsQuery.error instanceof Error
         ? workoutsQuery.error.message
-        : 'Could not load workouts'
+        : t('Could not load workouts')
       : null;
 
   const uploadAction = resolveRecentWorkoutAction(preferences);
@@ -113,8 +114,8 @@ export default function HealthRecentWorkoutsScreen() {
     if (!uploadsEnabled) {
       setActionError(
         !preferences.syncEnabled
-          ? 'Enable Sync to Coach Watts first'
-          : 'Enable Sync workouts first',
+          ? t('Enable Sync to Coach Watts first')
+          : t('Enable Sync workouts first'),
       );
       hapticError();
       return;
@@ -127,7 +128,7 @@ export default function HealthRecentWorkoutsScreen() {
       await workoutsQuery.refetch();
       hapticSuccess();
     } catch (err) {
-      setActionError(err instanceof Error ? err.message : 'Sync failed');
+      setActionError(err instanceof Error ? err.message : t('Sync failed'));
       hapticError();
       await workoutsQuery.refetch();
     } finally {
@@ -139,8 +140,8 @@ export default function HealthRecentWorkoutsScreen() {
     if (!uploadsEnabled) {
       setActionError(
         !preferences.syncEnabled
-          ? 'Enable Sync to Coach Watts first'
-          : 'Enable Sync workouts first',
+          ? t('Enable Sync to Coach Watts first')
+          : t('Enable Sync workouts first'),
       );
       hapticError();
       return;
@@ -152,13 +153,13 @@ export default function HealthRecentWorkoutsScreen() {
       const result = await syncUnsyncedWorkouts();
       await workoutsQuery.refetch();
       if (result.failed > 0) {
-        setActionError('Some workouts could not be synced');
+        setActionError(t('Some workouts could not be synced'));
         hapticError();
       } else {
         hapticSuccess();
       }
     } catch (err) {
-      setActionError(err instanceof Error ? err.message : 'Sync all failed');
+      setActionError(err instanceof Error ? err.message : t('Sync all failed'));
       hapticError();
       await workoutsQuery.refetch();
     } finally {
@@ -168,11 +169,14 @@ export default function HealthRecentWorkoutsScreen() {
 
   return (
     <>
-      <Stack.Screen options={{ title: 'Recent workouts', headerShown: true }} />
+      <Stack.Screen options={{ title: t('Recent workouts'), headerShown: true }} />
       <SafeAreaView edges={{ bottom: true }} style={{ flex: 1, backgroundColor: theme.surface }}>
         <View className="px-6 pb-2 pt-4">
           <Text className="text-sm leading-5 text-text-muted">
-            Workouts on this phone from {platformLabel}, and whether they are in Coach Watts.
+            {t(
+              'Workouts on this phone from {platformLabel}, and whether they are in Coach Watts.',
+              { platformLabel },
+            )}
           </Text>
           {!uploadsEnabled ? (
             <Pressable
@@ -184,8 +188,10 @@ export default function HealthRecentWorkoutsScreen() {
             >
               <Text className="leading-4.5 text-xs text-modify">
                 {!preferences.syncEnabled
-                  ? 'Sync to Coach Watts is off. You can browse workouts here; turn sync on to upload.'
-                  : 'Sync workouts is off. Turn it on in Health Sync to upload from this list.'}
+                  ? t(
+                      'Sync to Coach Watts is off. You can browse workouts here; turn sync on to upload.',
+                    )
+                  : t('Sync workouts is off. Turn it on in Health Sync to upload from this list.')}
               </Text>
             </Pressable>
           ) : null}
@@ -193,7 +199,7 @@ export default function HealthRecentWorkoutsScreen() {
             <View className="mt-3">
               {uploadAction.kind === 'upload' ? (
                 <Button
-                  label={`Sync all (${unsyncedCount})`}
+                  label={t('Sync all ({unsyncedCount})', { unsyncedCount })}
                   onPress={() => void handleSyncAll()}
                   loading={syncingAll}
                   variant="secondary"
@@ -233,11 +239,13 @@ export default function HealthRecentWorkoutsScreen() {
             {rows.length === 0 ? (
               <View className="mt-10 items-center px-4">
                 <Text className="text-center text-base font-semibold text-text-primary">
-                  No workouts on this phone
+                  {t('No workouts on this phone')}
                 </Text>
                 <Text className="mt-2 text-center text-sm leading-5 text-text-muted">
-                  Recent {platformLabel} workouts from the last two weeks appear here once Coach
-                  Watts has read access and sessions exist on the device.
+                  {t(
+                    'Recent {platformLabel} workouts from the last two weeks appear here once Coach Watts has read access and sessions exist on the device.',
+                    { platformLabel },
+                  )}
                 </Text>
               </View>
             ) : (
@@ -250,13 +258,13 @@ export default function HealthRecentWorkoutsScreen() {
                 return (
                   <View
                     key={row.platformSessionId}
-                    className="mb-3 rounded-xl border border-border bg-card/60 px-4 py-3.5"
+                    className="mb-3 rounded-xl border border-border bg-card px-4 py-3.5"
                   >
                     <View className="flex-row items-start justify-between">
                       <View className="mr-3 flex-1">
                         <Text className="text-sm font-semibold text-text-primary">{row.title}</Text>
                         <Text className="mt-1 text-xs text-text-muted">
-                          On phone · {formatWhen(row.startedAt)}
+                          {t('On phone · {when}', { when: formatWhen(row.startedAt) })}
                         </Text>
                         {row.lastError ? (
                           <Text className="mt-1.5 text-xs text-danger" numberOfLines={2}>
@@ -283,14 +291,14 @@ export default function HealthRecentWorkoutsScreen() {
                         />
                       ) : unsynced ? (
                         <Button
-                          label="Sync"
+                          label={t('Sync')}
                           variant="secondary"
                           onPress={() => void handleSyncOne(row, true)}
                           disabled={syncingAll}
                         />
                       ) : row.status === 'synced' ? (
                         <Button
-                          label="Resync"
+                          label={t('Resync')}
                           variant="secondary"
                           onPress={() => void handleSyncOne(row, true)}
                           disabled={syncingAll}

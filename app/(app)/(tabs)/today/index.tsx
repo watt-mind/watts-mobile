@@ -12,7 +12,7 @@ import { useTabScrollPadding } from '@/src/hooks/useTabScrollPadding';
 import { friendlyError } from '@/src/api/errors';
 import { useAuth } from '@/src/auth/AuthContext';
 import { AnimatedPressable } from '@/src/components/AnimatedPressable';
-import { AppSymbol } from '@/src/components/AppSymbol';
+import { AppIcon } from '@/src/components/AppIcon';
 import { Button } from '@/src/components/Button';
 import { OfflineBanner } from '@/src/components/OfflineBanner';
 import { Skeleton, SkeletonScreen } from '@/src/components/Skeleton';
@@ -41,7 +41,12 @@ import { useActiveRecoveryQuery } from '@/src/features/recovery/useRecovery';
 import { AnalysisReadyCard } from '@/src/features/today/analysis-ready-card';
 import { AllowanceHint } from '@/src/features/subscriptions/AllowanceHint';
 import { QuotaLimitCard } from '@/src/features/subscriptions/QuotaLimitCard';
-import { parseQuotaError, type QuotaInfo } from '@/src/features/subscriptions/quota';
+import {
+  parseQuotaError,
+  quotaHeadline,
+  quotaResetLine,
+  type QuotaInfo,
+} from '@/src/features/subscriptions/quota';
 import { useRefreshQuotaAllowances } from '@/src/features/subscriptions/useQuotaAllowances';
 import { AnalyzeReadinessPanel } from '@/src/features/today/AnalyzeReadinessPanel';
 import { ComingUpStrip } from '@/src/features/today/coming-up-strip';
@@ -79,7 +84,22 @@ import { WeekGlanceStrip } from '@/src/features/today/week-glance-strip';
 import { hapticError, hapticLight, hapticSuccess } from '@/src/lib/haptics';
 import { humanizeWorkoutType } from '@/src/lib/humanizeWorkoutType';
 import { APP_HREFS } from '@/src/linking/appHrefs';
+import { localDateYmd } from '@/src/lib/date';
 import { useThemeColors } from '@/src/theme/useThemeColors';
+import { dateLocale, t } from '@/src/i18n';
+
+type RequestState = 'idle' | 'generating' | 'error' | 'quota';
+
+/** A failed request, for the sheet that started it: what the screen shows is behind the sheet. */
+function sheetError(
+  state: RequestState,
+  message: string | null,
+  quota: QuotaInfo | null,
+): string | null {
+  if (state === 'error') return message;
+  if (state !== 'quota' || !quota) return null;
+  return [quotaHeadline(quota), quotaResetLine(quota)].filter(Boolean).join('\n');
+}
 
 function openPlannedWorkout(id: string) {
   router.push(APP_HREFS.plannedDetail(id) as Href);
@@ -89,26 +109,20 @@ function openDiscussWithCoach() {
   router.push('/(app)/(tabs)/coach?discuss=1' as Href);
 }
 
-const HERO_TONE_CLASSES: Record<
-  HeroTone,
-  { accent: string; kicker: string; tint: string; fill: string }
-> = {
+const HERO_TONE_CLASSES: Record<HeroTone, { accent: string; kicker: string; fill: string }> = {
   train: {
     accent: 'border-l-brand',
     kicker: 'text-brand',
-    tint: 'bg-brand/10',
     fill: 'bg-brand',
   },
   rest: {
     accent: 'border-l-recovery',
     kicker: 'text-recovery',
-    tint: 'bg-recovery/10',
     fill: 'bg-recovery',
   },
   modify: {
     accent: 'border-l-modify',
     kicker: 'text-modify',
-    tint: 'bg-modify/10',
     fill: 'bg-modify',
   },
 };
@@ -118,7 +132,7 @@ function ConfidenceDots({ confidence, fillClass }: { confidence: number; fillCla
   if (filled == null) return null;
   return (
     <View
-      accessibilityLabel={`Confidence ${filled} of 3`}
+      accessibilityLabel={t('Confidence {filled} of 3', { filled })}
       className="ml-2 flex-row items-center gap-1"
     >
       {[1, 2, 3].map((n) => (
@@ -133,9 +147,9 @@ function ConfidenceDots({ confidence, fillClass }: { confidence: number; fillCla
 
 function greetingPhraseForNow(): string {
   const hour = new Date().getHours();
-  if (hour < 12) return 'Good morning';
-  if (hour < 18) return 'Good afternoon';
-  return 'Good evening';
+  if (hour < 12) return t('Good morning');
+  if (hour < 18) return t('Good afternoon');
+  return t('Good evening');
 }
 
 /** First name for greeting personalization; null when we have nothing friendly. */
@@ -155,14 +169,14 @@ function PlannedSummaryCard({
 }) {
   return (
     <AnimatedPressable
-      className={`${hero ? 'mt-6 rounded-2xl' : 'mt-4 rounded-xl'} border border-border bg-card/80 p-4`}
+      className={`${hero ? 'mt-6 rounded-2xl' : 'mt-4 rounded-xl'} border border-border bg-card p-4`}
       onPress={() => openPlannedWorkout(planned.id)}
     >
       <View className="flex-row items-start gap-3">
-        <SportIcon type={planned.type} size={hero ? 18 : 14} />
+        <SportIcon type={planned.type} size={hero ? 40 : 32} />
         <View className="min-w-0 flex-1">
           <Text className="text-xs uppercase tracking-wide text-text-muted">
-            {hero ? 'Today’s planned workout' : 'Planned workout'}
+            {hero ? t('Today’s planned workout') : t('Planned workout')}
           </Text>
           <Text
             className={`${hero ? 'mt-2 text-2xl' : 'mt-1 text-lg'} font-semibold text-text-primary`}
@@ -173,7 +187,7 @@ function PlannedSummaryCard({
             {[
               humanizeWorkoutType(planned.type),
               formatDuration(planned.durationSec),
-              planned.tss != null ? `TSS ${Math.round(planned.tss)}` : null,
+              planned.tss != null ? t('TSS {tss}', { tss: Math.round(planned.tss) }) : null,
               planned.structureSummary,
             ]
               .filter(Boolean)
@@ -239,7 +253,7 @@ export default function TodayScreen() {
   const checkinCompleted = isDailyCheckinCompleted(dailyCheckinQuery.data);
 
   const [actionError, setActionError] = useState<string | null>(null);
-  const [genState, setGenState] = useState<'idle' | 'generating' | 'error' | 'quota'>('idle');
+  const [genState, setGenState] = useState<RequestState>('idle');
   const [genError, setGenError] = useState<string | null>(null);
   const [genQuota, setGenQuota] = useState<QuotaInfo | null>(null);
   const refreshAllowances = useRefreshQuotaAllowances();
@@ -247,9 +261,15 @@ export default function TodayScreen() {
   const [refineOpen, setRefineOpen] = useState(false);
   const [moreOpen, setMoreOpen] = useState(false);
   const [adhocOpen, setAdhocOpen] = useState(false);
-  const [adhocState, setAdhocState] = useState<'idle' | 'generating' | 'error' | 'quota'>('idle');
+  const [adhocState, setAdhocState] = useState<RequestState>('idle');
   const [adhocError, setAdhocError] = useState<string | null>(null);
   const [adhocQuota, setAdhocQuota] = useState<QuotaInfo | null>(null);
+  // A new key empties the sheet. It changes once the generation is done, so that the text
+  // survives until then.
+  const [refineDraft, setRefineDraft] = useState(0);
+  const [adhocDraft, setAdhocDraft] = useState(0);
+  /** For "Try again", on the same day only. */
+  const lastFeedbackRef = useRef<{ day: string; text?: string } | null>(null);
   const generateMutation = useGenerateTodayRecommendation();
   const adhocMutation = useGenerateAdHocWorkout();
   const pollRef = useRef<ReturnType<typeof setInterval> | null>(null);
@@ -308,15 +328,21 @@ export default function TodayScreen() {
     refreshAllowances();
     setGenError(null);
     try {
-      const trimmed = userFeedback?.trim();
-      const res = await generateMutation.mutateAsync(trimmed || undefined);
+      const trimmed = userFeedback?.trim() || undefined;
+      lastFeedbackRef.current = { day: localDateYmd(), text: trimmed };
+      const res = await generateMutation.mutateAsync(trimmed);
+      setRefineOpen(false);
       if (res.jobId) {
         let attempts = 0;
         const maxAttempts = 30;
+        // One check at a time: a late second answer would end the generation twice.
+        let checking = false;
         pollTokenRef.current = myToken;
         pollRef.current = setInterval(() => {
           void (async () => {
             attempts++;
+            if (checking) return;
+            checking = true;
             try {
               const status = await fetchRecommendationStatus(res.jobId);
               // A newer generation may have started while this fetch was in flight
@@ -327,12 +353,13 @@ export default function TodayScreen() {
               if (!status.isRunning) {
                 clearGeneratePoll(myToken);
                 setGenState('idle');
+                setRefineDraft((key) => key + 1);
                 void refetch();
               } else if (attempts >= maxAttempts) {
                 clearGeneratePoll(myToken);
                 hapticError();
                 setGenState('error');
-                setGenError('That took too long. Try again, or continue in Coach Watts.');
+                setGenError(t('That took too long. Try again, or continue in Coach Watts.'));
               }
             } catch {
               if (genTokenRef.current !== myToken) return;
@@ -341,13 +368,16 @@ export default function TodayScreen() {
                 clearGeneratePoll(myToken);
                 hapticError();
                 setGenState('error');
-                setGenError('Couldn’t check generation status. Try again shortly.');
+                setGenError(t('Couldn’t check generation status. Try again shortly.'));
               }
+            } finally {
+              checking = false;
             }
           })();
         }, 2500);
       } else {
         setGenState('idle');
+        setRefineDraft((key) => key + 1);
         void refetch();
       }
     } catch (err: unknown) {
@@ -360,7 +390,7 @@ export default function TodayScreen() {
       } else {
         setGenState('error');
         setGenError(
-          friendlyError(err, 'Something went wrong. Try again, or continue in Coach Watts.'),
+          friendlyError(err, t('Something went wrong. Try again, or continue in Coach Watts.')),
         );
       }
     }
@@ -385,19 +415,29 @@ export default function TodayScreen() {
       setDetailOpen(false);
     } catch (err) {
       hapticError();
-      setActionError(friendlyError(err, 'Accept failed'));
+      setActionError(friendlyError(err, t('Accept failed')));
     }
   };
 
-  const onRefineSubmit = (feedback: string) => {
+  const openRefine = () => {
+    // An older failure of the analysis is not about this sheet.
+    if (genState === 'error') setGenState('idle');
+    setRefineOpen(true);
+  };
+
+  const closeRefine = () => {
     setRefineOpen(false);
-    void onGenerate(feedback);
+    if (genState === 'error') setGenState('idle');
+  };
+
+  const closeAdhoc = () => {
+    setAdhocOpen(false);
+    if (adhocState === 'error') setAdhocState('idle');
   };
 
   const onAdhocSubmit = async (payload: AdHocWorkoutRequest) => {
     clearAdhocPoll();
     if (adhocBusy || generatingBusy) return;
-    setAdhocOpen(false);
     adhocFailRef.current = 0;
     setAdhocState('generating');
     refreshAllowances();
@@ -405,12 +445,16 @@ export default function TodayScreen() {
     const priorPlannedId = data?.plannedWorkout?.id ?? null;
     try {
       const res = await adhocMutation.mutateAsync(payload);
+      setAdhocOpen(false);
       let attempts = 0;
       const maxAttempts = 30;
+      let checking = false;
       clearAdhocPoll();
       adhocPollRef.current = setInterval(() => {
         void (async () => {
           attempts++;
+          if (checking) return;
+          checking = true;
           try {
             let stillRunning = true;
             if (res.jobId) {
@@ -429,6 +473,7 @@ export default function TodayScreen() {
             if (!stillRunning || appeared) {
               clearAdhocPoll();
               setAdhocState('idle');
+              setAdhocDraft((key) => key + 1);
               void refetch();
               hapticSuccess();
               return;
@@ -438,7 +483,7 @@ export default function TodayScreen() {
               clearAdhocPoll();
               hapticError();
               setAdhocState('error');
-              setAdhocError('That took too long. Try again, or continue in Coach Watts.');
+              setAdhocError(t('That took too long. Try again, or continue in Coach Watts.'));
             }
           } catch {
             adhocFailRef.current += 1;
@@ -446,8 +491,10 @@ export default function TodayScreen() {
               clearAdhocPoll();
               hapticError();
               setAdhocState('error');
-              setAdhocError('Couldn’t check generation status. Try again shortly.');
+              setAdhocError(t('Couldn’t check generation status. Try again shortly.'));
             }
+          } finally {
+            checking = false;
           }
         })();
       }, 2500);
@@ -461,7 +508,7 @@ export default function TodayScreen() {
         setAdhocQuota(quota);
       } else {
         setAdhocState('error');
-        setAdhocError(friendlyError(err, 'Couldn’t start ad-hoc workout generation.'));
+        setAdhocError(friendlyError(err, t('Couldn’t start ad-hoc workout generation.')));
       }
     }
   };
@@ -495,7 +542,8 @@ export default function TodayScreen() {
     }
   };
 
-  if (isLoading && !data) {
+  // Not over an open sheet: at midnight the new day loads, and its text would be lost.
+  if (isLoading && !data && !refineOpen && !adhocOpen) {
     return (
       <SafeAreaView
         testID="today-screen"
@@ -520,7 +568,7 @@ export default function TodayScreen() {
     );
   }
 
-  const dateLabel = new Date().toLocaleDateString(undefined, {
+  const dateLabel = new Date().toLocaleDateString(dateLocale(), {
     weekday: 'long',
     month: 'short',
     day: 'numeric',
@@ -549,18 +597,18 @@ export default function TodayScreen() {
     unfinished !== null ||
     (hasRecommendation && genState !== 'idle');
   const moreActions: MoreAction[] = [
-    { key: 'details', label: 'View details', onPress: () => setDetailOpen(true) },
+    { key: 'details', label: t('View details'), onPress: () => setDetailOpen(true) },
     ...(planned
       ? [
           {
             key: 'workout',
-            label: 'View workout details',
+            label: t('View workout details'),
             onPress: () => openPlannedWorkout(planned.id),
           },
         ]
       : []),
-    { key: 'coach', label: 'Discuss with Coach', onPress: openDiscussWithCoach },
-    { key: 'adhoc', label: 'Generate ad-hoc workout', onPress: () => setAdhocOpen(true) },
+    { key: 'coach', label: t('Discuss with Coach'), onPress: openDiscussWithCoach },
+    { key: 'adhoc', label: t('Generate ad-hoc workout'), onPress: () => setAdhocOpen(true) },
   ];
 
   return (
@@ -590,8 +638,11 @@ export default function TodayScreen() {
                 accessibilityRole="button"
                 accessibilityLabel={
                   greetingName
-                    ? `${greetingPhrase}, ${greetingName}. Open athlete profile`
-                    : `${greetingPhrase}. Open athlete profile`
+                    ? t('{greetingPhrase}, {greetingName}. Open athlete profile', {
+                        greetingPhrase,
+                        greetingName,
+                      })
+                    : t('{greetingPhrase}. Open athlete profile', { greetingPhrase })
                 }
                 hitSlop={8}
                 className="mt-1 self-start active:opacity-70"
@@ -614,22 +665,17 @@ export default function TodayScreen() {
             <View className="flex-row items-center gap-2.5">
               <AnimatedPressable
                 accessibilityRole="button"
-                accessibilityLabel="Log recovery event"
+                accessibilityLabel={t('Log recovery event')}
                 hitSlop={8}
                 className="h-11 w-11 shrink-0 items-center justify-center rounded-full border border-border bg-card"
                 onPress={() => router.push(APP_HREFS.recoveryEvent as Href)}
               >
-                <AppSymbol
-                  sf="cross.case.fill"
-                  size={18}
-                  tintColor={theme.recoveryOnSurface}
-                  fallback="+"
-                />
+                <AppIcon name="first-aid" size={18} tintColor={theme.recoveryOnSurface} />
               </AnimatedPressable>
               {nutritionEnabled ? (
                 <AnimatedPressable
                   accessibilityRole="button"
-                  accessibilityLabel="Scan meal photo"
+                  accessibilityLabel={t('Scan meal photo')}
                   hitSlop={8}
                   className="h-11 w-11 shrink-0 items-center justify-center rounded-full border border-border bg-card"
                   onPress={() =>
@@ -639,12 +685,7 @@ export default function TodayScreen() {
                     } as Href)
                   }
                 >
-                  <AppSymbol
-                    sf="camera.fill"
-                    size={18}
-                    tintColor={theme.brandOnSurface}
-                    fallback="cam"
-                  />
+                  <AppIcon name="camera" size={18} tintColor={theme.brandOnSurface} />
                 </AnimatedPressable>
               ) : null}
             </View>
@@ -664,10 +705,10 @@ export default function TodayScreen() {
         {hardError ? (
           <View className="mt-6 rounded-xl border border-danger/40 bg-tint-error p-4">
             <Text className="text-base text-danger">
-              {friendlyError(error, 'Could not load today')}
+              {friendlyError(error, t('Could not load today'))}
             </Text>
             <Pressable className="mt-3" hitSlop={8} onPress={() => void refetch()}>
-              <Text className="font-semibold text-brand">Retry</Text>
+              <Text className="font-semibold text-brand">{t('Retry')}</Text>
             </Pressable>
           </View>
         ) : null}
@@ -679,26 +720,21 @@ export default function TodayScreen() {
             <Pressable
               testID="daily-checkin"
               accessibilityRole="button"
-              accessibilityLabel="Do Quick Daily Coach Check-In"
+              accessibilityLabel={t('Do Quick Daily Coach Check-In')}
               className="mt-6 py-1 active:opacity-80"
               onPress={() => router.push(APP_HREFS.dailyCheckin as Href)}
             >
               <Text className="text-xs font-semibold uppercase tracking-wide text-brand">
-                Coach Check-In
+                {t('Coach Check-In')}
               </Text>
               <View className="mt-1 flex-row items-center justify-between">
                 <Text className="text-xl font-semibold text-text-primary">
-                  Daily Coach Check-In
+                  {t('Daily Coach Check-In')}
                 </Text>
-                <AppSymbol
-                  sf="chevron.right"
-                  size={16}
-                  tintColor={theme.brandOnSurface}
-                  fallback="›"
-                />
+                <AppIcon name="caret-right" size={16} tintColor={theme.brandOnSurface} />
               </View>
               <Text className="mt-1.5 text-sm leading-5 text-text-muted">
-                Coach has questions prepared to adjust today’s recommendation.
+                {t('Coach has questions prepared to adjust today’s recommendation.')}
               </Text>
             </Pressable>
           </EnterSection>
@@ -707,10 +743,14 @@ export default function TodayScreen() {
         {showGeneratePanel ? (
           <AnalyzeReadinessPanel
             state={panelState}
-            errorMessage={genError ?? 'The analysis didn’t finish. Try again.'}
+            errorMessage={genError ?? t('The analysis didn’t finish. Try again.')}
             quotaInfo={genQuota}
             generatingPending={generateMutation.isPending}
-            onAnalyze={() => void onGenerate()}
+            onAnalyze={() => {
+              const last = lastFeedbackRef.current;
+              const retry = genState === 'error' && last?.day === localDateYmd();
+              void onGenerate(retry ? last.text : undefined);
+            }}
             onOpenWeb={() => void openWeb()}
             onDismissQuota={() => {
               generateMutation.reset();
@@ -725,10 +765,12 @@ export default function TodayScreen() {
         ) : null}
 
         {adhocState === 'generating' ? (
-          <View className="mt-6 items-center rounded-2xl border border-border bg-card/80 p-5">
-            <Text className="text-base font-semibold text-text-primary">Generating workout…</Text>
+          <View className="mt-6 items-center rounded-2xl border border-border bg-card p-5">
+            <Text className="text-base font-semibold text-text-primary">
+              {t('Generating workout…')}
+            </Text>
             <Text className="mt-1 text-center text-sm leading-5 text-text-muted">
-              AI is designing your session for today
+              {t('AI is designing your session for today')}
             </Text>
           </View>
         ) : null}
@@ -752,23 +794,28 @@ export default function TodayScreen() {
         {adhocState === 'error' ? (
           <View className="mt-6 rounded-2xl border border-danger/40 bg-tint-error p-5">
             <Text className="text-lg font-semibold text-text-primary">
-              Couldn’t generate workout
+              {t('Couldn’t generate workout')}
             </Text>
             <Text className="mt-2 text-sm leading-5 text-danger">
-              {adhocError || 'Something went wrong. Try again, or continue in Coach Watts.'}
+              {adhocError || t('Something went wrong. Try again, or continue in Coach Watts.')}
             </Text>
             <View className="mt-5 gap-3">
               <Button
-                label="Try again"
+                label={t('Try again')}
                 onPress={() => {
                   clearAdhocPoll();
                   setAdhocState('idle');
                   setAdhocOpen(true);
                 }}
+                disabled={actionsBusy}
               />
-              <Button label="Open Coach Watts" variant="secondary" onPress={() => void openWeb()} />
               <Button
-                label="Dismiss"
+                label={t('Open Coach Watts')}
+                variant="secondary"
+                onPress={() => void openWeb()}
+              />
+              <Button
+                label={t('Dismiss')}
                 variant="secondary"
                 onPress={() => {
                   clearAdhocPoll();
@@ -784,7 +831,7 @@ export default function TodayScreen() {
             <View className="mt-6">
               <View className="flex-row items-center">
                 <Text className="text-xs uppercase tracking-wide text-text-muted">
-                  Today’s call
+                  {t('Today’s call')}
                 </Text>
                 {data!.confidence != null ? (
                   <ConfidenceDots confidence={data!.confidence} fillClass={heroToneClasses.fill} />
@@ -792,7 +839,7 @@ export default function TodayScreen() {
               </View>
               <View
                 testID="today-recommendation"
-                className={`mt-3 rounded-2xl border border-l-4 border-border ${heroToneClasses.accent} ${heroToneClasses.tint} p-5`}
+                className={`mt-3 rounded-2xl border border-l-4 border-border ${heroToneClasses.accent} bg-card p-5`}
               >
                 <Text className={`text-2xl font-semibold ${heroToneClasses.kicker}`}>
                   {data!.actionLabel}
@@ -802,7 +849,9 @@ export default function TodayScreen() {
                 ) : null}
                 {data!.modificationSummary && !data!.userAccepted ? (
                   <Text className="mt-3 text-sm text-text-muted">
-                    Proposed change: {data!.modificationSummary}
+                    {t('Proposed change: {modificationSummary}', {
+                      modificationSummary: data!.modificationSummary,
+                    })}
                   </Text>
                 ) : null}
               </View>
@@ -833,37 +882,27 @@ export default function TodayScreen() {
                 planned ? (
                   <Pressable
                     accessibilityRole="button"
-                    accessibilityLabel="Accepted — view workout"
-                    className="flex-row items-center justify-center gap-2 rounded-xl border border-border-strong bg-card/80 px-4 py-3.5 active:opacity-70"
+                    accessibilityLabel={t('Accepted — view workout')}
+                    className="flex-row items-center justify-center gap-2 rounded-xl border border-border-strong bg-card px-4 py-3.5 active:opacity-70"
                     onPress={() => openPlannedWorkout(planned.id)}
                   >
-                    <AppSymbol
-                      sf="checkmark"
-                      size={16}
-                      tintColor={theme.successOnSurface}
-                      fallback="ok"
-                    />
+                    <AppIcon name="check" size={16} tintColor={theme.successOnSurface} />
                     <Text className="text-base font-semibold text-success">
-                      Accepted — view workout
+                      {t('Accepted — view workout')}
                     </Text>
                   </Pressable>
                 ) : (
-                  <View className="flex-row items-center justify-center gap-2 rounded-xl border border-border-strong bg-card/80 px-4 py-3.5">
-                    <AppSymbol
-                      sf="checkmark"
-                      size={16}
-                      tintColor={theme.successOnSurface}
-                      fallback="ok"
-                    />
+                  <View className="flex-row items-center justify-center gap-2 rounded-xl border border-border-strong bg-card px-4 py-3.5">
+                    <AppIcon name="check" size={16} tintColor={theme.successOnSurface} />
                     <Text className="text-base font-semibold text-success">
-                      {data.action === 'rest' ? 'Rest day accepted' : 'Accepted'}
+                      {data.action === 'rest' ? t('Rest day accepted') : t('Accepted')}
                     </Text>
                   </View>
                 )
               ) : data?.canAccept ? (
                 <Button
                   testID="today-recommendation-accept"
-                  label={data.action === 'rest' ? 'Accept rest day' : 'Accept recommendation'}
+                  label={data.action === 'rest' ? t('Accept rest day') : t('Accept recommendation')}
                   onPress={() => void onAccept()}
                   loading={acceptMutation.isPending}
                   disabled={actionsBusy}
@@ -873,8 +912,8 @@ export default function TodayScreen() {
                 <View className="flex-1">
                   <Button
                     variant="secondary"
-                    label="Refine"
-                    onPress={() => setRefineOpen(true)}
+                    label={t('Refine')}
+                    onPress={openRefine}
                     disabled={actionsBusy}
                   />
                 </View>
@@ -882,7 +921,7 @@ export default function TodayScreen() {
                   <Button
                     testID="today-recommendation-more"
                     variant="secondary"
-                    label="More"
+                    label={t('More')}
                     onPress={() => setMoreOpen(true)}
                     disabled={actionsBusy}
                   />
@@ -898,20 +937,22 @@ export default function TodayScreen() {
               <View className="flex-row gap-3">
                 <View className="flex-1">
                   <Button
-                    label="Complete"
+                    label={t('Complete')}
                     onPress={() => {
                       Alert.alert(
-                        'Mark complete?',
-                        'This marks today’s planned session as completed.',
+                        t('Mark complete?'),
+                        t('This marks today’s planned session as completed.'),
                         [
-                          { text: 'Cancel', style: 'cancel' },
+                          { text: t('Cancel'), style: 'cancel' },
                           {
-                            text: 'Complete',
+                            text: t('Complete'),
                             onPress: () => {
                               setActionError(null);
                               completePlannedMutation.mutate(undefined, {
                                 onError: (err) =>
-                                  setActionError(friendlyError(err, 'Failed to complete workout')),
+                                  setActionError(
+                                    friendlyError(err, t('Failed to complete workout')),
+                                  ),
                                 onSuccess: () => hapticSuccess(),
                               });
                             },
@@ -930,21 +971,21 @@ export default function TodayScreen() {
                 <View className="flex-1">
                   <Button
                     variant="secondary"
-                    label="Skip"
+                    label={t('Skip')}
                     onPress={() => {
                       Alert.alert(
-                        'Skip this workout?',
-                        'This marks today’s planned session as skipped.',
+                        t('Skip this workout?'),
+                        t('This marks today’s planned session as skipped.'),
                         [
-                          { text: 'Cancel', style: 'cancel' },
+                          { text: t('Cancel'), style: 'cancel' },
                           {
-                            text: 'Skip',
+                            text: t('Skip'),
                             style: 'destructive',
                             onPress: () => {
                               setActionError(null);
                               skipPlannedMutation.mutate(undefined, {
                                 onError: (err) =>
-                                  setActionError(friendlyError(err, 'Failed to skip workout')),
+                                  setActionError(friendlyError(err, t('Failed to skip workout'))),
                                 onSuccess: () => hapticSuccess(),
                               });
                             },
@@ -963,13 +1004,13 @@ export default function TodayScreen() {
               </View>
               <Button
                 variant="secondary"
-                label="View workout details"
+                label={t('View workout details')}
                 onPress={() => openPlannedWorkout(planned.id)}
                 disabled={actionsBusy}
               />
               <Button
                 variant="secondary"
-                label="Generate Ad-Hoc Workout"
+                label={t('Generate Ad-Hoc Workout')}
                 onPress={() => setAdhocOpen(true)}
                 disabled={actionsBusy}
               />
@@ -983,7 +1024,7 @@ export default function TodayScreen() {
             <View className="mt-4">
               <Button
                 variant="secondary"
-                label="Connect a device"
+                label={t('Connect a device')}
                 onPress={() => router.push(APP_HREFS.settingsConnectedApps as Href)}
               />
             </View>
@@ -999,7 +1040,10 @@ export default function TodayScreen() {
               <WellnessSection
                 recoveryItems={activeRecovery}
                 recoveryError={recoveryError}
-                recoveryErrorMessage={friendlyError(recoveryErr, 'Couldn’t load recovery events')}
+                recoveryErrorMessage={friendlyError(
+                  recoveryErr,
+                  t('Couldn’t load recovery events'),
+                )}
                 onRetryRecovery={() => void refetchRecovery()}
               />
             </EnterSection>
@@ -1028,15 +1072,19 @@ export default function TodayScreen() {
         onAccept={() => void onAccept()}
       />
       <RefineRecommendationSheet
+        key={`refine-${refineDraft}`}
         visible={refineOpen}
         submitting={generatingBusy}
-        onClose={() => setRefineOpen(false)}
-        onSubmit={onRefineSubmit}
+        error={sheetError(genState, genError, genQuota)}
+        onClose={closeRefine}
+        onSubmit={(feedback) => void onGenerate(feedback)}
       />
       <CreateAdHocWorkoutSheet
+        key={`adhoc-${adhocDraft}`}
         visible={adhocOpen}
         submitting={adhocBusy}
-        onClose={() => setAdhocOpen(false)}
+        error={sheetError(adhocState, adhocError, adhocQuota)}
+        onClose={closeAdhoc}
         onSubmit={(payload) => void onAdhocSubmit(payload)}
       />
       <MoreActionsSheet

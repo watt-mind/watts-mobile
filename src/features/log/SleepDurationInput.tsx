@@ -1,10 +1,11 @@
 import { useState } from 'react';
 import { Pressable, Text, TextInput, View } from 'react-native';
 
-import { AppSymbol } from '@/src/components/AppSymbol';
+import { AppIcon } from '@/src/components/AppIcon';
 import { stepSleepHours } from '@/src/features/log/mapLogForm';
 import { hapticLight } from '@/src/lib/haptics';
 import { useThemeColors } from '@/src/theme/useThemeColors';
+import { localizeDecimal, t } from '@/src/i18n';
 
 const PRESET_HOURS = ['6', '6.5', '7', '7.5', '8', '8.5', '9'];
 
@@ -36,8 +37,10 @@ export function SleepDurationInput({
     <View className="mt-4 rounded-xl border border-border bg-card p-4">
       <View className="flex-row items-center justify-between">
         <View>
-          <Text className="text-sm font-semibold text-text-primary">Sleep Duration</Text>
-          <Text className="mt-0.5 text-xs text-text-muted">Total hours slept last night</Text>
+          <Text className="text-sm font-semibold text-text-primary">{t('Sleep Duration')}</Text>
+          <Text className="mt-0.5 text-xs text-text-muted">
+            {t('Total hours slept last night')}
+          </Text>
         </View>
 
         {value ? (
@@ -48,7 +51,9 @@ export function SleepDurationInput({
               setEditing((prev) => !prev);
             }}
           >
-            <Text className="text-xs font-semibold text-brand">{editing ? 'Done' : 'Adjust'}</Text>
+            <Text className="text-xs font-semibold text-brand">
+              {editing ? t('Done') : t('Adjust')}
+            </Text>
           </Pressable>
         ) : null}
       </View>
@@ -57,14 +62,15 @@ export function SleepDurationInput({
       {value && !editing ? (
         <View className="mt-3 flex-row items-center justify-between rounded-xl bg-surface p-3">
           <View className="flex-row items-center gap-2">
-            <AppSymbol sf="moon.stars" size={16} tintColor={theme.brandOnSurface} fallback="🌙" />
+            <AppIcon name="moon-stars" size={16} tintColor={theme.brandOnSurface} />
             <Text className="text-base font-bold text-text-primary">
-              {value} <Text className="text-xs font-normal text-text-muted">hours</Text>
+              {localizeDecimal(value)}{' '}
+              <Text className="text-xs font-normal text-text-muted">{t('hours')}</Text>
             </Text>
           </View>
           {isAutoSynced ? (
             <View className="rounded bg-brand/15 px-2 py-0.5">
-              <Text className="text-[10px] font-bold text-brand">Auto-Synced</Text>
+              <Text className="text-[10px] font-bold text-brand">{t('Auto-Synced')}</Text>
             </View>
           ) : null}
         </View>
@@ -78,7 +84,7 @@ export function SleepDurationInput({
                 <Pressable
                   key={preset}
                   accessibilityRole="button"
-                  accessibilityLabel={`${preset} hours`}
+                  accessibilityLabel={t('{hours} hours', { hours: preset })}
                   accessibilityState={{ selected: active }}
                   className="rounded-full px-3 py-1.5 active:opacity-80"
                   style={{
@@ -93,7 +99,7 @@ export function SleepDurationInput({
                       active ? 'text-text-primary' : 'text-text-muted'
                     }`}
                   >
-                    {preset} hrs
+                    {t('{hours} hrs', { hours: preset })}
                   </Text>
                 </Pressable>
               );
@@ -104,7 +110,7 @@ export function SleepDurationInput({
           <View className="mt-4 flex-row items-center gap-2">
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel="Decrease sleep hours by 0.5"
+              accessibilityLabel={t('Decrease sleep hours by 0.5')}
               className="h-11 w-11 items-center justify-center rounded-xl border border-border-strong bg-surface active:opacity-80"
               onPress={() => handleStep(-0.5)}
             >
@@ -120,7 +126,7 @@ export function SleepDurationInput({
             />
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel="Increase sleep hours by 0.5"
+              accessibilityLabel={t('Increase sleep hours by 0.5')}
               className="h-11 w-11 items-center justify-center rounded-xl border border-border-strong bg-surface active:opacity-80"
               onPress={() => handleStep(0.5)}
             >

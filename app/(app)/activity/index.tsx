@@ -6,7 +6,7 @@ import { FadeInDown } from 'react-native-reanimated';
 
 import { friendlyError } from '@/src/api/errors';
 import { AnimatedPressable } from '@/src/components/AnimatedPressable';
-import { AppSymbol } from '@/src/components/AppSymbol';
+import { AppIcon } from '@/src/components/AppIcon';
 import { OfflineBanner } from '@/src/components/OfflineBanner';
 import { ListSkeleton } from '@/src/components/Skeleton';
 import { SportIcon } from '@/src/components/SportIcon';
@@ -22,6 +22,7 @@ import { useOfflineCached } from '@/src/hooks/useOfflineCached';
 import { humanizeWorkoutType } from '@/src/lib/humanizeWorkoutType';
 import { APP_HREFS } from '@/src/linking/appHrefs';
 import { useThemeColors } from '@/src/theme/useThemeColors';
+import { t } from '@/src/i18n';
 
 /** Root-stack lists opened from tabs/deep links often omit the native back chevron. */
 function goBackFromActivityList() {
@@ -66,11 +67,11 @@ function ActivityRow({
     <AnimatedPressable
       // Stagger only the initially visible rows; rows mounted while scrolling appear immediately.
       entering={FadeInDown.duration(250).delay(index < 10 ? index * 45 : 0)}
-      className="mb-3 rounded-xl border border-border bg-card/80 px-4 py-3.5"
+      className="mb-3 rounded-xl border border-border bg-card px-4 py-3.5"
       onPress={() => router.push(APP_HREFS.activityDetail(item.id) as Href)}
     >
       <View className="flex-row items-center gap-3">
-        <SportIcon type={item.type} size={14} />
+        <SportIcon type={item.type} size={32} />
         <View className="min-w-0 flex-1">
           <View className="flex-row items-start justify-between gap-3">
             <View className="min-w-0 flex-1 flex-row items-center">
@@ -118,12 +119,12 @@ export default function RecentActivityScreen() {
     <>
       <Stack.Screen
         options={{
-          title: 'Activity history',
+          title: t('Activity history'),
           headerShown: true,
           headerLeft: () => (
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel="Back"
+              accessibilityLabel={t('Back')}
               hitSlop={12}
               onPress={goBackFromActivityList}
               style={{
@@ -134,7 +135,7 @@ export default function RecentActivityScreen() {
                 marginLeft: Platform.OS === 'ios' ? -6 : 0,
               }}
             >
-              <AppSymbol sf="chevron.left" size={22} tintColor={theme.textPrimary} fallback="←" />
+              <AppIcon name="caret-left" size={22} tintColor={theme.textPrimary} />
             </Pressable>
           ),
         }}
@@ -145,10 +146,10 @@ export default function RecentActivityScreen() {
         <View className="flex-1 bg-surface px-6 pt-6">
           <View className="rounded-xl border border-danger/40 bg-tint-error p-4">
             <Text className="text-base text-danger">
-              {friendlyError(error, 'Failed to load recent activity')}
+              {friendlyError(error, t('Failed to load recent activity'))}
             </Text>
             <Pressable className="mt-3" hitSlop={8} onPress={() => void refetch()}>
-              <Text className="text-sm font-semibold text-brand">Retry</Text>
+              <Text className="text-sm font-semibold text-brand">{t('Retry')}</Text>
             </Pressable>
           </View>
         </View>
@@ -171,7 +172,7 @@ export default function RecentActivityScreen() {
           ListEmptyComponent={
             <View className="pt-8">
               <Text className="text-base text-text-muted">
-                No recent workouts yet. Completed activities will show up here.
+                {t('No recent workouts yet. Completed activities will show up here.')}
               </Text>
             </View>
           }

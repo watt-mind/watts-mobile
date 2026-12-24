@@ -44,6 +44,8 @@ import {
   removeLegacyPersistedCache,
   shouldDehydratePersistedQuery,
 } from '@/src/query/persist';
+import { setSentryInstance } from '@/src/lib/sentryScrub';
+import { currentLocale, t } from '@/src/i18n';
 
 wireQueryConnectivity();
 
@@ -103,6 +105,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [instanceUrl, setInstanceUrlState] = useState<string | null>(null);
   const [user, setUser] = useState<UserInfo | null>(null);
   const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => setSentryInstance(instanceUrl), [instanceUrl]);
 
   const bootstrap = useCallback(async () => {
     setStatus('loading');
@@ -170,7 +174,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           // still valid as far as we know, so keep the user signed in and leave their local
           // data untouched. Only a definitive rejection below signs the user out.
           setError(
-            friendlyError(err, "Can't reach your Coach Watts instance — check your connection"),
+            friendlyError(err, t("Can't reach your Coach Watts instance — check your connection")),
           );
           setStatus('authenticated');
         } else {
@@ -181,7 +185,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         }
       }
     } catch (err) {
-      setError(friendlyError(err, 'Failed to start app'));
+      setError(friendlyError(err, t('Failed to start app')));
       setStatus('needs_instance');
     }
   }, []);
@@ -466,6 +470,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       persistOptions={{
         persister: queryPersister,
         maxAge: 1000 * 60 * 60 * 24 * 7,
+        // Cached screens hold translated texts, so another language starts without them.
+        buster: currentLocale() === 'en' ? '' : currentLocale(),
         dehydrateOptions: {
           shouldDehydrateQuery: shouldDehydratePersistedQuery,
         },

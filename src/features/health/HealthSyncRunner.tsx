@@ -3,7 +3,7 @@ import { AppState, type AppStateStatus } from 'react-native';
 
 import { useAuth } from '@/src/auth/AuthContext';
 
-import { registerHealthSyncBackgroundTask } from './backgroundTask';
+import { canReadHealthDataNow, registerHealthSyncBackgroundTask } from './backgroundTask';
 import { runHealthSyncPass } from './orchestrator';
 import { loadHealthSyncPreferences } from './syncPreferences';
 
@@ -26,6 +26,8 @@ export function HealthSyncRunner() {
         const now = Date.now();
         // Debounce rapid AppState flips
         if (now - lastRun.current < 30_000) return;
+        // Woken by iOS on a locked phone: opening the app must still sync right away.
+        if (!(await canReadHealthDataNow())) return;
         lastRun.current = now;
         await runHealthSyncPass();
       })().catch((err) => {

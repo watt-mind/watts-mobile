@@ -1,3 +1,5 @@
+import { t } from '@/src/i18n';
+
 export type AthleteScoreChip = {
   key: string;
   label: string;
@@ -174,10 +176,10 @@ function sectionHasContent(section: Omit<AthleteReportSection, 'key' | 'kind' | 
 }
 
 const SCORE_LABELS: Record<string, string> = {
-  current_fitness: 'Fitness',
-  recovery_capacity: 'Recovery',
-  nutrition_compliance: 'Nutrition',
-  training_consistency: 'Consistency',
+  current_fitness: t('Fitness'),
+  recovery_capacity: t('Recovery'),
+  nutrition_compliance: t('Nutrition'),
+  training_consistency: t('Consistency'),
   hr_power_alignment: 'HR/Power',
 };
 
@@ -234,7 +236,7 @@ export function mapAthleteProfileReport(json: unknown): AthleteProfileReport | n
       sections.push({
         key: 'fitness',
         kind: 'fitness',
-        title: 'Current fitness',
+        title: t('Current fitness'),
         ...parts,
       });
     }
@@ -254,7 +256,7 @@ export function mapAthleteProfileReport(json: unknown): AthleteProfileReport | n
       sections.push({
         key: 'training',
         kind: 'training',
-        title: 'Training characteristics',
+        title: t('Training characteristics'),
         ...parts,
       });
     }
@@ -263,9 +265,9 @@ export function mapAthleteProfileReport(json: unknown): AthleteProfileReport | n
   if (recovery) {
     const parts = emptySectionParts();
     parts.fields = fieldsFrom(recovery, [
-      { key: 'recovery_pattern', label: 'Recovery pattern' },
-      { key: 'hrv_trend', label: 'HRV trend' },
-      { key: 'sleep_quality', label: 'Sleep quality' },
+      { key: 'recovery_pattern', label: t('Recovery pattern') },
+      { key: 'hrv_trend', label: t('HRV trend') },
+      { key: 'sleep_quality', label: t('Sleep quality') },
     ]);
     parts.body = asString(recovery.summary) || '';
     parts.bullets = asStringList(recovery.key_observations);
@@ -273,7 +275,7 @@ export function mapAthleteProfileReport(json: unknown): AthleteProfileReport | n
       sections.push({
         key: 'recovery',
         kind: 'recovery',
-        title: 'Recovery',
+        title: t('Recovery'),
         ...parts,
       });
     }
@@ -282,9 +284,9 @@ export function mapAthleteProfileReport(json: unknown): AthleteProfileReport | n
   if (nutrition) {
     const parts = emptySectionParts();
     parts.fields = fieldsFrom(nutrition, [
-      { key: 'nutrition_pattern', label: 'Nutrition pattern' },
-      { key: 'caloric_balance', label: 'Caloric balance' },
-      { key: 'macro_distribution', label: 'Macro distribution' },
+      { key: 'nutrition_pattern', label: t('Nutrition pattern') },
+      { key: 'caloric_balance', label: t('Caloric balance') },
+      { key: 'macro_distribution', label: t('Macro distribution') },
     ]);
     parts.body = asString(nutrition.summary) || '';
     parts.bullets = asStringList(nutrition.key_observations);
@@ -292,7 +294,7 @@ export function mapAthleteProfileReport(json: unknown): AthleteProfileReport | n
       sections.push({
         key: 'nutrition',
         kind: 'nutrition',
-        title: 'Nutrition',
+        title: t('Nutrition'),
         ...parts,
       });
     }
@@ -311,7 +313,7 @@ export function mapAthleteProfileReport(json: unknown): AthleteProfileReport | n
       sections.push({
         key: 'recent',
         kind: 'recent',
-        title: 'Recent performance',
+        title: t('Recent performance'),
         ...parts,
       });
     }
@@ -328,7 +330,7 @@ export function mapAthleteProfileReport(json: unknown): AthleteProfileReport | n
       sections.push({
         key: 'recommendations',
         kind: 'recommendations',
-        title: 'Recommendations',
+        title: t('Recommendations'),
         ...parts,
       });
     }
@@ -336,7 +338,7 @@ export function mapAthleteProfileReport(json: unknown): AthleteProfileReport | n
     sections.push({
       key: 'recommendations',
       kind: 'recommendations',
-      title: 'Recommendations',
+      title: t('Recommendations'),
       body: recommendationsSummary,
       badge: null,
       fields: [],

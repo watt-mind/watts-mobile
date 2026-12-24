@@ -24,20 +24,20 @@ import { weightUnit } from '@/src/features/profile/mapProfile';
 import { useAthleteProfileQuery } from '@/src/features/profile/useProfile';
 
 import { hapticError, hapticLight, hapticSuccess } from '@/src/lib/haptics';
-import { Colors } from '@/src/theme/colors';
 import { useThemeColors } from '@/src/theme/useThemeColors';
+import { t } from '@/src/i18n';
 
 const METRIC_CATEGORIES = [
-  { id: 'all', label: 'All Metrics' },
-  { id: 'body', label: 'Body Comp', keys: ['weight', 'body_fat_pct', 'muscle_mass_kg'] },
+  { id: 'all', label: t('All Metrics') },
+  { id: 'body', label: t('Body Comp'), keys: ['weight', 'body_fat_pct', 'muscle_mass_kg'] },
   {
     id: 'vitals',
-    label: 'Vitals',
+    label: t('Vitals'),
     keys: ['resting_hr', 'hrv_sdnn_ms', 'blood_pressure_sys', 'blood_glucose_mg_dl', 'spo2_pct'],
   },
   {
     id: 'dimensions',
-    label: 'Dimensions',
+    label: t('Dimensions'),
     keys: ['waist_cm', 'chest_cm', 'thigh_cm', 'arm_cm', 'hips_cm'],
   },
 ];
@@ -93,13 +93,13 @@ export function MeasurementSheet({ visible, onClose }: MeasurementSheetProps) {
   const onSave = async () => {
     if (!measurementFormHasContent(form)) {
       hapticError();
-      setError('Enter a value before saving.');
+      setError(t('Enter a value before saving.'));
       return;
     }
     const payload = toCreatePayload(form, unitOpts);
     if (!payload) {
       hapticError();
-      setError('Enter a valid number.');
+      setError(t('Enter a valid number.'));
       return;
     }
     setError(null);
@@ -110,7 +110,7 @@ export function MeasurementSheet({ visible, onClose }: MeasurementSheetProps) {
       onClose();
     } catch (err) {
       hapticError();
-      setError(friendlyError(err, 'Save failed'));
+      setError(friendlyError(err, t('Save failed')));
     }
   };
 
@@ -124,7 +124,7 @@ export function MeasurementSheet({ visible, onClose }: MeasurementSheetProps) {
             className="flex-1"
             onPress={onClose}
             accessibilityRole="button"
-            accessibilityLabel="Dismiss"
+            accessibilityLabel={t('Dismiss')}
           />
           <View
             className="rounded-t-3xl bg-surface px-6 pb-10 pt-4"
@@ -133,9 +133,9 @@ export function MeasurementSheet({ visible, onClose }: MeasurementSheetProps) {
             <View className="mb-4 h-1 w-10 self-center rounded-full bg-border-strong" />
 
             <View className="mb-3 flex-row items-center justify-between">
-              <Text className="text-xl font-bold text-text-primary">Add Measurement</Text>
+              <Text className="text-xl font-bold text-text-primary">{t('Add Measurement')}</Text>
               <Pressable hitSlop={8} onPress={onClose} className="p-1 active:opacity-70">
-                <Text className="text-base font-semibold text-text-muted">Cancel</Text>
+                <Text className="text-base font-semibold text-text-muted">{t('Cancel')}</Text>
               </Pressable>
             </View>
 
@@ -187,7 +187,7 @@ export function MeasurementSheet({ visible, onClose }: MeasurementSheetProps) {
                       style={
                         active
                           ? {
-                              borderColor: Colors.brand,
+                              borderColor: theme.brand,
                               backgroundColor: 'rgba(0, 220, 130, 0.1)',
                             }
                           : {
@@ -219,11 +219,11 @@ export function MeasurementSheet({ visible, onClose }: MeasurementSheetProps) {
               {/* Custom Metric Form */}
               {form.metricKey === 'custom' ? (
                 <View className="mb-4">
-                  <Text className="mb-1 text-xs text-text-muted">Custom Metric Name</Text>
+                  <Text className="mb-1 text-xs text-text-muted">{t('Custom Metric Name')}</Text>
                   <TextInput
                     className="mb-3 rounded-xl border border-border-strong bg-card px-4 py-3 text-base text-text-primary"
                     placeholderTextColor={theme.textMuted}
-                    placeholder="e.g. Left bicep flexed"
+                    placeholder={t('e.g. Left bicep flexed')}
                     value={form.customName}
                     onChangeText={(text) => {
                       touch();
@@ -231,7 +231,7 @@ export function MeasurementSheet({ visible, onClose }: MeasurementSheetProps) {
                     }}
                   />
 
-                  <Text className="mb-2 text-xs text-text-muted">Unit Type</Text>
+                  <Text className="mb-2 text-xs text-text-muted">{t('Unit Type')}</Text>
                   <View className="flex-row flex-wrap gap-2">
                     {CUSTOM_UNIT_OPTIONS.map((option) => {
                       const active = form.customUnit === option.value;
@@ -242,7 +242,7 @@ export function MeasurementSheet({ visible, onClose }: MeasurementSheetProps) {
                           style={
                             active
                               ? {
-                                  borderColor: Colors.brand,
+                                  borderColor: theme.brand,
                                   backgroundColor: 'rgba(0, 220, 130, 0.1)',
                                 }
                               : { borderColor: theme.borderStrong }
@@ -269,7 +269,7 @@ export function MeasurementSheet({ visible, onClose }: MeasurementSheetProps) {
               {/* Value Input */}
               <View className="mb-4">
                 <Text className="mb-1 text-xs font-semibold text-text-muted">
-                  Value ({unitLabel})
+                  {t('Value ({unitLabel})', { unitLabel })}
                 </Text>
                 <TextInput
                   className="rounded-xl border border-border-strong bg-card px-4 py-3 text-base font-semibold text-text-primary"
@@ -290,18 +290,20 @@ export function MeasurementSheet({ visible, onClose }: MeasurementSheetProps) {
                 />
                 {form.metricKey === 'weight' ? (
                   <Text className="mt-1 text-xs text-text-muted">
-                    Using profile unit ({weightUnit(profile)}).
+                    {t('Using profile unit ({weightUnit}).', { weightUnit: weightUnit(profile) })}
                   </Text>
                 ) : null}
               </View>
 
               {/* Notes */}
               <View className="mb-4">
-                <Text className="mb-1 text-xs font-semibold text-text-muted">Notes (optional)</Text>
+                <Text className="mb-1 text-xs font-semibold text-text-muted">
+                  {t('Notes (optional)')}
+                </Text>
                 <TextInput
                   className="rounded-xl border border-border-strong bg-card px-4 py-3 text-base text-text-primary"
                   placeholderTextColor={theme.textMuted}
-                  placeholder="Morning, post-ride, fasting…"
+                  placeholder={t('Morning, post-ride, fasting…')}
                   value={form.notes}
                   onChangeText={(text) => {
                     touch();
@@ -314,7 +316,7 @@ export function MeasurementSheet({ visible, onClose }: MeasurementSheetProps) {
 
               <Button
                 className="mt-2"
-                label="Save Measurement"
+                label={t('Save Measurement')}
                 loading={createMutation.isPending}
                 disabled={!measurementFormHasContent(form)}
                 onPress={() => void onSave()}

@@ -3,12 +3,13 @@ import { useEffect, useRef, useState } from 'react';
 import { AppState, Linking, Modal, Platform, Pressable, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { AppSymbol } from '@/src/components/AppSymbol';
+import { AppIcon } from '@/src/components/AppIcon';
 import { Button } from '@/src/components/Button';
 import { Spinner } from '@/src/components/Spinner';
 import { lookupFoodBarcode, type FoodItemResult } from './api';
 import { hapticError, hapticLight, hapticSuccess } from '@/src/lib/haptics';
 import { useThemeColors } from '@/src/theme/useThemeColors';
+import { t } from '@/src/i18n';
 
 // Safe native module access — avoids Metro runtime crashes when running an un-linked dev client binary
 let ExpoCameraModule: typeof import('expo-camera') | null = null;
@@ -99,7 +100,7 @@ function NativeScannerContent({
       }
     } catch (err) {
       hapticError();
-      setErrorMsg(err instanceof Error ? err.message : 'Failed to lookup barcode');
+      setErrorMsg(err instanceof Error ? err.message : t('Failed to lookup barcode'));
     } finally {
       setIsSearching(false);
       setTimeout(() => {
@@ -122,24 +123,25 @@ function NativeScannerContent({
       {!permission?.granted ? (
         <View className="flex-1 items-center justify-center bg-surface px-6">
           <View className="mb-4 h-16 w-16 items-center justify-center rounded-full border border-border bg-card">
-            <AppSymbol sf="camera.fill" size={28} tintColor={theme.brandOnSurface} fallback="📷" />
+            <AppIcon name="camera" size={28} tintColor={theme.brandOnSurface} />
           </View>
           <Text className="text-center text-xl font-bold text-text-primary">
-            Camera access is off
+            {t('Camera access is off')}
           </Text>
           <Text className="mt-2 max-w-xs text-center text-sm leading-5 text-text-muted">
-            Coach Watts needs the camera to scan food package barcodes. You can also search for the
-            food by name.
+            {t(
+              'Coach Watts needs the camera to scan food package barcodes. You can also search for the food by name.',
+            )}
           </Text>
 
           <View className="mt-8 w-full max-w-xs gap-3">
             {permission?.canAskAgain === false ? (
-              <Button label="Open Settings" onPress={() => void Linking.openSettings()} />
+              <Button label={t('Open Settings')} onPress={() => void Linking.openSettings()} />
             ) : (
-              <Button label="Continue" onPress={() => void requestPermission()} />
+              <Button label={t('Continue')} onPress={() => void requestPermission()} />
             )}
             <Button
-              label="Close"
+              label={t('Close')}
               variant="secondary"
               testID="barcode-scanner-close"
               onPress={onClose}
@@ -164,21 +166,21 @@ function NativeScannerContent({
           >
             <View className="flex-1 pr-3">
               <Text className="text-lg font-bold" style={{ color: '#ffffff' }}>
-                Scan Barcode
+                {t('Scan Barcode')}
               </Text>
               <Text className="text-xs" style={{ color: 'rgba(255, 255, 255, 0.7)' }}>
-                Align the food barcode inside the frame
+                {t('Align the food barcode inside the frame')}
               </Text>
             </View>
             <Pressable
               testID="barcode-scanner-close"
               accessibilityRole="button"
-              accessibilityLabel="Close scanner"
+              accessibilityLabel={t('Close scanner')}
               hitSlop={8}
               onPress={onClose}
               className="h-9 w-9 items-center justify-center rounded-full bg-white/20 active:opacity-70"
             >
-              <AppSymbol sf="xmark" size={18} tintColor="#FFFFFF" fallback="✕" />
+              <AppIcon name="x" size={18} tintColor="#FFFFFF" />
             </Pressable>
           </View>
 
@@ -200,31 +202,33 @@ function NativeScannerContent({
               <View className="mt-6 flex-row items-center gap-2 rounded-xl bg-black/80 px-4 py-2.5">
                 <Spinner size="small" />
                 <Text className="text-sm font-medium" style={{ color: '#ffffff' }}>
-                  Looking up barcode...
+                  {t('Looking up barcode...')}
                 </Text>
               </View>
             ) : notFoundBarcode ? (
               <View className="mt-6 w-full max-w-xs items-center rounded-xl border border-danger/40 bg-card p-4">
-                <Text className="text-sm font-bold text-danger">Barcode Not Found</Text>
+                <Text className="text-sm font-bold text-danger">{t('Barcode Not Found')}</Text>
                 <Text className="mt-1 text-center text-xs text-text-muted">
-                  Barcode {notFoundBarcode} is not in our global database yet.
+                  {t('Barcode {notFoundBarcode} is not in our global database yet.', {
+                    notFoundBarcode,
+                  })}
                 </Text>
                 <View className="mt-3 flex-row gap-2">
-                  <Button label="Try Scanning Again" onPress={handleRescan} />
+                  <Button label={t('Try Scanning Again')} onPress={handleRescan} />
                 </View>
               </View>
             ) : errorMsg ? (
               <View className="mt-6 w-full max-w-xs items-center rounded-xl border border-danger/40 bg-card p-4">
-                <Text className="text-sm font-bold text-danger">Scanner Error</Text>
+                <Text className="text-sm font-bold text-danger">{t('Scanner Error')}</Text>
                 <Text className="mt-1 text-center text-xs text-text-muted">{errorMsg}</Text>
-                <Button label="Retry" className="mt-3" onPress={handleRescan} />
+                <Button label={t('Retry')} className="mt-3" onPress={handleRescan} />
               </View>
             ) : (
               <Text
                 className="mt-6 rounded-full bg-black/60 px-4 py-2 text-center text-xs font-medium"
                 style={{ color: 'rgba(255, 255, 255, 0.8)' }}
               >
-                Position camera over product barcode
+                {t('Position camera over product barcode')}
               </Text>
             )}
           </View>
@@ -237,7 +241,7 @@ function NativeScannerContent({
               className="rounded-full bg-white/20 px-4 py-2 active:opacity-70"
             >
               <Text className="text-sm font-semibold" style={{ color: '#ffffff' }}>
-                Cancel & Search Manually
+                {t('Cancel & Search Manually')}
               </Text>
             </Pressable>
           </View>
@@ -274,10 +278,10 @@ export function BarcodeScannerModal({
           className="flex-1 items-center justify-center bg-surface px-6"
         >
           <View className="mb-4 h-16 w-16 items-center justify-center rounded-full border border-border bg-card">
-            <AppSymbol sf="camera.fill" size={28} tintColor={theme.brandOnSurface} fallback="📷" />
+            <AppIcon name="camera" size={28} tintColor={theme.brandOnSurface} />
           </View>
           <Text className="text-center text-xl font-bold text-text-primary">
-            Rebuild Dev Client Required
+            {'Rebuild Dev Client Required'}
           </Text>
           <Text className="mt-2 max-w-xs text-center text-sm leading-5 text-text-muted">
             The native module &apos;ExpoCamera&apos; is not linked in your running dev client
@@ -288,7 +292,7 @@ export function BarcodeScannerModal({
 
           <View className="mt-8 w-full max-w-xs">
             <Button
-              label="Dismiss & Search Manually"
+              label={t('Dismiss & Search Manually')}
               testID="barcode-scanner-close"
               onPress={onClose}
             />

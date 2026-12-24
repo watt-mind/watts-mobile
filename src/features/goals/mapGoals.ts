@@ -1,12 +1,13 @@
 import { localDateFromYmd, localDateKey } from '@/src/lib/date';
 
 import type { GoalApi, GoalDetail, GoalGlance, GoalLinkedEvent } from './types';
+import { dateLocale, t } from '@/src/i18n';
 
 const TYPE_LABELS: Record<string, string> = {
-  BODY_COMPOSITION: 'Body composition',
-  EVENT: 'Event',
-  PERFORMANCE: 'Performance',
-  CONSISTENCY: 'Consistency',
+  BODY_COMPOSITION: t('Body composition'),
+  EVENT: t('Event'),
+  PERFORMANCE: t('Performance'),
+  CONSISTENCY: t('Consistency'),
 };
 
 const TYPE_SHORT: Record<string, string> = {
@@ -17,20 +18,20 @@ const TYPE_SHORT: Record<string, string> = {
 };
 
 const STATUS_LABELS: Record<string, string> = {
-  ACTIVE: 'Active',
-  COMPLETED: 'Completed',
-  ARCHIVED: 'Archived',
-  DRAFT: 'Draft',
+  ACTIVE: t('Active'),
+  COMPLETED: t('Completed'),
+  ARCHIVED: t('Archived'),
+  DRAFT: t('Draft'),
 };
 
 const PRIORITY_LABELS: Record<string, string> = {
-  HIGH: 'High',
-  MEDIUM: 'Medium',
-  LOW: 'Low',
+  HIGH: t('High'),
+  MEDIUM: t('Medium'),
+  LOW: t('Low'),
 };
 
 export function goalTypeLabel(type: string | undefined | null): string {
-  if (!type) return 'Goal';
+  if (!type) return t('Goal');
   return TYPE_LABELS[type] ?? type.replace(/_/g, ' ');
 }
 
@@ -68,7 +69,7 @@ function asDateLabel(value: unknown): string | null {
   if (!key) return null;
   const local = localDateFromYmd(key);
   if (Number.isNaN(local.getTime())) return null;
-  return local.toLocaleDateString(undefined, {
+  return local.toLocaleDateString(dateLocale(), {
     weekday: 'short',
     month: 'short',
     day: 'numeric',
@@ -85,7 +86,7 @@ function asLinkedEvents(raw: unknown): GoalLinkedEvent[] {
       if (typeof row.id !== 'string') return null;
       return {
         id: row.id,
-        title: typeof row.title === 'string' && row.title.trim() ? row.title.trim() : 'Event',
+        title: typeof row.title === 'string' && row.title.trim() ? row.title.trim() : t('Event'),
         dateLabel: asDateLabel(row.date),
       };
     })
@@ -111,7 +112,7 @@ export function mapGoalGlance(goal: GoalApi): GoalGlance {
   const planEnd = goalPlanEndDateKey(goal);
   return {
     id: goal.id,
-    title: goal.title?.trim() || 'Untitled goal',
+    title: goal.title?.trim() || t('Untitled goal'),
     type,
     typeLabel: goalTypeLabel(type === 'GOAL' ? null : type),
     typeShort: goalTypeShort(type === 'GOAL' ? null : type),

@@ -2,14 +2,13 @@
 /* Hallmark · genre: modern-minimal · macrostructure: Workbench · design-system: docs/DESIGN.md · designed-as-app */
 import { useQueryClient } from '@tanstack/react-query';
 import { Stack, router, type Href } from 'expo-router';
-import type { SFSymbol } from 'expo-symbols';
 import { useState } from 'react';
 import { ScrollView, Text, TextInput, View } from 'react-native';
 
 import { friendlyError } from '@/src/api/errors';
 import { useAuth } from '@/src/auth/AuthContext';
 import { AnimatedPressable } from '@/src/components/AnimatedPressable';
-import { AppSymbol } from '@/src/components/AppSymbol';
+import { AppIcon, type IconName } from '@/src/components/AppIcon';
 import { Button } from '@/src/components/Button';
 import { Skeleton, SkeletonScreen } from '@/src/components/Skeleton';
 import { openInstanceWeb } from '@/src/features/account/openInstanceWeb';
@@ -35,6 +34,7 @@ import { useKeyboardOverlap } from '@/src/hooks/useKeyboardOverlap';
 import { hapticError, hapticLight, hapticSuccess } from '@/src/lib/haptics';
 import { APP_HREFS } from '@/src/linking/appHrefs';
 import { useThemeColors } from '@/src/theme/useThemeColors';
+import { t } from '@/src/i18n';
 
 export default function AthleteMetricsScreen() {
   const theme = useThemeColors();
@@ -86,21 +86,21 @@ export default function AthleteMetricsScreen() {
 
     if (formHasInvalidNumbers(values)) {
       hapticError();
-      setFormError('Enter valid numbers for each metric you want to update.');
+      setFormError(t('Enter valid numbers for each metric you want to update.'));
       return;
     }
 
     const body = toAthleteMetricsPatch(values, data.weightUnits);
     if (!patchHasFields(body)) {
       hapticError();
-      setFormError('Enter at least one metric to save.');
+      setFormError(t('Enter at least one metric to save.'));
       return;
     }
 
     try {
       const updated = await saveMutation.mutateAsync(body);
       setValues(formFromAthleteProfile(updated));
-      setSuccessMessage('Metrics saved.');
+      setSuccessMessage(t('Metrics saved.'));
       hapticSuccess();
       try {
         await refreshUser();
@@ -109,7 +109,7 @@ export default function AthleteMetricsScreen() {
       }
     } catch (err) {
       hapticError();
-      setFormError(friendlyError(err, 'Failed to save metrics'));
+      setFormError(friendlyError(err, t('Failed to save metrics')));
     }
   };
 
@@ -118,18 +118,18 @@ export default function AthleteMetricsScreen() {
 
   return (
     <>
-      <Stack.Screen options={{ title: 'Athlete', headerShown: true }} />
+      <Stack.Screen options={{ title: t('Athlete'), headerShown: true }} />
       {isLoading && !data ? (
         <AthleteScreenSkeleton />
       ) : isError && !data ? (
         <View className="flex-1 bg-surface px-6 pt-6">
           <View className="rounded-xl border border-danger/40 bg-tint-error px-4 py-4">
             <Text className="text-sm text-danger">
-              {friendlyError(error, 'Failed to load profile')}
+              {friendlyError(error, t('Failed to load profile'))}
             </Text>
             <AnimatedPressable
               accessibilityRole="button"
-              accessibilityLabel="Retry loading profile"
+              accessibilityLabel={t('Retry loading profile')}
               className="mt-3 self-start"
               hitSlop={8}
               onPress={() => {
@@ -137,13 +137,13 @@ export default function AthleteMetricsScreen() {
                 void refetch();
               }}
             >
-              <Text className="text-sm font-semibold text-brand">Retry</Text>
+              <Text className="text-sm font-semibold text-brand">{t('Retry')}</Text>
             </AnimatedPressable>
           </View>
           <Button
             className="mt-4"
             variant="secondary"
-            label="Open Coach Watts"
+            label={t('Open Coach Watts')}
             onPress={() => void openWebReport()}
           />
         </View>
@@ -175,7 +175,7 @@ export default function AthleteMetricsScreen() {
               <AnimatedPressable
                 accessibilityRole="button"
                 accessibilityState={{ expanded: metricsOpen }}
-                accessibilityLabel={metricsOpen ? 'Hide edit metrics' : 'Show edit metrics'}
+                accessibilityLabel={metricsOpen ? t('Hide edit metrics') : t('Show edit metrics')}
                 className="flex-row items-center justify-between py-1"
                 hitSlop={8}
                 onPress={() => {
@@ -183,9 +183,9 @@ export default function AthleteMetricsScreen() {
                   setMetricsOpen((open) => !open);
                 }}
               >
-                <Text className="text-xl font-semibold text-text-primary">Edit metrics</Text>
-                <AppSymbol
-                  sf={metricsOpen ? 'chevron.down' : 'chevron.right'}
+                <Text className="text-xl font-semibold text-text-primary">{t('Edit metrics')}</Text>
+                <AppIcon
+                  name={metricsOpen ? 'caret-down' : 'caret-right'}
                   size={18}
                   tintColor={theme.textMuted}
                 />
@@ -194,33 +194,34 @@ export default function AthleteMetricsScreen() {
               {metricsOpen ? (
                 <View className="mt-2">
                   <Text className="text-sm text-text-muted">
-                    Your default sport profile. Per-sport thresholds live under Sports & thresholds,
-                    below.
+                    {t(
+                      'Your default sport profile. Per-sport thresholds live under Sports & thresholds, below.',
+                    )}
                   </Text>
 
                   <Field
-                    label={`Weight (${unit})`}
+                    label={t('Weight ({unit})', { unit })}
                     value={values.weight}
                     onChangeText={(text) => patch('weight', text)}
                     keyboardType="decimal-pad"
                     editable={!pending}
                   />
                   <Field
-                    label="FTP (W)"
+                    label={t('FTP (W)')}
                     value={values.ftp}
                     onChangeText={(text) => patch('ftp', text)}
                     keyboardType="number-pad"
                     editable={!pending}
                   />
                   <Field
-                    label="Max HR (bpm)"
+                    label={t('Max HR (bpm)')}
                     value={values.maxHr}
                     onChangeText={(text) => patch('maxHr', text)}
                     keyboardType="number-pad"
                     editable={!pending}
                   />
                   <Field
-                    label="LTHR (bpm)"
+                    label={t('LTHR (bpm)')}
                     value={values.lthr}
                     onChangeText={(text) => patch('lthr', text)}
                     keyboardType="number-pad"
@@ -238,14 +239,14 @@ export default function AthleteMetricsScreen() {
 
                   <Button
                     className="mt-6"
-                    label="Save metrics"
+                    label={t('Save metrics')}
                     loading={pending}
                     onPress={() => void onSave()}
                   />
                 </View>
               ) : (
                 <Text className="mt-2 text-sm text-text-muted">
-                  Weight, FTP, and heart-rate defaults — expand to edit.
+                  {t('Weight, FTP, and heart-rate defaults — expand to edit.')}
                 </Text>
               )}
             </View>
@@ -253,15 +254,15 @@ export default function AthleteMetricsScreen() {
             <View className="mt-10 border-t border-border pt-6">
               <LinkRow
                 testID="athlete-sports"
-                sf="figure.run"
-                title="Sports & thresholds"
-                detail="Per-sport FTP, LTHR, Max HR"
+                icon="person-simple-run"
+                title={t('Sports & thresholds')}
+                detail={t('Per-sport FTP, LTHR, Max HR')}
                 onPress={() => router.push(APP_HREFS.settingsSports as Href)}
               />
               <LinkRow
-                sf="globe"
-                title="Manage full profile on the web"
-                detail="Zones, history & everything else"
+                icon="globe"
+                title={t('Manage full profile on the web')}
+                detail={t('Zones, history & everything else')}
                 isExternal
                 onPress={() => void openWebSettings()}
               />
@@ -275,14 +276,14 @@ export default function AthleteMetricsScreen() {
 
 /** Bottom-of-screen navigation rows: the two places that own the rest of the profile. */
 function LinkRow({
-  sf,
+  icon,
   title,
   detail,
   onPress,
   isExternal = false,
   testID,
 }: {
-  sf: SFSymbol;
+  icon: IconName;
   title: string;
   detail: string;
   onPress: () => void;
@@ -303,17 +304,16 @@ function LinkRow({
       }}
     >
       <View className="mr-3 h-5 w-5 items-center justify-center">
-        <AppSymbol sf={sf} size={18} tintColor={theme.textMuted} fallback="" />
+        <AppIcon name={icon} size={18} tintColor={theme.textMuted} />
       </View>
       <View className="min-w-0 flex-1">
         <Text className="text-base font-medium text-text-primary">{title}</Text>
         <Text className="mt-0.5 text-sm text-text-muted">{detail}</Text>
       </View>
-      <AppSymbol
-        sf={isExternal ? 'arrow.up.right' : 'chevron.right'}
+      <AppIcon
+        name={isExternal ? 'arrow-up-right' : 'caret-right'}
         size={isExternal ? 13 : 14}
         tintColor={theme.textMuted}
-        fallback={isExternal ? '↗' : '›'}
       />
     </AnimatedPressable>
   );
@@ -359,7 +359,7 @@ function Field({
     <View className="mt-5">
       <Text className="text-xs uppercase tracking-wide text-text-muted">{label}</Text>
       <TextInput
-        className="mt-2 rounded-xl border border-border-strong bg-card/80 px-4 py-3 text-base text-text-primary"
+        className="mt-2 rounded-xl border border-border-strong bg-card px-4 py-3 text-base text-text-primary"
         value={value}
         onChangeText={onChangeText}
         keyboardType={keyboardType}

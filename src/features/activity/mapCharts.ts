@@ -12,6 +12,7 @@ import type {
   WorkoutStreamsApi,
   ZoneBar,
 } from './chartTypes';
+import { t } from '@/src/i18n';
 
 function isFiniteNumber(value: unknown): value is number {
   return typeof value === 'number' && Number.isFinite(value);
@@ -117,12 +118,12 @@ export function mapZoneBars(
 
 export function mapActivityStreamCharts(raw: WorkoutStreamsApi): ActivityStreamCharts | null {
   const series: StreamSeries[] = [];
-  const power = mapSeries('watts', 'Power', 'W', Colors.brand, raw.time, raw.watts ?? null);
+  const power = mapSeries('watts', t('Power'), 'W', Colors.chartGreen, raw.time, raw.watts ?? null);
   if (power) series.push(power);
   const hr = mapSeries(
     'heartrate',
-    'Heart rate',
-    'bpm',
+    t('Heart rate'),
+    t('bpm'),
     Colors.recovery,
     raw.time,
     raw.heartrate ?? null,
@@ -130,12 +131,12 @@ export function mapActivityStreamCharts(raw: WorkoutStreamsApi): ActivityStreamC
   if (hr) series.push(hr);
 
   const powerBars = mapZoneBars(raw.powerZoneTimes, raw.powerZones, 'W');
-  const hrBars = mapZoneBars(raw.hrZoneTimes, raw.hrZones, 'bpm');
+  const hrBars = mapZoneBars(raw.hrZoneTimes, raw.hrZones, t('bpm'));
   const zones =
     powerBars.length > 0
-      ? { channelLabel: 'Power zones', bars: powerBars }
+      ? { channelLabel: t('Power zones'), bars: powerBars }
       : hrBars.length > 0
-        ? { channelLabel: 'HR zones', bars: hrBars }
+        ? { channelLabel: t('HR zones'), bars: hrBars }
         : null;
 
   let latlng: { latitude: number; longitude: number }[] | null = null;
@@ -176,7 +177,7 @@ export function mapPowerCurveCharts(raw: PowerCurveApi): PowerCurveCharts | null
       typeof row.durationLabel === 'string' && row.durationLabel.trim()
         ? row.durationLabel.trim()
         : isFiniteNumber(row.duration)
-          ? `${row.duration}s`
+          ? t('{duration}s', { duration: row.duration })
           : `P${points.length + 1}`;
     points.push({ label, power: Math.round(row.power) });
   }

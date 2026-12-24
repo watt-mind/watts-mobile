@@ -4,6 +4,7 @@ import type {
   NotificationsInbox,
   NotificationsListApi,
 } from './types';
+import { dateLocale, t } from '@/src/i18n';
 
 function asRecord(value: unknown): Record<string, unknown> | null {
   return value !== null && typeof value === 'object' && !Array.isArray(value)
@@ -35,7 +36,7 @@ export function mapNotificationItem(raw: unknown): InboxNotification | null {
 
   return {
     id,
-    title: asString(row.title) ?? 'Notification',
+    title: asString(row.title) ?? t('Notification'),
     body: asString(row.message) ?? asString(row.body) ?? '',
     read: asBoolean(row.read) ?? false,
     createdAt: asString(row.createdAt) ?? '',
@@ -80,11 +81,11 @@ export function formatNotificationTime(iso: string, nowMs = Date.now()): string 
   const ms = Date.parse(iso);
   if (!Number.isFinite(ms)) return '';
   const deltaSec = Math.round((nowMs - ms) / 1000);
-  if (deltaSec < 60) return 'Just now';
-  if (deltaSec < 3600) return `${Math.floor(deltaSec / 60)}m ago`;
-  if (deltaSec < 86_400) return `${Math.floor(deltaSec / 3600)}h ago`;
-  if (deltaSec < 86_400 * 7) return `${Math.floor(deltaSec / 86_400)}d ago`;
-  return new Date(ms).toLocaleDateString(undefined, {
+  if (deltaSec < 60) return t('Just now');
+  if (deltaSec < 3600) return t('{count}m ago', { count: Math.floor(deltaSec / 60) });
+  if (deltaSec < 86_400) return t('{count}h ago', { count: Math.floor(deltaSec / 3600) });
+  if (deltaSec < 86_400 * 7) return t('{count}d ago', { count: Math.floor(deltaSec / 86_400) });
+  return new Date(ms).toLocaleDateString(dateLocale(), {
     weekday: 'short',
     month: 'short',
     day: 'numeric',

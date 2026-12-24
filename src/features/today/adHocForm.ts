@@ -1,6 +1,7 @@
 import { parseDecimal } from '@/src/lib/parseDecimal';
 
 import type { AdHocWorkoutRequest } from './adHocApi';
+import { t } from '@/src/i18n';
 
 /**
  * Pure validation shared with CreateAdHocWorkoutSheet submit rules.
@@ -18,11 +19,11 @@ export function validateAdHocForm(input: {
 }): { ok: true; payload: AdHocWorkoutRequest } | { ok: false; error: string } {
   const durationMinutes = parseDecimal(input.durationText);
   if (durationMinutes == null || durationMinutes <= 0) {
-    return { ok: false, error: 'Enter a duration greater than zero.' };
+    return { ok: false, error: t('Enter a duration greater than zero.') };
   }
   const roundedMinutes = Math.round(durationMinutes);
   if (roundedMinutes < 1) {
-    return { ok: false, error: 'Enter a duration of at least 1 minute.' };
+    return { ok: false, error: t('Enter a duration of at least 1 minute.') };
   }
   return {
     ok: true,

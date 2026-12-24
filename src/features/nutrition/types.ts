@@ -1,3 +1,5 @@
+import { t } from '@/src/i18n';
+
 export type MealSlot = 'BREAKFAST' | 'LUNCH' | 'DINNER' | 'SNACK' | 'OTHER';
 
 /** Metric keys for the web-aligned MacroExplain analysis sheet. */
@@ -121,9 +123,9 @@ export type NutritionQuickLogForm = {
 };
 
 export const MEAL_OPTIONS: { value: MealSlot; label: string }[] = [
-  { value: 'BREAKFAST', label: 'Breakfast' },
-  { value: 'LUNCH', label: 'Lunch' },
-  { value: 'DINNER', label: 'Dinner' },
-  { value: 'SNACK', label: 'Snack' },
-  { value: 'OTHER', label: 'Other' },
+  { value: 'BREAKFAST', label: t('Breakfast') },
+  { value: 'LUNCH', label: t('Lunch') },
+  { value: 'DINNER', label: t('Dinner') },
+  { value: 'SNACK', label: t('Snack') },
+  { value: 'OTHER', label: t('Other') },
 ];

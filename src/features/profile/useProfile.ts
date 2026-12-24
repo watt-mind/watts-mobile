@@ -7,6 +7,7 @@ import {
   patchAiSettingsLite,
   patchAthleteMetrics,
   patchCoachIdentityProfile,
+  patchCoachLanguage,
   patchUnitsLocale,
 } from './api';
 import { mergeSavedProfile } from './mapProfile';
@@ -56,6 +57,19 @@ export function usePatchUnitsLocale() {
         queryClient.invalidateQueries({ queryKey: ['today'] }),
         queryClient.invalidateQueries({ queryKey: ['nutrition'] }),
       ]);
+    },
+  });
+}
+
+export function usePatchCoachLanguage() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: patchCoachLanguage,
+    onSuccess: async (profile) => {
+      queryClient.setQueryData<AthleteProfile>(ATHLETE_PROFILE_KEY, (cached) =>
+        mergeSavedProfile(cached, profile),
+      );
+      await queryClient.invalidateQueries({ queryKey: ATHLETE_PROFILE_KEY });
     },
   });
 }

@@ -3,6 +3,7 @@ import { Stack } from 'expo-router';
 import { useAuth } from '@/src/auth/AuthContext';
 import { AuthenticatedEntry } from '@/src/linking/AuthenticatedEntry';
 import { useThemeColors } from '@/src/theme/useThemeColors';
+import { t } from '@/src/i18n';
 
 export default function AuthLayout() {
   const { status } = useAuth();
@@ -27,7 +28,7 @@ export default function AuthLayout() {
         name="instance"
         options={{
           headerShown: true,
-          title: 'Instance URL',
+          title: t('Instance URL'),
         }}
       />
     </Stack>

@@ -1,3 +1,5 @@
+import { dateLocale, t, tTerm, tc } from '@/src/i18n';
+
 function titleCaseWords(value: string): string {
   return value
     .replace(/_/g, ' ')
@@ -10,14 +12,14 @@ export function humanizePlanStrategy(strategy: string | null | undefined): strin
   if (!strategy) return null;
   const key = strategy.trim().toUpperCase();
   const map: Record<string, string> = {
-    LINEAR: 'Linear',
-    UNDULATING: 'Undulating',
-    BLOCK: 'Block',
-    POLARIZED: 'Polarized',
-    REVERSE: 'Reverse',
-    MAINTENANCE: 'Maintenance',
+    LINEAR: t('Linear'),
+    UNDULATING: t('Undulating'),
+    BLOCK: t('Block'),
+    POLARIZED: t('Polarized'),
+    REVERSE: t('Reverse'),
+    MAINTENANCE: t('Maintenance'),
   };
-  return map[key] ?? titleCaseWords(strategy.trim());
+  return map[key] ?? tTerm(titleCaseWords(strategy.trim()));
 }
 
 /** Training block type enums → athlete-facing label. */
@@ -25,13 +27,13 @@ export function humanizeBlockType(type: string | null | undefined): string | nul
   if (!type) return null;
   const key = type.trim().toUpperCase();
   const map: Record<string, string> = {
-    BASE: 'Base',
-    BUILD: 'Build',
-    PEAK: 'Peak',
-    RACE: 'Race',
-    TRANSITION: 'Transition',
+    BASE: t('Base'),
+    BUILD: t('Build'),
+    PEAK: t('Peak'),
+    RACE: t('Race'),
+    TRANSITION: t('Transition'),
   };
-  return map[key] ?? titleCaseWords(type.trim());
+  return map[key] ?? tTerm(titleCaseWords(type.trim()));
 }
 
 /** Nutrition meal status enums. */
@@ -39,28 +41,28 @@ export function humanizeMealStatus(status: string | null | undefined): string | 
   if (!status) return null;
   const key = status.trim().toUpperCase();
   const map: Record<string, string> = {
-    PLANNED: 'Planned',
-    DONE: 'Done',
-    COMPLETED: 'Done',
-    SKIPPED: 'Skipped',
-    LOCKED: 'Locked',
+    PLANNED: t('Planned'),
+    DONE: tc('status', 'Done'),
+    COMPLETED: tc('status', 'Done'),
+    SKIPPED: t('Skipped'),
+    LOCKED: t('Locked'),
   };
-  return map[key] ?? titleCaseWords(status.trim());
+  return map[key] ?? tTerm(titleCaseWords(status.trim()));
 }
 
 /** Fueling window type → short label. */
 export function humanizeWindowType(windowType: string | null | undefined): string | null {
   if (!windowType) return null;
-  return titleCaseWords(windowType.trim());
+  return tTerm(titleCaseWords(windowType.trim()));
 }
 
 /** Volume target minutes → compact "7h" / "45m". */
 export function formatVolumeHours(minutes: number | null | undefined): string | null {
   if (minutes == null || !Number.isFinite(minutes) || minutes <= 0) return null;
-  if (minutes < 60) return `${Math.round(minutes)}m`;
+  if (minutes < 60) return t('{minutes}m', { minutes: Math.round(minutes) });
   const hours = minutes / 60;
   const rounded = Math.round(hours * 10) / 10;
-  return Number.isInteger(rounded) ? `${rounded}h` : `${rounded}h`;
+  return t('{hours}h', { hours: rounded });
 }
 
 /** Block type accent — delegates to theme `blockTypeColor`. */
@@ -69,7 +71,7 @@ export { blockTypeColor as blockTypeAccent } from '@/src/theme/colors';
 /** First token of a block name for dense timeline labels. */
 export function shortBlockLabel(name: string): string {
   const trimmed = name.trim();
-  if (!trimmed) return 'Phase';
+  if (!trimmed) return t('Phase');
   return trimmed.split(/\s+/)[0] ?? trimmed;
 }
 
@@ -104,19 +106,26 @@ export function formatWeekRangeLabel(
   const start = parseLocal(startKey);
   const end = parseLocal(endKey ?? startKey);
   if (!start || !end) return null;
-  const startMonth = start.toLocaleDateString(undefined, { month: 'short' });
-  const endMonth = end.toLocaleDateString(undefined, { month: 'short' });
+  const startMonth = start.toLocaleDateString(dateLocale(), { month: 'short' });
+  const endMonth = end.toLocaleDateString(dateLocale(), { month: 'short' });
   const startDay = start.getDate();
   const endDay = end.getDate();
-  if (startMonth === endMonth) return `${startMonth} ${startDay}–${endDay}`;
-  return `${startMonth} ${startDay} – ${endMonth} ${endDay}`;
+  if (startMonth === endMonth) {
+    return t('{month} {startDay}–{endDay}', { month: startMonth, startDay, endDay });
+  }
+  return t('{startMonth} {startDay} – {endMonth} {endDay}', {
+    startMonth,
+    startDay,
+    endMonth,
+    endDay,
+  });
 }
 
 /** Short chip label: "Wed 23". */
 export function formatDayChipLabel(dateKey: string): string {
   const d = parseLocal(dateKey);
   if (!d) return dateKey;
-  return d.toLocaleDateString(undefined, { weekday: 'short', day: 'numeric' });
+  return d.toLocaleDateString(dateLocale(), { weekday: 'short', day: 'numeric' });
 }
 
 /** Next N local calendar days as YYYY-MM-DD, starting today. */

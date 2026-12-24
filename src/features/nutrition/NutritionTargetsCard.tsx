@@ -2,7 +2,7 @@
 import { useMemo, useState } from 'react';
 import { PanResponder, Pressable, Text, View } from 'react-native';
 
-import { AppSymbol } from '@/src/components/AppSymbol';
+import { AppIcon } from '@/src/components/AppIcon';
 import { Spinner } from '@/src/components/Spinner';
 import { useAthleteProfileQuery } from '@/src/features/profile/useProfile';
 import { hapticLight } from '@/src/lib/haptics';
@@ -19,6 +19,7 @@ import {
   goalProgressPct,
 } from './mapNutrition';
 import type { MacroExplainLabel, NutritionDayTotals } from './types';
+import { t, tTerm } from '@/src/i18n';
 
 function getYesterdayYmd(): string {
   const yesterday = new Date();
@@ -29,8 +30,8 @@ function getYesterdayYmd(): string {
 function formatDateLabel(dateYmd?: string): string {
   if (!dateYmd) return '';
   const today = localDateYmd();
-  if (dateYmd === today) return 'Today';
-  if (dateYmd === getYesterdayYmd()) return 'Yesterday';
+  if (dateYmd === today) return t('Today');
+  if (dateYmd === getYesterdayYmd()) return t('Yesterday');
   return dateYmd;
 }
 
@@ -67,7 +68,7 @@ function MacroColumn({
       {...(onPress
         ? {
             accessibilityRole: 'button',
-            accessibilityLabel: `${label} breakdown analysis`,
+            accessibilityLabel: t('{label} breakdown analysis', { label: tTerm(label) }),
             onPress: () => {
               hapticLight();
               onPress();
@@ -77,7 +78,7 @@ function MacroColumn({
       className={`flex-1 ${onPress ? 'active:opacity-70' : ''}`}
     >
       <View className="flex-row items-center justify-between">
-        <Text className="text-xs font-semibold text-text-muted">{label}</Text>
+        <Text className="text-xs font-semibold text-text-muted">{tTerm(label)}</Text>
         {pct != null ? (
           <Text className="text-[10px] font-semibold text-text-muted">{pct}%</Text>
         ) : null}
@@ -85,7 +86,7 @@ function MacroColumn({
       <Text className="mt-1 text-sm font-bold text-text-primary">
         {formatMacroGrams(value)}
         <Text className="text-xs font-normal text-text-muted">
-          {goal != null ? ` / ${formatMacroGrams(goal)} g` : ' g'}
+          {goal != null ? ` / ${t('{grams} g', { grams: formatMacroGrams(goal) })}` : ` ${t('g')}`}
         </Text>
       </Text>
       <GoalBar pct={pct} color={color} />
@@ -179,26 +180,26 @@ export function NutritionTargetsCard({
           <Pressable
             hitSlop={12}
             accessibilityRole="button"
-            accessibilityLabel="Previous date"
+            accessibilityLabel={t('Previous date')}
             className="flex-row items-center gap-1 p-1 active:opacity-70"
             onPress={() => {
               hapticLight();
               onPrevDate?.();
             }}
           >
-            <AppSymbol sf="chevron.left" size={13} tintColor={theme.brandOnSurface} fallback="‹" />
-            <Text className="text-xs font-semibold text-brand">Prev</Text>
+            <AppIcon name="caret-left" size={13} tintColor={theme.brandOnSurface} />
+            <Text className="text-xs font-semibold text-brand">{t('Prev')}</Text>
           </Pressable>
 
           <View className="flex-row items-center gap-1.5">
-            <AppSymbol sf="calendar" size={13} tintColor={theme.brandOnSurface} fallback="📅" />
+            <AppIcon name="calendar-dots" size={13} tintColor={theme.brandOnSurface} />
             <Text className="text-sm font-bold text-text-primary">{dateLabel}</Text>
           </View>
 
           <Pressable
             hitSlop={12}
             accessibilityRole="button"
-            accessibilityLabel="Next date"
+            accessibilityLabel={t('Next date')}
             disabled={!canGoNext}
             className={`flex-row items-center gap-1 p-1 ${canGoNext ? 'active:opacity-70' : 'opacity-20'}`}
             onPress={() => {
@@ -210,13 +211,12 @@ export function NutritionTargetsCard({
             <Text
               className={`text-xs font-semibold ${canGoNext ? 'text-brand' : 'text-text-muted'}`}
             >
-              Next
+              {t('Next')}
             </Text>
-            <AppSymbol
-              sf="chevron.right"
+            <AppIcon
+              name="caret-right"
               size={13}
               tintColor={canGoNext ? theme.brandOnSurface : theme.textMuted}
-              fallback="›"
             />
           </Pressable>
         </View>
@@ -224,14 +224,14 @@ export function NutritionTargetsCard({
 
       {!day ? (
         <View className="items-center py-4">
-          <Text className="text-xs text-text-muted">No nutrition data for this date.</Text>
+          <Text className="text-xs text-text-muted">{t('No nutrition data for this date.')}</Text>
         </View>
       ) : (
         <>
           {/* Calories & Goal Header (Tappable for Calories Analysis) */}
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel="Calories breakdown analysis"
+            accessibilityLabel={t('Calories breakdown analysis')}
             disabled={!canExplainMetric(day, 'Calories')}
             className="flex-row items-center justify-between gap-2 active:opacity-70"
             onPress={() => {
@@ -242,14 +242,18 @@ export function NutritionTargetsCard({
             <Text className="text-2xl font-extrabold text-text-primary">
               {day.calories}
               <Text className="text-base font-normal text-text-muted">
-                {day.caloriesGoal != null ? ` / ${day.caloriesGoal} kcal` : ' kcal'}
+                {day.caloriesGoal != null
+                  ? ` / ${t('{kcal} kcal', { kcal: day.caloriesGoal })}`
+                  : ` ${t('kcal')}`}
               </Text>
             </Text>
 
             <View className="flex-row items-center gap-2">
               {day.caloriesGoal != null ? (
                 <Text className="text-xs font-semibold text-text-muted">
-                  {Math.max(0, day.caloriesGoal - day.calories)} left
+                  {t('{caloriesGoal} left', {
+                    caloriesGoal: Math.max(0, day.caloriesGoal - day.calories),
+                  })}
                 </Text>
               ) : null}
 
@@ -297,12 +301,7 @@ export function NutritionTargetsCard({
           {/* Hydration Row */}
           {showHydration && (day.waterMl > 0 || day.fluidGoalMl != null) ? (
             <View className="mt-3.5 flex-row items-center gap-2.5">
-              <AppSymbol
-                sf="drop.fill"
-                size={13}
-                tintColor={NutritionAccents.hydration}
-                fallback="ml"
-              />
+              <AppIcon name="drop" size={13} tintColor={NutritionAccents.hydration} />
               <Text className="text-xs font-bold text-text-primary">
                 {formatFluid(day.waterMl)}
                 <Text className="text-xs font-normal text-text-muted">

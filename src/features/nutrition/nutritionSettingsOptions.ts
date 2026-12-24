@@ -1,100 +1,101 @@
 import type { ActivityLevel, BaseCaloriesMode, GoalProfile } from './nutritionSettingsTypes';
+import { t } from '@/src/i18n';
 
 export type LabeledOption<T extends string = string> = { label: string; value: T };
 
 export const ACTIVITY_LEVEL_OPTIONS: LabeledOption<ActivityLevel>[] = [
-  { label: 'Sedentary', value: 'SEDENTARY' },
-  { label: 'Lightly Active', value: 'LIGHTLY_ACTIVE' },
-  { label: 'Active', value: 'ACTIVE' },
-  { label: 'Moderately Active', value: 'MODERATELY_ACTIVE' },
-  { label: 'Very Active', value: 'VERY_ACTIVE' },
-  { label: 'Extra Active', value: 'EXTRA_ACTIVE' },
+  { label: t('Sedentary'), value: 'SEDENTARY' },
+  { label: t('Lightly Active'), value: 'LIGHTLY_ACTIVE' },
+  { label: t('Active'), value: 'ACTIVE' },
+  { label: t('Moderately Active'), value: 'MODERATELY_ACTIVE' },
+  { label: t('Very Active'), value: 'VERY_ACTIVE' },
+  { label: t('Extra Active'), value: 'EXTRA_ACTIVE' },
 ];
 
 export const BASE_CALORIES_MODE_OPTIONS: LabeledOption<BaseCaloriesMode>[] = [
-  { label: 'Auto (BMR × Activity)', value: 'AUTO' },
-  { label: 'Manual (No Exercise Baseline)', value: 'MANUAL_NON_EXERCISE' },
+  { label: t('Auto (BMR × Activity)'), value: 'AUTO' },
+  { label: t('Manual (No Exercise Baseline)'), value: 'MANUAL_NON_EXERCISE' },
 ];
 
 export const GOAL_PROFILE_OPTIONS: LabeledOption<GoalProfile>[] = [
-  { label: 'Lose Weight', value: 'LOSE' },
-  { label: 'Maintain', value: 'MAINTAIN' },
-  { label: 'Gain Muscle', value: 'GAIN' },
+  { label: t('Lose Weight'), value: 'LOSE' },
+  { label: t('Maintain'), value: 'MAINTAIN' },
+  { label: t('Gain Muscle'), value: 'GAIN' },
 ];
 
 export const DIETARY_OPTIONS: LabeledOption[] = [
-  { label: 'Vegan', value: 'VEGAN' },
-  { label: 'Vegetarian', value: 'VEGETARIAN' },
-  { label: 'Gluten-Free', value: 'GLUTEN_FREE' },
-  { label: 'Dairy-Free', value: 'DAIRY_FREE' },
-  { label: 'Low-FODMAP', value: 'LOW_FODMAP' },
-  { label: 'Keto', value: 'KETO' },
-  { label: 'Paleo', value: 'PALEO' },
-  { label: 'Mediterranean', value: 'MEDITERRANEAN' },
-  { label: 'Halal', value: 'HALAL' },
-  { label: 'Kosher', value: 'KOSHER' },
+  { label: t('Vegan'), value: 'VEGAN' },
+  { label: t('Vegetarian'), value: 'VEGETARIAN' },
+  { label: t('Gluten-Free'), value: 'GLUTEN_FREE' },
+  { label: t('Dairy-Free'), value: 'DAIRY_FREE' },
+  { label: t('Low-FODMAP'), value: 'LOW_FODMAP' },
+  { label: t('Keto'), value: 'KETO' },
+  { label: t('Paleo'), value: 'PALEO' },
+  { label: t('Mediterranean'), value: 'MEDITERRANEAN' },
+  { label: t('Halal'), value: 'HALAL' },
+  { label: t('Kosher'), value: 'KOSHER' },
 ];
 
 export const ALLERGY_OPTIONS: LabeledOption[] = [
-  { label: 'Peanuts', value: 'PEANUTS' },
-  { label: 'Tree Nuts', value: 'TREE_NUTS' },
-  { label: 'Milk / Dairy', value: 'MILK' },
-  { label: 'Eggs', value: 'EGGS' },
-  { label: 'Wheat', value: 'WHEAT' },
-  { label: 'Soy', value: 'SOY' },
-  { label: 'Fish', value: 'FISH' },
-  { label: 'Shellfish', value: 'SHELLFISH' },
-  { label: 'Sesame', value: 'SESAME' },
-  { label: 'Mustard', value: 'MUSTARD' },
-  { label: 'Celery', value: 'CELERY' },
+  { label: t('Peanuts'), value: 'PEANUTS' },
+  { label: t('Tree Nuts'), value: 'TREE_NUTS' },
+  { label: t('Milk / Dairy'), value: 'MILK' },
+  { label: t('Eggs'), value: 'EGGS' },
+  { label: t('Wheat'), value: 'WHEAT' },
+  { label: t('Soy'), value: 'SOY' },
+  { label: t('Fish'), value: 'FISH' },
+  { label: t('Shellfish'), value: 'SHELLFISH' },
+  { label: t('Sesame'), value: 'SESAME' },
+  { label: t('Mustard'), value: 'MUSTARD' },
+  { label: t('Celery'), value: 'CELERY' },
 ];
 
 export const INTOLERANCE_OPTIONS: LabeledOption[] = [
-  { label: 'Lactose', value: 'LACTOSE' },
-  { label: 'Fructose', value: 'FRUCTOSE' },
-  { label: 'Histamine', value: 'HISTAMINE' },
-  { label: 'Nightshades', value: 'NIGHTSHADES' },
-  { label: 'Sulfites', value: 'SULFITES' },
-  { label: 'Yeast', value: 'YEAST' },
-  { label: 'Legumes / Beans', value: 'LEGUMES' },
-  { label: 'Artificial Sweeteners', value: 'SWEETENERS' },
+  { label: t('Lactose'), value: 'LACTOSE' },
+  { label: t('Fructose'), value: 'FRUCTOSE' },
+  { label: t('Histamine'), value: 'HISTAMINE' },
+  { label: t('Nightshades'), value: 'NIGHTSHADES' },
+  { label: t('Sulfites'), value: 'SULFITES' },
+  { label: t('Yeast'), value: 'YEAST' },
+  { label: t('Legumes / Beans'), value: 'LEGUMES' },
+  { label: t('Artificial Sweeteners'), value: 'SWEETENERS' },
 ];
 
 export const LIFESTYLE_OPTIONS: LabeledOption[] = [
-  { label: 'No Alcohol', value: 'NO_ALCOHOL' },
-  { label: 'No Caffeine', value: 'NO_CAFFEINE' },
-  { label: 'No Refined Sugar', value: 'NO_REFINED_SUGAR' },
-  { label: 'No Seed Oils', value: 'NO_SEED_OILS' },
-  { label: 'No Processed Foods', value: 'NO_PROCESSED_FOODS' },
-  { label: 'No Artificial Sweeteners', value: 'NO_SWEETENERS' },
-  { label: 'No Carbonated Drinks', value: 'NO_SODA' },
-  { label: 'No Pork', value: 'NO_PORK' },
-  { label: 'No Red Meat', value: 'NO_RED_MEAT' },
+  { label: t('No Alcohol'), value: 'NO_ALCOHOL' },
+  { label: t('No Caffeine'), value: 'NO_CAFFEINE' },
+  { label: t('No Refined Sugar'), value: 'NO_REFINED_SUGAR' },
+  { label: t('No Seed Oils'), value: 'NO_SEED_OILS' },
+  { label: t('No Processed Foods'), value: 'NO_PROCESSED_FOODS' },
+  { label: t('No Artificial Sweeteners'), value: 'NO_SWEETENERS' },
+  { label: t('No Carbonated Drinks'), value: 'NO_SODA' },
+  { label: t('No Pork'), value: 'NO_PORK' },
+  { label: t('No Red Meat'), value: 'NO_RED_MEAT' },
 ];
 
 export const SUPPLEMENT_OPTIONS: LabeledOption[] = [
-  { label: 'Caffeine', value: 'caffeine' },
-  { label: 'Nitrates / Beetroot', value: 'nitrates' },
-  { label: 'Beta-Alanine', value: 'beta_alanine' },
-  { label: 'Creatine', value: 'creatine' },
-  { label: 'Sodium Bicarbonate', value: 'sodium_bicarbonate' },
-  { label: 'Glycerol', value: 'glycerol' },
-  { label: 'Electrolytes', value: 'electrolytes' },
+  { label: t('Caffeine'), value: 'caffeine' },
+  { label: t('Nitrates / Beetroot'), value: 'nitrates' },
+  { label: t('Beta-Alanine'), value: 'beta_alanine' },
+  { label: t('Creatine'), value: 'creatine' },
+  { label: t('Sodium Bicarbonate'), value: 'sodium_bicarbonate' },
+  { label: t('Glycerol'), value: 'glycerol' },
+  { label: t('Electrolytes'), value: 'electrolytes' },
   { label: 'Omega-3', value: 'omega_3' },
-  { label: 'Vitamin D', value: 'vitamin_d' },
-  { label: 'Iron', value: 'iron' },
-  { label: 'Magnesium', value: 'magnesium' },
-  { label: 'Tart Cherry', value: 'tart_cherry' },
-  { label: 'Collagen', value: 'collagen' },
-  { label: 'Probiotics', value: 'probiotics' },
+  { label: t('Vitamin D'), value: 'vitamin_d' },
+  { label: t('Iron'), value: 'iron' },
+  { label: t('Magnesium'), value: 'magnesium' },
+  { label: t('Tart Cherry'), value: 'tart_cherry' },
+  { label: t('Collagen'), value: 'collagen' },
+  { label: t('Probiotics'), value: 'probiotics' },
   { label: 'CoQ10', value: 'coq10' },
 ];
 
 export const TRAINING_PHASE_OPTIONS: LabeledOption[] = [
-  { label: 'Base Phase', value: 'BASE' },
-  { label: 'Build Phase', value: 'BUILD' },
-  { label: 'Taper / Race Week', value: 'RACE' },
-  { label: 'Custom', value: 'CUSTOM' },
+  { label: t('Base Phase'), value: 'BASE' },
+  { label: t('Build Phase'), value: 'BUILD' },
+  { label: t('Taper / Race Week'), value: 'RACE' },
+  { label: t('Custom'), value: 'CUSTOM' },
 ];
 
 export const PHASE_PRESETS: Record<

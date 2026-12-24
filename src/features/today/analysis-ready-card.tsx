@@ -9,6 +9,7 @@ import {
   markAnalysisSeen,
 } from '@/src/features/today/analysisReadyStore';
 import { APP_HREFS } from '@/src/linking/appHrefs';
+import { t } from '@/src/i18n';
 
 type AnalysisReadyCardProps = {
   recent: ActivityListItem[] | undefined;
@@ -44,14 +45,14 @@ export function AnalysisReadyCard({ recent }: AnalysisReadyCardProps) {
 
   if (!hydrated || !ready) return null;
 
-  const title = ready.title.trim() || 'Workout';
+  const title = ready.title.trim() || t('Workout');
 
   return (
-    <View className="mt-6 rounded-xl border border-border bg-card/80 px-4 py-3">
+    <View className="mt-6 rounded-xl border border-border bg-card px-4 py-3">
       <View className="flex-row items-start justify-between gap-3">
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel={`${title} analyzed, view`}
+          accessibilityLabel={t('{title} analyzed, view', { title })}
           className="min-w-0 flex-1 active:opacity-80"
           hitSlop={8}
           onPress={() => {
@@ -60,14 +61,16 @@ export function AnalysisReadyCard({ recent }: AnalysisReadyCardProps) {
             router.push(APP_HREFS.activityDetail(ready.id) as Href);
           }}
         >
-          <Text className="text-xs uppercase tracking-wide text-text-muted">Analysis ready</Text>
+          <Text className="text-xs uppercase tracking-wide text-text-muted">
+            {t('Analysis ready')}
+          </Text>
           <Text className="mt-1 text-sm leading-5 text-text-body" numberOfLines={2}>
-            {title} analyzed → view
+            {t('{title} analyzed → view', { title })}
           </Text>
         </Pressable>
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel="Dismiss analysis ready"
+          accessibilityLabel={t('Dismiss analysis ready')}
           className="px-1 py-0.5 active:opacity-70"
           hitSlop={8}
           onPress={() => {

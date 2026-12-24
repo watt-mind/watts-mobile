@@ -20,6 +20,7 @@ import { useTodayQuery } from '@/src/features/today/useToday';
 import { useKeyboardOverlap } from '@/src/hooks/useKeyboardOverlap';
 import { hapticLight, hapticError, hapticSuccess } from '@/src/lib/haptics';
 import { useThemeColors } from '@/src/theme/useThemeColors';
+import { t } from '@/src/i18n';
 
 const POLL_MS = 2500;
 const MAX_POLL_ATTEMPTS = 30; // ~75s
@@ -49,7 +50,7 @@ export default function DailyCheckinScreen() {
       pollAttemptsRef.current = 0;
       generateCheckin(false, {
         onError: (err) => {
-          setActionError(friendlyError(err, 'Failed to generate questions'));
+          setActionError(friendlyError(err, t('Failed to generate questions')));
         },
       });
     }
@@ -107,7 +108,7 @@ export default function DailyCheckinScreen() {
       router.back();
     } catch (err) {
       hapticError();
-      setActionError(friendlyError(err, 'Failed to submit check-in'));
+      setActionError(friendlyError(err, t('Failed to submit check-in')));
     }
   };
 
@@ -131,14 +132,14 @@ export default function DailyCheckinScreen() {
     if (timedOut && isGenerating) {
       return (
         <View className="flex-1 items-center justify-center bg-surface p-6">
-          <Text className="text-lg font-semibold text-text-primary">Still preparing…</Text>
+          <Text className="text-lg font-semibold text-text-primary">{t('Still preparing…')}</Text>
           <Text className="mt-2 text-center text-sm text-danger">
-            Check-in generation timed out. Retry or continue in Coach Watts.
+            {t('Check-in generation timed out. Retry or continue in Coach Watts.')}
           </Text>
           <View className="mt-6 w-full gap-3">
-            <Button label="Try Again" onPress={handleRetryGenerate} />
-            <Button label="Open Coach Watts" variant="secondary" onPress={openWeb} />
-            <Button label="Go Back" variant="secondary" onPress={() => router.back()} />
+            <Button label={t('Try Again')} onPress={handleRetryGenerate} />
+            <Button label={t('Open Coach Watts')} variant="secondary" onPress={openWeb} />
+            <Button label={t('Go Back')} variant="secondary" onPress={() => router.back()} />
           </View>
         </View>
       );
@@ -165,15 +166,15 @@ export default function DailyCheckinScreen() {
       return (
         <View className="flex-1 items-center justify-center bg-surface p-6">
           <Text className="text-lg font-semibold text-text-primary">
-            Could not prepare check-in
+            {t('Could not prepare check-in')}
           </Text>
           <Text className="mt-2 text-center text-sm text-danger">
-            {friendlyError(displayErr, 'An error occurred during generation.')}
+            {friendlyError(displayErr, t('An error occurred during generation.'))}
           </Text>
           <View className="mt-6 w-full gap-3">
-            <Button label="Try Again" onPress={handleRetryGenerate} />
-            <Button label="Open Coach Watts" variant="secondary" onPress={openWeb} />
-            <Button label="Go Back" variant="secondary" onPress={() => router.back()} />
+            <Button label={t('Try Again')} onPress={handleRetryGenerate} />
+            <Button label={t('Open Coach Watts')} variant="secondary" onPress={openWeb} />
+            <Button label={t('Go Back')} variant="secondary" onPress={() => router.back()} />
           </View>
         </View>
       );
@@ -183,10 +184,10 @@ export default function DailyCheckinScreen() {
       return (
         <View className="flex-1 bg-surface pt-2" testID="daily-checkin-generating">
           <Text className="mb-1 text-base font-semibold text-text-primary">
-            Preparing your questions…
+            {t('Preparing your questions…')}
           </Text>
           <Text className="mb-6 text-xs text-text-muted">
-            Coach is analyzing your recent training to tailor today&apos;s check-in.
+            {t("Coach is analyzing your recent training to tailor today's check-in.")}
           </Text>
           <View className="gap-4">
             <Skeleton className="h-16 w-full rounded-xl" />
@@ -202,23 +203,23 @@ export default function DailyCheckinScreen() {
       return (
         <View className="flex-1 items-center justify-center bg-surface p-6">
           <Text className="text-base font-semibold text-text-primary">
-            Nothing to check in today
+            {t('Nothing to check in today')}
           </Text>
           <Text className="mt-2 text-center text-sm text-text-muted">
-            Coach will ask when it matters.
+            {t('Coach will ask when it matters.')}
           </Text>
           <View className="mt-6 w-full gap-3">
             <Button
-              label="Log wellness instead"
+              label={t('Log wellness instead')}
               onPress={() => router.replace('/(app)/(tabs)/log?section=wellness' as Href)}
             />
             <Button
-              label="Generate questions"
+              label={t('Generate questions')}
               variant="secondary"
               loading={generateMutation.isPending}
               onPress={handleRetryGenerate}
             />
-            <Button label="Go Back" variant="secondary" onPress={() => router.back()} />
+            <Button label={t('Go Back')} variant="secondary" onPress={() => router.back()} />
           </View>
         </View>
       );
@@ -232,26 +233,26 @@ export default function DailyCheckinScreen() {
         keyboardShouldPersistTaps="handled"
       >
         {isDailyCheckinCompleted(checkin) ? (
-          <Text className="mb-2 text-xs text-brand">Already completed — you can edit answers.</Text>
+          <Text className="mb-2 text-xs text-brand">
+            {t('Already completed — you can edit answers.')}
+          </Text>
         ) : null}
 
         <View className="mt-2 gap-4">
           {checkin.questions.map((q) => {
             const currentAnswer = answers[q.id];
             return (
-              <View key={q.id} className="rounded-xl border border-border bg-card/40 p-4">
+              <View key={q.id} className="rounded-xl border border-border bg-card p-4">
                 <Text className="text-base leading-6 text-text-body">{q.text}</Text>
                 <View className="mt-4 flex-row gap-3">
                   <Pressable
                     testID={`daily-checkin-${q.id}-yes`}
                     accessibilityRole="button"
-                    accessibilityLabel={`Yes: ${q.text}`}
+                    accessibilityLabel={t('Yes: {text}', { text: q.text })}
                     accessibilityState={{ selected: currentAnswer === 'YES' }}
                     onPress={() => onAnswer(q.id, 'YES')}
                     className={`flex-1 items-center justify-center rounded-lg border py-2.5 ${
-                      currentAnswer === 'YES'
-                        ? 'border-brand bg-brand/10'
-                        : 'border-border bg-card/60'
+                      currentAnswer === 'YES' ? 'border-brand bg-brand/10' : 'border-border bg-card'
                     }`}
                   >
                     <Text
@@ -259,7 +260,7 @@ export default function DailyCheckinScreen() {
                         currentAnswer === 'YES' ? 'text-brand' : 'text-text-muted'
                       }`}
                     >
-                      YES
+                      {t('YES')}
                     </Text>
                   </Pressable>
                   <Pressable
@@ -270,8 +271,8 @@ export default function DailyCheckinScreen() {
                     onPress={() => onAnswer(q.id, 'NO')}
                     className={`flex-1 items-center justify-center rounded-lg border py-2.5 ${
                       currentAnswer === 'NO'
-                        ? 'border-red-500 bg-red-500/10'
-                        : 'border-border bg-card/60'
+                        ? 'border-danger bg-danger/10'
+                        : 'border-border bg-card'
                     }`}
                   >
                     <Text
@@ -279,7 +280,7 @@ export default function DailyCheckinScreen() {
                         currentAnswer === 'NO' ? 'text-danger' : 'text-text-muted'
                       }`}
                     >
-                      NO
+                      {t('NO')}
                     </Text>
                   </Pressable>
                 </View>
@@ -290,12 +291,12 @@ export default function DailyCheckinScreen() {
 
         <View className="mt-6">
           <Text className="mb-2 text-xs uppercase tracking-wide text-text-muted">
-            Notes for Coach (Optional)
+            {t('Notes for Coach (Optional)')}
           </Text>
           <TextInput
             testID="daily-checkin-notes"
-            className="min-h-[80px] w-full rounded-lg border border-border bg-card/40 px-3 py-2 text-base text-text-primary"
-            placeholder="Add context about how you feel, soreness, stress..."
+            className="min-h-[80px] w-full rounded-lg border border-border bg-card px-3 py-2 text-base text-text-primary"
+            placeholder={t('Add context about how you feel, soreness, stress...')}
             placeholderTextColor={theme.textMuted}
             multiline
             numberOfLines={3}
@@ -316,7 +317,7 @@ export default function DailyCheckinScreen() {
     <View className="flex-1 justify-end">
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel="Dismiss daily check-in"
+        accessibilityLabel={t('Dismiss daily check-in')}
         className="absolute inset-0 bg-black/60"
         onPress={() => {
           Keyboard.dismiss();
@@ -328,7 +329,7 @@ export default function DailyCheckinScreen() {
         testID="daily-checkin-sheet"
         accessibilityViewIsModal={Platform.OS === 'ios'}
         accessibilityRole="summary"
-        accessibilityLabel="Daily Coach Check-In"
+        accessibilityLabel={t('Daily Coach Check-In')}
         className="h-[88%] rounded-t-3xl bg-surface px-6 pt-4"
         style={{ paddingBottom: 40 + overlap }}
       >
@@ -336,20 +337,20 @@ export default function DailyCheckinScreen() {
 
         <View className="mb-4 flex-row items-start justify-between">
           <View className="min-w-0 flex-1 pr-3">
-            <Text className="text-xl font-bold text-text-primary">Daily Coach Check-In</Text>
+            <Text className="text-xl font-bold text-text-primary">{t('Daily Coach Check-In')}</Text>
             <Text className="mt-0.5 text-xs leading-4 text-text-muted">
-              Answer a few quick questions to tailor today&apos;s training.
+              {t("Answer a few quick questions to tailor today's training.")}
             </Text>
           </View>
           <Pressable
             testID="daily-checkin-cancel"
             accessibilityRole="button"
-            accessibilityLabel="Cancel daily check-in"
+            accessibilityLabel={t('Cancel daily check-in')}
             hitSlop={8}
             className="p-1 active:opacity-70"
             onPress={() => router.back()}
           >
-            <Text className="text-base font-semibold text-text-muted">Cancel</Text>
+            <Text className="text-base font-semibold text-text-muted">{t('Cancel')}</Text>
           </Pressable>
         </View>
 
@@ -359,7 +360,7 @@ export default function DailyCheckinScreen() {
           <View className="border-t border-border bg-surface pt-3">
             <Button
               testID="daily-checkin-submit"
-              label="Submit Check-In"
+              label={t('Submit Check-In')}
               disabled={!allAnswered}
               loading={submitMutation.isPending}
               onPress={onSubmit}

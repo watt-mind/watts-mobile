@@ -3,6 +3,7 @@ import type {
   RecommendationDriverRow,
   RecommendationRecoveryAnalysis,
 } from './types';
+import { t } from '@/src/i18n';
 
 type RecoveryAnalysis = RecommendationRecoveryAnalysis;
 
@@ -18,21 +19,21 @@ function recoveryRows(analysis: RecoveryAnalysis | null | undefined): Recommenda
   const rows: RecommendationDriverRow[] = [];
   const sleep = trimLabel(analysis.sleep_quality);
   if (sleep) {
-    rows.push({ id: 'sleep_quality', kind: 'recovery', label: 'Sleep quality', value: sleep });
+    rows.push({ id: 'sleep_quality', kind: 'recovery', label: t('Sleep quality'), value: sleep });
   }
   const hrv = trimLabel(analysis.hrv_status);
   if (hrv) {
-    rows.push({ id: 'hrv_status', kind: 'recovery', label: 'HRV status', value: hrv });
+    rows.push({ id: 'hrv_status', kind: 'recovery', label: t('HRV status'), value: hrv });
   }
   const fatigue = trimLabel(analysis.fatigue_level);
   if (fatigue) {
-    rows.push({ id: 'fatigue_level', kind: 'recovery', label: 'Fatigue', value: fatigue });
+    rows.push({ id: 'fatigue_level', kind: 'recovery', label: t('Fatigue'), value: fatigue });
   }
   if (analysis.readiness_score != null && Number.isFinite(analysis.readiness_score)) {
     rows.push({
       id: 'readiness_score',
       kind: 'recovery',
-      label: 'Readiness',
+      label: t('Readiness'),
       value: String(analysis.readiness_score),
     });
   }
@@ -102,7 +103,7 @@ export function mapRecommendationDrivers(input: {
     rows.push({
       id: 'fuel_state',
       kind: 'fuel',
-      label: 'Fueling',
+      label: t('Fueling'),
       value: fuel,
     });
   }

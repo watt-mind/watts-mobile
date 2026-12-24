@@ -15,6 +15,7 @@ import type {
   MonthlyProgressSummary,
   MonthlyViewMode,
 } from './types';
+import { dateLocale, t, tTerm } from '@/src/i18n';
 
 function asRecord(value: unknown): Record<string, unknown> | null {
   if (!value || typeof value !== 'object') return null;
@@ -59,8 +60,9 @@ export function mapMonthlyComparisonPayload(json: unknown): MonthlyComparisonPay
   const last = asRecord(root.lastMonth) || {};
 
   return {
-    currentMonthName: typeof current.name === 'string' && current.name ? current.name : 'Current',
-    lastMonthName: typeof last.name === 'string' && last.name ? last.name : 'Last month',
+    currentMonthName:
+      typeof current.name === 'string' && current.name ? tTerm(current.name) : t('Current'),
+    lastMonthName: typeof last.name === 'string' && last.name ? tTerm(last.name) : t('Last month'),
     todayDay: Math.max(1, Math.min(31, Math.round(asFiniteNumber(root.todayDay) || 1))),
     currentDaily: mapDayMap(current.daily) as Record<number, MonthlyDayMetrics>,
     lastDaily: mapDayMap(last.daily) as Record<number, MonthlyDayMetrics>,
@@ -111,7 +113,9 @@ export function formatMetricValue(
 ): string {
   const rounded = Math.round(toDisplayMetricValue(value, metric, distanceUnits));
   const label = metricUnitLabel(metric, distanceUnits);
-  return label ? `${rounded.toLocaleString()}${label}` : rounded.toLocaleString();
+  return label
+    ? `${rounded.toLocaleString(dateLocale())}${label}`
+    : rounded.toLocaleString(dateLocale());
 }
 
 export function summarizeMonthlyProgress(
@@ -176,7 +180,7 @@ export function mapMonthlyChartSeries(
       key: 'current',
       label: payload.currentMonthName,
       unit: seriesUnit,
-      color: Colors.brand,
+      color: Colors.chartGreen,
       points: pointsCurrent,
     },
     {

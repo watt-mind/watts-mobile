@@ -69,7 +69,7 @@ describe('formatVolumeHours', () => {
 describe('blockTypeAccent / shortBlockLabel', () => {
   it('maps race accent and short name via theme tokens', () => {
     expect(blockTypeAccent('RACE')).toBe(Colors.planBlocks.RACE);
-    expect(blockTypeAccent('unknown')).toBe(Colors.brand);
+    expect(blockTypeAccent('unknown')).toBe(Colors.chartGreen);
     expect(shortBlockLabel('Race Week')).toBe('Race');
   });
 });

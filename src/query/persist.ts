@@ -3,9 +3,11 @@ import { createAsyncStoragePersister } from '@tanstack/query-async-storage-persi
 import { defaultShouldDehydrateQuery, type Query } from '@tanstack/react-query';
 import type { PersistedClient } from '@tanstack/react-query-persist-client';
 
-const PERSIST_KEY = 'watts.reactQuery.v2';
-/** Written by builds that kept the whole profile; deleted, never read. */
-const LEGACY_PERSIST_KEY = 'watts.reactQuery.v1';
+import { encryptedStorage } from './encryptedStorage';
+
+const PERSIST_KEY = 'watts.reactQuery.v3';
+/** Written unencrypted by older builds; deleted, never read. */
+const LEGACY_PERSIST_KEYS = ['watts.reactQuery.v1', 'watts.reactQuery.v2'];
 
 const ACTIVITY_PERSIST_KINDS = new Set(['upcoming', 'recent', 'planned', 'detail']);
 
@@ -38,7 +40,7 @@ export function shouldDehydratePersistedQuery(query: Query): boolean {
   return defaultShouldDehydrateQuery(query) && shouldPersistQuery(query);
 }
 
-/** Profile fields nothing needs offline. AsyncStorage is plain text, so they stay out of it. */
+/** Profile fields nothing needs offline. They stay off the disk, although it is encrypted. */
 const PRIVATE_PROFILE_FIELDS = new Set(['email', 'dob', 'aiContext']);
 
 /**
@@ -67,11 +69,11 @@ export function redactPersistedClient(client: PersistedClient): PersistedClient 
 }
 
 export async function removeLegacyPersistedCache(): Promise<void> {
-  await AsyncStorage.removeItem(LEGACY_PERSIST_KEY);
+  await AsyncStorage.multiRemove(LEGACY_PERSIST_KEYS);
 }
 
 export const queryPersister = createAsyncStoragePersister({
-  storage: AsyncStorage,
+  storage: encryptedStorage,
   key: PERSIST_KEY,
   throttleTime: 1000,
   serialize: (client) => JSON.stringify(redactPersistedClient(client)),
@@ -79,6 +81,6 @@ export const queryPersister = createAsyncStoragePersister({
 
 /** Drop the persisted offline cache (e.g. after switching instance URL). */
 export async function clearPersistedQueryCache(): Promise<void> {
-  await AsyncStorage.removeItem(PERSIST_KEY);
+  await encryptedStorage.removeItem(PERSIST_KEY);
   await removeLegacyPersistedCache();
 }

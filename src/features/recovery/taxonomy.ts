@@ -1,20 +1,19 @@
-import type { SFSymbol } from 'expo-symbols';
-
+import type { IconName } from '@/src/components/AppIcon';
 import type {
   JourneyEventCategory,
   JourneyEventOptionId,
   JourneyEventType,
   SeverityPresetId,
 } from './types';
+import { t } from '@/src/i18n';
 
 /** Keep in sync with coach-wattz RecoveryContextSlideover journeyEventOptions. */
 export type JourneyEventOption = {
   id: JourneyEventOptionId;
   title: string;
   subtitle: string;
-  /** SF Symbol for iOS; emoji fallback elsewhere (mirrors web Lucide icons). */
-  sf: SFSymbol;
-  emoji: string;
+  /** Same icon as on the web. */
+  icon: IconName;
   category: JourneyEventCategory;
   eventType: JourneyEventType;
 };
@@ -22,91 +21,81 @@ export type JourneyEventOption = {
 export const JOURNEY_EVENT_OPTIONS: JourneyEventOption[] = [
   {
     id: 'illness',
-    title: 'Illness / sick',
-    subtitle: 'Cold, fever, flu, feeling run down, or unexplained crash.',
-    sf: 'thermometer',
-    emoji: '🌡️',
+    title: t('Illness / sick'),
+    subtitle: t('Cold, fever, flu, feeling run down, or unexplained crash.'),
+    icon: 'thermometer',
     category: 'FATIGUE',
     eventType: 'WELLNESS_CHECK',
   },
   {
     id: 'injury',
-    title: 'Injury / pain',
-    subtitle: 'Pain, soreness, or something that may limit normal training.',
-    sf: 'cross.case.fill',
-    emoji: '🩹',
+    title: t('Injury / pain'),
+    subtitle: t('Pain, soreness, or something that may limit normal training.'),
+    icon: 'first-aid',
     category: 'MUSCLE_PAIN',
     eventType: 'SYMPTOM',
   },
   {
     id: 'fatigue',
-    title: 'Fatigue / heavy legs',
-    subtitle: 'Low energy, unusually hard effort, flat legs, or poor readiness.',
-    sf: 'battery.25percent',
-    emoji: '🪫',
+    title: t('Fatigue / heavy legs'),
+    subtitle: t('Low energy, unusually hard effort, flat legs, or poor readiness.'),
+    icon: 'battery-low',
     category: 'FATIGUE',
     eventType: 'SYMPTOM',
   },
   {
     id: 'sleep',
-    title: 'Poor sleep',
-    subtitle: 'Short sleep, frequent wakeups, restless night, or poor sleep quality.',
-    sf: 'moon.stars',
-    emoji: '🌙',
+    title: t('Poor sleep'),
+    subtitle: t('Short sleep, frequent wakeups, restless night, or poor sleep quality.'),
+    icon: 'moon-stars',
     category: 'SLEEP',
     eventType: 'WELLNESS_CHECK',
   },
   {
     id: 'mood',
-    title: 'Mood / stress',
-    subtitle: 'Stress, anxiety, emotional strain, or feeling mentally off.',
-    sf: 'cloud.bolt',
-    emoji: '⛈️',
+    title: t('Mood / stress'),
+    subtitle: t('Stress, anxiety, emotional strain, or feeling mentally off.'),
+    icon: 'cloud-lightning',
     category: 'MOOD',
     eventType: 'WELLNESS_CHECK',
   },
   {
     id: 'gi',
-    title: 'GI issues',
-    subtitle: 'Nausea, bloating, stomach discomfort, or gut problems during training.',
-    sf: 'allergens',
-    emoji: '🐚',
+    title: t('GI issues'),
+    subtitle: t('Nausea, bloating, stomach discomfort, or gut problems during training.'),
+    icon: 'flower',
     category: 'GI_DISTRESS',
     eventType: 'SYMPTOM',
   },
   {
     id: 'cramping',
-    title: 'Cramping',
-    subtitle: 'Muscle cramping, tightness, or spasms affecting performance.',
-    sf: 'bolt.fill',
-    emoji: '⚡️',
+    title: t('Cramping'),
+    subtitle: t('Muscle cramping, tightness, or spasms affecting performance.'),
+    icon: 'spiral',
     category: 'CRAMPING',
     eventType: 'SYMPTOM',
   },
   {
     id: 'dizziness',
-    title: 'Dizziness',
-    subtitle: 'Lightheadedness, dizziness, or feeling unstable.',
-    sf: 'arrow.triangle.2.circlepath',
-    emoji: '💫',
+    title: t('Dizziness'),
+    subtitle: t('Lightheadedness, dizziness, or feeling unstable.'),
+    icon: 'arrows-clockwise',
     category: 'DIZZINESS',
     eventType: 'SYMPTOM',
   },
   {
     id: 'hunger',
-    title: 'Hunger / underfueled',
-    subtitle: 'Low energy from underfueling, hunger, or poor intake.',
-    sf: 'fork.knife',
-    emoji: '🍽️',
+    title: t('Hunger / underfueled'),
+    subtitle: t('Low energy from underfueling, hunger, or poor intake.'),
+    icon: 'fork-knife',
     category: 'HUNGER',
     eventType: 'SYMPTOM',
   },
   {
     id: 'note',
-    title: 'General recovery note',
-    subtitle: 'Anything unusual you want Coach Watts to remember or correlate.',
-    sf: 'square.and.pencil',
-    emoji: '📝',
+    title: t('General recovery note'),
+    subtitle: t('Anything unusual you want Coach Watts to remember or correlate.'),
+    icon: 'note-pencil',
     category: 'FATIGUE',
     eventType: 'RECOVERY_NOTE',
   },
@@ -117,32 +106,28 @@ export const SEVERITY_PRESETS: {
   label: string;
   value: number;
   description: string;
-  sf: SFSymbol;
-  emoji: string;
+  icon: IconName;
 }[] = [
   {
     id: 'mild',
-    label: 'Mild',
+    label: t('Mild'),
     value: 3,
-    description: 'Noticeable but manageable.',
-    sf: 'leaf',
-    emoji: '🍃',
+    description: t('Noticeable but manageable.'),
+    icon: 'leaf',
   },
   {
     id: 'moderate',
-    label: 'Moderate',
+    label: t('Moderate'),
     value: 6,
-    description: 'Clearly affecting recovery or training.',
-    sf: 'gauge.with.dots.needle.33percent',
-    emoji: '📊',
+    description: t('Clearly affecting recovery or training.'),
+    icon: 'gauge',
   },
   {
     id: 'severe',
-    label: 'Severe',
+    label: t('Severe'),
     value: 9,
-    description: 'Strong impact, likely explains major disruption.',
-    sf: 'exclamationmark.triangle',
-    emoji: '⚠️',
+    description: t('Strong impact, likely explains major disruption.'),
+    icon: 'warning',
   },
 ];
 

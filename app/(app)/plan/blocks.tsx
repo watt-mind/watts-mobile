@@ -15,13 +15,14 @@ import { hapticError, hapticLight, hapticSuccess } from '@/src/lib/haptics';
 import { APP_HREFS } from '@/src/linking/appHrefs';
 import { parseDecimal } from '@/src/lib/parseDecimal';
 import { useThemeColors } from '@/src/theme/useThemeColors';
+import { t, tn, tTerm } from '@/src/i18n';
 
 const BLOCK_TYPES = [
-  { id: 'BASE', label: 'Base' },
-  { id: 'BUILD', label: 'Build' },
-  { id: 'PEAK', label: 'Peak' },
-  { id: 'RACE', label: 'Race' },
-  { id: 'TRANSITION', label: 'Transition' },
+  { id: 'BASE', label: t('Base') },
+  { id: 'BUILD', label: t('Build') },
+  { id: 'PEAK', label: t('Peak') },
+  { id: 'RACE', label: t('Race') },
+  { id: 'TRANSITION', label: t('Transition') },
 ] as const;
 
 export default function PlanBlocksScreen() {
@@ -47,7 +48,7 @@ export default function PlanBlocksScreen() {
       hapticSuccess();
     } catch (err) {
       hapticError();
-      setError(friendlyError(err, 'Could not update blocks'));
+      setError(friendlyError(err, t('Could not update blocks')));
     } finally {
       setBusy(false);
     }
@@ -61,7 +62,7 @@ export default function PlanBlocksScreen() {
 
     const options = [
       {
-        label: 'Rename',
+        label: t('Rename'),
         onPress: () => {
           setRenameTarget({ id: b.id, name: b.name });
           setRenameValue(b.name);
@@ -70,7 +71,7 @@ export default function PlanBlocksScreen() {
       ...(index > 0
         ? [
             {
-              label: 'Move up',
+              label: t('Move up'),
               onPress: () => {
                 const next = [...blocks];
                 const tmp = next[index - 1]!;
@@ -89,7 +90,7 @@ export default function PlanBlocksScreen() {
       ...(index < blocks.length - 1
         ? [
             {
-              label: 'Move down',
+              label: t('Move down'),
               onPress: () => {
                 const next = [...blocks];
                 const tmp = next[index + 1]!;
@@ -106,7 +107,7 @@ export default function PlanBlocksScreen() {
           ]
         : []),
       {
-        label: '+1 week',
+        label: t('+1 week'),
         onPress: () =>
           void run(() =>
             patch.mutateAsync({
@@ -119,7 +120,7 @@ export default function PlanBlocksScreen() {
       ...(b.durationWeeks > 1
         ? [
             {
-              label: '−1 week',
+              label: t('−1 week'),
               onPress: () =>
                 void run(() =>
                   patch.mutateAsync({
@@ -134,13 +135,13 @@ export default function PlanBlocksScreen() {
       ...(blocks.length > 1
         ? [
             {
-              label: 'Delete',
+              label: t('Delete'),
               style: 'destructive' as const,
               onPress: () => {
-                Alert.alert('Delete block?', b.name, [
-                  { text: 'Cancel', style: 'cancel' },
+                Alert.alert(t('Delete block?'), b.name, [
+                  { text: t('Cancel'), style: 'cancel' },
                   {
-                    text: 'Delete',
+                    text: t('Delete'),
                     style: 'destructive',
                     onPress: () =>
                       void run(() => remove.mutateAsync({ planId: shell.id, blockId: b.id })),
@@ -150,7 +151,7 @@ export default function PlanBlocksScreen() {
             },
           ]
         : []),
-      { label: 'Cancel', style: 'cancel' as const },
+      { label: t('Cancel'), style: 'cancel' as const },
     ];
 
     showActionSheet({ title: b.name, options });
@@ -158,16 +159,16 @@ export default function PlanBlocksScreen() {
 
   return (
     <>
-      <Stack.Screen options={{ title: 'Edit blocks', headerShown: true }} />
+      <Stack.Screen options={{ title: t('Edit blocks'), headerShown: true }} />
       {plan.isLoading && !shell ? (
         <ListSkeleton rows={4} />
       ) : (
         <ScrollView className="flex-1 bg-surface" contentContainerClassName="px-6 pb-12 pt-4">
           {!shell ? (
             <View className="gap-3">
-              <Text className="text-base text-text-muted">No active plan.</Text>
+              <Text className="text-base text-text-muted">{t('No active plan.')}</Text>
               <Button
-                label="Create plan"
+                label={t('Create plan')}
                 onPress={() => router.push(APP_HREFS.planCreate as Href)}
               />
             </View>
@@ -179,7 +180,9 @@ export default function PlanBlocksScreen() {
                 </View>
               ) : null}
 
-              <Text className="mb-2 text-sm text-text-muted">Tap a phase to reorder or edit.</Text>
+              <Text className="mb-2 text-sm text-text-muted">
+                {t('Tap a phase to reorder or edit.')}
+              </Text>
               <View>
                 {blocks.map((b, index) => (
                   <AnimatedPressable
@@ -188,12 +191,16 @@ export default function PlanBlocksScreen() {
                     disabled={busy}
                     onPress={() => openBlockActions(index)}
                     accessibilityRole="button"
-                    accessibilityLabel={`${b.name}, ${humanizeBlockType(b.type)}`}
+                    accessibilityLabel={`${tTerm(b.name)}, ${humanizeBlockType(b.type)}`}
                     className="border-b border-border/80 py-3"
                   >
-                    <Text className="text-base font-medium text-text-primary">{b.name}</Text>
+                    <Text className="text-base font-medium text-text-primary">{tTerm(b.name)}</Text>
                     <Text className="mt-1 text-sm text-text-muted">
-                      {[humanizeBlockType(b.type), `${b.durationWeeks} weeks`, b.primaryFocus]
+                      {[
+                        humanizeBlockType(b.type),
+                        tn(b.durationWeeks, '{count} week', '{count} weeks'),
+                        b.primaryFocus,
+                      ]
                         .filter(Boolean)
                         .join(' · ')}
                     </Text>
@@ -201,10 +208,12 @@ export default function PlanBlocksScreen() {
                 ))}
               </View>
 
-              <Text className="mb-2 mt-6 text-sm font-medium text-text-muted">Add block</Text>
+              <Text className="mb-2 mt-6 text-sm font-medium text-text-muted">
+                {t('Add block')}
+              </Text>
               <TextInput
                 className="mb-2 rounded-xl border border-border-strong bg-card px-3 py-2.5 text-text-primary"
-                placeholder="Name"
+                placeholder={t('Name')}
                 placeholderTextColor={theme.textMuted}
                 value={name}
                 onChangeText={setName}
@@ -234,14 +243,14 @@ export default function PlanBlocksScreen() {
               </View>
               <TextInput
                 className="mb-3 rounded-xl border border-border-strong bg-card px-3 py-2.5 text-text-primary"
-                placeholder="Duration weeks"
+                placeholder={t('Duration weeks')}
                 placeholderTextColor={theme.textMuted}
                 keyboardType="number-pad"
                 value={weeks}
                 onChangeText={setWeeks}
               />
               <Button
-                label="Add block"
+                label={t('Add block')}
                 loading={busy}
                 disabled={busy || !name.trim()}
                 onPress={() => {
@@ -275,17 +284,17 @@ export default function PlanBlocksScreen() {
         keyboard
         testID="plan-block-rename-sheet"
       >
-        <Text className="mb-3 text-lg font-semibold text-text-primary">Rename block</Text>
+        <Text className="mb-3 text-lg font-semibold text-text-primary">{t('Rename block')}</Text>
         <TextInput
           className="mb-4 rounded-xl border border-border-strong bg-card px-3 py-2.5 text-text-primary"
           value={renameValue}
           onChangeText={setRenameValue}
-          placeholder="Name"
+          placeholder={t('Name')}
           placeholderTextColor={theme.textMuted}
           autoFocus
         />
         <Button
-          label="Save"
+          label={t('Save')}
           loading={busy}
           disabled={busy || !renameValue.trim() || !shell || !renameTarget}
           onPress={() => {
@@ -302,7 +311,7 @@ export default function PlanBlocksScreen() {
           }}
         />
         <View className="mt-3">
-          <Button label="Cancel" variant="secondary" onPress={() => setRenameTarget(null)} />
+          <Button label={t('Cancel')} variant="secondary" onPress={() => setRenameTarget(null)} />
         </View>
       </BottomSheet>
     </>

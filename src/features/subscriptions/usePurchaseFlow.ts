@@ -10,17 +10,20 @@ import { createPurchaseLock, withPurchaseLock, type PurchaseLock } from './purch
 import { purchaseStorePackage, restoreStorePurchases } from './revenueCat';
 import type { PlanChangeKind, StorePackage } from './types';
 import { useReconcileSubscription, useSubscriptionSummary } from './useSubscriptions';
+import { t } from '@/src/i18n';
 
 export type PurchaseFeedback = { type: 'success' | 'error' | 'info'; text: string } | null;
 
 function confirmDoubleBilling(): Promise<boolean> {
   return new Promise((resolve) => {
     Alert.alert(
-      'You already have a web subscription',
-      'Your Coach Watts access is already billed on coachwatts.com. Subscribing here creates a second subscription — you would be charged twice until you cancel the web one.',
+      t('You already have a web subscription'),
+      t(
+        'Your Coach Watts access is already billed on coachwatts.com. Subscribing here creates a second subscription — you would be charged twice until you cancel the web one.',
+      ),
       [
-        { text: 'Cancel', style: 'cancel', onPress: () => resolve(false) },
-        { text: 'Subscribe anyway', style: 'destructive', onPress: () => resolve(true) },
+        { text: t('Cancel'), style: 'cancel', onPress: () => resolve(false) },
+        { text: t('Subscribe anyway'), style: 'destructive', onPress: () => resolve(true) },
       ],
       { cancelable: true, onDismiss: () => resolve(false) },
     );
@@ -49,7 +52,7 @@ export function usePurchaseFlow(source: string) {
 
   const confirmWithServer = useCallback(
     async (successMessage: string) => {
-      setOperation('Confirming with Coach Watts…');
+      setOperation(t('Confirming with Coach Watts…'));
       try {
         await reconcile.mutateAsync();
         hapticSuccess();
@@ -57,7 +60,9 @@ export function usePurchaseFlow(source: string) {
       } catch {
         setFeedback({
           type: 'info',
-          text: 'The store completed the action, but Coach Watts is still confirming it. Pull down to refresh shortly.',
+          text: t(
+            'The store completed the action, but Coach Watts is still confirming it. Pull down to refresh shortly.',
+          ),
         });
       } finally {
         setOperation(null);
@@ -82,7 +87,9 @@ export function usePurchaseFlow(source: string) {
         if (summaryQueryState(summary) !== 'ready') {
           setFeedback({
             type: 'error',
-            text: 'We could not confirm your current subscription status. Pull down to refresh and try again.',
+            text: t(
+              'We could not confirm your current subscription status. Pull down to refresh and try again.',
+            ),
           });
           return;
         }
@@ -92,7 +99,9 @@ export function usePurchaseFlow(source: string) {
         setFeedback(null);
         setBusyPackageId(item.id);
         hapticLight();
-        setOperation(`Opening ${item.tier === 'PRO' ? 'Pro' : 'Supporter'} checkout…`);
+        setOperation(
+          t('Opening {tier} checkout…', { tier: item.tier === 'PRO' ? 'Pro' : 'Supporter' }),
+        );
 
         // Stacking a store purchase on top of web billing charges twice.
         if (hasActiveWebSubscription(summary.data)) {
@@ -124,11 +133,11 @@ export function usePurchaseFlow(source: string) {
 
           if (outcome === 'cancelled') {
             trackPaywallEvent('purchase_cancelled', { source, tier: item.tier });
-            setFeedback({ type: 'info', text: 'Purchase canceled. Nothing was charged.' });
+            setFeedback({ type: 'info', text: t('Purchase canceled. Nothing was charged.') });
           } else if (outcome === 'pending') {
             setFeedback({
               type: 'info',
-              text: 'Payment is pending. Access will update after the store confirms it.',
+              text: t('Payment is pending. Access will update after the store confirms it.'),
             });
           } else {
             trackPaywallEvent('purchase_completed', {
@@ -137,14 +146,14 @@ export function usePurchaseFlow(source: string) {
               period: item.period,
             });
             await confirmWithServer(
-              'Subscription confirmed! Your Coach Watts access is up to date.',
+              t('Subscription confirmed! Your Coach Watts access is up to date.'),
             );
           }
         } catch (error) {
           trackPaywallEvent('purchase_failed', { source, tier: item.tier });
           setFeedback({
             type: 'error',
-            text: friendlyError(error, 'Purchase could not be completed'),
+            text: friendlyError(error, t('Purchase could not be completed')),
           });
         } finally {
           setOperation(null);
@@ -158,7 +167,7 @@ export function usePurchaseFlow(source: string) {
   const restore = useCallback(async () => {
     setFeedback(null);
     hapticLight();
-    setOperation('Restoring purchases…');
+    setOperation(t('Restoring purchases…'));
     trackPaywallEvent('restore_started', { source });
     try {
       const found = await restoreStorePurchases();
@@ -167,15 +176,22 @@ export function usePurchaseFlow(source: string) {
         setFeedback({
           type: 'info',
           text: entitledElsewhere
-            ? 'No App Store or Google Play purchases were found for this store account. Your Coach Watts access is active through another provider — nothing to restore.'
-            : 'No restorable purchases were found for this store account. Make sure you are signed into the Apple ID or Google Play account used for the purchase.',
+            ? t(
+                'No App Store or Google Play purchases were found for this store account. Your Coach Watts access is active through another provider — nothing to restore.',
+              )
+            : t(
+                'No restorable purchases were found for this store account. Make sure you are signed into the Apple ID or Google Play account used for the purchase.',
+              ),
         });
         return;
       }
       trackPaywallEvent('restore_completed', { source });
-      await confirmWithServer('Purchases restored and linked to this Coach Watts account.');
+      await confirmWithServer(t('Purchases restored and linked to this Coach Watts account.'));
     } catch (error) {
-      setFeedback({ type: 'error', text: friendlyError(error, 'Purchases could not be restored') });
+      setFeedback({
+        type: 'error',
+        text: friendlyError(error, t('Purchases could not be restored')),
+      });
     } finally {
       setOperation(null);
     }
@@ -189,6 +205,6 @@ export function usePurchaseFlow(source: string) {
     setFeedback,
     purchase,
     restore,
-    isRestoring: operation === 'Restoring purchases…',
+    isRestoring: operation === t('Restoring purchases…'),
   };
 }

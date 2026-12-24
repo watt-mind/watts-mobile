@@ -9,6 +9,7 @@ const HC_CHANGES_TOKEN_KEY = 'watts.health.hcChangesToken.v1';
 
 let defined = false;
 let hkObserverRemovers: { remove: () => boolean }[] = [];
+let hkCoalesceTimer: ReturnType<typeof setTimeout> | null = null;
 let hcChangesPollTimer: ReturnType<typeof setInterval> | null = null;
 
 function logErrorToSentry(err: unknown, context: string): void {
@@ -173,6 +174,11 @@ async function drainHealthConnectChanges(): Promise<boolean> {
   }
 }
 
+function cancelScheduledHealthKitPass(): void {
+  if (hkCoalesceTimer) clearTimeout(hkCoalesceTimer);
+  hkCoalesceTimer = null;
+}
+
 async function registerHealthKitBackgroundDelivery(): Promise<void> {
   if (Platform.OS !== 'ios') return;
   try {
@@ -206,16 +212,18 @@ async function registerHealthKitBackgroundDelivery(): Promise<void> {
     }
     hkObserverRemovers = [];
 
-    let coalesceTimer: ReturnType<typeof setTimeout> | null = null;
     const schedulePass = () => {
-      if (coalesceTimer) clearTimeout(coalesceTimer);
-      coalesceTimer = setTimeout(() => {
+      cancelScheduledHealthKitPass();
+      // Woken in the background, iOS gives the app only a few seconds.
+      const delayMs = AppState.currentState === 'active' ? 5000 : 1000;
+      hkCoalesceTimer = setTimeout(() => {
+        hkCoalesceTimer = null;
         void (async () => {
           if (!(await canReadHealthDataNow())) return;
           const { runHealthSyncPass } = await import('./orchestrator');
           await runHealthSyncPass();
         })().catch((err) => logErrorToSentry(err, 'HealthKit change sync error'));
-      }, 5000);
+      }, delayMs);
     };
 
     for (const typeId of HEALTHKIT_BACKGROUND_DELIVERY_TYPES) {
@@ -239,6 +247,7 @@ async function registerHealthKitBackgroundDelivery(): Promise<void> {
 
 async function unregisterHealthKitBackgroundDelivery(): Promise<void> {
   if (Platform.OS !== 'ios') return;
+  cancelScheduledHealthKitPass();
   for (const remover of hkObserverRemovers) {
     try {
       remover.remove();

@@ -40,8 +40,9 @@ export function useGenerateTodayRecommendation() {
 
   return useMutation({
     mutationFn: (userFeedback?: string) => generateTodayRecommendation(userFeedback),
-    onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: TODAY_QUERY_KEY });
+    // Not awaited: the sheet that waits for the request must not also wait for the refetch.
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: TODAY_QUERY_KEY });
     },
   });
 }
@@ -51,9 +52,9 @@ export function useGenerateAdHocWorkout() {
 
   return useMutation({
     mutationFn: (payload: AdHocWorkoutRequest) => generateAdHocWorkout(payload),
-    onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: TODAY_QUERY_KEY });
-      await queryClient.invalidateQueries({ queryKey: UPCOMING_PLANNED_QUERY_KEY });
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: TODAY_QUERY_KEY });
+      void queryClient.invalidateQueries({ queryKey: UPCOMING_PLANNED_QUERY_KEY });
     },
   });
 }

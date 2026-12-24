@@ -21,6 +21,7 @@ A Watt Mind **upload keystore** exists outside git, local production env is set,
 3. [ ] Confirm local `.env` for store builds has:
    - `EXPO_PUBLIC_SENTRY_DSN`
    - `GOOGLE_MAPS_API_KEY` **and** `EXPO_PUBLIC_GOOGLE_MAPS_API_KEY` (required for Android maps — [../../native-modules.md](../../native-modules.md))
+   - Firebase config at `credentials/android/google-services.json`, for push ([../../push-notifications.md](../../push-notifications.md)). The release script stops without it.
    - Hosted OAuth fallbacks via `app.json` `extra` (or explicit `EXPO_PUBLIC_*`)
    - **No** `EXPO_PUBLIC_E2E_*` ([../../e2e.md](../../e2e.md))
 4. [x] Release signing wired via Gradle + Expo plugin `./plugins/withAndroidReleaseSigning` (reads `credentials/android/keystore.properties`). Survives `expo prebuild -p android --clean` when credentials file is present.

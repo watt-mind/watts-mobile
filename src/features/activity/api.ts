@@ -35,6 +35,7 @@ import {
   UPCOMING_PLANNED_LIMIT,
   UPCOMING_WINDOW_DAYS,
 } from './types';
+import { t } from '@/src/i18n';
 
 async function readErrorMessage(response: Response, fallback: string): Promise<string> {
   try {
@@ -209,7 +210,7 @@ export async function requestWorkoutAnalysis(id: string): Promise<void> {
     const message = await readErrorMessage(
       response,
       response.status === 403
-        ? 'Analysis requires workout write permission. Sign out and sign in again.'
+        ? t('Analysis requires workout write permission. Sign out and sign in again.')
         : `Failed to start analysis (${response.status})`,
     );
     throw new AnalyzeWorkoutError(message, response.status);

@@ -10,6 +10,7 @@
  */
 
 import { parseDecimal } from '@/src/lib/parseDecimal';
+import { t } from '@/src/i18n';
 
 export type EditNutritionItemFormValues = {
   name: string;
@@ -30,10 +31,11 @@ export type ParsedEditNutritionItem = {
 export type EditNutritionItemParseResult =
   { ok: true; value: ParsedEditNutritionItem } | { ok: false; error: string };
 
-export const EDIT_ITEM_NAME_REQUIRED = 'Enter a name for this item.';
-export const EDIT_ITEM_INVALID_NUMBER =
-  'Enter valid numbers for calories and macros (e.g. 27.5 or 27,5).';
-export const EDIT_ITEM_NEGATIVE = 'Calories and macros cannot be negative.';
+export const EDIT_ITEM_NAME_REQUIRED = t('Enter a name for this item.');
+export const EDIT_ITEM_INVALID_NUMBER = t(
+  'Enter valid numbers for calories and macros (e.g. 27.5 or 27,5).',
+);
+export const EDIT_ITEM_NEGATIVE = t('Calories and macros cannot be negative.');
 
 /**
  * A cleared field means zero for this sheet (every field is prefilled from the

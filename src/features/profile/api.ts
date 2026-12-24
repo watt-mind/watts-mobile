@@ -66,6 +66,20 @@ export async function patchUnitsLocale(patch: UnitsLocalePatch): Promise<Athlete
   return parseAthleteProfile(json);
 }
 
+export async function patchCoachLanguage(language: string): Promise<AthleteProfile> {
+  const response = await apiFetch('/api/profile', {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ language }),
+  });
+  if (!response.ok) {
+    throw new Error(
+      await readErrorMessage(response, `Failed to save the language (${response.status})`),
+    );
+  }
+  return { ...parseAthleteProfile(await response.json()), language };
+}
+
 export async function patchCoachIdentityProfile(
   patch: CoachIdentityProfilePatch,
 ): Promise<AthleteProfile> {

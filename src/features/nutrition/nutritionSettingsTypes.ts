@@ -1,3 +1,5 @@
+import { t } from '@/src/i18n';
+
 export type ActivityLevel =
   'SEDENTARY' | 'LIGHTLY_ACTIVE' | 'ACTIVE' | 'MODERATELY_ACTIVE' | 'VERY_ACTIVE' | 'EXTRA_ACTIVE';
 
@@ -89,10 +91,10 @@ export const DEFAULT_NUTRITION_SETTINGS_FORM: NutritionSettingsForm = {
   goalProfile: 'MAINTAIN',
   targetAdjustmentPercent: 0,
   mealPattern: [
-    { name: 'Breakfast', time: '07:00' },
-    { name: 'Lunch', time: '12:00' },
-    { name: 'Dinner', time: '18:00' },
-    { name: 'Snack', time: '15:00' },
+    { name: t('Breakfast'), time: '07:00' },
+    { name: t('Lunch'), time: '12:00' },
+    { name: t('Dinner'), time: '18:00' },
+    { name: t('Snack'), time: '15:00' },
   ],
   dietaryProfile: [],
   foodAllergies: [],

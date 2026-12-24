@@ -16,6 +16,7 @@ import {
 } from './mapPmc';
 import { TrainingLoadSheet } from './TrainingLoadSheet';
 import { usePmcQuery } from './usePmc';
+import { t } from '@/src/i18n';
 
 function TrendBadge({
   value,
@@ -53,7 +54,7 @@ export function TrainingLoadGlance() {
       // key forces a remount when swapping to content — see MonthlyProgressGlance.
       <View
         key="skeleton"
-        className="mt-6 h-24 animate-pulse rounded-xl border border-border bg-card/40"
+        className="mt-6 h-24 animate-pulse rounded-xl border border-border bg-card"
       />
     );
   }
@@ -65,7 +66,7 @@ export function TrainingLoadGlance() {
     return (
       <UpdateAccessCard
         key="forbidden"
-        sectionLabel="Training Load & Form"
+        sectionLabel={t('Training Load & Form')}
         onOpenWeb={() => void openInstanceWeb(instanceUrl, performanceWebPath())}
       />
     );
@@ -81,29 +82,29 @@ export function TrainingLoadGlance() {
 
   return (
     <View key="content" className="mt-6">
-      <SectionHeader title="Training Load & Form" />
+      <SectionHeader title={t('Training Load & Form')} />
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel="Open training load and form"
+        accessibilityLabel={t('Open training load and form')}
         onPress={() => setOpen(true)}
         className="mt-3 active:opacity-90"
       >
         <View className="flex-row items-end justify-between gap-3">
           <LoadCell
-            label="Fitness"
+            label={t('Fitness')}
             sublabel="CTL"
             value={String(roundLoad(summary.currentCTL))}
             trend={trends.ctl}
           />
           <LoadCell
-            label="Fatigue"
+            label={t('Fatigue')}
             sublabel="ATL"
             value={String(roundLoad(summary.currentATL))}
             trend={trends.atl}
             lowerIsBetter
           />
           <LoadCell
-            label="Form"
+            label={t('Form')}
             sublabel="TSB"
             value={formatTsb(summary.currentTSB)}
             trend={trends.tsb}

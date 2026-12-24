@@ -13,6 +13,8 @@ import { AiConsentDetails } from './AiConsentDetails';
 import { grantAiConsent } from './aiConsent';
 import { AI_CONSENT_SUMMARY, AI_CONSENT_TITLE, AI_PROVIDER_NAME } from './copy';
 import { useAiConsent } from './useAiConsent';
+import { t } from '@/src/i18n';
+import { tRich } from '@/src/i18n/rich';
 
 function AiConsentScreen({ identity }: { identity: string }) {
   const { instanceUrl, user, signOut } = useAuth();
@@ -41,22 +43,26 @@ function AiConsentScreen({ identity }: { identity: string }) {
 
         <View className="mt-6 rounded-xl border border-border bg-card p-4">
           <Text className="mb-2 text-base font-medium text-text-primary">
-            What we send to {AI_PROVIDER_NAME}
+            {t('What we send to {provider}', { provider: AI_PROVIDER_NAME })}
           </Text>
           <AiConsentDetails />
         </View>
 
         <Text className="mt-4 text-sm leading-5 text-text-muted">
-          Coach Watts can’t coach you without it. You can withdraw your permission at any time in
-          Settings. Read more in the{' '}
-          <Text
-            accessibilityRole="link"
-            className="text-brand"
-            onPress={() => void Linking.openURL(PRIVACY_POLICY_URL)}
-          >
-            Privacy Policy
-          </Text>
-          .
+          {tRich(
+            'Coach Watts can’t coach you without it. You can withdraw your permission at any time in Settings. Read more in the <privacy>Privacy Policy</privacy>.',
+            {
+              privacy: (text) => (
+                <Text
+                  accessibilityRole="link"
+                  className="text-brand"
+                  onPress={() => void Linking.openURL(PRIVACY_POLICY_URL)}
+                >
+                  {text}
+                </Text>
+              ),
+            },
+          )}
         </Text>
 
         {error ? <Text className="mt-4 text-sm text-danger">{error}</Text> : null}
@@ -64,14 +70,14 @@ function AiConsentScreen({ identity }: { identity: string }) {
         <Button
           testID="ai-consent-agree"
           className="mt-8"
-          label="Allow and continue"
+          label={t('Allow and continue')}
           loading={busy === 'agree'}
           disabled={busy === 'signOut'}
           onPress={() =>
             void run(
               'agree',
               () => grantAiConsent(identity),
-              'Could not save your choice. Please try again.',
+              t('Could not save your choice. Please try again.'),
             )
           }
         />
@@ -79,10 +85,12 @@ function AiConsentScreen({ identity }: { identity: string }) {
           testID="ai-consent-sign-out"
           className="mt-3"
           variant="secondary"
-          label="Don’t allow and sign out"
+          label={t('Don’t allow and sign out')}
           loading={busy === 'signOut'}
           disabled={busy === 'agree'}
-          onPress={() => void run('signOut', signOut, 'Could not sign you out. Please try again.')}
+          onPress={() =>
+            void run('signOut', signOut, t('Could not sign you out. Please try again.'))
+          }
         />
         <Pressable
           accessibilityRole="link"
@@ -90,7 +98,7 @@ function AiConsentScreen({ identity }: { identity: string }) {
           hitSlop={8}
           onPress={() => confirmAccountDeletion({ instanceUrl, user })}
         >
-          <Text className="text-sm font-medium text-text-muted">Delete my account</Text>
+          <Text className="text-sm font-medium text-text-muted">{t('Delete my account')}</Text>
         </Pressable>
       </ScrollView>
     </SafeAreaView>
@@ -119,14 +127,14 @@ function AccountUnreachable() {
       className="flex-1 items-center justify-center bg-surface px-6"
     >
       <Text className="text-center text-2xl font-semibold text-text-primary">
-        Can’t reach Coach Watts
+        {t('Can’t reach Coach Watts')}
       </Text>
       <Text className="mt-3 text-center text-base leading-6 text-text-muted">
-        Check your internet connection. We’ll open your account as soon as we can reach it.
+        {t('Check your internet connection. We’ll open your account as soon as we can reach it.')}
       </Text>
       <View className="mt-6 w-full gap-3">
-        <Button label="Try again" loading={busy} onPress={() => void retry()} />
-        <Button variant="secondary" label="Sign out" onPress={() => void signOut()} />
+        <Button label={t('Try again')} loading={busy} onPress={() => void retry()} />
+        <Button variant="secondary" label={t('Sign out')} onPress={() => void signOut()} />
       </View>
     </SafeAreaView>
   );

@@ -1,0 +1,30 @@
+Coach Watts ist dein KI-gestützter Ausdauercoach für Radfahren, Laufen, Triathlon und andere Ausdauersportarten.
+
+Richte dein Athletenprofil ein, sieh dir deine tägliche Trainingsempfehlung an, erfasse Wellness und Erholung, behalte deine Verpflegung im Blick und chatte direkt mit deinem KI-Coach – alles auf deinem Smartphone.
+
+DIE WICHTIGSTEN FUNKTIONEN
+
+• TRAININGSEMPFEHLUNG FÜR HEUTE
+Sieh, welche Einheit heute für dich passt – abgestimmt auf Ermüdung, Schlafqualität, die Belastung der letzten Workouts und deine Erholung.
+
+• ADAPTIVER TRAININGSPLAN
+Sieh dir deinen aktuellen Trainingsblock, geplante Workouts und deine nächsten Ziel-Events an. Passe Workouts unterwegs an oder plane sie neu.
+
+• CHECK-IN FÜR WELLNESS UND ERHOLUNG
+Erfasse täglich Schlafqualität, Bereitschaft, Körpergefühl, Ermüdung und alles, was deine Erholung beeinflusst (Krankheit, Stress, gestörter Schlaf), damit dein KI-Coach das ganze Bild kennt.
+
+• SYNCHRONISIERUNG MIT HEALTH CONNECT
+Übertrage auf Wunsch tägliche Wellnesswerte (Schlaf, Ruhepuls, HRV, Gewicht, Schritte, Aktivitätskalorien) und Workouts (Verlauf von Herzfrequenz, Leistung, Trittfrequenz und Geschwindigkeit sowie GPS-Routen) aus Health Connect direkt in dein Coach-Watts-Konto.
+
+• CHAT MIT DEM KI-COACH
+Frag deinen Coach, wie du ein Workout am besten umsetzt, dir das Tempo einteilst, deine Ernährung planst oder deine Erholung anpasst.
+
+• ERNÄHRUNG UND VERPFLEGUNG
+Schätze schnell ab, wie viele Kohlenhydrate und wie viel Energie du bei wichtigen Workouts und im Alltag zu dir nimmst.
+
+Coach Watts nutzt Google Gemini für seine KI-Antworten. Die App bittet dich um Erlaubnis, bevor sie Daten weitergibt, und du kannst die Erlaubnis jederzeit widerrufen.
+
+Umfang der App: Ausführliche Analysen, eigene Planvorlagen und die Teamverwaltung findest du im Web auf coachwatts.com.
+
+HINWEIS
+Coach Watts ist ein Begleiter für dein Ausdauertraining und kein Medizinprodukt. Die App dient nicht dazu, Krankheiten oder Beschwerden zu diagnostizieren, zu behandeln, zu verhindern oder zu heilen.

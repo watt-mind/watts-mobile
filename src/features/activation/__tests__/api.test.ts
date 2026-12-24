@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { fetchActivationStatus } from '../api';
+import { fetchActivationStatus, submitConsent } from '../api';
 
 const { apiFetch } = vi.hoisted(() => ({ apiFetch: vi.fn() }));
 
@@ -43,5 +43,17 @@ describe('fetchActivationStatus', () => {
     await expect(fetchActivationStatus('instance|user')).resolves.toMatchObject({
       supportsActivation: false,
     });
+  });
+});
+
+describe('submitConsent', () => {
+  it('sends the language of the app, so that new accounts start with it', async () => {
+    apiFetch.mockResolvedValueOnce(new Response('{}', { status: 200 }));
+
+    await submitConsent({ termsVersion: '1', privacyPolicyVersion: '2' });
+
+    const [path, init] = apiFetch.mock.lastCall as [string, RequestInit];
+    expect(path).toBe('/api/user/consent');
+    expect(JSON.parse(String(init.body))).toMatchObject({ uiLanguage: 'en' });
   });
 });

@@ -198,7 +198,7 @@ describe('recoveryItemOption', () => {
       }),
     );
     expect(option.id).toBe('gi');
-    expect(option.sf).toBe('allergens');
+    expect(option.icon).toBe('flower');
     expect(option.id).not.toBe('illness');
   });
 
@@ -242,8 +242,7 @@ describe('recoveryItemOption', () => {
     const option = recoveryItemOption(serverItem({ label: 'Unknown context', category: null }));
     expect(option).toBeDefined();
     expect(option.id).toBe('illness');
-    expect(option.sf).toBeTruthy();
-    expect(option.emoji).toBeTruthy();
+    expect(option.icon).toBeTruthy();
   });
 
   it('agrees with formFromRecoveryItem — one lookup path', () => {

@@ -8,7 +8,6 @@ import { Spinner } from '@/src/components/Spinner';
 import { weightUnit } from '@/src/features/profile/mapProfile';
 import { useAthleteProfileQuery } from '@/src/features/profile/useProfile';
 import { hapticError, hapticLight, hapticSuccess } from '@/src/lib/haptics';
-import { Colors } from '@/src/theme/colors';
 import { useThemeColors } from '@/src/theme/useThemeColors';
 
 import {
@@ -36,18 +35,19 @@ import {
   useSoftDeleteBodyMeasurement,
 } from './useMeasurements';
 import { openInstanceWeb } from '@/src/features/account/openInstanceWeb';
+import { t } from '@/src/i18n';
 
 const METRIC_CATEGORIES = [
-  { id: 'all', label: 'All Metrics' },
-  { id: 'body', label: 'Body Composition', keys: ['weight', 'body_fat_pct', 'muscle_mass_kg'] },
+  { id: 'all', label: t('All Metrics') },
+  { id: 'body', label: t('Body Composition'), keys: ['weight', 'body_fat_pct', 'muscle_mass_kg'] },
   {
     id: 'vitals',
-    label: 'Vitals & Cardiac',
+    label: t('Vitals & Cardiac'),
     keys: ['resting_hr', 'hrv_sdnn_ms', 'blood_pressure_sys', 'blood_glucose_mg_dl', 'spo2_pct'],
   },
   {
     id: 'dimensions',
-    label: 'Dimensions',
+    label: t('Dimensions'),
     keys: ['waist_cm', 'chest_cm', 'thigh_cm', 'arm_cm', 'hips_cm'],
   },
 ];
@@ -65,7 +65,7 @@ function MetricPicker({ value, onChange }: { value: string; onChange: (next: str
 
   return (
     <View className="mt-4 rounded-xl border border-border bg-card p-4">
-      <Text className="text-sm font-semibold text-text-primary">Select Metric</Text>
+      <Text className="text-sm font-semibold text-text-primary">{t('Select Metric')}</Text>
 
       {/* Category Pills */}
       <ScrollView horizontal showsHorizontalScrollIndicator={false} className="mt-3 flex-row">
@@ -115,7 +115,7 @@ function MetricPicker({ value, onChange }: { value: string; onChange: (next: str
               style={
                 active
                   ? {
-                      borderColor: Colors.brand,
+                      borderColor: theme.brand,
                       backgroundColor: 'rgba(0, 220, 130, 0.1)',
                     }
                   : {
@@ -185,13 +185,15 @@ function LatestCard({
         {entry.source === 'manual_measurement' ? (
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel={`Delete ${formatMetricName(entry)}`}
+            accessibilityLabel={t('Delete {metricName}', { metricName: formatMetricName(entry) })}
             disabled={deleting}
             className="py-1 active:opacity-70"
             hitSlop={8}
             onPress={onDelete}
           >
-            <Text className="text-xs font-semibold text-danger">{deleting ? '…' : 'Delete'}</Text>
+            <Text className="text-xs font-semibold text-danger">
+              {deleting ? '…' : t('Delete')}
+            </Text>
           </Pressable>
         ) : null}
       </View>
@@ -236,15 +238,15 @@ export function MeasurementsSection() {
       hapticError();
       setFormError(
         form.metricKey === 'custom'
-          ? 'Enter a custom name and value.'
-          : 'Enter a value before saving.',
+          ? t('Enter a custom name and value.')
+          : t('Enter a value before saving.'),
       );
       return;
     }
     const payload = toCreatePayload(form, unitOpts);
     if (!payload) {
       hapticError();
-      setFormError('Enter a valid number.');
+      setFormError(t('Enter a valid number.'));
       return;
     }
     setFormError(null);
@@ -255,18 +257,21 @@ export function MeasurementsSection() {
       setJustSaved(true);
     } catch (err) {
       hapticError();
-      setFormError(friendlyError(err, 'Save failed'));
+      setFormError(friendlyError(err, t('Save failed')));
     }
   };
 
   const confirmDelete = (entry: BodyMeasurementEntry) => {
     Alert.alert(
-      'Delete measurement?',
-      `${formatMetricName(entry)} from ${formatRecordedAt(entry.recordedAt)} will be removed.`,
+      t('Delete measurement?'),
+      t('{metricName} from {recordedAt} will be removed.', {
+        metricName: formatMetricName(entry),
+        recordedAt: formatRecordedAt(entry.recordedAt),
+      }),
       [
-        { text: 'Cancel', style: 'cancel' },
+        { text: t('Cancel'), style: 'cancel' },
         {
-          text: 'Delete',
+          text: t('Delete'),
           style: 'destructive',
           onPress: () => {
             void (async () => {
@@ -276,7 +281,7 @@ export function MeasurementsSection() {
                 hapticSuccess();
               } catch (err) {
                 hapticError();
-                setFormError(friendlyError(err, 'Delete failed'));
+                setFormError(friendlyError(err, t('Delete failed')));
               } finally {
                 setDeletingId(null);
               }
@@ -296,10 +301,10 @@ export function MeasurementsSection() {
       <View className="flex-row items-center justify-between">
         <View>
           <Text className="text-xs font-semibold uppercase tracking-widest text-text-muted">
-            Body Measurements
+            {t('Body Measurements')}
           </Text>
           <Text className="text-sm text-text-muted">
-            Track weight, body composition, vitals, and dimensions.
+            {t('Track weight, body composition, vitals, and dimensions.')}
           </Text>
         </View>
 
@@ -309,7 +314,7 @@ export function MeasurementsSection() {
           hitSlop={8}
           onPress={() => void openWeb()}
         >
-          <Text className="text-xs font-semibold text-brand">Web History ›</Text>
+          <Text className="text-xs font-semibold text-brand">{t('Web History ›')}</Text>
         </Pressable>
       </View>
 
@@ -318,22 +323,22 @@ export function MeasurementsSection() {
       {isError ? (
         <View className="mt-3 rounded-xl border border-danger/40 bg-tint-error p-3">
           <Text className="text-sm text-danger">
-            {friendlyError(error, 'Could not load measurements')}
+            {friendlyError(error, t('Could not load measurements'))}
           </Text>
           <Pressable className="mt-2" hitSlop={8} onPress={() => void refetch()}>
-            <Text className="font-semibold text-brand">Retry</Text>
+            <Text className="font-semibold text-brand">{t('Retry')}</Text>
           </Pressable>
         </View>
       ) : null}
 
       {/* Latest Recorded Metrics First */}
       <Text className="mb-2.5 mt-4 text-xs font-semibold uppercase tracking-widest text-text-muted">
-        Latest Recorded Metrics
+        {t('Latest Recorded Metrics')}
       </Text>
       {data && data.latestByMetric.length === 0 ? (
         <View className="mb-4 rounded-xl border border-border bg-card p-3.5">
           <Text className="text-xs text-text-muted">
-            No measurements logged yet. Add your first below.
+            {t('No measurements logged yet. Add your first below.')}
           </Text>
         </View>
       ) : null}
@@ -365,11 +370,13 @@ export function MeasurementsSection() {
         {form.metricKey === 'custom' ? (
           <>
             <View>
-              <Text className="mb-1 text-xs font-medium text-text-muted">Custom Metric Name</Text>
+              <Text className="mb-1 text-xs font-medium text-text-muted">
+                {t('Custom Metric Name')}
+              </Text>
               <TextInput
                 className="rounded-xl border border-border-strong bg-surface px-4 py-3 text-base text-text-primary"
                 placeholderTextColor={theme.textMuted}
-                placeholder="e.g. Left bicep flexed"
+                placeholder={t('e.g. Left bicep flexed')}
                 value={form.customName}
                 onChangeText={(text) => {
                   touch();
@@ -378,7 +385,7 @@ export function MeasurementsSection() {
               />
             </View>
 
-            <Text className="mb-2 mt-3 text-xs font-medium text-text-muted">Unit Type</Text>
+            <Text className="mb-2 mt-3 text-xs font-medium text-text-muted">{t('Unit Type')}</Text>
             <View className="flex-row flex-wrap gap-2">
               {CUSTOM_UNIT_OPTIONS.map((option) => {
                 const active = form.customUnit === option.value;
@@ -391,7 +398,7 @@ export function MeasurementsSection() {
                     style={
                       active
                         ? {
-                            borderColor: Colors.brand,
+                            borderColor: theme.brand,
                             backgroundColor: 'rgba(0, 220, 130, 0.1)',
                           }
                         : { borderColor: theme.borderStrong }
@@ -416,7 +423,9 @@ export function MeasurementsSection() {
         ) : null}
 
         <View className="mt-2">
-          <Text className="mb-1 text-xs font-medium text-text-muted">Value ({unitLabel})</Text>
+          <Text className="mb-1 text-xs font-medium text-text-muted">
+            {t('Value ({unitLabel})', { unitLabel })}
+          </Text>
           <TextInput
             className="rounded-xl border border-border-strong bg-surface px-4 py-3 text-base font-semibold text-text-primary"
             placeholderTextColor={theme.textMuted}
@@ -432,17 +441,17 @@ export function MeasurementsSection() {
           />
           {form.metricKey === 'weight' ? (
             <Text className="mt-1 text-xs text-text-muted">
-              Using profile unit ({weightUnit(profile)}).
+              {t('Using profile unit ({weightUnit}).', { weightUnit: weightUnit(profile) })}
             </Text>
           ) : null}
         </View>
 
         <View className="mt-3">
-          <Text className="mb-1 text-xs font-medium text-text-muted">Notes (optional)</Text>
+          <Text className="mb-1 text-xs font-medium text-text-muted">{t('Notes (optional)')}</Text>
           <TextInput
             className="rounded-xl border border-border-strong bg-surface px-4 py-3 text-base text-text-primary"
             placeholderTextColor={theme.textMuted}
-            placeholder="Morning, after workout…"
+            placeholder={t('Morning, after workout…')}
             value={form.notes}
             onChangeText={(text) => {
               touch();
@@ -455,7 +464,7 @@ export function MeasurementsSection() {
 
         <Button
           className="mt-4"
-          label={justSaved ? '✓ Measurement Saved' : 'Add measurement'}
+          label={justSaved ? t('✓ Measurement Saved') : t('Add measurement')}
           loading={createMutation.isPending}
           disabled={!measurementFormHasContent(form) || justSaved}
           onPress={() => {

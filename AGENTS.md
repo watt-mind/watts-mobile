@@ -21,6 +21,7 @@ Team **`CW`**, projects **`Mobile App`** / **`App Store Distribution`**. Live ta
 | [docs/oauth-setup.md](docs/oauth-setup.md) | Public OAuth client + redirect URI registration |
 | [docs/e2e.md](docs/e2e.md) | Maestro runbook **and** day-to-day e2e conventions (testIDs, when to update flows, PR checklist) |
 | [docs/deep-links.md](docs/deep-links.md) | Scheme / universal link path map + host association |
+| [docs/push-notifications.md](docs/push-notifications.md) | Push setup: Firebase for Android, Expo credentials, how to test |
 | [docs/native-modules.md](docs/native-modules.md) | When adding Expo native deps: rebuild the dev client |
 | [docs/distribution.md](docs/distribution.md) | App Store / Play hub, release-it versioning, GitHub Android APK → `docs/distribution/` tasks + log |
 | [docs/distribution/play-internal-testing.md](docs/distribution/play-internal-testing.md) | Play Internal track: upload script, add testers, opt-in link, license testers |

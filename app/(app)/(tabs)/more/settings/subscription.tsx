@@ -34,11 +34,12 @@ import { useStoreOfferings } from '@/src/features/subscriptions/useSubscriptions
 import { usePurchaseFlow } from '@/src/features/subscriptions/usePurchaseFlow';
 import { useThemeColors } from '@/src/theme/useThemeColors';
 import { useTabScrollPadding } from '@/src/hooks/useTabScrollPadding';
+import { t } from '@/src/i18n';
 
 const providerLabels: Record<SubscriptionProvider, string> = {
-  APPLE: 'Apple App Store',
+  APPLE: t('Apple App Store'),
   GOOGLE: 'Google Play',
-  STRIPE: 'Coach Watts web',
+  STRIPE: t('Coach Watts web'),
 };
 
 export default function SubscriptionScreen() {
@@ -83,7 +84,7 @@ export default function SubscriptionScreen() {
 
   return (
     <>
-      <Stack.Screen options={{ title: 'Subscription' }} />
+      <Stack.Screen options={{ title: t('Subscription') }} />
       <SafeAreaView
         testID="subscription-screen"
         style={{ flex: 1, backgroundColor: theme.surface }}
@@ -111,7 +112,7 @@ export default function SubscriptionScreen() {
           {/* Current Access */}
           <View className="rounded-2xl border border-border bg-card p-5">
             <Text className="text-xs font-semibold uppercase tracking-widest text-text-muted">
-              Current access
+              {t('Current access')}
             </Text>
             {summary.isLoading ? (
               <View className="mt-4 gap-3">
@@ -122,9 +123,11 @@ export default function SubscriptionScreen() {
             ) : null}
             {summary.isError ? (
               <View className="mt-3 rounded-xl border border-danger/40 bg-tint-error p-3">
-                <Text className="text-sm text-danger">Could not load subscription status.</Text>
+                <Text className="text-sm text-danger">
+                  {t('Could not load subscription status.')}
+                </Text>
                 <Pressable className="mt-2" hitSlop={8} onPress={() => void summary.refetch()}>
-                  <Text className="text-sm font-semibold text-brand">Retry</Text>
+                  <Text className="text-sm font-semibold text-brand">{t('Retry')}</Text>
                 </Pressable>
               </View>
             ) : null}
@@ -134,14 +137,14 @@ export default function SubscriptionScreen() {
                 <View className="mt-2 flex-row items-center justify-between">
                   <Text className="text-2xl font-bold text-text-primary">
                     {currentTier === 'PRO'
-                      ? 'Pro Plan'
+                      ? t('Pro Plan')
                       : currentTier === 'SUPPORTER'
-                        ? 'Supporter Plan'
-                        : 'Free Plan'}
+                        ? t('Supporter Plan')
+                        : t('Free Plan')}
                   </Text>
                   {currentTier !== 'FREE' ? (
                     <View className="rounded-full border border-brand/30 bg-brand/15 px-3 py-1">
-                      <Text className="text-xs font-semibold text-brand">Active Member</Text>
+                      <Text className="text-xs font-semibold text-brand">{t('Active Member')}</Text>
                     </View>
                   ) : null}
                 </View>
@@ -172,15 +175,18 @@ export default function SubscriptionScreen() {
                         <Button
                           className="mt-3"
                           label={
-                            statusInfo.isUrgent ? 'Update payment method' : 'Manage subscription'
+                            statusInfo.isUrgent
+                              ? t('Update payment method')
+                              : t('Manage subscription')
                           }
                           variant={statusInfo.isUrgent ? 'primary' : 'secondary'}
                           onPress={() => void openLink(manageUrl)}
                         />
                       ) : (
                         <Text className="mt-2 text-sm leading-5 text-text-muted">
-                          This subscription is billed outside the app. Sign in to your Coach Watts
-                          account in a web browser to change or cancel it.
+                          {t(
+                            'This subscription is billed outside the app. Sign in to your Coach Watts account in a web browser to change or cancel it.',
+                          )}
                         </Text>
                       )}
                     </View>
@@ -190,11 +196,11 @@ export default function SubscriptionScreen() {
                 {/* Paid tier with no store record — access came from the web app. */}
                 {!hasSubscriptions && currentTier !== 'FREE' ? (
                   <View className="mt-4 border-t border-border pt-4">
-                    <Text className="font-semibold text-text-primary">Coach Watts Web</Text>
+                    <Text className="font-semibold text-text-primary">{t('Coach Watts Web')}</Text>
                     <Text className="mt-1 text-sm leading-5 text-text-muted">
-                      Your subscription was activated outside the app, so billing and renewal are
-                      handled there. Sign in to your Coach Watts account in a web browser to change
-                      or cancel it.
+                      {t(
+                        'Your subscription was activated outside the app, so billing and renewal are handled there. Sign in to your Coach Watts account in a web browser to change or cancel it.',
+                      )}
                     </Text>
                   </View>
                 ) : null}
@@ -202,8 +208,10 @@ export default function SubscriptionScreen() {
                 {!hasSubscriptions && currentTier === 'FREE' ? (
                   <Text className="mt-2 text-sm leading-5 text-text-muted">
                     {acquisitionEnabled
-                      ? 'Upgrade to Supporter or Pro to unlock personalized workout plans, recovery tracking, and unlimited AI coaching.'
-                      : 'Your account is on the free plan.'}
+                      ? t(
+                          'Upgrade to Supporter or Pro to unlock personalized workout plans, recovery tracking, and unlimited AI coaching.',
+                        )
+                      : t('Your account is on the free plan.')}
                   </Text>
                 ) : null}
               </>
@@ -212,30 +220,39 @@ export default function SubscriptionScreen() {
 
           {summary.data?.hasCollision ? (
             <View className="mt-4 rounded-xl border border-modify/40 bg-modify/10 p-4">
-              <Text className="font-semibold text-text-primary">Multiple active subscriptions</Text>
+              <Text className="font-semibold text-text-primary">
+                {t('Multiple active subscriptions')}
+              </Text>
               <Text className="mt-1 text-sm leading-5 text-text-muted">
-                Your highest tier is active. Manage the subscription you no longer want with its
-                provider above; Coach Watts will not cancel it automatically.
+                {t(
+                  'Your highest tier is active. Manage the subscription you no longer want with its provider above; Coach Watts will not cancel it automatically.',
+                )}
               </Text>
             </View>
           ) : null}
 
           {!hosted ? (
             <View className="mt-6 rounded-xl border border-border bg-card p-4">
-              <Text className="font-semibold text-text-primary">Managed by this instance</Text>
+              <Text className="font-semibold text-text-primary">
+                {t('Managed by this instance')}
+              </Text>
               <Text className="mt-2 text-sm leading-5 text-text-muted">
-                Store purchases and restores are available only on the official hosted Coach Watts
-                service. This screen shows access reported by your current instance.
+                {t(
+                  'Store purchases and restores are available only on the official hosted Coach Watts service. This screen shows access reported by your current instance.',
+                )}
               </Text>
             </View>
           ) : null}
 
           {acquisitionEnabled && summary.data?.acquisitionSuppressed ? (
             <View className="mt-6 rounded-xl border border-border bg-card p-4">
-              <Text className="font-semibold text-text-primary">Web subscription active</Text>
+              <Text className="font-semibold text-text-primary">
+                {t('Web subscription active')}
+              </Text>
               <Text className="mt-2 text-sm leading-5 text-text-muted">
-                In-app purchases stay disabled while your subscription is billed outside the app.
-                Sign in to your Coach Watts account in a web browser to change or cancel it.
+                {t(
+                  'In-app purchases stay disabled while your subscription is billed outside the app. Sign in to your Coach Watts account in a web browser to change or cancel it.',
+                )}
               </Text>
             </View>
           ) : null}
@@ -243,11 +260,12 @@ export default function SubscriptionScreen() {
           {showPlans ? (
             <View className="mt-8">
               <Text className="text-2xl font-bold text-text-primary">
-                {currentTier === 'FREE' ? 'Choose a plan' : 'Change plan'}
+                {currentTier === 'FREE' ? t('Choose a plan') : t('Change plan')}
               </Text>
               <Text className="mt-1 text-sm leading-5 text-text-muted">
-                Charged to your Apple ID or Google Play account. Subscriptions renew automatically
-                unless canceled before renewal.
+                {t(
+                  'Charged to your Apple ID or Google Play account. Subscriptions renew automatically unless canceled before renewal.',
+                )}
               </Text>
 
               <PlanChooser
@@ -282,13 +300,15 @@ export default function SubscriptionScreen() {
             <Pressable
               testID="subscription-billing-support"
               accessibilityRole="link"
-              accessibilityLabel="Contact billing support"
+              accessibilityLabel={t('Contact billing support')}
               hitSlop={8}
               onPress={() =>
                 void openLink(`mailto:${BILLING_SUPPORT_EMAIL}?subject=Billing%20Support`)
               }
             >
-              <Text className="text-sm font-semibold text-brand">Need help with billing?</Text>
+              <Text className="text-sm font-semibold text-brand">
+                {t('Need help with billing?')}
+              </Text>
             </Pressable>
           </View>
 
