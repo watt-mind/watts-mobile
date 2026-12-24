@@ -8,7 +8,6 @@ import { Spinner } from '@/src/components/Spinner';
 import { weightUnit } from '@/src/features/profile/mapProfile';
 import { useAthleteProfileQuery } from '@/src/features/profile/useProfile';
 import { hapticError, hapticLight, hapticSuccess } from '@/src/lib/haptics';
-import { Colors } from '@/src/theme/colors';
 import { useThemeColors } from '@/src/theme/useThemeColors';
 
 import {
@@ -116,7 +115,7 @@ function MetricPicker({ value, onChange }: { value: string; onChange: (next: str
               style={
                 active
                   ? {
-                      borderColor: Colors.brand,
+                      borderColor: theme.brand,
                       backgroundColor: 'rgba(0, 220, 130, 0.1)',
                     }
                   : {
@@ -399,7 +398,7 @@ export function MeasurementsSection() {
                     style={
                       active
                         ? {
-                            borderColor: Colors.brand,
+                            borderColor: theme.brand,
                             backgroundColor: 'rgba(0, 220, 130, 0.1)',
                           }
                         : { borderColor: theme.borderStrong }

@@ -4,7 +4,7 @@
 TBD - created by archiving change dual-theme-tokens. Update Purpose after archive.
 ## Requirements
 ### Requirement: Semantic neutral tokens resolve per theme
-The app SHALL define semantic neutral color tokens — `surface`, `card`, `border`, `border-strong`, `text-primary`, `text-body`, `text-muted`, and error/success tint pairs — with one dark and one light value each (canonical table in docs/DESIGN.md), available as Tailwind/NativeWind classes and as a JS accessor. Brand and state accents (brand, brand-action, recovery, modify, danger, zone ramp) SHALL remain theme-invariant.
+The app SHALL define semantic neutral color tokens — `surface`, `card`, `border`, `border-strong`, `text-primary`, `text-body`, `text-muted`, and error/success tint pairs — with one dark and one light value each (canonical table in docs/DESIGN.md), available as Tailwind/NativeWind classes and as a JS accessor. The brand-action fill and the state accents used as fills (recovery, modify, danger, zone ramp) SHALL be the same in both themes; `brand` and every accent used as text SHALL have one value per theme.
 
 #### Scenario: Component styled with tokens renders correctly in both themes
 - **WHEN** a component uses only semantic token classes (e.g. `bg-card border-border text-text-primary`) and the OS appearance switches between light and dark
@@ -12,7 +12,7 @@ The app SHALL define semantic neutral color tokens — `surface`, `card`, `borde
 
 #### Scenario: JS color consumer follows the active theme
 - **WHEN** a chart, map, refresh-control tint, or navigation option obtains colors via the theme accessor while the OS appearance is light
-- **THEN** it receives the light values for semantic tokens and the unchanged values for brand/state accents
+- **THEN** it receives the light values for semantic tokens and the unchanged values for fills
 
 ### Requirement: App follows the OS appearance
 The app SHALL declare `userInterfaceStyle: "automatic"` and update its UI (screens, navigation chrome, tab bar, status bar, splash-adjacent surfaces) when the OS appearance changes, without requiring an app restart, unless the athlete has overridden appearance in Settings.
@@ -36,7 +36,7 @@ UI components SHALL NOT reference raw neutral palette classes (e.g. `zinc-*` col
 - **THEN** the lint/CI guardrail reports a violation
 
 ### Requirement: Contrast rules hold in both themes
-Text on brand green SHALL always be dark ink in both themes, and muted text SHALL meet WCAG AA contrast against `surface` and `card` in both themes.
+Text on a brand-green fill SHALL be white in both themes at 4.5:1 or better, and muted text SHALL meet WCAG AA contrast against `surface` and `card` in both themes.
 
 #### Scenario: Muted text on light surface
 - **WHEN** `text-muted` renders on the light `surface` or `card` background at body size

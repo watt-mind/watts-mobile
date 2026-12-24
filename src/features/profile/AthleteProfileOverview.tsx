@@ -149,7 +149,7 @@ export function AthleteProfileOverview({
             <Skeleton className="mt-2 h-4 w-2/3" />
           </View>
         ) : reportForbidden ? (
-          <View className="rounded-xl border border-border-strong bg-card/60 px-4 py-3.5">
+          <View className="rounded-xl border border-border-strong bg-card px-4 py-3.5">
             <Text className="text-sm text-text-muted">
               {t(
                 'New permissions are available for AI reports — a quick access update unlocks them.',

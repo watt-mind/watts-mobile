@@ -60,11 +60,11 @@ export function TrainingLoadSheet({ visible, onClose }: { visible: boolean; onCl
                   key={period}
                   onPress={() => setDays(period)}
                   className={`rounded-full px-3 py-1.5 ${
-                    selected ? 'bg-brand' : 'border border-border-strong bg-card'
+                    selected ? 'bg-brand-action' : 'border border-border-strong bg-card'
                   }`}
                 >
                   <Text
-                    className={`text-xs font-semibold ${selected ? 'text-ink' : 'text-text-body'}`}
+                    className={`text-xs font-semibold ${selected ? 'text-on-brand' : 'text-text-body'}`}
                   >
                     {t('{period}d', { period })}
                   </Text>

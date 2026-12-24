@@ -201,7 +201,7 @@ export function PlanChooser({
                     {item.tier === 'PRO' ? 'Pro' : 'Supporter'}
                   </Text>
                   {item.savingsPercentage ? (
-                    <View className="rounded-full border border-emerald-500/30 bg-emerald-500/20 px-2.5 py-0.5">
+                    <View className="rounded-full border border-success/30 bg-success/20 px-2.5 py-0.5">
                       <Text className="text-[10px] font-bold uppercase tracking-wider text-success">
                         {t('Save {savingsPercentage}%', {
                           savingsPercentage: item.savingsPercentage,

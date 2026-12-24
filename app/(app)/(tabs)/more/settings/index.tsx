@@ -1,13 +1,12 @@
 /* Hallmark · genre: modern-minimal · design-system: docs/DESIGN.md · designed-as-app */
 import { router, type Href, Stack } from 'expo-router';
-import type { SFSymbol } from 'expo-symbols';
 import { useState, useEffect, type ReactNode } from 'react';
 import { Alert, AppState, Platform, Pressable, ScrollView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-screens/experimental';
 
 import { useAuth } from '@/src/auth/AuthContext';
 import { friendlyError } from '@/src/api/errors';
-import { AppSymbol } from '@/src/components/AppSymbol';
+import { AppIcon, type IconName } from '@/src/components/AppIcon';
 import { subscriptionRowDetail } from '@/src/features/account/menuDetails';
 import { withdrawAiConsent } from '@/src/features/ai-consent/aiConsent';
 import { AI_CONSENT_SUMMARY, AI_PROVIDER_NAME } from '@/src/features/ai-consent/copy';
@@ -37,29 +36,24 @@ import { APP_HREFS } from '@/src/linking/appHrefs';
 import { currentLocale, t } from '@/src/i18n';
 import { LOCALE_NAMES } from '@/src/i18n/locales';
 
-function RowIcon({ sf, isDestructive = false }: { sf: SFSymbol; isDestructive?: boolean }) {
+function RowIcon({ icon, isDestructive = false }: { icon: IconName; isDestructive?: boolean }) {
   const theme = useThemeColors();
   return (
     <View className="mr-3 h-5 w-5 items-center justify-center">
-      <AppSymbol
-        sf={sf}
-        size={18}
-        tintColor={isDestructive ? Colors.danger : theme.textMuted}
-        fallback=""
-      />
+      <AppIcon name={icon} size={18} tintColor={isDestructive ? Colors.danger : theme.textMuted} />
     </View>
   );
 }
 
 function Chevron() {
   const theme = useThemeColors();
-  return <AppSymbol sf="chevron.right" size={14} tintColor={theme.textMuted} fallback="›" />;
+  return <AppIcon name="caret-right" size={14} tintColor={theme.textMuted} />;
 }
 
 /** Marks rows that hand off to the browser so leaving the app is never a surprise. */
 function ExternalMark() {
   const theme = useThemeColors();
-  return <AppSymbol sf="arrow.up.right" size={13} tintColor={theme.textMuted} fallback="↗" />;
+  return <AppIcon name="arrow-up-right" size={13} tintColor={theme.textMuted} />;
 }
 
 /**
@@ -101,7 +95,7 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
 function MenuRow({
   title,
   detail,
-  sf,
+  icon,
   onPress,
   showChevron = true,
   isLast = false,
@@ -112,7 +106,7 @@ function MenuRow({
 }: {
   title: string;
   detail?: string;
-  sf: SFSymbol;
+  icon: IconName;
   onPress?: () => void;
   showChevron?: boolean;
   isLast?: boolean;
@@ -125,7 +119,7 @@ function MenuRow({
     <View
       className={`flex-row items-center px-4 py-3.5 ${isLast ? '' : 'border-b border-border/80'}`}
     >
-      <RowIcon sf={sf} isDestructive={isDestructive} />
+      <RowIcon icon={icon} isDestructive={isDestructive} />
       <View className="min-w-0 flex-1">
         <Text
           className={`text-base font-medium ${isDestructive ? 'text-danger' : 'text-text-primary'}`}
@@ -178,7 +172,7 @@ export default function SettingsScreen() {
         marginLeft: Platform.OS === 'ios' ? -6 : 0,
       }}
     >
-      <AppSymbol sf="chevron.left" size={22} tintColor={theme.textPrimary} fallback="←" />
+      <AppIcon name="caret-left" size={22} tintColor={theme.textPrimary} />
     </Pressable>
   );
 
@@ -323,13 +317,13 @@ export default function SettingsScreen() {
               testID="more-health-sync"
               title={healthPlatformLabel}
               detail={healthStatus}
-              sf="heart"
+              icon="heartbeat"
               onPress={() => router.push(APP_HREFS.settingsHealth as Href)}
             />
             <MenuRow
               title={t('Connected apps')}
               detail={connectedAppsDetail}
-              sf="link.circle"
+              icon="devices"
               onPress={() => router.push(APP_HREFS.settingsConnectedApps as Href)}
               isLast
             />
@@ -339,7 +333,7 @@ export default function SettingsScreen() {
             <MenuRow
               title={t('Appearance')}
               detail={themePreferenceLabel(themePreference)}
-              sf="circle.lefthalf.filled"
+              icon="circle-half"
               onPress={() => router.push('/(app)/(tabs)/more/settings/appearance' as Href)}
               isDeviceLocal
             />
@@ -347,31 +341,31 @@ export default function SettingsScreen() {
               testID="settings-language"
               title={t('Language')}
               detail={LOCALE_NAMES[currentLocale()]}
-              sf="globe"
+              icon="globe"
               onPress={() => router.push('/(app)/(tabs)/more/settings/language' as Href)}
             />
             <MenuRow
               title={t('Units & locale')}
-              sf="ruler"
+              icon="ruler"
               onPress={() => router.push('/(app)/(tabs)/more/settings/units' as Href)}
             />
             <MenuRow
               title={t('Notifications')}
               detail={t('Push & email alerts')}
-              sf="bell"
+              icon="bell"
               onPress={() => router.push('/(app)/(tabs)/more/settings/notifications' as Href)}
             />
             <MenuRow
               title={t('Default log view')}
               detail={logTabPreferenceLabel(logTabPreference, nutritionEnabled)}
-              sf="list.bullet.rectangle"
+              icon="list-bullets"
               onPress={() => router.push(APP_HREFS.settingsLog as Href)}
               isDeviceLocal
             />
             <MenuRow
               title={t('Nutrition tracking')}
               detail={nutritionEnabled ? t('On') : t('Off')}
-              sf="leaf"
+              icon="leaf"
               onPress={() => router.push(APP_HREFS.settingsNutrition as Href)}
               isLast
             />
@@ -381,14 +375,14 @@ export default function SettingsScreen() {
             <MenuRow
               title={t('Coach persona')}
               detail={t('Nickname, tone, About me')}
-              sf="bubble.left.and.bubble.right"
+              icon="chat-circle-dots"
               onPress={() => router.push('/(app)/(tabs)/more/settings/coach' as Href)}
             />
             <MenuRow
               testID="settings-sports"
               title={t('Sports & thresholds')}
               detail={t('Per-sport FTP, LTHR, Max HR')}
-              sf="figure.run"
+              icon="person-simple-run"
               onPress={() => router.push(APP_HREFS.settingsSports as Href)}
               isLast
             />
@@ -402,7 +396,7 @@ export default function SettingsScreen() {
                 isError: subscriptionQuery.isError,
                 canPurchase: canAcquireNativeSubscription(instanceUrl),
               })}
-              sf="creditcard"
+              icon="credit-card"
               onPress={() => router.push(APP_HREFS.settingsSubscription as Href)}
             />
             {aiConsentIdentity ? (
@@ -410,7 +404,7 @@ export default function SettingsScreen() {
                 testID="settings-ai-consent"
                 title={t('AI data sharing')}
                 detail={t('Allowed · {provider}', { provider: AI_PROVIDER_NAME })}
-                sf="sparkles"
+                icon="sparkle"
                 onPress={() => handleAiConsentPress(aiConsentIdentity)}
                 isDeviceLocal
               />
@@ -418,24 +412,24 @@ export default function SettingsScreen() {
             <MenuRow
               title={t('Server')}
               detail={instanceUrl ?? t('Not set')}
-              sf="link"
+              icon="link"
               onPress={() => handleInstancePress()}
             />
             <MenuRow
               title={t('Manage account on the web')}
-              sf="globe"
+              icon="globe"
               onPress={() => void openWebPath(profileSettingsWebPath())}
               isExternal
             />
             <MenuRow
               title={t('Export my data')}
-              sf="square.and.arrow.up"
+              icon="export"
               onPress={() => void openWebPath(dangerZoneWebPath())}
               isExternal
             />
             <MenuRow
               title={t('Delete account')}
-              sf="trash"
+              icon="trash"
               onPress={() => confirmAccountDeletion({ instanceUrl, user })}
               isDestructive
               isLast

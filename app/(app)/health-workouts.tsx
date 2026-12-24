@@ -258,7 +258,7 @@ export default function HealthRecentWorkoutsScreen() {
                 return (
                   <View
                     key={row.platformSessionId}
-                    className="mb-3 rounded-xl border border-border bg-card/60 px-4 py-3.5"
+                    className="mb-3 rounded-xl border border-border bg-card px-4 py-3.5"
                   >
                     <View className="flex-row items-start justify-between">
                       <View className="mr-3 flex-1">

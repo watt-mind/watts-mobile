@@ -4,7 +4,6 @@ import { Pressable, ScrollView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-screens/experimental';
 
 import { hapticLight } from '@/src/lib/haptics';
-import { Colors } from '@/src/theme/colors';
 import { themePreferenceLabel, type ThemePreference } from '@/src/theme/themePreference';
 import { useThemeColors } from '@/src/theme/useThemeColors';
 import { useThemePreference } from '@/src/theme/useThemePreference';
@@ -82,8 +81,8 @@ export default function AppearanceSettingsScreen() {
                     <View
                       className="mt-1 h-5 w-5 items-center justify-center rounded-full border"
                       style={{
-                        borderColor: selected ? Colors.brand : theme.textMuted,
-                        backgroundColor: selected ? Colors.brand : 'transparent',
+                        borderColor: selected ? theme.brand : theme.textMuted,
+                        backgroundColor: selected ? theme.brand : 'transparent',
                       }}
                     >
                       {selected ? <View className="h-2 w-2 rounded-full bg-surface" /> : null}

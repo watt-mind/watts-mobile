@@ -1,75 +1,72 @@
-/** Theme-invariant brand / state accents — see coach-wattz BRANDING.md */
+/**
+ * The same palette as the web app (coach `app/assets/css/main.css` and
+ * `app/utils/chart-colors.ts`). Values here are the ones that don't change with the theme.
+ */
 const accents = {
-  brand: '#00DC82',
-  brandAction: '#00C16A',
-  brandDeep: '#00A155',
-  /** Rest / recovery hero accent — calm sky on dark surfaces */
-  recovery: '#38bdf8',
-  /** Modify hero accent */
-  modify: '#f59e0b',
-  /** Dark ink for text on brand green — never white */
-  ink: '#09090b',
-  danger: '#ef4444',
-  success: '#22c55e',
-  /**
-   * Nutrition macro / hydration accents (theme-invariant).
-   * Prefer these over raw amber/sky/violet hex in nutrition UI.
-   * Keep in sync with `macro.*` / `hydration` in `tailwind.config.js`
-   * and `src/theme/nutritionAccents.ts`.
-   */
-  macroCalories: '#fb923c',
-  macroCarbs: '#fbbf24',
-  macroProtein: '#60a5fa',
-  macroFat: '#a78bfa',
-  hydration: '#38bdf8', // same value as recovery — fluid accent
-  /**
-   * Wellness 7-day trend series accents (theme-invariant) — one hue per metric
-   * so stacked graphs scan apart (CW-301). Sleep shares the calm violet of
-   * macroFat, HRV the sky of recovery; Resting HR gets rose (not `danger` red —
-   * an elevated RHR bar is information, not an error state).
-   */
-  wellnessSleep: '#a78bfa',
-  wellnessHrv: '#38bdf8',
-  wellnessRestingHr: '#fb7185',
-  wellnessRecovery: '#00DC82',
-  /**
-   * Z1→Z7 training-zone ramp (blue → teal → yellow → orange → red → purple → zinc).
-   * Z2 is teal (`#14b8a6`) so it stays distinct from brand green.
-   */
+  /** Fill of a button or a selected control, always under `onBrand` text. */
+  brandAction: '#006b39',
+  onBrand: '#ffffff',
+  /** Rest and recovery */
+  recovery: '#1f6feb',
+  modify: '#f2a20c',
+  danger: '#e0362c',
+  success: '#0a9150',
+  /** The first series of a chart */
+  chartGreen: '#0a9150',
+  /** Nutrition — keep in sync with `macro.*` / `hydration` in `tailwind.config.js` */
+  macroCalories: '#f0641e',
+  macroCarbs: '#f2a20c',
+  macroProtein: '#1f6feb',
+  macroFat: '#7c4ddb',
+  hydration: '#0c9db0',
+  /** One hue per wellness metric, so stacked graphs scan apart (CW-301) */
+  wellnessSleep: '#7c4ddb',
+  wellnessHrv: '#1f6feb',
+  wellnessRestingHr: '#d63a8a',
+  wellnessRecovery: '#0a9150',
+  /** Z1 to Z7, as on the web */
   zones: [
-    '#3b82f6', // Z1 blue
-    '#14b8a6', // Z2 teal
-    '#eab308', // Z3 yellow
-    '#f97316', // Z4 orange
-    '#ef4444', // Z5 red
-    '#a855f7', // Z6 purple
-    '#52525b', // Z7 zinc
+    '#0a9150', // Z1 green
+    '#1f6feb', // Z2 blue
+    '#f2a20c', // Z3 amber
+    '#f0641e', // Z4 orange
+    '#e0362c', // Z5 red
+    '#7c4ddb', // Z6 purple
+    '#d63a8a', // Z7 pink
   ] as const,
-  /** Neutral fill for structure-profile blocks with unknown intensity */
-  zoneNeutral: '#52525b',
-  /**
-   * Plan season block accents (theme-invariant) — Plan tab timeline.
-   * Aligned with web PlanDashboard phase colours; prefer `blockTypeColor()`.
-   */
+  /** Structure-profile blocks with unknown intensity */
+  zoneNeutral: '#8b938e',
+  /** Season blocks on the Plan tab; prefer `blockTypeColor()` */
   planBlocks: {
-    PREP: '#94a3b8',
-    BASE: '#3b82f6',
-    BUILD: '#f59e0b',
-    PEAK: '#ef4444',
-    RACE: '#a855f7',
-    TRANSITION: '#00DC82',
+    PREP: '#8b938e',
+    BASE: '#1f6feb',
+    BUILD: '#f2a20c',
+    PEAK: '#e0362c',
+    RACE: '#7c4ddb',
+    TRANSITION: '#0a9150',
+  } as const,
+  /** Tiles of `SportIcon`. White on each of these reaches 3:1, the minimum for icons. */
+  sports: {
+    ride: '#0a9150',
+    run: '#e2570f',
+    water: '#1f6feb',
+    strength: '#7c4ddb',
+    outdoor: '#0f8a8a',
+    mind: '#c93a7a',
+    neutral: '#71717a',
   } as const,
 } as const;
 
 type SemanticNeutrals = {
+  /** Marks and tints: dots, underlines, selected outlines. As text use `brandOnSurface`. */
+  brand: string;
+  /** Only for "Watts" in the `Wordmark`. */
+  logoGreen: string;
   /**
    * Accents as a FOREGROUND (text / icon tint) on the theme's own surface.
    *
-   * The `*` fills stay invariant — a brand fill always carries ink text
-   * (10.95:1), and chart fills are judged as graphics. As foregrounds the accent
-   * palette was tuned for dark surfaces and lands at 1.6:1–3.8:1 on light
-   * #fafafa, under the 4.5:1 AA floor, so light mode uses the same hue one step
-   * darker. Use these for `tintColor` on glyphs and for text.
+   * The fills are the same in both themes. As text they need a darker shade on light surfaces and
+   * a lighter one on dark surfaces to reach 4.5:1, see brandContrast.test.ts.
    * Mirror `--color-*-on-surface` in global.css / `textColor.*` in tailwind.
    */
   brandOnSurface: string;
@@ -100,54 +97,55 @@ type SemanticNeutrals = {
 };
 
 const darkNeutrals: SemanticNeutrals = {
-  brandOnSurface: '#00DC82', // 10.95:1 on #09090b — AAA
-  modifyOnSurface: '#f59e0b',
-  recoveryOnSurface: '#38bdf8',
-  hydrationOnSurface: '#38bdf8',
-  // red-400, not the danger accent: lighter, so it also clears the tinted
-  // error card (5.84 vs 4.29 on #450a0a).
+  brand: '#4fcf94',
+  logoGreen: '#00dc82',
+  brandOnSurface: '#4fcf94',
+  modifyOnSurface: '#fbbf24',
+  recoveryOnSurface: '#60a5fa',
+  hydrationOnSurface: '#22d3ee',
   dangerOnSurface: '#f87171',
-  successOnSurface: '#22c55e',
+  successOnSurface: '#4fcf94',
   macroCaloriesOnSurface: '#fb923c',
   macroCarbsOnSurface: '#fbbf24',
   macroProteinOnSurface: '#60a5fa',
-  macroFatOnSurface: '#a78bfa',
-  surface: '#09090b',
-  card: '#18181b',
-  border: '#27272a',
-  borderStrong: '#3f3f46',
-  textPrimary: '#ffffff',
-  textBody: '#e4e4e7',
-  textMuted: '#71717a',
-  tintError: '#450a0a',
-  tintSuccess: '#052e16',
-  background: '#09090b',
-  text: '#fafafa',
+  macroFatOnSurface: '#a98bff',
+  surface: '#0b1210',
+  card: '#141e1a',
+  border: '#2a3932',
+  borderStrong: '#41554b',
+  textPrimary: '#f4f9f6',
+  textBody: '#dce6e0',
+  textMuted: '#a9bab1',
+  tintError: '#3a1513',
+  tintSuccess: '#12301f',
+  background: '#0b1210',
+  text: '#f4f9f6',
   backgroundLight: '#ffffff',
 };
 
 const lightNeutrals: SemanticNeutrals = {
-  // Same hue as each accent, one step darker (~Tailwind 700); ratios vs #fafafa.
-  brandOnSurface: '#00854E', // 4.51 — AA
-  modifyOnSurface: '#b45309', // 4.81 — amber-700
-  recoveryOnSurface: '#0369a1', // 5.68 — sky-700
-  hydrationOnSurface: '#0369a1', // 5.68 — sky-700
-  dangerOnSurface: '#b91c1c', // 6.20 — red-700
-  successOnSurface: '#15803d', // 4.81 — green-700
-  macroCaloriesOnSurface: '#c2410c', // 4.96 — orange-700
-  macroCarbsOnSurface: '#a16207', // 4.72 — yellow-700
-  macroProteinOnSurface: '#1d4ed8', // 6.42 — blue-700
-  macroFatOnSurface: '#6d28d9', // 6.81 — violet-700
-  surface: '#fafafa',
+  brand: '#006b39',
+  logoGreen: '#00743e',
+  brandOnSurface: '#006b39',
+  modifyOnSurface: '#9e3f00',
+  recoveryOnSurface: '#1d4ed8',
+  hydrationOnSurface: '#0e6e80',
+  dangerOnSurface: '#b91c1c',
+  successOnSurface: '#006b39',
+  macroCaloriesOnSurface: '#b03a08',
+  macroCarbsOnSurface: '#855000',
+  macroProteinOnSurface: '#1d4ed8',
+  macroFatOnSurface: '#6032c4',
+  surface: '#e7efea',
   card: '#ffffff',
-  border: '#e4e4e7',
-  borderStrong: '#d4d4d8',
+  border: '#cdd5cf',
+  borderStrong: '#aab5ad',
   textPrimary: '#09090b',
-  textBody: '#3f3f46',
-  textMuted: '#52525b', // zinc-600 — AA on #fafafa
-  tintError: '#fef2f2',
-  tintSuccess: '#f0fdf4',
-  background: '#fafafa',
+  textBody: '#27272a',
+  textMuted: '#52525b',
+  tintError: '#fdeceb',
+  tintSuccess: '#e0f3e8',
+  background: '#e7efea',
   text: '#09090b',
   backgroundLight: '#ffffff',
 };
@@ -161,9 +159,9 @@ export type ThemeColors = (typeof Themes)['dark'];
 
 /**
  * Dark theme map (legacy export). Prefer `useThemeColors()` / `Themes` for
- * theme-aware surfaces. Brand *fills* are identical on both maps, but
- * `brandOnSurface` is not — reading brand text/icon colour off this export
- * pins it to the dark value and will fail contrast in light mode.
+ * theme-aware surfaces. Fills are identical on both maps,
+ * but `brand` and the `*OnSurface` colours are not: read off this export they are pinned
+ * to the dark value and fail contrast in light mode.
  */
 export const Colors: ThemeColors = Themes.dark;
 
@@ -183,5 +181,5 @@ export function zoneColor(index: number): string {
 /** Plan block / phase type → accent hex from `Colors.planBlocks`. */
 export function blockTypeColor(type: string | null | undefined): string {
   const key = (type ?? '').trim().toUpperCase() as keyof typeof Colors.planBlocks;
-  return Colors.planBlocks[key] ?? Colors.brand;
+  return Colors.planBlocks[key] ?? Colors.chartGreen;
 }

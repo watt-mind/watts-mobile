@@ -272,7 +272,7 @@ export default function LogScreen() {
                   <View
                     className="h-2.5 w-2.5 rounded-full"
                     style={{
-                      backgroundColor: isWellnessDone ? Colors.brand : Colors.modify,
+                      backgroundColor: isWellnessDone ? theme.brand : Colors.modify,
                     }}
                   />
                   <Text className="text-sm font-medium text-text-primary">

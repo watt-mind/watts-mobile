@@ -11,7 +11,6 @@ import { t } from '@/src/i18n';
 import { changeLanguagePreference, readLanguagePreference } from '@/src/i18n/device';
 import { APP_LOCALES, LOCALE_NAMES, type AppLocale } from '@/src/i18n/locales';
 import { hapticError, hapticLight, hapticSuccess } from '@/src/lib/haptics';
-import { Colors } from '@/src/theme/colors';
 import { useThemeColors } from '@/src/theme/useThemeColors';
 
 const APP_OPTIONS: { value: AppLocale | null; label: string }[] = [
@@ -48,8 +47,8 @@ function LanguageRow({
       <View
         className="h-5 w-5 items-center justify-center rounded-full border"
         style={{
-          borderColor: selected ? Colors.brand : theme.textMuted,
-          backgroundColor: selected ? Colors.brand : 'transparent',
+          borderColor: selected ? theme.brand : theme.textMuted,
+          backgroundColor: selected ? theme.brand : 'transparent',
         }}
       >
         {selected ? <View className="h-2 w-2 rounded-full bg-surface" /> : null}

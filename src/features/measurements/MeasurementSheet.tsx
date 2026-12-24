@@ -24,7 +24,6 @@ import { weightUnit } from '@/src/features/profile/mapProfile';
 import { useAthleteProfileQuery } from '@/src/features/profile/useProfile';
 
 import { hapticError, hapticLight, hapticSuccess } from '@/src/lib/haptics';
-import { Colors } from '@/src/theme/colors';
 import { useThemeColors } from '@/src/theme/useThemeColors';
 import { t } from '@/src/i18n';
 
@@ -188,7 +187,7 @@ export function MeasurementSheet({ visible, onClose }: MeasurementSheetProps) {
                       style={
                         active
                           ? {
-                              borderColor: Colors.brand,
+                              borderColor: theme.brand,
                               backgroundColor: 'rgba(0, 220, 130, 0.1)',
                             }
                           : {
@@ -243,7 +242,7 @@ export function MeasurementSheet({ visible, onClose }: MeasurementSheetProps) {
                           style={
                             active
                               ? {
-                                  borderColor: Colors.brand,
+                                  borderColor: theme.brand,
                                   backgroundColor: 'rgba(0, 220, 130, 0.1)',
                                 }
                               : { borderColor: theme.borderStrong }

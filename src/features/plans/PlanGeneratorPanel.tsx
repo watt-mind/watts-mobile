@@ -125,7 +125,7 @@ function ChipRow<T extends string | number>({
               accessibilityState={{ selected: isSelected }}
               accessibilityHint={opt.hint}
               className={`rounded-xl border px-3 py-2 ${
-                isSelected ? 'border-brand bg-brand/15' : 'border-border bg-card/60'
+                isSelected ? 'border-brand bg-brand/15' : 'border-border bg-card'
               }`}
             >
               <Text
@@ -612,7 +612,7 @@ export function PlanGeneratorPanel({
                       accessibilityRole="button"
                       accessibilityState={{ selected }}
                       className={`rounded-xl border px-3 py-3 ${
-                        selected ? 'border-brand bg-brand/15' : 'border-border bg-card/60'
+                        selected ? 'border-brand bg-brand/15' : 'border-border bg-card'
                       }`}
                     >
                       <Text
@@ -689,7 +689,7 @@ export function PlanGeneratorPanel({
                     accessibilityRole="button"
                     accessibilityState={{ selected }}
                     className={`rounded-xl border px-3 py-1.5 ${
-                      selected ? 'border-brand bg-brand/15' : 'border-border bg-card/60'
+                      selected ? 'border-brand bg-brand/15' : 'border-border bg-card'
                     }`}
                   >
                     <Text
@@ -749,7 +749,7 @@ export function PlanGeneratorPanel({
                     accessibilityRole="button"
                     accessibilityState={{ selected }}
                     className={`rounded-xl border px-3 py-2 ${
-                      selected ? 'border-brand bg-brand/15' : 'border-border bg-card/60'
+                      selected ? 'border-brand bg-brand/15' : 'border-border bg-card'
                     }`}
                   >
                     <Text
@@ -803,7 +803,7 @@ export function PlanGeneratorPanel({
                     accessibilityRole="button"
                     accessibilityState={{ selected }}
                     className={`rounded-xl border px-3 py-1.5 ${
-                      selected ? 'border-brand bg-brand/15' : 'border-border bg-card/60'
+                      selected ? 'border-brand bg-brand/15' : 'border-border bg-card'
                     }`}
                   >
                     <Text
@@ -869,7 +869,7 @@ export function PlanGeneratorPanel({
                     accessibilityRole="button"
                     accessibilityState={{ selected }}
                     className={`rounded-xl border px-3 py-2 ${
-                      selected ? 'border-brand bg-brand/15' : 'border-border bg-card/60'
+                      selected ? 'border-brand bg-brand/15' : 'border-border bg-card'
                     }`}
                   >
                     <Text
@@ -903,7 +903,7 @@ export function PlanGeneratorPanel({
                   disabled: !selectedGoal?.planEndDateKey,
                 }}
                 className={`rounded-xl border px-3 py-2 ${
-                  endMode === 'goal' ? 'border-brand bg-brand/15' : 'border-border bg-card/60'
+                  endMode === 'goal' ? 'border-brand bg-brand/15' : 'border-border bg-card'
                 } ${!selectedGoal?.planEndDateKey ? 'opacity-40' : ''}`}
               >
                 <Text
@@ -924,7 +924,7 @@ export function PlanGeneratorPanel({
                 accessibilityRole="button"
                 accessibilityState={{ selected: endMode === 'duration' }}
                 className={`rounded-xl border px-3 py-2 ${
-                  endMode === 'duration' ? 'border-brand bg-brand/15' : 'border-border bg-card/60'
+                  endMode === 'duration' ? 'border-brand bg-brand/15' : 'border-border bg-card'
                 }`}
               >
                 <Text
@@ -952,7 +952,7 @@ export function PlanGeneratorPanel({
                       accessibilityRole="button"
                       accessibilityState={{ selected }}
                       className={`rounded-xl border px-3 py-2 ${
-                        selected ? 'border-brand bg-brand/15' : 'border-border bg-card/60'
+                        selected ? 'border-brand bg-brand/15' : 'border-border bg-card'
                       }`}
                     >
                       <Text
@@ -1048,7 +1048,7 @@ export function PlanGeneratorPanel({
                     accessibilityState={{ selected }}
                     accessibilityHint={opt.description}
                     className={`w-[48%] rounded-xl border px-3 py-3 ${
-                      selected ? 'border-brand bg-brand/15' : 'border-border bg-card/60'
+                      selected ? 'border-brand bg-brand/15' : 'border-border bg-card'
                     }`}
                   >
                     <Text
@@ -1098,7 +1098,7 @@ export function PlanGeneratorPanel({
                     accessibilityState={{ selected }}
                     accessibilityHint={opt.description}
                     className={`flex-row items-start gap-3 rounded-xl border px-3 py-3 ${
-                      selected ? 'border-brand bg-brand/15' : 'border-border bg-card/60'
+                      selected ? 'border-brand bg-brand/15' : 'border-border bg-card'
                     }`}
                   >
                     <View className="h-11 w-11 items-center justify-center rounded-lg border border-border bg-card">
@@ -1185,7 +1185,7 @@ export function PlanGeneratorPanel({
                 return (
                   <View
                     key={p.id}
-                    className="rounded-xl border border-border bg-card/70 px-3 py-2.5"
+                    className="rounded-xl border border-border bg-card px-3 py-2.5"
                     testID={`plan-preview-phase-${p.id}`}
                   >
                     <View className="flex-row items-center justify-between gap-2">
@@ -1228,10 +1228,10 @@ export function PlanGeneratorPanel({
                 <View
                   key={w.id ?? `${w.title}-${i}`}
                   testID={`plan-preview-workout-${w.id ?? i}`}
-                  className="rounded-xl border border-border bg-card/70 px-3 py-2.5"
+                  className="rounded-xl border border-border bg-card px-3 py-2.5"
                 >
                   <View className="flex-row items-center gap-2">
-                    <SportIcon type={w.type} size={14} />
+                    <SportIcon type={w.type} size={32} />
                     <Text className="flex-1 text-sm font-semibold text-text-primary">
                       {w.title || t('Workout')}
                     </Text>

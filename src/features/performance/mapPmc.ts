@@ -108,7 +108,7 @@ export function mapPmcChartSeries(points: PmcPoint[]): {
       label: t('Fitness'),
       unit: 'CTL',
       scaleGroup: 'training-load',
-      color: Colors.brand,
+      color: Colors.chartGreen,
       points: points.map((p, i) => ({ x: i, y: p.ctl })),
     },
     {

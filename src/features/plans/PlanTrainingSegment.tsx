@@ -8,7 +8,7 @@ import { Alert, Pressable, Text, TextInput, View } from 'react-native';
 import { friendlyError } from '@/src/api/errors';
 import { showActionSheet } from '@/src/components/ActionSheet';
 import { AnimatedPressable } from '@/src/components/AnimatedPressable';
-import { AppSymbol } from '@/src/components/AppSymbol';
+import { AppIcon } from '@/src/components/AppIcon';
 import { BottomSheet } from '@/src/components/BottomSheet';
 import { Button } from '@/src/components/Button';
 import { Skeleton } from '@/src/components/Skeleton';
@@ -603,7 +603,7 @@ export function PlanTrainingSegment({
       </View>
 
       {shell.coachNotes ? (
-        <View className="rounded-xl border border-border bg-card/60 p-3">
+        <View className="rounded-xl border border-border bg-card p-3">
           <Text className="text-xs font-semibold uppercase tracking-widest text-text-muted">
             {t('Coach note')}
           </Text>
@@ -646,7 +646,7 @@ export function PlanTrainingSegment({
       </View>
 
       {moveUndo ? (
-        <View className="flex-row items-center justify-between rounded-xl border border-border bg-card/70 px-3 py-2.5">
+        <View className="flex-row items-center justify-between rounded-xl border border-border bg-card px-3 py-2.5">
           <Text className="mr-3 min-w-0 flex-1 text-sm text-text-muted" numberOfLines={2}>
             {t('Moved {title}', { title: moveUndo.title })}
           </Text>
@@ -669,7 +669,7 @@ export function PlanTrainingSegment({
       ) : null}
 
       {nutritionEmpty ? (
-        <View className="rounded-xl border border-border bg-card/60 p-3">
+        <View className="rounded-xl border border-border bg-card p-3">
           <Text className="text-sm text-text-muted">
             {t('No meals planned for this week yet.')}
           </Text>
@@ -901,12 +901,10 @@ export function PlanTrainingSegment({
         >
           <View
             className={`h-5 w-5 items-center justify-center rounded border ${
-              isRecovery ? 'border-brand bg-brand' : 'border-border-strong'
+              isRecovery ? 'border-brand-action bg-brand-action' : 'border-border-strong'
             }`}
           >
-            {isRecovery ? (
-              <AppSymbol sf="checkmark" size={12} tintColor={theme.ink} fallback="" />
-            ) : null}
+            {isRecovery ? <AppIcon name="check" size={12} tintColor={theme.onBrand} /> : null}
           </View>
           <Text className="text-sm text-text-primary">{t('Recovery week')}</Text>
         </AnimatedPressable>
@@ -1156,7 +1154,7 @@ function SessionRow({
           accessibilityLabel={item.title}
           accessibilityHint={t('Long press for session actions')}
         >
-          <SportIcon type={item.type} size={14} />
+          <SportIcon type={item.type} size={28} />
           <View className="min-w-0 flex-1">
             <View className="flex-row items-center">
               <Text className="shrink text-base font-medium text-text-primary" numberOfLines={1}>

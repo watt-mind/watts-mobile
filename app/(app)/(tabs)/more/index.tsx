@@ -1,14 +1,13 @@
 /* Hallmark · genre: modern-minimal · design-system: docs/DESIGN.md · designed-as-app */
 import Constants from 'expo-constants';
 import { router, type Href } from 'expo-router';
-import type { SFSymbol } from 'expo-symbols';
 import * as WebBrowser from 'expo-web-browser';
 import { useState, type ReactNode } from 'react';
 import { Alert, Pressable, RefreshControl, ScrollView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-screens/experimental';
 
 import { useAuth } from '@/src/auth/AuthContext';
-import { AppSymbol } from '@/src/components/AppSymbol';
+import { AppIcon, type IconName } from '@/src/components/AppIcon';
 import {
   inviteRowDetail,
   notificationsRowDetail,
@@ -43,15 +42,14 @@ function appVersionLabel(): string {
   return build ? `v${version} (${build})` : `v${version}`;
 }
 
-function RowIcon({ sf, isDestructive = false }: { sf: SFSymbol; isDestructive?: boolean }) {
+function RowIcon({ icon, isDestructive = false }: { icon: IconName; isDestructive?: boolean }) {
   const theme = useThemeColors();
   return (
     <View className="mr-3 h-5 w-5 items-center justify-center">
-      <AppSymbol
-        sf={sf}
+      <AppIcon
+        name={icon}
         size={18}
         tintColor={isDestructive ? theme.dangerOnSurface : theme.textMuted}
-        fallback=""
       />
     </View>
   );
@@ -59,13 +57,13 @@ function RowIcon({ sf, isDestructive = false }: { sf: SFSymbol; isDestructive?: 
 
 function Chevron() {
   const theme = useThemeColors();
-  return <AppSymbol sf="chevron.right" size={14} tintColor={theme.textMuted} fallback="›" />;
+  return <AppIcon name="caret-right" size={14} tintColor={theme.textMuted} />;
 }
 
 /** Marks rows that hand off to the browser so leaving the app is never a surprise. */
 function ExternalMark() {
   const theme = useThemeColors();
-  return <AppSymbol sf="arrow.up.right" size={13} tintColor={theme.textMuted} fallback="↗" />;
+  return <AppIcon name="arrow-up-right" size={13} tintColor={theme.textMuted} />;
 }
 
 function AthleteAvatar({ name }: { name?: string | null }) {
@@ -99,7 +97,7 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
 function MenuRow({
   title,
   detail,
-  sf,
+  icon,
   onPress,
   showChevron = true,
   isLast = false,
@@ -109,7 +107,7 @@ function MenuRow({
 }: {
   title: string;
   detail?: string;
-  sf: SFSymbol;
+  icon: IconName;
   onPress?: () => void;
   showChevron?: boolean;
   isLast?: boolean;
@@ -121,7 +119,7 @@ function MenuRow({
     <View
       className={`flex-row items-center px-4 py-3.5 ${isLast ? '' : 'border-b border-border/80'}`}
     >
-      <RowIcon sf={sf} isDestructive={isDestructive} />
+      <RowIcon icon={icon} isDestructive={isDestructive} />
       <View className="min-w-0 flex-1">
         <Text
           className={`text-base font-medium ${isDestructive ? 'text-danger' : 'text-text-primary'}`}
@@ -212,7 +210,7 @@ export default function MoreScreen() {
       ? {
           key: 'privacy',
           title: t('Privacy policy'),
-          sf: 'hand.raised' as const,
+          icon: 'shield-check' as const,
           onPress: () => void openExternal(PRIVACY_POLICY_URL),
         }
       : null,
@@ -220,7 +218,7 @@ export default function MoreScreen() {
       ? {
           key: 'terms',
           title: t('Terms'),
-          sf: 'doc.text' as const,
+          icon: 'file-text' as const,
           onPress: () => void openExternal(TERMS_OF_SERVICE_URL),
         }
       : null,
@@ -277,25 +275,25 @@ export default function MoreScreen() {
           <MenuRow
             title={t('Activity history')}
             detail={t('Completed workouts & analysis')}
-            sf="list.bullet"
+            icon="list-bullets"
             onPress={() => router.push(APP_HREFS.activityList as Href)}
           />
           <MenuRow
             title={t('Upcoming workouts')}
             detail={t('Scheduled sessions')}
-            sf="calendar"
+            icon="calendar-dots"
             onPress={() => router.push(APP_HREFS.upcoming as Href)}
           />
           <MenuRow
             title={t('Events')}
             detail={t('Races & life events')}
-            sf="calendar.badge.clock"
+            icon="flag"
             onPress={() => router.push(APP_HREFS.eventsList as Href)}
           />
           <MenuRow
             title={t('Goals')}
             detail={t('What you’re training for')}
-            sf="flag"
+            icon="trophy"
             onPress={() => router.push(APP_HREFS.goalsList as Href)}
             isLast
           />
@@ -306,13 +304,13 @@ export default function MoreScreen() {
             testID="more-settings"
             title={t('Settings')}
             detail={t('Preferences, integrations & coach')}
-            sf="gearshape"
+            icon="gear-six"
             onPress={() => router.push('/(app)/(tabs)/more/settings' as Href)}
           />
           <MenuRow
             title={t('Notifications')}
             detail={notificationsRowDetail(unreadCount)}
-            sf="bell"
+            icon="bell"
             onPress={() => router.push('/(app)/(tabs)/more/notifications' as Href)}
           />
           <MenuRow
@@ -323,7 +321,7 @@ export default function MoreScreen() {
               isError: subscriptionQuery.isError,
               canPurchase: canAcquireNativeSubscription(instanceUrl),
             })}
-            sf="creditcard"
+            icon="credit-card"
             onPress={() => router.push(APP_HREFS.settingsSubscription as Href)}
             isLast={!showInviteFriends}
           />
@@ -332,7 +330,7 @@ export default function MoreScreen() {
               testID="more-invite-friends"
               title={t('Invite a friend')}
               detail={inviteRowDetail(referralQuery.data?.stats.attributedCount)}
-              sf="qrcode"
+              icon="qr-code"
               onPress={() => router.push(APP_HREFS.invite as Href)}
               isLast
             />
@@ -343,14 +341,14 @@ export default function MoreScreen() {
           <MenuRow
             title={t('Help center')}
             detail={t('Docs, tickets & community')}
-            sf="questionmark.circle"
+            icon="question"
             onPress={() => void openInstanceWeb(instanceUrl, helpCenterWebPath())}
             isExternal
           />
           {SUPPORT_URL ? (
             <MenuRow
               title={t('Contact support')}
-              sf="envelope"
+              icon="envelope"
               onPress={() => void openExternal(SUPPORT_URL)}
               isExternal
             />
@@ -358,7 +356,7 @@ export default function MoreScreen() {
           <MenuRow
             title={t('Open on the web')}
             detail={t('Full control room & deep tools')}
-            sf="globe"
+            icon="globe"
             onPress={() => void openWeb()}
             isExternal
             isLast
@@ -371,7 +369,7 @@ export default function MoreScreen() {
               <MenuRow
                 key={row.key}
                 title={row.title}
-                sf={row.sf}
+                icon={row.icon}
                 onPress={row.onPress}
                 isExternal
                 isLast={index === aboutRows.length - 1}
@@ -384,7 +382,7 @@ export default function MoreScreen() {
           <MenuRow
             title={t('Sign out')}
             detail={busy ? t('Signing out…') : t('Disconnect this device')}
-            sf="rectangle.portrait.and.arrow.right"
+            icon="sign-out"
             onPress={() => void onSignOut()}
             isDestructive
             isLast

@@ -6,7 +6,7 @@ import { FadeInDown } from 'react-native-reanimated';
 
 import { friendlyError } from '@/src/api/errors';
 import { AnimatedPressable } from '@/src/components/AnimatedPressable';
-import { AppSymbol } from '@/src/components/AppSymbol';
+import { AppIcon } from '@/src/components/AppIcon';
 import { OfflineBanner } from '@/src/components/OfflineBanner';
 import { ListSkeleton } from '@/src/components/Skeleton';
 import { SportIcon } from '@/src/components/SportIcon';
@@ -67,11 +67,11 @@ function ActivityRow({
     <AnimatedPressable
       // Stagger only the initially visible rows; rows mounted while scrolling appear immediately.
       entering={FadeInDown.duration(250).delay(index < 10 ? index * 45 : 0)}
-      className="mb-3 rounded-xl border border-border bg-card/80 px-4 py-3.5"
+      className="mb-3 rounded-xl border border-border bg-card px-4 py-3.5"
       onPress={() => router.push(APP_HREFS.activityDetail(item.id) as Href)}
     >
       <View className="flex-row items-center gap-3">
-        <SportIcon type={item.type} size={14} />
+        <SportIcon type={item.type} size={32} />
         <View className="min-w-0 flex-1">
           <View className="flex-row items-start justify-between gap-3">
             <View className="min-w-0 flex-1 flex-row items-center">
@@ -135,7 +135,7 @@ export default function RecentActivityScreen() {
                 marginLeft: Platform.OS === 'ios' ? -6 : 0,
               }}
             >
-              <AppSymbol sf="chevron.left" size={22} tintColor={theme.textPrimary} fallback="←" />
+              <AppIcon name="caret-left" size={22} tintColor={theme.textPrimary} />
             </Pressable>
           ),
         }}

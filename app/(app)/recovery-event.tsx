@@ -1,6 +1,5 @@
 /* Hallmark · genre: modern-minimal · design-system: docs/DESIGN.md · designed-as-app */
 import { Stack, router, useLocalSearchParams } from 'expo-router';
-import type { SFSymbol } from 'expo-symbols';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Alert,
@@ -18,7 +17,7 @@ import Animated, { FadeInDown } from 'react-native-reanimated';
 import { friendlyError } from '@/src/api/errors';
 import { Button } from '@/src/components/Button';
 import { Spinner } from '@/src/components/Spinner';
-import { AppSymbol } from '@/src/components/AppSymbol';
+import { AppIcon, type IconName } from '@/src/components/AppIcon';
 import {
   applyTimePreset,
   emptyRecoveryEventForm,
@@ -48,7 +47,6 @@ import type {
 } from '@/src/features/recovery/types';
 import { useKeyboardOverlap } from '@/src/hooks/useKeyboardOverlap';
 import { hapticLight } from '@/src/lib/haptics';
-import { Colors } from '@/src/theme/colors';
 import { useThemeColors } from '@/src/theme/useThemeColors';
 import { t } from '@/src/i18n';
 
@@ -79,7 +77,7 @@ const LIST_LAYOUT = {
 function selectStyles(theme: ReturnType<typeof useThemeColors>) {
   return {
     active: {
-      borderColor: Colors.brand,
+      borderColor: theme.brand,
       backgroundColor: 'rgba(0, 220, 130, 0.1)',
     } as const,
     idle: {
@@ -90,23 +88,19 @@ function selectStyles(theme: ReturnType<typeof useThemeColors>) {
 }
 
 function OptionGlyph({
-  sf,
+  icon,
   active,
   size = 'md',
 }: {
-  sf: SFSymbol;
+  icon: IconName;
   active?: boolean;
   size?: 'sm' | 'md';
 }) {
   const theme = useThemeColors();
-  const tint = active ? Colors.brand : theme.textMuted;
-  const icon = size === 'sm' ? 15 : 17;
+  const tint = active ? theme.brand : theme.textMuted;
   return (
     <View className="mr-3 h-5 w-5 items-center justify-center">
-      {/* A mapped glyph always wins; the dot only shows if one ever goes
-          unmapped, so the option still reads as a row rather than a blank box.
-          `appSymbolCoverage.test.ts` guards `taxonomy.ts`, which feeds `sf`. */}
-      <AppSymbol sf={sf} size={icon} tintColor={tint} fallback="•" />
+      <AppIcon name={icon} size={size === 'sm' ? 15 : 17} tintColor={tint} />
     </View>
   );
 }
@@ -355,7 +349,7 @@ export default function RecoveryEventScreen() {
                   }}
                 >
                   <View className="flex-row items-start">
-                    <OptionGlyph sf={option.sf} active={active} />
+                    <OptionGlyph icon={option.icon} active={active} />
                     <View className="min-w-0 flex-1">
                       <Text className="text-sm font-semibold text-text-primary">
                         {option.title}
@@ -397,7 +391,7 @@ export default function RecoveryEventScreen() {
                       }}
                     >
                       <View className="flex-row items-start">
-                        <OptionGlyph sf={level.sf} active={active} />
+                        <OptionGlyph icon={level.icon} active={active} />
                         <View className="min-w-0 flex-1">
                           <View className="flex-row items-center justify-between">
                             <Text className="text-sm font-semibold text-text-primary">
@@ -483,7 +477,7 @@ export default function RecoveryEventScreen() {
 
               {isEdit && existing?.deletable ? (
                 <Pressable
-                  className="mt-3 items-center rounded-xl border border-red-900/60 py-3.5"
+                  className="mt-3 items-center rounded-xl border border-danger/40 py-3.5"
                   onPress={onDelete}
                   disabled={pending}
                 >

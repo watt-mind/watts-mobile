@@ -3,7 +3,7 @@ import { Pressable, Text, View } from 'react-native';
 
 import { friendlyError } from '@/src/api/errors';
 import { useAuth } from '@/src/auth/AuthContext';
-import { AppSymbol } from '@/src/components/AppSymbol';
+import { AppIcon } from '@/src/components/AppIcon';
 import { Skeleton } from '@/src/components/Skeleton';
 import { openInstanceWeb } from '@/src/features/account/openInstanceWeb';
 import { APP_HREFS } from '@/src/linking/appHrefs';
@@ -20,7 +20,7 @@ import { t } from '@/src/i18n';
 
 function Chevron() {
   const theme = useThemeColors();
-  return <AppSymbol sf="chevron.right" size={14} tintColor={theme.textMuted} fallback="›" />;
+  return <AppIcon name="caret-right" size={14} tintColor={theme.textMuted} />;
 }
 
 export function SportsSection() {
@@ -85,7 +85,7 @@ export function SportsSection() {
                 key={profile.id}
                 accessibilityRole="button"
                 accessibilityLabel={displaySportName(profile)}
-                className="rounded-xl border border-border bg-card/80 px-4 py-3 active:opacity-80"
+                className="rounded-xl border border-border bg-card px-4 py-3 active:opacity-80"
                 onPress={() => router.push(APP_HREFS.sportProfile(profile.id) as Href)}
               >
                 <View className="flex-row items-center gap-2">

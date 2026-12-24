@@ -378,7 +378,7 @@ export default function ActivitySummaryScreen() {
         <ScrollView className="flex-1 bg-surface" contentContainerClassName="px-6 pb-10 pt-4">
           <OfflineBanner visible={showCachedOffline} lastUpdatedLabel={lastUpdatedLabel} />
           <View className="flex-row items-center gap-3">
-            <SportIcon type={data.type} size={18} />
+            <SportIcon type={data.type} size={40} />
             <Text className="min-w-0 flex-1 text-2xl font-semibold text-text-primary">
               {data.title}
             </Text>

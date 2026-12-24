@@ -15,6 +15,7 @@ import { authErrorMessage, isAuthCancellation } from '@/src/auth/authErrors';
 import { getRedirectUri, isExpoGoRuntime } from '@/src/auth/oauth';
 import { useAuth } from '@/src/auth/AuthContext';
 import { Button } from '@/src/components/Button';
+import { Wordmark } from '@/src/components/Wordmark';
 import { PRIVACY_POLICY_URL, TERMS_OF_SERVICE_URL } from '@/src/features/account/paths';
 import { AuthAtmosphere } from '@/src/features/auth/AuthAtmosphere';
 import { useReduceMotion } from '@/src/hooks/useReduceMotion';
@@ -83,8 +84,7 @@ export default function LoginScreen() {
       <View className="flex-1 justify-center px-6">
         <EnterSection order={0} reduceMotion={reduceMotion}>
           <Pressable
-            accessibilityRole="image"
-            accessibilityLabel="Coach Watts"
+            accessible={false}
             onLongPress={() => {
               if (canRevealDev) setShowDevDetails((v) => !v);
             }}
@@ -108,8 +108,10 @@ export default function LoginScreen() {
           <Text className="text-xs font-semibold uppercase tracking-widest text-brand">
             {t('Endurance coaching')}
           </Text>
-          <Text className="mt-2 text-3xl font-semibold text-text-primary">{t('Coach Watts')}</Text>
-          <Text className="mt-2 text-base leading-6 text-text-muted">
+          <View className="mt-3">
+            <Wordmark />
+          </View>
+          <Text className="mt-4 text-base leading-6 text-text-muted">
             {t(
               'Create an account or sign in. Set your goal and plan on this device — your session stays here.',
             )}
@@ -118,7 +120,7 @@ export default function LoginScreen() {
 
         {!isDefault ? (
           <EnterSection order={2} reduceMotion={reduceMotion}>
-            <View className="mt-8 rounded-xl border border-border bg-card/90 p-4">
+            <View className="mt-8 rounded-xl border border-border bg-card p-4">
               <Text className="text-xs font-semibold uppercase tracking-wide text-text-muted">
                 {t('Instance')}
               </Text>
@@ -218,7 +220,7 @@ export default function LoginScreen() {
         ) : null}
 
         {canRevealDev && showDevDetails ? (
-          <View className="mt-8 rounded-xl border border-border bg-card/90 p-3">
+          <View className="mt-8 rounded-xl border border-border bg-card p-3">
             <Text className="text-xs font-semibold uppercase tracking-wide text-text-muted">
               {t('Developer')}
             </Text>

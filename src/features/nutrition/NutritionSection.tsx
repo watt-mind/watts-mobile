@@ -7,7 +7,7 @@ import { friendlyError } from '@/src/api/errors';
 import { useAuth } from '@/src/auth/AuthContext';
 import { showActionSheet } from '@/src/components/ActionSheet';
 import { Button } from '@/src/components/Button';
-import { AppSymbol } from '@/src/components/AppSymbol';
+import { AppIcon } from '@/src/components/AppIcon';
 import { Spinner } from '@/src/components/Spinner';
 import { openInstanceWeb } from '@/src/features/account/openInstanceWeb';
 import { useAthleteProfileQuery } from '@/src/features/profile/useProfile';
@@ -433,7 +433,7 @@ export function NutritionSection({ entriesMode = 'full' }: NutritionSectionProps
             setSelectedDate(localDateYmd(d));
           }}
         >
-          <AppSymbol sf="chevron.right" size={16} tintColor={theme.textPrimary} fallback="›" />
+          <AppIcon name="caret-right" size={16} tintColor={theme.textPrimary} />
         </Pressable>
       </View>
 
@@ -471,12 +471,7 @@ export function NutritionSection({ entriesMode = 'full' }: NutritionSectionProps
                       <Text className="text-[10px] font-bold uppercase tracking-wide text-text-muted">
                         {t('Calories')}
                       </Text>
-                      <AppSymbol
-                        sf="flame"
-                        size={14}
-                        tintColor={theme.modifyOnSurface}
-                        fallback="🔥"
-                      />
+                      <AppIcon name="fire" size={14} tintColor={theme.modifyOnSurface} />
                     </View>
                     <Text className="mt-2 text-2xl font-semibold text-text-primary">
                       {today.calories}
@@ -497,12 +492,7 @@ export function NutritionSection({ entriesMode = 'full' }: NutritionSectionProps
                       <Text className="text-[10px] font-bold uppercase tracking-wide text-text-muted">
                         {t('Calories')}
                       </Text>
-                      <AppSymbol
-                        sf="flame"
-                        size={14}
-                        tintColor={theme.modifyOnSurface}
-                        fallback="🔥"
-                      />
+                      <AppIcon name="fire" size={14} tintColor={theme.modifyOnSurface} />
                     </View>
                     <Text className="mt-2 text-2xl font-semibold text-text-primary">
                       {today.calories}
@@ -517,12 +507,7 @@ export function NutritionSection({ entriesMode = 'full' }: NutritionSectionProps
                     <Text className="text-[10px] font-bold uppercase tracking-wide text-text-muted">
                       {t('Hydration')}
                     </Text>
-                    <AppSymbol
-                      sf="drop.fill"
-                      size={14}
-                      tintColor={NutritionAccents.hydration}
-                      fallback="ml"
-                    />
+                    <AppIcon name="drop" size={14} tintColor={NutritionAccents.hydration} />
                   </View>
                   <Text className="mt-2 text-2xl font-semibold text-text-primary">
                     {formatFluid(today.waterMl)}

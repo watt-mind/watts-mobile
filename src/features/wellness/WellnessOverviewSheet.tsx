@@ -172,10 +172,10 @@ export function WellnessOverviewSheet({
           <View className="flex-1 px-5 pt-8">
             <Text className="text-base text-text-muted">{t('No wellness data for this day.')}</Text>
             <Pressable
-              className="mt-6 items-center rounded-xl bg-brand py-3.5 active:opacity-80"
+              className="mt-6 items-center rounded-xl bg-brand-action py-3.5 active:opacity-80"
               onPress={onCheckIn}
             >
-              <Text className="text-base font-semibold text-ink">{t('Check in')}</Text>
+              <Text className="text-base font-semibold text-on-brand">{t('Check in')}</Text>
             </Pressable>
           </View>
         ) : (
@@ -202,7 +202,7 @@ export function WellnessOverviewSheet({
             ) : null}
 
             {query.data.coachNote ? (
-              <View className="mt-8 rounded-xl border border-border bg-card/80 px-4 py-4">
+              <View className="mt-8 rounded-xl border border-border bg-card px-4 py-4">
                 <Text className="text-xs uppercase tracking-wide text-text-muted">
                   {t('Coach note')}
                 </Text>
@@ -213,10 +213,10 @@ export function WellnessOverviewSheet({
             ) : null}
 
             <Pressable
-              className="mt-8 items-center rounded-xl bg-brand py-3.5 active:opacity-80"
+              className="mt-8 items-center rounded-xl bg-brand-action py-3.5 active:opacity-80"
               onPress={onCheckIn}
             >
-              <Text className="text-base font-semibold text-ink">{t('Check in')}</Text>
+              <Text className="text-base font-semibold text-on-brand">{t('Check in')}</Text>
             </Pressable>
             <Pressable
               className="mt-3 items-center rounded-xl border border-border-strong py-3.5 active:opacity-80"

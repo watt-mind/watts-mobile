@@ -24,7 +24,7 @@ type Props = {
 
 function MapUnavailable({ message }: { message: string }) {
   return (
-    <View className="mt-6 h-[200px] w-full items-center justify-center rounded-xl border border-border bg-card/40 p-4">
+    <View className="mt-6 h-[200px] w-full items-center justify-center rounded-xl border border-border bg-card p-4">
       <Text className="text-sm font-medium text-danger">{t('Route map preview unavailable')}</Text>
       <Text className="mt-1 text-center text-xs text-text-muted">{message}</Text>
     </View>
@@ -86,7 +86,7 @@ export function ActivityMap({ coordinates }: Props) {
   return (
     <View className="mt-6">
       <Text className="mb-3 text-xs uppercase tracking-wide text-text-muted">{t('Route Map')}</Text>
-      <View className="h-[200px] w-full overflow-hidden rounded-xl border border-border bg-card/50">
+      <View className="h-[200px] w-full overflow-hidden rounded-xl border border-border bg-card">
         <MapView
           ref={mapRef}
           // NativeWind only maps className for components it knows, and this isn't one.

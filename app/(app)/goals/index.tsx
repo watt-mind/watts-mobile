@@ -8,7 +8,7 @@ import { RefreshControl, ScrollView, Text, View } from 'react-native';
 import { friendlyError } from '@/src/api/errors';
 import { useAuth } from '@/src/auth/AuthContext';
 import { AnimatedPressable } from '@/src/components/AnimatedPressable';
-import { AppSymbol } from '@/src/components/AppSymbol';
+import { AppIcon } from '@/src/components/AppIcon';
 import { OfflineBanner } from '@/src/components/OfflineBanner';
 import { ListSkeleton } from '@/src/components/Skeleton';
 import { openInstanceWeb } from '@/src/features/account/openInstanceWeb';
@@ -135,7 +135,7 @@ function GoalListRow({ goal }: { goal: GoalGlance }) {
     <AnimatedPressable
       accessibilityRole="button"
       accessibilityLabel={goal.title}
-      className="mb-3 flex-row items-center gap-3 rounded-xl border border-border bg-card/80 px-4 py-3.5"
+      className="mb-3 flex-row items-center gap-3 rounded-xl border border-border bg-card px-4 py-3.5"
       onPress={() => {
         hapticLight();
         router.push(APP_HREFS.goalDetail(goal.id) as Href);
@@ -156,7 +156,7 @@ function GoalListRow({ goal }: { goal: GoalGlance }) {
           </Text>
         ) : null}
       </View>
-      <AppSymbol sf="chevron.right" size={14} tintColor={theme.textMuted} fallback="›" />
+      <AppIcon name="caret-right" size={14} tintColor={theme.textMuted} />
     </AnimatedPressable>
   );
 }

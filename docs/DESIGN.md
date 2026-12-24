@@ -5,7 +5,7 @@ UI conventions for this app. Brand tokens originate in coach-wattz `BRANDING.md`
 ## Principles
 
 1. **Field companion, not dashboard.** One decision per viewport; depth lives on web ("Open in Coach Watts").
-2. **Two themes, one system.** Light and dark ship together. Default follows the OS (`userInterfaceStyle: "automatic"`); Settings → Appearance lets the athlete pick **System / Light / Dark** (persisted on-device via `Appearance.setColorScheme`). Every color in UI code goes through a **semantic token** (surface, card, border, text…) that resolves per theme — never a raw palette value like `bg-zinc-900` or `#09090b` in a component. Dark remains the reference theme (screenshots, design exploration start there); light is derived from the same tokens, not styled ad hoc. Outdoor readability is the point: athletes use this in direct sunlight, where light mode wins. Enforce with `pnpm lint:theme`.
+2. **Two themes, one system.** Light and dark ship together. Default follows the OS (`userInterfaceStyle: "automatic"`); Settings → Appearance lets the athlete pick **System / Light / Dark** (persisted on-device via `Appearance.setColorScheme`). Every color in UI code goes through a **semantic token** (surface, card, border, text…) that resolves per theme — never a raw palette value like `bg-zinc-900` or `#09090b` in a component. Outdoor readability is the point: athletes use this in direct sunlight, where light mode wins. Enforce with `pnpm lint:theme`.
 3. **Text is the default, icons are seasoning.** Sport glyphs and status colors aid scanning; avoid decorative icon noise.
 4. **Skeletons, not spinners.** Full-screen loads show layout-matching skeletons. Spinners are only for small in-place waits (inline section loads, button loading states).
 
@@ -13,105 +13,86 @@ UI conventions for this app. Brand tokens originate in coach-wattz `BRANDING.md`
 
 Source of truth: [`src/theme/colors.ts`](../src/theme/colors.ts) (JS access) and [`tailwind.config.js`](../tailwind.config.js) (className access). Keep them in sync.
 
-Brand/state accents (brand, recovery, modify, danger, zone ramp) are **theme-invariant as fills**. Neutrals are **semantic** and resolve per theme — as does **brand-on-surface**, the brand green used as text or an icon tint (see [Brand foreground vs fill](#brand-foreground-vs-fill)):
+The palette is the web app's (coach `app/assets/css/main.css` and `app/utils/chart-colors.ts`). When a value changes there, change it in `src/theme/colors.ts`, `tailwind.config.js` and `global.css`; `brandContrast.test.ts` fails if the three differ.
 
-| Semantic token | Dark value | Light value | Tailwind | Replaces |
-|----------------|-----------|-------------|----------|----------|
-| surface | `#09090b` | `#fafafa` | `bg-surface` | `bg-surface-dark`, raw `#09090b` |
-| card | zinc-900 `#18181b` (`/80`) | white | `bg-card` | `bg-zinc-900`, `bg-zinc-900/80` |
-| border | zinc-800 `#27272a` | zinc-200 `#e4e4e7` | `border-border` | `border-zinc-800` |
-| border-strong | zinc-700 `#3f3f46` | zinc-300 `#d4d4d8` | `border-border-strong` | `border-zinc-700` (inputs/buttons) |
-| text-primary | white | zinc-950 `#09090b` | `text-text-primary` | `text-white` |
-| text-body | zinc-200 `#e4e4e7` | zinc-700 `#3f3f46` | `text-text-body` | `text-zinc-200` |
-| text-muted | `#71717a` | zinc-600 `#52525b` | `text-text-muted` | `text-ink-muted` |
-| tint-error | red-950 `#450a0a` | red-50 `#fef2f2` | `bg-tint-error` | `bg-red-950/40` |
-| tint-success | green-950 `#052e16` | green-50 `#f0fdf4` | `bg-tint-success` | `bg-green-950/40` |
+### Neutrals, one value per theme
 
-Wired via CSS variables in `global.css` (`:root` light + `prefers-color-scheme: dark`) mapped in `tailwind.config.js` with `<alpha-value>` slots (`bg-card/80`). JS access: `useThemeColors()` / `Themes.dark|light` in `src/theme/colors.ts`. **Contrast rule** applies in both themes: text on brand green is always dark ink (`text-ink`); light `text-muted` is zinc-600 so body-size muted text clears WCAG AA on `#fafafa`.
+| Semantic token | Dark | Light | Tailwind |
+|----------------|------|-------|----------|
+| surface (the page) | `#0b1210` | `#e7efea` | `bg-surface` |
+| card | `#141e1a` | `#ffffff` | `bg-card` |
+| border | `#2a3932` | `#cdd5cf` | `border-border` |
+| border-strong | `#41554b` | `#aab5ad` | `border-border-strong` (inputs, buttons) |
+| text-primary | `#f4f9f6` | `#09090b` | `text-text-primary` |
+| text-body | `#dce6e0` | `#27272a` | `text-text-body` |
+| text-muted | `#a9bab1` | `#52525b` | `text-text-muted` |
+| tint-error | `#3a1513` | `#fdeceb` | `bg-tint-error` |
+| tint-success | `#12301f` | `#e0f3e8` | `bg-tint-success` |
 
-**Card elevation:** both themes use a hairline `border-border` (no soft shadow). Light stays flat like dark so list density and press targets stay identical; a light-only shadow can be revisited later if cards feel washed out on pure white.
+Wired via CSS variables in `global.css` (`:root` light + `prefers-color-scheme: dark`) mapped in `tailwind.config.js` with `<alpha-value>` slots. JS access: `useThemeColors()` / `Themes.dark|light` in `src/theme/colors.ts`.
+
+**Cards** are opaque (`bg-card`, no `/80`): the page is tinted, so a see-through card looks dirty. Both themes use a hairline `border-border` and no shadow.
+
+### Brand green
 
 | Token | Value | Tailwind | Use |
 |-------|-------|----------|-----|
-| brand (fill) | `#00DC82` | `bg-brand` / `border-brand` | Fills, active states, train hero tone — theme-invariant |
-| accent on surface | per theme — see [table](#accent-foreground-vs-fill) | `text-brand` / `text-modify` / `text-danger` / …, `theme.*OnSurface` | **Text**, icon tints, spinners, chart strokes |
-| brand action | `#00C16A` | `bg-brand-action` | Primary button fill only |
-| brand deep | `#00A155` | `brand-deep` | Chart accent |
-| recovery | `#38bdf8` | `text-recovery` / `bg-recovery` | Rest-day hero accent (sky on dark; not violet) |
-| modify | `#f59e0b` | `text-modify` / `bg-modify` | Modify hero accent |
-| macro calories / carbs / protein / fat | `#fb923c` / `#fbbf24` / `#60a5fa` / `#a78bfa` | `macro-calories` … `macro-fat` | Nutrition bars & explain accents — never raw hex in components |
-| hydration | `#38bdf8` (same as recovery) | `text-hydration` / `bg-hydration` | Fluid / water meters |
-| surface | see table | `bg-surface` | Screen background |
-| ink | `#09090b` | `text-ink` | Text **on** brand green |
-| danger | `#ef4444` | `bg-danger` (fill) / `text-danger` (per theme) | Errors, destructive |
-| success | `#22c55e` | `text-success` / `text-green-400` | Success confirmations |
+| brand action | `#006b39` in both themes | `bg-brand-action` | Fill of buttons and selected controls |
+| on brand | `#ffffff` in both themes | `text-on-brand`, `theme.onBrand` | Text and icons on `bg-brand-action`, and on any other full-strength fill |
+| brand | dark `#4fcf94`, light `#006b39` | `bg-brand`, `border-brand`, `text-brand` | Dots, underlines, selected outlines, tints (`bg-brand/10`), links |
+| chart green | `#0a9150` | `Colors.chartGreen` | First series of a chart |
+
+### Accents: fill and foreground
+
+- **As a fill** (`bg-*`, `border-*`, chart shapes) an accent has one value for both themes.
+- **As a foreground** (text, icon `tintColor`, spinners, chart strokes) it takes a darker shade on light and a lighter one on dark, so that it reaches 4.5:1 on the page and on cards.
+
+| Accent | Fill | Foreground dark | Foreground light | Use |
+|---|---|---|---|---|
+| recovery | `#1f6feb` | `#60a5fa` | `#1d4ed8` | Rest and recovery |
+| modify | `#f2a20c` | `#fbbf24` | `#9e3f00` | Changed sessions, warnings |
+| danger | `#e0362c` | `#f87171` | `#b91c1c` | Errors, destructive actions |
+| success | `#0a9150` | `#4fcf94` | `#006b39` | Confirmations |
+| hydration | `#0c9db0` | `#22d3ee` | `#0e6e80` | Fluids |
+| macro calories | `#f0641e` | `#fb923c` | `#b03a08` | Nutrition |
+| macro carbs | `#f2a20c` | `#fbbf24` | `#855000` | Nutrition |
+| macro protein | `#1f6feb` | `#60a5fa` | `#1d4ed8` | Nutrition |
+| macro fat | `#7c4ddb` | `#a98bff` | `#6032c4` | Nutrition |
+
+Tailwind: `bg-modify` is the fill, `text-modify` the foreground. JS: `theme.modify` and `theme.modifyOnSurface`.
+
+**Rules:**
+
+1. Never read a foreground off the static `Colors` export. It is the dark map, so it fails in light mode. Use `useThemeColors().<accent>OnSurface`, the `text-*` class, or `<Spinner />`.
+2. Don't use Tailwind's own palette (`text-red-400`, `bg-emerald-500`). It ignores the theme.
+
+`src/theme/__tests__/brandContrast.test.ts` asserts the contrast of every foreground, of tinted chips and cards, of labels on fills and of the sport tiles, and that the three token files agree.
 
 ### Zone ramp (Z1→Z7)
 
 Shared by activity zone bars, planned zone rows, and the structure-profile silhouette. Access via `Colors.zones` / `zoneColor(index)` (0-based, clamps to last) or Tailwind `bg-zone-1` … `bg-zone-7`. Unknown intensity uses `Colors.zoneNeutral` / `bg-zone-neutral`.
 
-| Zone | Hex | Tailwind | Note |
-|------|-----|----------|------|
-| Z1 | `#3b82f6` | `zone-1` | Blue |
-| Z2 | `#14b8a6` | `zone-2` | Teal — distinct from brand green |
-| Z3 | `#eab308` | `zone-3` | Yellow |
-| Z4 | `#f97316` | `zone-4` | Orange |
-| Z5 | `#ef4444` | `zone-5` | Red |
-| Z6 | `#a855f7` | `zone-6` | Purple |
-| Z7 | `#52525b` | `zone-7` | Zinc |
+Z1 green `#0a9150`, Z2 blue `#1f6feb`, Z3 amber `#f2a20c`, Z4 orange `#f0641e`, Z5 red `#e0362c`, Z6 purple `#7c4ddb`, Z7 pink `#d63a8a`, unknown `#8b938e`.
 
 ### Plan block accents
 
-Season timeline phase colours. Access via `Colors.planBlocks` / `blockTypeColor(type)` — never a parallel hex map in feature code.
+Season timeline phase colours. Access via `Colors.planBlocks` / `blockTypeColor(type)`, never a parallel hex map in feature code: PREP gray, BASE blue, BUILD amber, PEAK red, RACE purple, TRANSITION green.
 
-| Type | Hex | Note |
-|------|-----|------|
-| PREP | `#94a3b8` | Slate |
-| BASE | `#3b82f6` | Same as Z1 |
-| BUILD | `#f59e0b` | Same as modify |
-| PEAK | `#ef4444` | Same as danger |
-| RACE | `#a855f7` | Same as Z6 |
-| TRANSITION | `#00DC82` | Brand |
+## Icons
 
-Neutral surfaces use semantic tokens: cards `bg-card(/80)` with `border-border`, input/button borders `border-border-strong`, hairline row dividers `border-border/80`.
+The same icons as the web app, drawn by the app itself so that iPhone and Android match.
 
-**Contrast rule:** text on brand green is always dark (`text-ink`), never white / `text-text-primary`.
-
-### Accent foreground vs fill
-
-Every accent means two different things and only one of them is theme-invariant.
-
-- **As a fill** (`bg-*`, `border-*`) accents stay vivid on both themes. A brand fill always carries `text-ink` (10.95:1 either way), and chart fills are judged as graphics, not text.
-- **As a foreground** — text, icon `tintColor`, spinners, chart strokes — an accent must resolve per theme. The palette was designed against dark surfaces, so on light `#fafafa` **every accent lands between 1.6:1 and 3.8:1 as text**, under the 4.5:1 AA floor (most are under the 3:1 large-text floor too). Light mode uses the same hue one step darker.
-
-| Foreground token | Dark | Light | Light ratio on `#fafafa` |
-|---|---|---|---|
-| `brandOnSurface` | `#00DC82` | `#00854E` | 4.51 |
-| `modifyOnSurface` | `#f59e0b` | `#b45309` | 4.81 |
-| `recoveryOnSurface` / `hydrationOnSurface` | `#38bdf8` | `#0369a1` | 5.68 |
-| `dangerOnSurface` | `#f87171` | `#b91c1c` | 6.20 |
-| `successOnSurface` | `#22c55e` | `#15803d` | 4.81 |
-| `macroCaloriesOnSurface` | `#fb923c` | `#c2410c` | 4.96 |
-| `macroCarbsOnSurface` | `#fbbf24` | `#a16207` | 4.72 |
-| `macroProteinOnSurface` | `#60a5fa` | `#1d4ed8` | 6.42 |
-| `macroFatOnSurface` | `#a78bfa` | `#6d28d9` | 6.81 |
-
-`dangerOnSurface` is the one token whose dark value is not the raw accent: red-400 is lighter than `danger` and reads better on the tinted error card (5.84 vs 4.29 on `#450a0a`).
-
-Wiring: `--color-*-on-surface` in `global.css`, `textColor.*` in `tailwind.config.js` (Tailwind's `textColor` scale feeds text utilities only, so `text-modify` and `bg-modify` diverge without touching call sites), and `*OnSurface` on the `Themes` maps for imperative use.
-
-**Rules:**
-
-1. Never read an accent foreground off the static `Colors` export — that is the dark map, so it pins the vivid value and fails in light mode. Use `useThemeColors().<accent>OnSurface`, the `text-*` class, or `<Spinner />`.
-2. Don't reach for raw Tailwind palette classes (`text-red-400`, `text-green-400`) for state text — they are theme-blind and were the second source of light-mode failures. Use `text-danger` / `text-success`.
-
-`src/theme/__tests__/brandContrast.test.ts` asserts every token clears AA on both themes, that error/success text clears its tinted card, that fills stay invariant, and that `global.css` / `tailwind.config.js` / `colors.ts` agree.
+- **`AppIcon`** draws a [Phosphor](https://phosphoricons.com) icon in its bold weight: `<AppIcon name="calendar-dots" size={18} tintColor={theme.textMuted} />`.
+- **`SportIcon`** draws a sport as a white Material Symbols figure on a colored tile. Sports with an indoor or trail version get a small badge. Map a new sport in `src/components/sportLook.ts`, in line with the web's `activity-types.ts`. Tile sizes: 32 by default, 40 on detail screens, 28 in dense lists.
+- **Tab bar:** images in `assets/images/tabs`, bold when closed and filled when open.
+- **One meaning each:** `sparkle` only for AI, a lightning bolt only for power in watts, `fork-knife` for meals, `arrows-clockwise` for reload and sync. A wait is a spinner or a skeleton, not an icon. No emoji as an icon.
+- **To add an icon,** put its name in `scripts/build-icons.mjs` and run the script. It writes `src/components/icons/paths.ts` and the tab images.
 
 ### Guardrail: `pnpm lint:theme`
 
 `scripts/check-theme-tokens.mjs` walks every `.js/.jsx/.ts/.tsx` under `app/` and `src/` (skipping `src/theme/`, which owns the palette) and enforces two rules:
 
-1. **Utility classes** — the dark-only classes superseded by tokens: `zinc-*`, `text-white`, `bg-surface-dark`, `text-ink-muted`.
+1. **Utility classes** — Tailwind's own palette (`zinc-900`, `green-400`) and the retired `text-white`, `text-ink`, `bg-surface-dark`.
 2. **Hex literals** — **any** 3-, 4-, 6-, or 8-digit hex colour, not an enumerated list. Until CW-348 this rule named only four dark neutrals (`#09090b`, `#27272a`, `#18181b`, `#3f3f46`), so every accent hex slipped through and shipped light-mode text between 1.74:1 and 3.79:1 — the exact failure the `*OnSurface` tokens exist to prevent. The check reported "ok" the whole time.
 
 Comments are not scanned, since docs legitimately quote hex while explaining a token. Only *whole-line* `//`, `/* … */`, and JSX `{/* … */}` comments are skipped — a trailing `//` is never stripped, so `color: '#22c55e', // brand` is still caught.
@@ -120,13 +101,11 @@ Comments are not scanned, since docs legitimately quote hex while explaining a t
 
 | File | Literals | Why |
 |---|---|---|
-| `app/+html.tsx` | `#fff` `#000` | Static `<head>` CSS for the web build, emitted as a string before React mounts — no theme context exists, and it drives `prefers-color-scheme` itself. |
+| `app/+html.tsx` | `#e7efea` `#0b1210` | Static `<head>` CSS for the web build, emitted as a string before React mounts — no theme context exists, and it drives `prefers-color-scheme` itself. |
 | `app/(app)/invite.tsx` | `#000000` `#ffffff` | QR modules must stay pure black on pure white to hold the contrast scanners require. |
-| `src/features/auth/AuthAtmosphere.tsx` | `#fafafa` `#ffffff` | Compared *against* `theme.surface` to detect the light palette — a value read from the theme, never rendered. |
-| `src/features/log/WellnessScoreCard.tsx` | `#000000` | Ink over the active brand fill. `bg-brand` is theme-invariant, so its ink must be too (21:1); a per-theme token would invert it. |
 | `src/features/nutrition/BarcodeScannerModal.tsx` | `#ffffff` | Chrome over the live camera viewfinder — no theme surface behind the preview. |
 
-The recurring shape of a legitimate exception is **ink on a theme-invariant fill** or **a colour that is never rendered**. If neither applies, use a token. Where the invariant fill is expressed in code rather than the allowlist — `CoachChat`'s dictation button paints `bg-red-500` while recording — read the invariant value off the static `Colors` map with a comment saying why, rather than inlining a literal.
+The recurring shape of a legitimate exception is **ink on a theme-invariant fill** or **a colour that is never rendered**. If neither applies, use a token. Where the invariant fill is expressed in code rather than the allowlist — `CoachChat`'s dictation button paints `bg-danger` while recording — use `theme.onBrand`, which is the same in both themes.
 
 ## Type scale
 
@@ -149,9 +128,8 @@ The recurring shape of a legitimate exception is **ink on a theme-invariant fill
 
 All in [`src/components/`](../src/components):
 
-- **`Button`** — the only way to render a full-width action button. Variants: `primary` (brand-action fill, dark label), `secondary` (border-strong outline), `danger` (border-strong fill, red label). Handles loading spinner, disabled dimming (`opacity-50`), press feedback, and accessibility props. Pass margins via `className`.
-- **`AppSymbol`** — cross-platform glyph wrapper (`SF Symbol` on iOS, Material Symbol on Android). Prefer this over raw `SymbolView` + emoji branching. Add new SF→MD pairs in `src/components/AppSymbol.tsx`.
-- **`SportIcon`** — circular sport glyph derived from the workout `type` string. Sizes in use: 18 (detail/hero), 14 (list rows), 13 (Today teasers). Built on `AppSymbol`. Add new sport mappings there, not inline.
+- **`Button`** — the only way to render a full-width action button. Variants: `primary` (brand-action fill, white label), `secondary` (border-strong outline), `danger` (red outline and label). Handles loading spinner, disabled dimming (`opacity-50`), press feedback, and accessibility props. Pass margins via `className`.
+- **`AppIcon`** and **`SportIcon`** — every icon, see [Icons](#icons).
 - **`BottomSheet`** — bottom-anchored modal for forms / detail panes (grabber + scrim dismiss). Do not hand-roll `Modal` + top-pinned flex. Use `scroll={false}` when embedding native pickers.
 - **`DateYmdField`** — calendar date control for YYYY-MM-DD values (native `@expo/ui` picker + optional +1/+3/+6 mo chips). Prefer this over typed date strings on create forms.
 - **Sectioned choice menus** (e.g. Plan Adjust with This week + Season) — one `BottomSheet` with eyebrow sections and hairline action rows. Do **not** nest `ActionSheetIOS` / `Alert` menus for multi-group choices.
@@ -167,7 +145,7 @@ Inline text links (Retry, See all, Check in…): `text-sm font-semibold text-bra
 - **Loading:** skeleton (see above). Warm-cache Today target is < ~2s.
 - **Error:** red tinted card (`border-danger/40 bg-tint-error`, `text-danger`) with an inline brand-colored Retry link. Prefer friendly copy over raw API messages.
 - **Empty:** honest one-liner in `text-text-muted` ("Waiting for sync…", "No upcoming planned workouts.") plus the relevant action. Never a blank screen.
-- **Success/confirm:** green (`text-green-400`) inline text or state change; keep it near the triggering control. For meaningful habit actions that already occupy a dedicated flow (for example, logging a photo meal), the final screen may become a restrained completion state: one success haptic, a short checkmark transition, the real values added, and the updated daily context. No confetti, invented praise, badges, or detached celebratory toast.
+- **Success/confirm:** green (`text-success`) inline text or state change; keep it near the triggering control. For meaningful habit actions that already occupy a dedicated flow (for example, logging a photo meal), the final screen may become a restrained completion state: one success haptic, a short checkmark transition, the real values added, and the updated daily context. No confetti, invented praise, badges, or detached celebratory toast.
 
 ## Haptic Feedback Map
 
@@ -217,7 +195,7 @@ To avoid keyboards layout overlap or blocking inputs:
 ## Don'ts
 
 - No raw hex in components — not just neutrals (`bg-zinc-900`, `#09090b`, `text-white`) but accents too (`#22c55e`, `#f87171`). Semantic tokens only, so both themes stay correct; `pnpm lint:theme` fails on any hex literal. **Exceptions** are the allowlist in `scripts/check-theme-tokens.mjs` (see [Guardrail](#guardrail-pnpm-linttheme)) — e.g. QR modules may use pure `#000000` / `#ffffff` for scanner reliability; wrap the pad in semantic `bg-card` chrome.
-- No white text on brand green.
+- No dark text on a brand-green button; labels are `text-on-brand`.
 - No new one-off button styles — extend `Button` with a variant instead.
 - No full-screen `ActivityIndicator` for initial loads.
 - No CTL grids, Today calendar heatmaps, or dashboard clones (see [product-baseline.md](./product-baseline.md)). Athlete’s compact swipeable 12-week day-circle glance (Activity done/planned; Nutrition logged/gaps when tracking on) is allowed; keep it glance-scale (no streak gamification, no TSS/calorie heat legend).

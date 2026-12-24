@@ -22,7 +22,7 @@ The authenticated More (or Settings) surface SHALL offer an action that opens th
 - **THEN** the browser session is authenticated as the same athlete without a second interactive login
 
 ### Requirement: Brand theme tokens
-The system SHALL apply Coach Watts brand colors (primary green and dark-friendly neutrals) via NativeWind or equivalent theme configuration.
+The system SHALL apply Coach Watts brand colors (deep green and green-tinted neutrals, the same as the web app) via NativeWind or equivalent theme configuration.
 
 #### Scenario: Primary actions use brand green
 - **WHEN** primary buttons render on auth or shell screens

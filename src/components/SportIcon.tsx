@@ -1,55 +1,44 @@
-import type { AndroidSymbol, SFSymbol } from 'expo-symbols';
 import { View } from 'react-native';
+import Svg, { Path } from 'react-native-svg';
 
-import { AppSymbol } from '@/src/components/AppSymbol';
+import { BADGE_PATHS, SPORT_PATHS } from '@/src/components/icons/paths';
+import { sportLook } from '@/src/components/sportLook';
 import { useThemeColors } from '@/src/theme/useThemeColors';
 
-type Glyph = { sf: SFSymbol; md: AndroidSymbol; emoji: string };
-
-const GLYPHS: { match: RegExp; glyph: Glyph }[] = [
-  {
-    match: /ride|bike|cycl|gravel|mtb/,
-    glyph: { sf: 'bicycle', md: 'directions_bike', emoji: '🚴' },
-  },
-  { match: /run/, glyph: { sf: 'figure.run', md: 'directions_run', emoji: '🏃' } },
-  { match: /swim/, glyph: { sf: 'figure.pool.swim', md: 'pool', emoji: '🏊' } },
-  {
-    match: /strength|weight|gym|lift/,
-    glyph: { sf: 'dumbbell', md: 'fitness_center', emoji: '🏋️' },
-  },
-  { match: /walk|hike/, glyph: { sf: 'figure.walk', md: 'directions_walk', emoji: '🚶' } },
-  { match: /row/, glyph: { sf: 'figure.rower', md: 'rowing', emoji: '🚣' } },
-  {
-    match: /yoga|stretch|mobility/,
-    glyph: { sf: 'figure.mind.and.body', md: 'self_improvement', emoji: '🧘' },
-  },
-  { match: /rest|recover/, glyph: { sf: 'moon.zzz', md: 'bedtime', emoji: '💤' } },
-];
-
-const DEFAULT_GLYPH: Glyph = { sf: 'bolt.fill', md: 'bolt', emoji: '⚡️' };
-
-function glyphForType(type: string | null | undefined): Glyph {
-  if (!type) return DEFAULT_GLYPH;
-  const needle = type.toLowerCase();
-  return GLYPHS.find((entry) => entry.match.test(needle))?.glyph ?? DEFAULT_GLYPH;
-}
-
-/** Small circular sport glyph for workout rows and cards. */
-export function SportIcon({ type, size = 16 }: { type: string | null | undefined; size?: number }) {
-  const glyph = glyphForType(type);
+/** The sport of a workout as a colored tile, as on the web. Its name stands next to it as text. */
+export function SportIcon({ type, size = 32 }: { type: string | null | undefined; size?: number }) {
   const theme = useThemeColors();
+  const { figure, tone, badge } = sportLook(type);
+  const color = theme.sports[tone];
+  const glyph = Math.round(size * 0.66);
+  const badgeSize = Math.round(size * 0.44);
+
   return (
     <View
-      className="items-center justify-center rounded-full bg-border-strong/80"
-      style={{ width: size * 2, height: size * 2 }}
+      className="items-center justify-center"
+      style={{
+        width: size,
+        height: size,
+        borderRadius: Math.round(size * 0.24),
+        backgroundColor: color,
+      }}
+      accessible={false}
+      importantForAccessibility="no-hide-descendants"
+      aria-hidden
     >
-      <AppSymbol
-        sf={glyph.sf}
-        md={glyph.md}
-        size={size}
-        tintColor={theme.textBody}
-        fallback={glyph.emoji}
-      />
+      <Svg width={glyph} height={glyph} viewBox="0 0 24 24">
+        <Path d={SPORT_PATHS[figure]} fill={theme.onBrand} />
+      </Svg>
+      {badge ? (
+        <View
+          className="absolute items-center justify-center rounded-full bg-card"
+          style={{ width: badgeSize, height: badgeSize, right: -4, bottom: -4 }}
+        >
+          <Svg width={badgeSize - 4} height={badgeSize - 4} viewBox="0 0 256 256">
+            <Path d={BADGE_PATHS[badge]} fill={color} />
+          </Svg>
+        </View>
+      ) : null}
     </View>
   );
 }
