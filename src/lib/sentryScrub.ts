@@ -14,20 +14,23 @@ type ScrubbableBreadcrumb = { message?: string; data?: Data };
 const ABSOLUTE_URL = /\b(https?|wss?):\/\/([^\s"'<>`/?#]+)([^\s"'<>`?#]*)([^\s"'<>`]*)/gi;
 const PATH_WITH_QUERY = /(\/[\w\-.~%/()[\]:,@!$&*+;=]*)\?[^\s"'<>`]*/g;
 /** Android names the server in network errors: `Unable to resolve host "my.server"`. */
-const HOST_IN_ERROR = /(\bresolve host "|\bconnect to )([^\s"]*[.:/][^\s"]*)/gi;
+const HOST_IN_ERROR = /(\bresolve host "|\bconnect to )([^\s"]*[.:/][^\s"]+)/gi;
 /** Longer texts are cut, because the search for paths gets slow on them. */
 const MAX_LENGTH = 5000;
 /** Span attributes that hold only the query, the fragment or the host. */
 const PRIVATE_KEYS =
   /^(http\.(query|fragment|host)|url\.(query|fragment)|(server|net\.peer)\.(address|name)|arguments)$/;
 
-let selfHostedName: string | null = null;
+let selfHostedName: RegExp | null = null;
 
 /** The server in use. Its name is removed wherever it appears, not only in URLs. */
 export function setSentryInstance(instanceUrl: string | null): void {
   const name = instanceUrl?.match(/^[a-z]+:\/\/([^/?#]+)/i)?.[1];
   const host = name?.replace(/^.*@/, '').replace(/:\d+$/, '') ?? '';
-  selfHostedName = host && scrubHost(host) === OTHER_HOST ? host : null;
+  selfHostedName =
+    host && scrubHost(host) === OTHER_HOST
+      ? new RegExp(`(?<![\\w.-])${host.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![\\w-])`, 'gi')
+      : null;
 }
 
 export function scrubHost(host: string): string {
@@ -50,7 +53,7 @@ export function scrubText(text: string): string {
       HOST_IN_ERROR,
       (_match, before: string, host: string) => before + scrubHost(host.replace(/\/.*$/, '')),
     );
-  return selfHostedName ? result.replaceAll(selfHostedName, OTHER_HOST) : result;
+  return selfHostedName ? result.replace(selfHostedName, OTHER_HOST) : result;
 }
 
 function scrubData(data: Data): Data {

@@ -22,6 +22,7 @@ describe('scrubText', () => {
       "https://coachwatts.com/api/foods?q=baker's yeast".replace(' ', '%20'),
       'https://coachwatts.com/api/foods',
     ],
+    ['Unable to connect to device.', 'Unable to connect to device.'],
     ['/api/a,b:c?q=secret', '/api/a,b:c'],
     [
       'Unable to resolve host "my.server": No address',
@@ -35,10 +36,12 @@ describe('scrubText', () => {
 });
 
 it('removes the name of the server in use from any text', () => {
-  setSentryInstance('https://watts.home.example:8443');
+  setSentryInstance('https://Watts.Home.Example:8443');
   expect(scrubText('Hostname watts.home.example not verified')).toBe(
     'Hostname other-host not verified',
   );
+  setSentryInstance('https://home');
+  expect(scrubText('homepage of home')).toBe('homepage of other-host');
   setSentryInstance('https://coachwatts.com');
   expect(scrubText('Hostname coachwatts.com not verified')).toBe(
     'Hostname coachwatts.com not verified',
