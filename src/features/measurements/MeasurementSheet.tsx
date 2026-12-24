@@ -1,17 +1,9 @@
 /* Hallmark · genre: modern-minimal · design-system: docs/DESIGN.md · designed-as-app */
 import { useMemo, useState } from 'react';
-import {
-  KeyboardAvoidingView,
-  Modal,
-  Platform,
-  Pressable,
-  ScrollView,
-  Text,
-  TextInput,
-  View,
-} from 'react-native';
+import { Modal, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 
 import { friendlyError } from '@/src/api/errors';
+import { SheetKeyboardView } from '@/src/components/SheetKeyboardView';
 import { Button } from '@/src/components/Button';
 import {
   CUSTOM_UNIT_OPTIONS,
@@ -124,12 +116,7 @@ export function MeasurementSheet({ visible, onClose }: MeasurementSheetProps) {
 
   return (
     <Modal visible={visible} animationType="slide" transparent onRequestClose={onClose}>
-      {/* KeyboardAvoidingView takes a plain style, never className: NativeWind registers it
-          with remapProps and RN composes its own paddingBottom in, so classes never resolve. */}
-      <KeyboardAvoidingView
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-        style={{ flex: 1 }}
-      >
+      <SheetKeyboardView style={{ flex: 1 }}>
         {/* Backdrop is a sibling, not a parent: a Pressable ancestor of the ScrollView
             swallows drags that start on card content on Android (CW-620). */}
         <View className="flex-1 justify-end bg-black/60">
@@ -141,7 +128,7 @@ export function MeasurementSheet({ visible, onClose }: MeasurementSheetProps) {
           />
           <View
             className="rounded-t-3xl bg-surface px-6 pb-10 pt-4"
-            style={{ maxHeight: '85%', minHeight: 0 }}
+            style={{ maxHeight: '85%', minHeight: 0, flexShrink: 1 }}
           >
             <View className="mb-4 h-1 w-10 self-center rounded-full bg-border-strong" />
 
@@ -335,7 +322,7 @@ export function MeasurementSheet({ visible, onClose }: MeasurementSheetProps) {
             </ScrollView>
           </View>
         </View>
-      </KeyboardAvoidingView>
+      </SheetKeyboardView>
     </Modal>
   );
 }

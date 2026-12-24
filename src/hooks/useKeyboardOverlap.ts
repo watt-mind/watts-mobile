@@ -9,6 +9,8 @@ import type { KeyboardEvent } from 'react-native';
  * Prefer this over KeyboardAvoidingView on native-stack and tab screens:
  * KAV with behavior="padding" often collapses ScrollView height to 0 under a
  * header (blank black content while the form is still mounted).
+ *
+ * Always 0 on Android, where `AndroidKeyboardSpace` shrinks the whole app instead.
  */
 export function useKeyboardOverlap<T extends View>() {
   const containerRef = useRef<T>(null);

@@ -7,6 +7,9 @@ export default defineConfig({
   },
   test: {
     environment: 'node',
+    // The first test of a file also loads its modules, which took over 5 s on a busy CI runner.
+    testTimeout: 20_000,
+    hookTimeout: 20_000,
     // Deterministic local calendar for every run: without a pinned zone every
     // local-date assertion silently depends on the developer's machine and
     // passes on a UTC CI runner while failing in Auckland. `TZ=<zone> vitest

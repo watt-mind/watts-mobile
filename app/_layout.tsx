@@ -12,6 +12,7 @@ import type { ErrorBoundaryProps } from 'expo-router';
 
 import { AuthProvider, useAuth } from '@/src/auth/AuthContext';
 import { ActionSheetPortal } from '@/src/components/ActionSheet';
+import { AndroidKeyboardSpace } from '@/src/components/AndroidKeyboardSpace';
 import { ErrorFallback } from '@/src/components/ErrorFallback';
 import { Spinner } from '@/src/components/Spinner';
 import { hideDevMenuFab } from '@/src/dev/hideDevMenuFab';
@@ -81,7 +82,9 @@ export default function RootLayout() {
   return (
     <ThemePreferenceBootstrap>
       <AuthProvider>
-        <RootNavigator />
+        <AndroidKeyboardSpace>
+          <RootNavigator />
+        </AndroidKeyboardSpace>
         <ActionSheetPortal />
       </AuthProvider>
     </ThemePreferenceBootstrap>
