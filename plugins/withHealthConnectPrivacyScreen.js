@@ -109,18 +109,19 @@ function handlesRationale(filter) {
  * @returns {import('expo/config').ExpoConfig}
  */
 function withHealthConnectPrivacyScreen(config) {
-  const { withAndroidManifest, withDangerousMod } = require('expo/config-plugins');
+  const { AndroidConfig, withAndroidManifest, withDangerousMod } = require('expo/config-plugins');
 
   config = withAndroidManifest(config, (cfg) => {
-    const application = cfg.modResults.manifest.application[0];
+    const application = AndroidConfig.Manifest.getMainApplicationOrThrow(cfg.modResults);
+    const activities = application.activity ?? [];
 
-    for (const activity of application.activity) {
+    for (const activity of activities) {
       activity['intent-filter'] = (activity['intent-filter'] ?? []).filter(
         (filter) => !handlesRationale(filter),
       );
     }
 
-    application.activity = application.activity.filter(
+    application.activity = activities.filter(
       (activity) => activity.$['android:name'] !== `.${ACTIVITY}`,
     );
     application.activity.push({
@@ -133,7 +134,7 @@ function withHealthConnectPrivacyScreen(config) {
     });
 
     application['activity-alias'] = (application['activity-alias'] ?? []).filter(
-      (alias) => alias.$['android:name'] !== `.${ALIAS}`,
+      (alias) => alias.$?.['android:name'] !== `.${ALIAS}`,
     );
     application['activity-alias'].push({
       $: {
@@ -156,7 +157,8 @@ function withHealthConnectPrivacyScreen(config) {
   return withDangerousMod(config, [
     'android',
     (cfg) => {
-      const packageName = cfg.android.package;
+      const packageName = cfg.android?.package;
+      if (!packageName) throw new Error('android.package is missing from the app config');
       const dir = path.join(
         cfg.modRequest.platformProjectRoot,
         'app/src/main/java',

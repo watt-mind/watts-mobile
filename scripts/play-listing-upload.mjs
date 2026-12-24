@@ -152,7 +152,7 @@ async function main() {
       });
     }
 
-    async function uploadImage(imageType, filePath) {
+    const uploadImage = async (imageType, filePath) => {
       console.log(`  upload ${imageType}: ${filePath}`);
       await play.edits.images.upload({
         packageName: PACKAGE_NAME,
@@ -164,7 +164,7 @@ async function main() {
           body: createReadStream(filePath),
         },
       });
-    }
+    };
 
     if (!screenshotsOnly) {
       console.log('Uploading icon…');

@@ -93,8 +93,8 @@ for (const name of onDisk) {
     fail(`${name}: expected Maestro document separator ---`);
   }
   const lines = text.split('\n');
-  for (let i = 0; i < lines.length; i++) {
-    if (lines[i].includes('\t')) {
+  for (const [i, line] of lines.entries()) {
+    if (line.includes('\t')) {
       fail(`${name}:${i + 1}: tabs are not allowed (use spaces)`);
     }
   }

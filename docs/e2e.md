@@ -13,7 +13,7 @@ Unit logic stays on Vitest. Maestro covers cold launch, tab navigation, and open
 
 | Layer | Owns | Does not own |
 |-------|------|--------------|
-| **Vitest** (`pnpm test`) | Mappers, auth seed rules, form/queue logic | Rendering, navigation, real API |
+| **Vitest** (`pnpm test`) | Mappers, auth seed rules, form/queue logic, what a screen shows and does (`src/test/screens`, rendered in a DOM). Runs once as iOS and once as Android | Native modules, layout, navigation, real API |
 | **Maestro** (`pnpm test:e2e*`) | Cold launch, auth-seeded shell, critical journeys | Exhaustive UI states |
 | **Manual / sandbox** | Real PKCE, Health Sync OS sheets, store IAP, push OS prompts | Automating OS permission sheets |
 

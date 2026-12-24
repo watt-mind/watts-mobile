@@ -2,6 +2,8 @@
 # Shared configuration and helpers for the watts-mobile worktree scripts.
 # Not executable on its own — sourced by worktree-{up,down}.sh.
 
+# shellcheck disable=SC2034 # The scripts that source this file use the settings.
+
 set -euo pipefail
 
 WT_ROOT="${WATTS_MOBILE_WT_ROOT:-$HOME/Develop/.worktrees/watts-mobile}"

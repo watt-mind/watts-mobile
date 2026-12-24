@@ -9,6 +9,7 @@
 # Refuses by default if the worktree has uncommitted changes or commits that
 # are not on any remote.
 
+# shellcheck source=bin/worktree-common.sh
 source "$(dirname "${BASH_SOURCE[0]}")/worktree-common.sh"
 
 TICKET="${1:-}"

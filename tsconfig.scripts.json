@@ -1,0 +1,11 @@
+{
+  // Release scripts and config plugins: plain JavaScript that runs in Node.
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "allowJs": true,
+    "checkJs": true,
+    "noImplicitAny": false,
+    "types": ["node"]
+  },
+  "include": ["scripts/*.mjs", "plugins/*.js"]
+}
