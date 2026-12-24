@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 
 import type { ConfigContext, ExpoConfig } from 'expo/config';
 
@@ -54,8 +54,11 @@ export default ({ config }: ConfigContext): ExpoConfig => {
     process.env.EXPO_PUBLIC_GOOGLE_MAPS_API_KEY?.trim() ||
     '';
 
+  const googleServicesFile = resolveGoogleServicesFile();
+
   const android = {
     ...(config.android ?? {}),
+    ...(googleServicesFile ? { googleServicesFile } : {}),
     ...(googleMapsApiKey
       ? {
           config: {
@@ -124,6 +127,22 @@ function assertNoE2ePublicVariablesInReleaseBuild(environment: NodeJS.ProcessEnv
       'EXPO_PUBLIC_E2E_* values, including fixture tokens, are embedded in the JavaScript bundle. ' +
       'Unset them for store/release builds or use the dedicated e2e profile.',
   );
+}
+
+/**
+ * Firebase config, which Android needs to receive push notifications. It stays out of this
+ * public repository: see docs/push-notifications.md.
+ */
+function resolveGoogleServicesFile(): string | undefined {
+  const configured = process.env.GOOGLE_SERVICES_JSON?.trim();
+  if (configured) {
+    if (!existsSync(configured)) {
+      throw new Error(`GOOGLE_SERVICES_JSON points to a missing file: ${configured}`);
+    }
+    return configured;
+  }
+  const localPath = './credentials/android/google-services.json';
+  return existsSync(localPath) ? localPath : undefined;
 }
 
 function isTruthyEnv(value: string | undefined): boolean {
