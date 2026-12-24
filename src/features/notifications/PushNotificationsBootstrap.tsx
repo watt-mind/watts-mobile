@@ -11,6 +11,7 @@ import {
   registerPushForAuthenticatedSession,
   retryPendingPushUnregistration,
 } from './pushRegistration';
+import { getPushPermissionState } from './pushToken';
 import { pushDataFromNotificationContent, resolvePushOpen } from './resolvePushOpen';
 import { useUnreadNotificationsCount } from './useNotifications';
 
@@ -64,7 +65,7 @@ export function PushNotificationsBootstrap() {
   const { status } = useAuth();
   const queryClient = useQueryClient();
   const handledResponseIds = useRef(new Set<string>());
-  const lastRegistrationStateRef = useRef<'failed' | 'succeeded' | null>(null);
+  const lastRegistrationStateRef = useRef<'failed' | 'skipped' | 'succeeded' | null>(null);
   const registrationInFlightRef = useRef(false);
   const unreadCount = useUnreadNotificationsCount();
 
@@ -82,7 +83,7 @@ export function PushNotificationsBootstrap() {
           captureRegistrationFailure(result.error);
           lastRegistrationStateRef.current = 'failed';
         } else {
-          lastRegistrationStateRef.current = 'succeeded';
+          lastRegistrationStateRef.current = result.state === 'skipped' ? 'skipped' : 'succeeded';
         }
       } finally {
         registrationInFlightRef.current = false;
@@ -113,7 +114,13 @@ export function PushNotificationsBootstrap() {
     const appStateSub = AppState.addEventListener('change', (next: AppStateStatus) => {
       if (next !== 'active') return;
       if (lastRegistrationStateRef.current === 'succeeded') return;
-      attemptPushRegistration(cancelledRef);
+      void (async () => {
+        // Allowed in Settings meanwhile, or offline at the first try. Never ask again from here.
+        const permitted =
+          lastRegistrationStateRef.current !== 'skipped' ||
+          (await getPushPermissionState()) === 'granted';
+        if (permitted && !cancelledRef.current) attemptPushRegistration(cancelledRef);
+      })();
     });
 
     const receivedSub = Notifications.addNotificationReceivedListener((notification) => {

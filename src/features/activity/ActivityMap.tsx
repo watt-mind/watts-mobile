@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Platform, StyleSheet, Text, useColorScheme, View } from 'react-native';
 
 import { GOOGLE_MAPS_API_KEY } from '@/src/config/env';
+import { extent } from '@/src/lib/extent';
 import { useThemeColors } from '@/src/theme/useThemeColors';
 
 type MapsModule = typeof import('react-native-maps');
@@ -64,12 +65,8 @@ export function ActivityMap({ coordinates }: Props) {
   }
 
   // Calculate bounding box for initialRegion fallback
-  const lats = coordinates.map((c) => c.latitude);
-  const lngs = coordinates.map((c) => c.longitude);
-  const minLat = Math.min(...lats);
-  const maxLat = Math.max(...lats);
-  const minLng = Math.min(...lngs);
-  const maxLng = Math.max(...lngs);
+  const { min: minLat, max: maxLat } = extent(coordinates.map((c) => c.latitude));
+  const { min: minLng, max: maxLng } = extent(coordinates.map((c) => c.longitude));
 
   const initialRegion = {
     latitude: (minLat + maxLat) / 2,

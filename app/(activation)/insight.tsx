@@ -27,6 +27,8 @@ export default function ActivationInsightScreen() {
       try {
         const list = await fetchUpcomingPlanned(8);
         if (!cancelled) setItems(list);
+      } catch {
+        // The plan is a preview here; the athlete can continue without it.
       } finally {
         if (!cancelled) setLoading(false);
       }

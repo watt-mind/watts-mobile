@@ -28,6 +28,7 @@ import { WellnessScoreCard } from '@/src/features/log/WellnessScoreCard';
 
 import { localDateYmd } from '@/src/lib/date';
 import { hapticError, hapticLight, hapticSuccess } from '@/src/lib/haptics';
+import { useKeyboardSheetInset } from '@/src/hooks/useKeyboardSheetInset';
 import { useThemeColors } from '@/src/theme/useThemeColors';
 
 import type { WeightUnits } from '@/src/features/profile/types';
@@ -57,6 +58,7 @@ export function WellnessCheckinSheet({
   weightUnitLabel = 'kg',
 }: WellnessCheckinSheetProps) {
   const theme = useThemeColors();
+  const keyboardInset = useKeyboardSheetInset();
   const saveMutation = useSaveWellnessCheckin();
   const wasVisibleRef = useRef(false);
   const offlineCloseTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -195,7 +197,7 @@ export function WellnessCheckinSheet({
     <Modal visible={visible} animationType="slide" transparent onRequestClose={onClose}>
       {/* Backdrop is a sibling, not a parent: a Pressable ancestor of the ScrollView
           swallows drags that start on card content on Android (CW-620). */}
-      <View className="flex-1 justify-end bg-black/60">
+      <View className="flex-1 justify-end bg-black/60" style={{ paddingBottom: keyboardInset }}>
         <Pressable
           accessible={false}
           className="flex-1"

@@ -1,4 +1,4 @@
-import { Platform } from 'react-native';
+import { AppState, Platform } from 'react-native';
 
 import { HEALTHKIT_BACKGROUND_DELIVERY_TYPES } from './syncPermissions';
 import type { SyncDiagnosticScope } from './syncDiagnostics';
@@ -54,6 +54,24 @@ export async function recordBackgroundSyncFailure(
 }
 
 /**
+ * Whether health data can be read right now. Without the app open, Android needs a separate
+ * grant, and iOS locks Health data together with the device. Neither is a failure: the next
+ * foreground pass reads the same days.
+ */
+export async function canReadHealthDataNow(): Promise<boolean> {
+  if (AppState.currentState === 'active') return true;
+  if (Platform.OS === 'ios') {
+    const HK = await import('@kingstinct/react-native-healthkit');
+    return HK.isProtectedDataAvailable();
+  }
+  const HC = await import('react-native-health-connect');
+  if ((await HC.getSdkStatus()) !== HC.SdkAvailabilityStatus.SDK_AVAILABLE) return false;
+  await HC.initialize();
+  const granted = await HC.getGrantedPermissions();
+  return granted.some((permission) => permission.recordType === 'BackgroundAccessPermission');
+}
+
+/**
  * Define the background task once at module load (global scope requirement).
  * Safe no-op when native modules are unavailable (web / Expo Go).
  */
@@ -73,6 +91,9 @@ export function defineHealthSyncBackgroundTask(): void {
         const { loadHealthSyncPreferences } = await import('./syncPreferences');
         const prefs = await loadHealthSyncPreferences();
         if (!prefs.syncEnabled) {
+          return BackgroundTask.BackgroundTaskResult.Success;
+        }
+        if (!(await canReadHealthDataNow())) {
           return BackgroundTask.BackgroundTaskResult.Success;
         }
         // Drain Health Connect change token when available (Android).
@@ -189,9 +210,11 @@ async function registerHealthKitBackgroundDelivery(): Promise<void> {
     const schedulePass = () => {
       if (coalesceTimer) clearTimeout(coalesceTimer);
       coalesceTimer = setTimeout(() => {
-        void import('./orchestrator').then(({ runHealthSyncPass }) => {
-          void runHealthSyncPass();
-        });
+        void (async () => {
+          if (!(await canReadHealthDataNow())) return;
+          const { runHealthSyncPass } = await import('./orchestrator');
+          await runHealthSyncPass();
+        })().catch((err) => logErrorToSentry(err, 'HealthKit change sync error'));
       }, 5000);
     };
 

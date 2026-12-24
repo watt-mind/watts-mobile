@@ -2,7 +2,9 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { friendlyError } from '@/src/api/errors';
 
-import { transcribeChatAudio } from './api';
+import { MICROPHONE_BLOCKED, requestAccess } from '@/src/lib/permissionAccess';
+
+import { deleteRecording, transcribeChatAudio } from './api';
 import { appendTranscript } from './dictation';
 
 type ExpoAudioModule = typeof import('expo-audio');
@@ -60,6 +62,7 @@ function useCoachDictationUnavailable(): UseCoachDictationResult {
 function useCoachDictationNative(options: UseCoachDictationOptions): UseCoachDictationResult {
   const {
     RecordingPresets,
+    getRecordingPermissionsAsync,
     requestRecordingPermissionsAsync,
     setAudioModeAsync,
     useAudioRecorder,
@@ -120,9 +123,13 @@ function useCoachDictationNative(options: UseCoachDictationOptions): UseCoachDic
   const startRecording = useCallback(async () => {
     setError(null);
     const startedInRoom = roomIdRef.current;
-    const permission = await requestRecordingPermissionsAsync();
+    const granted = await requestAccess(
+      getRecordingPermissionsAsync,
+      requestRecordingPermissionsAsync,
+      MICROPHONE_BLOCKED,
+    );
     if (roomIdRef.current !== startedInRoom) return;
-    if (!permission.granted) {
+    if (!granted) {
       setError('Allow microphone access to use dictation.');
       return;
     }
@@ -143,7 +150,7 @@ function useCoachDictationNative(options: UseCoachDictationOptions): UseCoachDic
       });
       throw err;
     }
-  }, [recorder, requestRecordingPermissionsAsync, setAudioModeAsync]);
+  }, [getRecordingPermissionsAsync, recorder, requestRecordingPermissionsAsync, setAudioModeAsync]);
 
   const stopAndTranscribe = useCallback(async () => {
     setError(null);
@@ -178,6 +185,7 @@ function useCoachDictationNative(options: UseCoachDictationOptions): UseCoachDic
       if (roomIdRef.current !== recordedInRoom) return;
       setError(friendlyError(err, 'Could not transcribe your voice note.'));
     } finally {
+      deleteRecording(uri);
       setIsTranscribing(false);
     }
   }, [recorder, setAudioModeAsync, setInput]);

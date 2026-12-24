@@ -127,7 +127,7 @@ function errorBody(err: unknown): Record<string, unknown> | null {
     const body = asRecord(err.body);
     if (!body) return null;
     // Servers wrap the payload inconsistently across these endpoints.
-    return asRecord(body.error) ?? asRecord(body.quota) ?? body;
+    return asRecord(body.error) ?? asRecord(body.quota) ?? asRecord(body.data) ?? body;
   }
   const record = asRecord(err);
   return record ? (asRecord(record.body) ?? null) : null;

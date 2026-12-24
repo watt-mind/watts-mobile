@@ -194,9 +194,13 @@ export function buildSportSettingsUpsertPayload(
   profile: SportProfile,
   patch: SportThresholdPatch,
 ): Record<string, unknown>[] {
+  // The server refuses `null` for some of the fields it returns as `null` itself.
+  const unchanged = Object.fromEntries(
+    Object.entries(profile.raw).filter(([, value]) => value !== null),
+  );
   return [
     {
-      ...profile.raw,
+      ...unchanged,
       id: profile.id,
       ftp: patch.ftp !== undefined ? patch.ftp : profile.ftp,
       lthr: patch.lthr !== undefined ? patch.lthr : profile.lthr,

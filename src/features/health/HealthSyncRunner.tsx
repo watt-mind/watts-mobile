@@ -3,11 +3,9 @@ import { AppState, type AppStateStatus } from 'react-native';
 
 import { useAuth } from '@/src/auth/AuthContext';
 
-import { defineHealthSyncBackgroundTask, registerHealthSyncBackgroundTask } from './backgroundTask';
+import { registerHealthSyncBackgroundTask } from './backgroundTask';
 import { runHealthSyncPass } from './orchestrator';
 import { loadHealthSyncPreferences } from './syncPreferences';
-
-defineHealthSyncBackgroundTask();
 
 /**
  * Foreground health sync when authenticated + Sync to Coach Watts enabled.

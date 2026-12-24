@@ -1,5 +1,7 @@
 import type { ImagePickerAsset } from 'expo-image-picker';
 
+import { CAMERA_BLOCKED, PHOTOS_BLOCKED, requestAccess } from '@/src/lib/permissionAccess';
+
 import { MAX_CHAT_ATTACHMENTS, type PendingAttachment } from './types';
 
 type ImagePickerModule = typeof import('expo-image-picker');
@@ -65,8 +67,12 @@ export async function pickChatImagesFromLibrary(currentCount: number): Promise<A
     };
   }
 
-  const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
-  if (!permission.granted) {
+  const granted = await requestAccess(
+    () => ImagePicker.getMediaLibraryPermissionsAsync(),
+    () => ImagePicker.requestMediaLibraryPermissionsAsync(),
+    PHOTOS_BLOCKED,
+  );
+  if (!granted) {
     return {
       ok: false,
       reason: 'permission',
@@ -104,8 +110,12 @@ export async function captureChatPhoto(currentCount: number): Promise<AttachResu
     };
   }
 
-  const permission = await ImagePicker.requestCameraPermissionsAsync();
-  if (!permission.granted) {
+  const granted = await requestAccess(
+    () => ImagePicker.getCameraPermissionsAsync(),
+    () => ImagePicker.requestCameraPermissionsAsync(),
+    CAMERA_BLOCKED,
+  );
+  if (!granted) {
     return {
       ok: false,
       reason: 'permission',

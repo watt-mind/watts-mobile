@@ -131,7 +131,7 @@ export async function coachChatFetch(
     headers.set('Accept', 'text/plain, application/json');
   }
 
-  const tokens = await loadTokens();
+  let tokens = await loadTokens();
   if (tokens?.accessToken) {
     headers.set('Authorization', `Bearer ${tokens.accessToken}`);
   }
@@ -149,6 +149,22 @@ export async function coachChatFetch(
     return response;
   }
 
+  const retryWithAccessToken = (accessToken: string) => {
+    const retryHeaders = new Headers(headers);
+    retryHeaders.set('Authorization', `Bearer ${accessToken}`);
+    return fetchWithTtfbTimeout(url, init, retryHeaders);
+  };
+
+  // Another request may have refreshed the session meanwhile. Refreshing again would send
+  // the consumed refresh token and end the session (CW-458, same as apiFetch).
+  const requestAccessToken = tokens?.accessToken;
+  tokens = await loadTokens();
+  if (requestAccessToken && tokens?.accessToken && tokens.accessToken !== requestAccessToken) {
+    const retry = await retryWithAccessToken(tokens.accessToken);
+    if (retry.status !== 401) return retry;
+    tokens = await loadTokens();
+  }
+
   if (!tokens?.refreshToken) {
     await failAuthSession(sessionGeneration, `401 on coach fetch with no refresh token`);
     return response;
@@ -156,12 +172,7 @@ export async function coachChatFetch(
 
   try {
     const refreshed = await singleFlightRefresh(instanceBaseUrl);
-    const retryHeaders = new Headers(init?.headers);
-    if (!retryHeaders.has('Accept')) {
-      retryHeaders.set('Accept', 'text/plain, application/json');
-    }
-    retryHeaders.set('Authorization', `Bearer ${refreshed.accessToken}`);
-    const retry = await fetchWithTtfbTimeout(url, init, retryHeaders);
+    const retry = await retryWithAccessToken(refreshed.accessToken);
     if (retry.status === 401) {
       await failAuthSession(sessionGeneration, `401 after refresh on coach fetch`);
     }

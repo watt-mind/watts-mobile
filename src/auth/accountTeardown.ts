@@ -48,6 +48,14 @@ const LOCAL_STEPS: Step[] = [
     run: async () => (await import('@/src/features/today/syncTodayWidget')).clearTodayWidget(),
   },
   {
+    label: 'shown notifications',
+    run: async () => {
+      const Notifications = await import('expo-notifications');
+      await Notifications.dismissAllNotificationsAsync();
+      await Notifications.setBadgeCountAsync(0);
+    },
+  },
+  {
     label: 'last account',
     run: async () => (await import('@/src/features/ai-consent/aiConsent')).forgetLastIdentity(),
   },

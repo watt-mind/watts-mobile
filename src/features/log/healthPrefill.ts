@@ -71,35 +71,40 @@ async function prefillFromHealthConnect(): Promise<HealthPrefill | null> {
     { accessType: 'read', recordType: 'SleepSession' },
     { accessType: 'read', recordType: 'Weight' },
   ]);
-  if (!granted?.length) return null;
+  const canRead = (recordType: string) =>
+    granted.some((permission) => permission.recordType === recordType);
 
   const result: HealthPrefill = { source: 'health_connect' };
   const { from, to: now } = lastNightSleepWindow();
 
-  const weightRes = await HC.readRecords('Weight', {
-    timeRangeFilter: {
-      operator: 'between',
-      startTime: addLocalDays(from, -30).toISOString(),
-      endTime: now.toISOString(),
-    },
-    ascendingOrder: false,
-    pageSize: 1,
-  });
+  const weightRes = canRead('Weight')
+    ? await HC.readRecords('Weight', {
+        timeRangeFilter: {
+          operator: 'between',
+          startTime: addLocalDays(from, -30).toISOString(),
+          endTime: now.toISOString(),
+        },
+        ascendingOrder: false,
+        pageSize: 1,
+      })
+    : null;
   const weightRecord = weightRes?.records?.[0] as { weight?: { inKilograms?: number } } | undefined;
   const kg = weightRecord?.weight?.inKilograms;
   if (kg != null && Number.isFinite(kg)) {
     result.weightKg = String(Math.round(kg * 10) / 10);
   }
 
-  const sleepRes = await HC.readRecords('SleepSession', {
-    timeRangeFilter: {
-      operator: 'between',
-      startTime: from.toISOString(),
-      endTime: now.toISOString(),
-    },
-    ascendingOrder: false,
-    pageSize: 10,
-  });
+  const sleepRes = canRead('SleepSession')
+    ? await HC.readRecords('SleepSession', {
+        timeRangeFilter: {
+          operator: 'between',
+          startTime: from.toISOString(),
+          endTime: now.toISOString(),
+        },
+        ascendingOrder: false,
+        pageSize: 10,
+      })
+    : null;
   const intervals = (sleepRes?.records ?? [])
     .map((rec) => {
       const r = rec as { startTime?: string; endTime?: string };

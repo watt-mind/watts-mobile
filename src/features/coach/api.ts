@@ -1,3 +1,5 @@
+import { File } from 'expo-file-system';
+
 import { apiFetch } from '@/src/api/client';
 import { ApiError } from '@/src/api/errors';
 import { formDataFilePart } from '@/src/api/formDataFilePart';
@@ -91,6 +93,15 @@ export async function submitChatToolApproval(params: {
 }
 
 /** Transcribe a voice note for the coach composer (web parity). */
+/** A voice note is only needed for its transcript. */
+export function deleteRecording(uri: string): void {
+  try {
+    new File(uri).delete();
+  } catch {
+    // The system clears the cache folder sooner or later.
+  }
+}
+
 export async function transcribeChatAudio(file: {
   uri: string;
   mediaType: string;

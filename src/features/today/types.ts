@@ -92,7 +92,7 @@ export type ActivityRecommendationApi = {
     durationSec?: number | null;
     tss?: number | null;
     description?: string | null;
-    structure?: unknown;
+    structuredWorkout?: unknown;
   } | null;
 };
 

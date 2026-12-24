@@ -18,7 +18,6 @@ import { hideDevMenuFab } from '@/src/dev/hideDevMenuFab';
 import { AuthAtmosphere } from '@/src/features/auth/AuthAtmosphere';
 import { useDeepLinkReturn } from '@/src/linking/useDeepLinkReturn';
 import { RevenueCatIdentityBridge } from '@/src/features/subscriptions/RevenueCatIdentityBridge';
-import { initSentry } from '@/src/sentry';
 import { ThemePreferenceBootstrap } from '@/src/theme/ThemePreferenceBootstrap';
 import { useThemeColors } from '@/src/theme/useThemeColors';
 
@@ -27,7 +26,6 @@ export function ErrorBoundary({ error, retry }: ErrorBoundaryProps) {
 }
 
 void SplashScreen.preventAutoHideAsync();
-initSentry();
 hideDevMenuFab();
 
 function RootNavigator() {

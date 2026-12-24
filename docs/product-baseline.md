@@ -87,7 +87,7 @@ Priority expansion after activation foundations. OpenSpec train (apply in order)
 |--------|--------|
 | `plan-tab-shell` | 5th tab **Plan** with Training \| Nutrition segments; active-plan read shell; empty → create |
 | `plan-generator-full` | Full training plan generator pipeline (initialize → activate → block/week/structure jobs); activation reuses same module |
-| `plan-adapt-replan` | Adapt (recalc week / push forward), replan structure, abandon, start new — Plan owns “life blew up” |
+| `plan-adapt-replan` | Adapt (recalc week), replan structure, abandon, start new — Plan owns “life blew up” |
 | `plan-structure-edit` | Week tune, reschedule/move, block CRUD (mobile patterns, not desktop DnD clone) |
 | `nutrition-plan-on-plan-tab` | Weekly nutrition plan, draft generate, meal done/skip/replace, day regen, grocery |
 

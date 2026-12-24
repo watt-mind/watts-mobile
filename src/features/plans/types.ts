@@ -50,7 +50,7 @@ export type PlanInitializeResult = {
   };
 };
 
-export type PlanAdaptationType = 'RECALCULATE_WEEK' | 'PUSH_FORWARD';
+export type PlanAdaptationType = 'RECALCULATE_WEEK';
 
 export type TrainingBlockType = 'BASE' | 'BUILD' | 'PEAK' | 'RACE' | 'TRANSITION' | string;
 

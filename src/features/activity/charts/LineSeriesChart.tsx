@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Text, View } from 'react-native';
 import Svg, { Circle, G, Line, Path, Polyline, Text as SvgText } from 'react-native-svg';
 
+import { extent } from '@/src/lib/extent';
 import { useThemeColors } from '@/src/theme/useThemeColors';
 
 import type { StreamSeries } from '../chartTypes';
@@ -47,8 +48,7 @@ function accessibleDuration(seconds: number): string {
 function accessibleSeriesSummary(series: StreamSeries): string {
   const values = series.points.map((point) => point.y).filter(Number.isFinite);
   if (values.length === 0) return `${series.label}, no data`;
-  const minimum = Math.min(...values);
-  const maximum = Math.max(...values);
+  const { min: minimum, max: maximum } = extent(values);
   const average = values.reduce((total, value) => total + value, 0) / values.length;
   return `${series.label}, minimum ${Math.round(minimum)} ${series.unit}, maximum ${Math.round(maximum)} ${series.unit}, average ${Math.round(average)} ${series.unit}`;
 }

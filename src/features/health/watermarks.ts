@@ -72,6 +72,8 @@ export async function setWatermark(
 }
 
 export async function clearWatermarks(): Promise<void> {
+  // A read still running would put the old values back.
+  await hydrationPromise;
   memory = {};
   hydrated = true;
   await AsyncStorage.removeItem(STORAGE_KEY);

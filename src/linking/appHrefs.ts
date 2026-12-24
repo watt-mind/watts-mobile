@@ -1,3 +1,5 @@
+import { safeDecode } from '@/src/lib/safeDecode';
+
 /**
  * In-app Expo Router hrefs.
  * External deep-link paths (`/activities`, `/planned/:id`) stay stable; only
@@ -81,22 +83,22 @@ export function migrateLegacyAppHref(href: string): string {
     // Today-tab nesting (049) → root multi-entry stack (065–068)
     [
       /^\/\(app\)\/\(tabs\)\/today\/activity\/([^/?#]+)/,
-      (m) => APP_HREFS.activityDetail(decodeURIComponent(m[1]!)),
+      (m) => APP_HREFS.activityDetail(safeDecode(m[1]!)),
     ],
     [/^\/\(app\)\/\(tabs\)\/today\/activity\/?$/, APP_HREFS.activityList],
     [
       /^\/\(app\)\/\(tabs\)\/today\/planned\/([^/?#]+)/,
-      (m) => APP_HREFS.plannedDetail(decodeURIComponent(m[1]!)),
+      (m) => APP_HREFS.plannedDetail(safeDecode(m[1]!)),
     ],
     [/^\/\(app\)\/\(tabs\)\/today\/upcoming\/?$/, APP_HREFS.upcoming],
     [
       /^\/\(app\)\/\(tabs\)\/today\/events\/([^/?#]+)/,
-      (m) => APP_HREFS.eventDetail(decodeURIComponent(m[1]!)),
+      (m) => APP_HREFS.eventDetail(safeDecode(m[1]!)),
     ],
     [/^\/\(app\)\/\(tabs\)\/today\/events\/?$/, APP_HREFS.eventsList],
     [
       /^\/\(app\)\/\(tabs\)\/more\/goals\/([^/?#]+)/,
-      (m) => APP_HREFS.goalDetail(decodeURIComponent(m[1]!)),
+      (m) => APP_HREFS.goalDetail(safeDecode(m[1]!)),
     ],
     [/^\/\(app\)\/\(tabs\)\/more\/goals\/?$/, APP_HREFS.goalsList],
     [/^\/\(app\)\/\(tabs\)\/more\/athlete\/?$/, APP_HREFS.athlete],
@@ -108,7 +110,7 @@ export function migrateLegacyAppHref(href: string): string {
     [/^\/\(app\)\/\(tabs\)\/more\/settings\/sports\/?$/, APP_HREFS.settingsSports],
     [
       /^\/\(app\)\/\(tabs\)\/more\/sports\/([^/?#]+)/,
-      (m) => APP_HREFS.sportProfile(decodeURIComponent(m[1]!)),
+      (m) => APP_HREFS.sportProfile(safeDecode(m[1]!)),
     ],
     // Older flat settings aliases
     [/^\/\(app\)\/settings\/notifications\/?$/, APP_HREFS.settingsNotifications],

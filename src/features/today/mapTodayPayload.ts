@@ -316,7 +316,7 @@ export function mapTodayPayload(raw: ActivityRecommendationApi | null): TodayVie
           durationSec: planned.durationSec ?? null,
           tss: planned.tss ?? null,
           description: planned.description ?? null,
-          structureSummary: structureSummary(planned.structure),
+          structureSummary: structureSummary(planned.structuredWorkout),
         }
       : null,
     recovery: mapRecoveryStrip(raw.analysisJson),

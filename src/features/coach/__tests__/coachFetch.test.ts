@@ -80,6 +80,19 @@ describe('coachChatFetch refresh failure classification (CW-460)', () => {
     expect(notifyAuthFailure).not.toHaveBeenCalled();
   });
 
+  it('uses tokens another request refreshed meanwhile instead of refreshing again', async () => {
+    loadTokens.mockResolvedValueOnce({ accessToken: 'stale-access-token', refreshToken: 'used' });
+    loadTokens.mockResolvedValueOnce({ accessToken: 'fresh', refreshToken: 'next' });
+    expoFetch.mockResolvedValueOnce({ status: 401, ok: false } as Response);
+    expoFetch.mockResolvedValueOnce({ status: 200, ok: true } as Response);
+
+    const response = await coachChatFetch('https://coachwatts.com/api/chat/messages');
+
+    expect(response.status).toBe(200);
+    expect(expoFetch.mock.calls[1]?.[1]?.headers.get('Authorization')).toBe('Bearer fresh');
+    expect(singleFlightRefresh).not.toHaveBeenCalled();
+  });
+
   it('still clears the session when refresh is explicitly invalidated', async () => {
     expoFetch.mockResolvedValueOnce({ status: 401, ok: false } as Response);
     singleFlightRefresh.mockRejectedValueOnce(new ApiError('invalid_grant', 400));
