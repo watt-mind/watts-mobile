@@ -148,6 +148,9 @@
       "semver@>=6.0.0 <6.3.2": "^6.3.2",
       "semver@>=7.0.0 <7.8.6": "^7.8.6",
       "zod@>=4.0.0 <4.6.6": "^4.6.6"
+    },
+    "patchedDependencies": {
+      "expo-quick-actions": "patches/expo-quick-actions.patch"
     }
   }
 }
