@@ -46,6 +46,7 @@ import {
   toolOutcomeSummaries,
 } from './mapMessages';
 import { MarkdownLite } from './markdownLite';
+import { askToReportAnswer } from './reportAnswer';
 import { RoomListSheet } from './RoomListSheet';
 import {
   COACH_STARTER_PROMPTS,
@@ -261,6 +262,19 @@ function Bubble({
           </Animated.View>
         )}
       </AnimatedView>
+
+      {!isUser && !morphing && text ? (
+        <Pressable
+          testID="coach-report-answer"
+          accessibilityRole="button"
+          accessibilityLabel="Report this answer"
+          className="self-start px-1 py-1.5"
+          hitSlop={6}
+          onPress={() => askToReportAnswer(message.id)}
+        >
+          <Text className="text-xs text-text-muted">Report</Text>
+        </Pressable>
+      ) : null}
 
       {toolProgress.map((item) => (
         <ToolProgressChip key={item.id} item={item} />

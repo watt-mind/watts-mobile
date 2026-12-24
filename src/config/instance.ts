@@ -31,7 +31,41 @@ export function getDefaultInstanceUrl(): string {
   return normalizeInstanceUrl(DEFAULT_INSTANCE_URL);
 }
 
-/** Cheap reachability check before starting OAuth. */
+/** Pauses before the second and third reachability attempt. */
+const REACHABILITY_RETRY_DELAYS_MS = [500, 1500];
+
+type ReachabilityFailure = { error: Error; retryable: boolean };
+
+async function attemptReachability(normalized: string): Promise<ReachabilityFailure | null> {
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 8000);
+
+  try {
+    // Public list endpoint — any non-5xx / non-network response proves reachability.
+    const response = await fetch(`${normalized}/api/oauth/public-apps`, {
+      method: 'GET',
+      signal: controller.signal,
+    });
+    if (response.status < 500) return null;
+    return { error: new Error(`Instance returned HTTP ${response.status}`), retryable: true };
+  } catch (error) {
+    if (error instanceof Error && error.name === 'AbortError') {
+      // Already waited the full timeout; another round would only prolong the spinner.
+      return { error: new Error('Timed out reaching instance'), retryable: false };
+    }
+    return {
+      error: new Error('Could not reach instance — check the URL and network'),
+      retryable: true,
+    };
+  } finally {
+    clearTimeout(timeout);
+  }
+}
+
+/**
+ * Cheap reachability check before starting OAuth. Retries fast failures, so a
+ * dropped connection or a server restart doesn't turn into a sign-in error.
+ */
 export async function validateInstanceReachability(baseUrl: string): Promise<void> {
   const normalized = normalizeInstanceUrl(baseUrl);
   if (!normalized) {
@@ -42,28 +76,11 @@ export async function validateInstanceReachability(baseUrl: string): Promise<voi
   // proving a cleartext endpoint reachable and then handing it a token.
   assertInstanceTransportAllowed(normalized);
 
-  const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), 8000);
-
-  try {
-    // Public list endpoint — any non-5xx / non-network response proves reachability.
-    const response = await fetch(`${normalized}/api/oauth/public-apps`, {
-      method: 'GET',
-      signal: controller.signal,
-    });
-
-    if (response.status >= 500) {
-      throw new Error(`Instance returned HTTP ${response.status}`);
-    }
-  } catch (error) {
-    if (error instanceof Error && error.name === 'AbortError') {
-      throw new Error('Timed out reaching instance');
-    }
-    if (error instanceof Error && error.message.startsWith('Instance returned')) {
-      throw error;
-    }
-    throw new Error('Could not reach instance — check the URL and network');
-  } finally {
-    clearTimeout(timeout);
+  let failure = await attemptReachability(normalized);
+  for (const delay of REACHABILITY_RETRY_DELAYS_MS) {
+    if (!failure?.retryable) break;
+    await new Promise((resolve) => setTimeout(resolve, delay));
+    failure = await attemptReachability(normalized);
   }
+  if (failure) throw failure.error;
 }

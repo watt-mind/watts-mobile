@@ -95,9 +95,12 @@ export const APP_SCHEME = 'coachwatts';
 
 export const APP_VERSION = Constants.expoConfig?.version ?? '0.1.0';
 
+/**
+ * Off unless a build opts in: the store products must be approved first, or the
+ * app shows buy buttons that cannot work (App Store guideline 2.1).
+ */
 export const NATIVE_SUBSCRIPTIONS_ENABLED = envFlag(
   process.env.EXPO_PUBLIC_NATIVE_SUBSCRIPTIONS_ENABLED,
-  true,
 );
 
 export const REVENUECAT_IOS_API_KEY = process.env.EXPO_PUBLIC_REVENUECAT_IOS_API_KEY?.trim() ?? '';

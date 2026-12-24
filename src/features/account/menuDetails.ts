@@ -49,18 +49,20 @@ const URGENT_STATUSES = ['PAST_DUE', 'BILLING_RETRY', 'GRACE_PERIOD'] as const;
  */
 export function subscriptionRowDetail(
   summary: SubscriptionSummary | undefined,
-  opts: { isLoading?: boolean; isError?: boolean } = {},
+  opts: { isLoading?: boolean; isError?: boolean; canPurchase?: boolean } = {},
 ): string {
   if (!summary) {
     if (opts.isError) return 'Status unavailable';
     if (opts.isLoading) return 'Checking…';
-    return 'Plan, billing & restore purchases';
+    return opts.canPurchase ? 'Plan, billing & restore purchases' : 'Your current plan';
   }
 
   const tier = subscriptionTierLabel(summary.tier);
 
   if (summary.hasCollision) return `${tier} · multiple active subscriptions`;
-  if (summary.tier === 'FREE') return 'Free plan · see what Supporter unlocks';
+  if (summary.tier === 'FREE') {
+    return opts.canPurchase ? 'Free plan · see what Supporter unlocks' : 'Free plan';
+  }
 
   // The entitlement the athlete is actually paying for drives the date line.
   const active =

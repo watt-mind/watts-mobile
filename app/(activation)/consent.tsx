@@ -10,6 +10,10 @@ import { PRIVACY_POLICY_URL, TERMS_OF_SERVICE_URL } from '@/src/features/account
 import { trackActivationEvent } from '@/src/features/activation/analytics';
 import { POLICY_VERSIONS, submitConsent } from '@/src/features/activation/api';
 import { useAdvanceActivationStatus } from '@/src/features/activation/useActivationStatus';
+import { AiConsentDetails } from '@/src/features/ai-consent/AiConsentDetails';
+import { grantAiConsent } from '@/src/features/ai-consent/aiConsent';
+import { AI_CONSENT_SUMMARY, AI_PROVIDER_NAME } from '@/src/features/ai-consent/copy';
+import { useAiConsent } from '@/src/features/ai-consent/useAiConsent';
 
 // Human-readable disclosure of the HealthKit / Health Connect record types
 // read for coaching (see src/features/health/syncPermissions.ts for the exact
@@ -32,11 +36,14 @@ const HEALTH_DATA_TYPES_READ = [
 export default function ActivationConsentScreen() {
   const router = useRouter();
   const advance = useAdvanceActivationStatus();
+  const { identity } = useAiConsent();
   const [terms, setTerms] = useState(false);
   const [health, setHealth] = useState(false);
+  const [ai, setAi] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [showHealthDataTypes, setShowHealthDataTypes] = useState(false);
+  const [showAiData, setShowAiData] = useState(false);
 
   const onContinue = async () => {
     setError(null);
@@ -46,6 +53,7 @@ export default function ActivationConsentScreen() {
         termsVersion: POLICY_VERSIONS.terms,
         privacyPolicyVersion: POLICY_VERSIONS.privacy,
       });
+      if (identity) await grantAiConsent(identity);
       trackActivationEvent('activation_consent_completed');
       await advance({ mobileActivationStep: 'goal' });
       router.replace('/(activation)/goal');
@@ -122,6 +130,40 @@ export default function ActivationConsentScreen() {
               </View>
             ) : null}
           </View>
+
+          <View className="rounded-xl border border-border bg-card p-4">
+            <View className="flex-row items-center justify-between gap-4">
+              <View className="flex-1">
+                <Text className="text-base font-medium text-text-primary">
+                  Sharing data with {AI_PROVIDER_NAME}
+                </Text>
+                <Text className="mt-1 text-sm text-text-muted">{AI_CONSENT_SUMMARY} I agree.</Text>
+              </View>
+              <Switch
+                testID="consent-ai-switch"
+                accessibilityLabel={`I agree to sharing my data with ${AI_PROVIDER_NAME}`}
+                value={ai}
+                onValueChange={setAi}
+              />
+            </View>
+
+            <Pressable
+              accessibilityRole="button"
+              accessibilityState={{ expanded: showAiData }}
+              className="mt-3"
+              onPress={() => setShowAiData((prev) => !prev)}
+            >
+              <Text className="text-sm font-medium text-brand">
+                {showAiData ? 'Hide what we send' : 'What we send'}
+              </Text>
+            </Pressable>
+
+            {showAiData ? (
+              <View className="mt-2">
+                <AiConsentDetails />
+              </View>
+            ) : null}
+          </View>
         </View>
 
         {error ? <Text className="mt-4 text-sm text-danger">{error}</Text> : null}
@@ -129,7 +171,7 @@ export default function ActivationConsentScreen() {
         <Button
           className="mt-8"
           label="Continue"
-          disabled={!terms || !health}
+          disabled={!terms || !health || !ai}
           loading={busy}
           onPress={() => void onContinue()}
         />

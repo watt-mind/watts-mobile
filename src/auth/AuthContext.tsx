@@ -22,6 +22,7 @@ import { parseE2eLoginDeepLink } from '@/src/auth/e2eLoginDeepLink';
 import { AuthFlowError } from '@/src/auth/authErrors';
 import { loginWithPkce, revokeRefreshToken } from '@/src/auth/oauth';
 import { loadPendingE2eLogin, setPendingE2eLogin } from '@/src/auth/pendingE2eLogin';
+import { retryUntilUnmounted } from '@/src/auth/retryUntilUnmounted';
 import { teardownSessionCaches } from '@/src/auth/sessionTeardown';
 import { clearTokens, loadTokens } from '@/src/auth/tokenStorage';
 import { reportAuthFailure, trackAuthStage } from '@/src/features/auth/analytics';
@@ -48,6 +49,15 @@ async function clearHealthSyncForIdentityTransition(): Promise<void> {
     await clearHealthSyncOnSignOut();
   } catch (error) {
     console.warn('Failed to clear health sync state during account transition', error);
+  }
+}
+
+async function forgetPermittedAccount(): Promise<void> {
+  try {
+    const { forgetLastIdentity } = await import('@/src/features/ai-consent/aiConsent');
+    await forgetLastIdentity();
+  } catch (error) {
+    console.warn('Failed to forget the last account during account transition', error);
   }
 }
 
@@ -96,7 +106,8 @@ const queryClient = createAppQueryClient();
  * `sessionTeardown.ts` for why wiping disk first leaks the previous athlete's
  * data across a cold launch.
  */
-function teardownQueryCaches(): Promise<void> {
+async function teardownQueryCaches(): Promise<void> {
+  await forgetPermittedAccount();
   return teardownSessionCaches({
     cancelQueries: () => queryClient.cancelQueries(),
     clearMemoryCache: () => queryClient.clear(),
@@ -345,6 +356,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     // in-flight field reads so they cannot race the new grant.
     const generation = bumpAuthSessionGeneration();
     await queryClient.cancelQueries();
+    // The new tokens may belong to someone else, and are saved before we know who.
+    await forgetPermittedAccount();
     try {
       trackAuthStage('authorization_started', { stage: 'authorization', instanceUrl: instance });
       await loginWithPkce(instance, generation);
@@ -444,9 +457,24 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [instanceUrl]);
 
   const refreshUser = useCallback(async () => {
+    const generation = getAuthSessionGeneration();
     const info = await fetchUserInfo();
+    if (getAuthSessionGeneration() !== generation) return;
     setUser(info);
+    setError(null);
   }, []);
+
+  // A start without a connection keeps the session but doesn't know the account.
+  // Keep asking until it does: activation and the AI permission depend on it.
+  const accountUnknown = status === 'authenticated' && !user;
+  useEffect(() => {
+    if (!accountUnknown) return;
+    return retryUntilUnmounted(() => {
+      refreshUser().catch(() => {
+        /* the next attempt follows */
+      });
+    });
+  }, [accountUnknown, refreshUser]);
 
   const value = useMemo<AuthContextValue>(
     () => ({

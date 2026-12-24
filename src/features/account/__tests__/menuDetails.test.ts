@@ -54,13 +54,22 @@ describe('subscriptionTierLabel', () => {
 
 describe('subscriptionRowDetail', () => {
   it('falls back to a descriptive subtitle before the summary loads', () => {
-    expect(subscriptionRowDetail(undefined)).toBe('Plan, billing & restore purchases');
+    expect(subscriptionRowDetail(undefined, { canPurchase: true })).toBe(
+      'Plan, billing & restore purchases',
+    );
+    expect(subscriptionRowDetail(undefined)).toBe('Your current plan');
     expect(subscriptionRowDetail(undefined, { isLoading: true })).toBe('Checking…');
     expect(subscriptionRowDetail(undefined, { isError: true })).toBe('Status unavailable');
   });
 
   it('invites free athletes to look at the paid tiers', () => {
-    expect(subscriptionRowDetail(summary())).toBe('Free plan · see what Supporter unlocks');
+    expect(subscriptionRowDetail(summary(), { canPurchase: true })).toBe(
+      'Free plan · see what Supporter unlocks',
+    );
+  });
+
+  it('does not advertise paid tiers when the app cannot sell them', () => {
+    expect(subscriptionRowDetail(summary())).toBe('Free plan');
   });
 
   it('shows the renewal date for an auto-renewing plan', () => {

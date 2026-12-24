@@ -102,10 +102,17 @@ export async function loginWithPkce(
     throw new AuthFlowError({ code: 'cancelled', stage: 'authorization' });
   }
 
-  if (result.type === 'success' && result.params.error) {
-    if (result.params.error === 'access_denied') {
-      throw new AuthFlowError({ code: 'cancelled', stage: 'callback' });
-    }
+  // expo-auth-session reports a callback with `error=…` as type `error`, not
+  // `success`. Cancel on the hosted sign-in page arrives here as `access_denied`.
+  if (result.type === 'error' && result.params.error === 'access_denied') {
+    throw new AuthFlowError({ code: 'cancelled', stage: 'callback' });
+  }
+
+  if (result.type === 'error' && result.error?.code === 'state_mismatch') {
+    throw new AuthFlowError({ code: 'invalid_callback', stage: 'callback' });
+  }
+
+  if (result.type === 'error' && result.params.error) {
     throw new AuthFlowError({
       code: 'provider_failed',
       stage: 'callback',

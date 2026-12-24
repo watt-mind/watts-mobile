@@ -1,3 +1,4 @@
+import { NATIVE_SUBSCRIPTIONS_ENABLED } from '@/src/config/env';
 import {
   APP_HREFS,
   logCameraHref,
@@ -173,7 +174,10 @@ export function resolveDeepLinkPath(pathname: string, query = ''): ResolvedDeepL
   // `/paywall?feature=…&source=…` so a limit notification can open the contextual
   // upgrade with the right copy/analytics context — allowlisted params survive.
   if (path === '/paywall' || path === '/upgrade') {
-    return { kind: 'app', href: resolvePaywallHref(query), canonicalPath: path };
+    const href = NATIVE_SUBSCRIPTIONS_ENABLED
+      ? resolvePaywallHref(query)
+      : APP_HREFS.settingsSubscription;
+    return { kind: 'app', href, canonicalPath: path };
   }
 
   if (path === '/plan' || path === '/plans') {

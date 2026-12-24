@@ -5,6 +5,10 @@ vi.mock('@tanstack/react-query', () => ({
   onlineManager: { isOnline: () => true },
 }));
 
+vi.mock('@/src/features/ai-consent/aiConsent', () => ({
+  isCurrentAccountGranted: vi.fn(async () => true),
+}));
+
 vi.mock('@/src/auth/tokenStorage', () => ({
   loadTokens: vi.fn(async () => ({
     accessToken: 'token-123',

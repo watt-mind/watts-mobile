@@ -28,6 +28,24 @@ appId: com.coachwatts.app
             - tapOn: Open
       - waitForAnimationToEnd:
           timeout: 5000
+      # A fresh install asks once per account for permission to share data with the AI provider.
+      - extendedWaitUntil:
+          visible:
+            id: ai-consent-agree
+          timeout: 30000
+          optional: true
+- runFlow:
+    when:
+      visible:
+        id: ai-consent-screen
+    commands:
+      - scrollUntilVisible:
+          element:
+            id: ai-consent-agree
+          direction: DOWN
+          timeout: 15000
+      - tapOn:
+          id: ai-consent-agree
 - extendedWaitUntil:
     visible:
       id: today-screen

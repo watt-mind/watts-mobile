@@ -2,6 +2,7 @@ import { onlineManager } from '@tanstack/react-query';
 import { Platform } from 'react-native';
 
 import { loadTokens } from '@/src/auth/tokenStorage';
+import { isCurrentAccountGranted } from '@/src/features/ai-consent/aiConsent';
 import { createKeyedSingleFlight } from '@/src/lib/keyedSingleFlight';
 
 import { fetchRemoteWorkoutsForMatch } from './fetchRemoteWorkouts';
@@ -406,6 +407,11 @@ export async function runHealthSyncPass(
     }
     if (!(await ensureAuthenticated())) {
       return emptyResult({ skipped: true, reason: 'not_authenticated' });
+    }
+    // Uploaded health data feeds AI coaching. The background task outlives the
+    // permission gate, so every pass checks for itself.
+    if (!(await isCurrentAccountGranted())) {
+      return emptyResult({ skipped: true, reason: 'ai_consent_missing' });
     }
     if (!onlineManager.isOnline()) {
       return emptyResult({ skipped: true, reason: 'offline' });

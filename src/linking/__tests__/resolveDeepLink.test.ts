@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import { APP_HREFS } from '../appHrefs';
 import {
@@ -8,6 +8,15 @@ import {
   resolveDeepLinkPath,
   resolvePushNavigation,
 } from '../resolveDeepLink';
+
+/** The resolver as it behaves in a build that sells subscriptions. */
+async function resolverForStoreBuild() {
+  vi.stubEnv('EXPO_PUBLIC_NATIVE_SUBSCRIPTIONS_ENABLED', 'true');
+  vi.resetModules();
+  const resolver = await import('../resolveDeepLink');
+  vi.unstubAllEnvs();
+  return resolver;
+}
 
 describe('extractDeepLinkPath', () => {
   it('parses scheme host+path', () => {
@@ -112,7 +121,16 @@ describe('resolveDeepLinkPath', () => {
     }
   });
 
-  it('preserves allowlisted paywall query params (feature/source/tier)', () => {
+  it('opens the plan status instead of the paywall when the build sells nothing', () => {
+    expect(resolveDeepLinkPath('/upgrade', '?feature=coach_chat')).toEqual({
+      kind: 'app',
+      href: APP_HREFS.settingsSubscription,
+      canonicalPath: '/upgrade',
+    });
+  });
+
+  it('preserves allowlisted paywall query params (feature/source/tier)', async () => {
+    const { resolveDeepLinkPath } = await resolverForStoreBuild();
     expect(
       resolveDeepLinkPath('/paywall', '?feature=coach_chat&source=push&tier=SUPPORTER'),
     ).toEqual({
@@ -158,7 +176,8 @@ describe('resolveDeepLink + native intent', () => {
     });
   });
 
-  it('preserves feature/source query params through a full paywall deep link', () => {
+  it('preserves feature/source query params through a full paywall deep link', async () => {
+    const { resolveDeepLink } = await resolverForStoreBuild();
     expect(resolveDeepLink('coachwatts://paywall?feature=coach_chat&source=push')).toEqual({
       kind: 'app',
       href: `${APP_HREFS.paywall}?feature=coach_chat&source=push`,
