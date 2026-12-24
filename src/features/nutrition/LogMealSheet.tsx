@@ -5,7 +5,6 @@ import {
   Image,
   InteractionManager,
   Keyboard,
-  KeyboardAvoidingView,
   Modal,
   Platform,
   Pressable,
@@ -84,6 +83,7 @@ import {
 import { usePhotoMealSettings } from '@/src/features/nutrition/usePhotoMealSettings';
 import { NutritionTargetsCard } from '@/src/features/nutrition/NutritionTargetsCard';
 import { hapticError, hapticLight, hapticSuccess } from '@/src/lib/haptics';
+import { SheetKeyboardView } from '@/src/components/SheetKeyboardView';
 import { useKeyboardOverlap } from '@/src/hooks/useKeyboardOverlap';
 import { useReduceMotion } from '@/src/hooks/useReduceMotion';
 import { CAMERA_BLOCKED, PHOTOS_BLOCKED, requestAccess } from '@/src/lib/permissionAccess';
@@ -1701,12 +1701,7 @@ export function LogMealSheet({
         onRequestClose={handleClose}
         onDismiss={completeModalTransition}
       >
-        {/* NativeWind registers KeyboardAvoidingView with remapProps, not cssInterop, so
-            `className` never resolves into a real style here — keep layout as a plain style. */}
-        <KeyboardAvoidingView
-          behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-          style={{ flex: 1, justifyContent: 'flex-end' }}
-        >
+        <SheetKeyboardView style={{ flex: 1, justifyContent: 'flex-end' }}>
           <Pressable
             accessible={false}
             className="absolute inset-0 bg-black/60"
@@ -1715,11 +1710,11 @@ export function LogMealSheet({
           <View
             testID="log-meal-sheet"
             className="rounded-t-3xl bg-surface px-6 pb-10 pt-4"
-            style={{ maxHeight: '88%', minHeight: 0 }}
+            style={{ maxHeight: '88%', minHeight: 0, flexShrink: 1 }}
           >
             {content}
           </View>
-        </KeyboardAvoidingView>
+        </SheetKeyboardView>
       </Modal>
 
       <BarcodeScannerModal
