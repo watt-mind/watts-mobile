@@ -1,6 +1,6 @@
 # 008 — Reviewer demo account & notes
 
-**Area:** review · **Priority:** high · **Status:** in progress
+**Area:** review · **Priority:** high · **Status:** done for 0.1.1 (notes and sign-in details saved in both consoles, 2026-12-24)
 
 **Depends on:** hosted **Sign in with Apple** enabled for Guideline 4.8 ([sign-in-with-apple](../../../openspec/changes/sign-in-with-apple/) / coach-wattz)  
 **Related:** [../../issues/056.md](../../issues/056.md) (day-one empty surfaces look broken)
