@@ -22,11 +22,11 @@ type ButtonProps = {
 const containerByVariant: Record<ButtonVariant, string> = {
   primary: 'bg-brand-action',
   secondary: 'border border-border-strong',
-  danger: 'bg-border-strong',
+  danger: 'border border-danger/40',
 };
 
 const labelByVariant: Record<ButtonVariant, string> = {
-  primary: 'text-ink',
+  primary: 'text-on-brand',
   secondary: 'text-text-primary',
   danger: 'text-danger',
 };
@@ -61,8 +61,8 @@ export function Button({
           disappeared" when work stalls, which is how an onboarding step became
           an unlabelled pill with no way forward. */}
       {loading && variant === 'primary' ? (
-        // Dark ink on the brand fill, which is the same in both themes.
-        <ActivityIndicator size="small" color={Colors.ink} />
+        // White on the brand fill, which is the same in both themes.
+        <ActivityIndicator size="small" color={Colors.onBrand} />
       ) : null}
       {loading && variant !== 'primary' ? (
         <Spinner tone={variant === 'danger' ? 'danger' : 'brand'} />

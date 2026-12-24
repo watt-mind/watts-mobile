@@ -1,7 +1,7 @@
 /* Hallmark · genre: modern-minimal · design-system: docs/DESIGN.md · designed-as-app */
 import { Stack } from 'expo-router';
 import { useState } from 'react';
-import { Platform, Pressable, ScrollView, Switch, Text, TextInput, View } from 'react-native';
+import { Pressable, ScrollView, Switch, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-screens/experimental';
 
 import { friendlyError } from '@/src/api/errors';
@@ -17,7 +17,6 @@ import {
 } from '@/src/features/profile/useProfile';
 import type { AiPersona, AiSettingsLite, AthleteProfile } from '@/src/features/profile/types';
 import { hapticError, hapticLight, hapticSuccess } from '@/src/lib/haptics';
-import { Colors } from '@/src/theme/colors';
 import { useThemeColors } from '@/src/theme/useThemeColors';
 import { openInstanceWeb } from '@/src/features/account/openInstanceWeb';
 import { useTabScrollPadding } from '@/src/hooks/useTabScrollPadding';
@@ -141,7 +140,7 @@ export default function CoachIdentityScreen() {
                 {t('Nickname')}
               </Text>
               <TextInput
-                className="mt-2 rounded-xl border border-border-strong bg-card/80 px-4 py-3 text-base text-text-primary"
+                className="mt-2 rounded-xl border border-border-strong bg-card px-4 py-3 text-base text-text-primary"
                 value={nickname}
                 onChangeText={setNickname}
                 editable={!pending}
@@ -156,7 +155,7 @@ export default function CoachIdentityScreen() {
                 {t('About me')}
               </Text>
               <TextInput
-                className="mt-2 min-h-[120px] rounded-xl border border-border-strong bg-card/80 px-4 py-3 text-base text-text-primary"
+                className="mt-2 min-h-[120px] rounded-xl border border-border-strong bg-card px-4 py-3 text-base text-text-primary"
                 value={aiContext}
                 onChangeText={setAiContext}
                 editable={!pending}
@@ -183,7 +182,7 @@ export default function CoachIdentityScreen() {
                           accessibilityState={{ selected }}
                           disabled={pending}
                           className={`rounded-lg px-3 py-2 ${
-                            selected ? 'bg-brand' : 'border border-border-strong bg-card'
+                            selected ? 'bg-brand-action' : 'border border-border-strong bg-card'
                           } ${pending ? 'opacity-50' : 'active:opacity-80'}`}
                           onPress={() => {
                             hapticLight();
@@ -192,7 +191,7 @@ export default function CoachIdentityScreen() {
                         >
                           <Text
                             className={`text-sm font-medium ${
-                              selected ? 'text-ink' : 'text-text-primary'
+                              selected ? 'text-on-brand' : 'text-text-primary'
                             }`}
                           >
                             {option.label}
@@ -213,8 +212,8 @@ export default function CoachIdentityScreen() {
                     </Text>
                   </View>
                   <Switch
-                    trackColor={{ false: theme.border, true: Colors.brand }}
-                    thumbColor={Platform.OS === 'ios' ? undefined : theme.textPrimary}
+                    trackColor={{ false: theme.borderStrong, true: theme.brandAction }}
+                    thumbColor={theme.onBrand}
                     value={requireToolApproval}
                     onValueChange={(val) => {
                       hapticLight();

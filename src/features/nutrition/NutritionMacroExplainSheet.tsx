@@ -2,7 +2,7 @@
 import { Modal, ScrollView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { AppSymbol } from '@/src/components/AppSymbol';
+import { AppIcon, type IconName } from '@/src/components/AppIcon';
 import { Button } from '@/src/components/Button';
 import { PAGE_SHEET_EDGES } from '@/src/lib/pageSheetEdges';
 import { NutritionAccentClasses, NutritionAccents } from '@/src/theme/nutritionAccents';
@@ -13,29 +13,26 @@ import type { MacroExplainLabel, NutritionDayTotals } from './types';
 import { useNutritionSettingsQuery } from './useNutritionSettings';
 import { t, tTerm } from '@/src/i18n';
 
-const ACCENT: Record<
-  MacroExplainLabel,
-  { color: string; barClass: string; sf: 'flame.fill' | 'leaf' | 'heart.fill' | 'drop.fill' }
-> = {
+const ACCENT: Record<MacroExplainLabel, { color: string; barClass: string; icon: IconName }> = {
   Calories: {
     color: NutritionAccents.calories,
     barClass: NutritionAccentClasses.calories.bg,
-    sf: 'flame.fill',
+    icon: 'fire',
   },
   Carbs: {
     color: NutritionAccents.carbs,
     barClass: NutritionAccentClasses.carbs.bg,
-    sf: 'leaf',
+    icon: 'grains',
   },
   Protein: {
     color: NutritionAccents.protein,
     barClass: NutritionAccentClasses.protein.bg,
-    sf: 'heart.fill',
+    icon: 'barbell',
   },
   Fat: {
     color: NutritionAccents.fat,
     barClass: NutritionAccentClasses.fat.bg,
-    sf: 'drop.fill',
+    icon: 'drop-half',
   },
 };
 
@@ -88,7 +85,7 @@ export function NutritionMacroExplainSheet({
         <ScrollView className="flex-1" contentContainerClassName="px-6 pb-8 pt-5">
           <View className="flex-row items-center justify-between">
             <View className="min-w-0 flex-1 flex-row items-center gap-2 pr-3">
-              <AppSymbol sf={accent.sf} size={22} tintColor={accent.color} fallback="·" />
+              <AppIcon name={accent.icon} size={22} tintColor={accent.color} />
               <Text className="text-lg font-semibold text-text-primary">
                 {t('{label} analysis', { label: tTerm(label) })}
               </Text>

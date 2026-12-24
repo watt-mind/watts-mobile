@@ -4,7 +4,7 @@ import { useMemo, useState } from 'react';
 import { FlatList, Pressable, RefreshControl, Text, View } from 'react-native';
 
 import { friendlyError } from '@/src/api/errors';
-import { AppSymbol } from '@/src/components/AppSymbol';
+import { AppIcon } from '@/src/components/AppIcon';
 import { ListSkeleton } from '@/src/components/Skeleton';
 import {
   formatNotificationTime,
@@ -59,7 +59,7 @@ function NotificationRow({
   return (
     <Pressable
       className={`mb-3 rounded-xl border px-4 py-3.5 active:opacity-80 ${
-        item.read || item.isRepeat ? 'border-border bg-card/50' : 'border-border-strong bg-card/90'
+        item.read || item.isRepeat ? 'border-border bg-card' : 'border-border-strong bg-card'
       }`}
       onPress={() => onOpen(item)}
     >
@@ -126,7 +126,7 @@ export default function NotificationsScreen() {
                 marginLeft: -4,
               }}
             >
-              <AppSymbol sf="chevron.left" size={20} tintColor={theme.textPrimary} fallback="‹" />
+              <AppIcon name="caret-left" size={20} tintColor={theme.textPrimary} />
             </Pressable>
           ),
           headerRight: () =>
@@ -173,7 +173,7 @@ export default function NotificationsScreen() {
           ListEmptyComponent={
             <View className="items-center justify-center px-6 py-16">
               <View className="mb-4 h-14 w-14 items-center justify-center rounded-full bg-border-strong">
-                <AppSymbol sf="bell.slash" size={24} tintColor={theme.textMuted} fallback="🔔" />
+                <AppIcon name="bell-slash" size={24} tintColor={theme.textMuted} />
               </View>
               <Text className="text-center text-base font-semibold text-text-primary">
                 {t('No notifications yet')}

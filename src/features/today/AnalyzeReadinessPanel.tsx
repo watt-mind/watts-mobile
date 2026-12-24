@@ -25,7 +25,7 @@ type Props = {
 
 const shellByState: Record<AnalyzeReadinessState, string> = {
   idle: 'py-1',
-  generating: 'rounded-2xl border border-border bg-card/80 p-5',
+  generating: 'rounded-2xl border border-border bg-card p-5',
   error: 'rounded-2xl border border-danger/40 bg-tint-error p-5',
   quota: '',
 };

@@ -1,5 +1,6 @@
 import { StyleSheet, View } from 'react-native';
 
+import { Themes } from '@/src/theme/colors';
 import { useThemeColors } from '@/src/theme/useThemeColors';
 
 /**
@@ -8,7 +9,7 @@ import { useThemeColors } from '@/src/theme/useThemeColors';
  */
 export function AuthAtmosphere() {
   const theme = useThemeColors();
-  const isLight = theme.surface === '#fafafa' || theme.surface === '#ffffff';
+  const isLight = theme.surface === Themes.light.surface;
 
   return (
     <View pointerEvents="none" style={StyleSheet.absoluteFill}>
@@ -33,7 +34,7 @@ export function AuthAtmosphere() {
           width: 260,
           height: 260,
           borderRadius: 130,
-          backgroundColor: theme.brandDeep,
+          backgroundColor: theme.brandAction,
           opacity: isLight ? 0.08 : 0.12,
         }}
       />

@@ -3,65 +3,52 @@
 @tailwind utilities;
 
 /*
- * Semantic theme tokens — light in :root, dark via prefers-color-scheme.
- * Space-separated RGB channels so Tailwind `<alpha-value>` slots work (card/80).
- * Canonical table: docs/DESIGN.md
+ * Theme tokens, the same values as src/theme/colors.ts (a test compares them): light in :root,
+ * dark via prefers-color-scheme. Space-separated RGB so Tailwind `<alpha-value>` works (card/80).
+ * The table and the reasons are in docs/DESIGN.md.
  */
 :root {
-  --color-surface: 250 250 250; /* #fafafa */
-  --color-card: 255 255 255;
-  --color-border: 228 228 231; /* zinc-200 */
-  --color-border-strong: 212 212 216; /* zinc-300 */
-  --color-text-primary: 9 9 11; /* zinc-950 */
-  --color-text-body: 63 63 70; /* zinc-700 */
-  --color-text-muted: 82 82 91; /* zinc-600 — AA on #fafafa */
-  --color-tint-error: 254 242 242; /* red-50 */
-  --color-tint-success: 240 253 244; /* green-50 */
-  /*
-   * Accents as FOREGROUND (text / icon tint) — fills keep the vivid accent.
-   * The whole accent palette was tuned for dark surfaces, so on light #fafafa
-   * every one of them lands between 1.6:1 and 3.8:1 as text, under the 4.5:1 AA
-   * floor. Light mode uses the same hue one step darker (Tailwind ~700); the
-   * ratio after each value is against #fafafa. See docs/DESIGN.md.
-   */
-  --color-brand-on-surface: 0 133 78; /* #00854E — 4.51 */
-  --color-modify-on-surface: 180 83 9; /* amber-700  #b45309 — 4.81 */
-  --color-recovery-on-surface: 3 105 161; /* sky-700    #0369a1 — 5.68 */
-  --color-hydration-on-surface: 3 105 161; /* sky-700    #0369a1 — 5.68 */
-  --color-danger-on-surface: 185 28 28; /* red-700    #b91c1c — 6.20 */
-  --color-success-on-surface: 21 128 61; /* green-700  #15803d — 4.81 */
-  --color-macro-calories-on-surface: 194 65 12; /* orange-700 #c2410c — 4.96 */
-  --color-macro-carbs-on-surface: 161 98 7; /* yellow-700 #a16207 — 4.72 */
-  --color-macro-protein-on-surface: 29 78 216; /* blue-700   #1d4ed8 — 6.42 */
-  --color-macro-fat-on-surface: 109 40 217; /* violet-700 #6d28d9 — 6.81 */
+  --color-surface: 231 239 234; /* #e7efea */
+  --color-card: 255 255 255; /* #ffffff */
+  --color-border: 205 213 207; /* #cdd5cf */
+  --color-border-strong: 170 181 173; /* #aab5ad */
+  --color-text-primary: 9 9 11; /* #09090b */
+  --color-text-body: 39 39 42; /* #27272a */
+  --color-text-muted: 82 82 91; /* #52525b */
+  --color-tint-error: 253 236 235; /* #fdeceb */
+  --color-tint-success: 224 243 232; /* #e0f3e8 */
+  --color-brand-on-surface: 0 107 57; /* #006b39 */
+  --color-modify-on-surface: 158 63 0; /* #9e3f00 */
+  --color-recovery-on-surface: 29 78 216; /* #1d4ed8 */
+  --color-hydration-on-surface: 14 110 128; /* #0e6e80 */
+  --color-danger-on-surface: 185 28 28; /* #b91c1c */
+  --color-success-on-surface: 0 107 57; /* #006b39 */
+  --color-macro-calories-on-surface: 176 58 8; /* #b03a08 */
+  --color-macro-carbs-on-surface: 133 80 0; /* #855000 */
+  --color-macro-protein-on-surface: 29 78 216; /* #1d4ed8 */
+  --color-macro-fat-on-surface: 96 50 196; /* #6032c4 */
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --color-surface: 9 9 11; /* #09090b */
-    --color-card: 24 24 27; /* zinc-900 */
-    --color-border: 39 39 42; /* zinc-800 */
-    --color-border-strong: 63 63 70; /* zinc-700 */
-    --color-text-primary: 255 255 255;
-    --color-text-body: 228 228 231; /* zinc-200 */
-    --color-text-muted: 113 113 122; /* #71717a */
-    --color-tint-error: 69 10 10; /* red-950 */
-    --color-tint-success: 5 46 22; /* green-950 */
-    /*
-     * Dark surfaces already give the accents 5.8:1–11.9:1, so the foreground
-     * value is the vivid accent itself. Danger is the one exception: red-400 is
-     * lighter than the danger accent and reads better on the tinted error card
-     * (5.84 vs 4.29 on #450a0a).
-     */
-    --color-brand-on-surface: 0 220 130; /* #00DC82 */
-    --color-modify-on-surface: 245 158 11; /* #f59e0b */
-    --color-recovery-on-surface: 56 189 248; /* #38bdf8 */
-    --color-hydration-on-surface: 56 189 248; /* #38bdf8 */
-    --color-danger-on-surface: 248 113 113; /* red-400 #f87171 */
-    --color-success-on-surface: 34 197 94; /* #22c55e */
+    --color-surface: 11 18 16; /* #0b1210 */
+    --color-card: 20 30 26; /* #141e1a */
+    --color-border: 42 57 50; /* #2a3932 */
+    --color-border-strong: 65 85 75; /* #41554b */
+    --color-text-primary: 244 249 246; /* #f4f9f6 */
+    --color-text-body: 220 230 224; /* #dce6e0 */
+    --color-text-muted: 169 186 177; /* #a9bab1 */
+    --color-tint-error: 58 21 19; /* #3a1513 */
+    --color-tint-success: 18 48 31; /* #12301f */
+    --color-brand-on-surface: 79 207 148; /* #4fcf94 */
+    --color-modify-on-surface: 251 191 36; /* #fbbf24 */
+    --color-recovery-on-surface: 96 165 250; /* #60a5fa */
+    --color-hydration-on-surface: 34 211 238; /* #22d3ee */
+    --color-danger-on-surface: 248 113 113; /* #f87171 */
+    --color-success-on-surface: 79 207 148; /* #4fcf94 */
     --color-macro-calories-on-surface: 251 146 60; /* #fb923c */
     --color-macro-carbs-on-surface: 251 191 36; /* #fbbf24 */
     --color-macro-protein-on-surface: 96 165 250; /* #60a5fa */
-    --color-macro-fat-on-surface: 167 139 250; /* #a78bfa */
+    --color-macro-fat-on-surface: 169 139 255; /* #a98bff */
   }
 }

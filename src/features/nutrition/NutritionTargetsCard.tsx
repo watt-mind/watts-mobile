@@ -2,7 +2,7 @@
 import { useMemo, useState } from 'react';
 import { PanResponder, Pressable, Text, View } from 'react-native';
 
-import { AppSymbol } from '@/src/components/AppSymbol';
+import { AppIcon } from '@/src/components/AppIcon';
 import { Spinner } from '@/src/components/Spinner';
 import { useAthleteProfileQuery } from '@/src/features/profile/useProfile';
 import { hapticLight } from '@/src/lib/haptics';
@@ -187,12 +187,12 @@ export function NutritionTargetsCard({
               onPrevDate?.();
             }}
           >
-            <AppSymbol sf="chevron.left" size={13} tintColor={theme.brandOnSurface} fallback="‹" />
+            <AppIcon name="caret-left" size={13} tintColor={theme.brandOnSurface} />
             <Text className="text-xs font-semibold text-brand">{t('Prev')}</Text>
           </Pressable>
 
           <View className="flex-row items-center gap-1.5">
-            <AppSymbol sf="calendar" size={13} tintColor={theme.brandOnSurface} fallback="📅" />
+            <AppIcon name="calendar-dots" size={13} tintColor={theme.brandOnSurface} />
             <Text className="text-sm font-bold text-text-primary">{dateLabel}</Text>
           </View>
 
@@ -213,11 +213,10 @@ export function NutritionTargetsCard({
             >
               {t('Next')}
             </Text>
-            <AppSymbol
-              sf="chevron.right"
+            <AppIcon
+              name="caret-right"
               size={13}
               tintColor={canGoNext ? theme.brandOnSurface : theme.textMuted}
-              fallback="›"
             />
           </Pressable>
         </View>
@@ -302,12 +301,7 @@ export function NutritionTargetsCard({
           {/* Hydration Row */}
           {showHydration && (day.waterMl > 0 || day.fluidGoalMl != null) ? (
             <View className="mt-3.5 flex-row items-center gap-2.5">
-              <AppSymbol
-                sf="drop.fill"
-                size={13}
-                tintColor={NutritionAccents.hydration}
-                fallback="ml"
-              />
+              <AppIcon name="drop" size={13} tintColor={NutritionAccents.hydration} />
               <Text className="text-xs font-bold text-text-primary">
                 {formatFluid(day.waterMl)}
                 <Text className="text-xs font-normal text-text-muted">

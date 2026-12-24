@@ -4,7 +4,7 @@ import { useMemo, useState } from 'react';
 import { Platform, Pressable, RefreshControl, SectionList, Text, View } from 'react-native';
 
 import { friendlyError } from '@/src/api/errors';
-import { AppSymbol } from '@/src/components/AppSymbol';
+import { AppIcon } from '@/src/components/AppIcon';
 import { OfflineBanner } from '@/src/components/OfflineBanner';
 import { ListSkeleton } from '@/src/components/Skeleton';
 import { SportIcon } from '@/src/components/SportIcon';
@@ -47,11 +47,11 @@ function PlannedRow({ item, mark }: { item: PlannedListItem; mark: ComplianceMar
 
   return (
     <Pressable
-      className="mb-3 rounded-xl border border-border bg-card/80 px-4 py-3.5 active:opacity-80"
+      className="mb-3 rounded-xl border border-border bg-card px-4 py-3.5 active:opacity-80"
       onPress={() => router.push(APP_HREFS.plannedDetail(item.id) as Href)}
     >
       <View className="flex-row items-center gap-3">
-        <SportIcon type={item.type} size={14} />
+        <SportIcon type={item.type} size={32} />
         <View className="min-w-0 flex-1">
           <View className="flex-row items-center">
             <Text className="shrink text-base font-semibold text-text-primary" numberOfLines={1}>
@@ -122,7 +122,7 @@ export default function UpcomingPlannedScreen() {
                 marginLeft: Platform.OS === 'ios' ? -6 : 0,
               }}
             >
-              <AppSymbol sf="chevron.left" size={22} tintColor={theme.textPrimary} fallback="←" />
+              <AppIcon name="caret-left" size={22} tintColor={theme.textPrimary} />
             </Pressable>
           ),
         }}

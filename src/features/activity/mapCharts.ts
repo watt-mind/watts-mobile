@@ -118,7 +118,7 @@ export function mapZoneBars(
 
 export function mapActivityStreamCharts(raw: WorkoutStreamsApi): ActivityStreamCharts | null {
   const series: StreamSeries[] = [];
-  const power = mapSeries('watts', t('Power'), 'W', Colors.brand, raw.time, raw.watts ?? null);
+  const power = mapSeries('watts', t('Power'), 'W', Colors.chartGreen, raw.time, raw.watts ?? null);
   if (power) series.push(power);
   const hr = mapSeries(
     'heartrate',

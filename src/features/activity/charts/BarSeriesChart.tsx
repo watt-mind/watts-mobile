@@ -19,7 +19,7 @@ type Props = {
   accent?: string;
 };
 
-export function BarSeriesChart({ items, accent = Colors.brand }: Props) {
+export function BarSeriesChart({ items, accent = Colors.chartGreen }: Props) {
   if (items.length === 0) return null;
 
   return (

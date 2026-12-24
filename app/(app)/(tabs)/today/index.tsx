@@ -12,7 +12,7 @@ import { useTabScrollPadding } from '@/src/hooks/useTabScrollPadding';
 import { friendlyError } from '@/src/api/errors';
 import { useAuth } from '@/src/auth/AuthContext';
 import { AnimatedPressable } from '@/src/components/AnimatedPressable';
-import { AppSymbol } from '@/src/components/AppSymbol';
+import { AppIcon } from '@/src/components/AppIcon';
 import { Button } from '@/src/components/Button';
 import { OfflineBanner } from '@/src/components/OfflineBanner';
 import { Skeleton, SkeletonScreen } from '@/src/components/Skeleton';
@@ -109,26 +109,20 @@ function openDiscussWithCoach() {
   router.push('/(app)/(tabs)/coach?discuss=1' as Href);
 }
 
-const HERO_TONE_CLASSES: Record<
-  HeroTone,
-  { accent: string; kicker: string; tint: string; fill: string }
-> = {
+const HERO_TONE_CLASSES: Record<HeroTone, { accent: string; kicker: string; fill: string }> = {
   train: {
     accent: 'border-l-brand',
     kicker: 'text-brand',
-    tint: 'bg-brand/10',
     fill: 'bg-brand',
   },
   rest: {
     accent: 'border-l-recovery',
     kicker: 'text-recovery',
-    tint: 'bg-recovery/10',
     fill: 'bg-recovery',
   },
   modify: {
     accent: 'border-l-modify',
     kicker: 'text-modify',
-    tint: 'bg-modify/10',
     fill: 'bg-modify',
   },
 };
@@ -175,11 +169,11 @@ function PlannedSummaryCard({
 }) {
   return (
     <AnimatedPressable
-      className={`${hero ? 'mt-6 rounded-2xl' : 'mt-4 rounded-xl'} border border-border bg-card/80 p-4`}
+      className={`${hero ? 'mt-6 rounded-2xl' : 'mt-4 rounded-xl'} border border-border bg-card p-4`}
       onPress={() => openPlannedWorkout(planned.id)}
     >
       <View className="flex-row items-start gap-3">
-        <SportIcon type={planned.type} size={hero ? 18 : 14} />
+        <SportIcon type={planned.type} size={hero ? 40 : 32} />
         <View className="min-w-0 flex-1">
           <Text className="text-xs uppercase tracking-wide text-text-muted">
             {hero ? t('Today’s planned workout') : t('Planned workout')}
@@ -676,12 +670,7 @@ export default function TodayScreen() {
                 className="h-11 w-11 shrink-0 items-center justify-center rounded-full border border-border bg-card"
                 onPress={() => router.push(APP_HREFS.recoveryEvent as Href)}
               >
-                <AppSymbol
-                  sf="cross.case.fill"
-                  size={18}
-                  tintColor={theme.recoveryOnSurface}
-                  fallback="+"
-                />
+                <AppIcon name="first-aid" size={18} tintColor={theme.recoveryOnSurface} />
               </AnimatedPressable>
               {nutritionEnabled ? (
                 <AnimatedPressable
@@ -696,12 +685,7 @@ export default function TodayScreen() {
                     } as Href)
                   }
                 >
-                  <AppSymbol
-                    sf="camera.fill"
-                    size={18}
-                    tintColor={theme.brandOnSurface}
-                    fallback="cam"
-                  />
+                  <AppIcon name="camera" size={18} tintColor={theme.brandOnSurface} />
                 </AnimatedPressable>
               ) : null}
             </View>
@@ -747,12 +731,7 @@ export default function TodayScreen() {
                 <Text className="text-xl font-semibold text-text-primary">
                   {t('Daily Coach Check-In')}
                 </Text>
-                <AppSymbol
-                  sf="chevron.right"
-                  size={16}
-                  tintColor={theme.brandOnSurface}
-                  fallback="›"
-                />
+                <AppIcon name="caret-right" size={16} tintColor={theme.brandOnSurface} />
               </View>
               <Text className="mt-1.5 text-sm leading-5 text-text-muted">
                 {t('Coach has questions prepared to adjust today’s recommendation.')}
@@ -786,7 +765,7 @@ export default function TodayScreen() {
         ) : null}
 
         {adhocState === 'generating' ? (
-          <View className="mt-6 items-center rounded-2xl border border-border bg-card/80 p-5">
+          <View className="mt-6 items-center rounded-2xl border border-border bg-card p-5">
             <Text className="text-base font-semibold text-text-primary">
               {t('Generating workout…')}
             </Text>
@@ -860,7 +839,7 @@ export default function TodayScreen() {
               </View>
               <View
                 testID="today-recommendation"
-                className={`mt-3 rounded-2xl border border-l-4 border-border ${heroToneClasses.accent} ${heroToneClasses.tint} p-5`}
+                className={`mt-3 rounded-2xl border border-l-4 border-border ${heroToneClasses.accent} bg-card p-5`}
               >
                 <Text className={`text-2xl font-semibold ${heroToneClasses.kicker}`}>
                   {data!.actionLabel}
@@ -904,27 +883,17 @@ export default function TodayScreen() {
                   <Pressable
                     accessibilityRole="button"
                     accessibilityLabel={t('Accepted — view workout')}
-                    className="flex-row items-center justify-center gap-2 rounded-xl border border-border-strong bg-card/80 px-4 py-3.5 active:opacity-70"
+                    className="flex-row items-center justify-center gap-2 rounded-xl border border-border-strong bg-card px-4 py-3.5 active:opacity-70"
                     onPress={() => openPlannedWorkout(planned.id)}
                   >
-                    <AppSymbol
-                      sf="checkmark"
-                      size={16}
-                      tintColor={theme.successOnSurface}
-                      fallback="ok"
-                    />
+                    <AppIcon name="check" size={16} tintColor={theme.successOnSurface} />
                     <Text className="text-base font-semibold text-success">
                       {t('Accepted — view workout')}
                     </Text>
                   </Pressable>
                 ) : (
-                  <View className="flex-row items-center justify-center gap-2 rounded-xl border border-border-strong bg-card/80 px-4 py-3.5">
-                    <AppSymbol
-                      sf="checkmark"
-                      size={16}
-                      tintColor={theme.successOnSurface}
-                      fallback="ok"
-                    />
+                  <View className="flex-row items-center justify-center gap-2 rounded-xl border border-border-strong bg-card px-4 py-3.5">
+                    <AppIcon name="check" size={16} tintColor={theme.successOnSurface} />
                     <Text className="text-base font-semibold text-success">
                       {data.action === 'rest' ? t('Rest day accepted') : t('Accepted')}
                     </Text>

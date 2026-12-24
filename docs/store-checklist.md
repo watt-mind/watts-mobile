@@ -8,7 +8,7 @@ Track chrome and metadata for TestFlight / Play internal tracks. Shipping workfl
 - [x] Scheme: `coachwatts`
 - [x] Icon + Android adaptive icons from Coach Watts web mark (`coach-wattz` `public/icon.png` → `assets/images/`)
 - [x] Splash image + `#09090b` background (brand dark)
-- [x] Android notification accent: `#00DC82` (brand green; was `#e11d48`) — **rebuild required** to pick up the `expo-notifications` plugin change (see [native-modules.md](./native-modules.md))
+- [x] Android notification accent: `#006b39` (the deep green of the new look; was `#00DC82`) — **rebuild required** to pick up the `expo-notifications` plugin change (see [native-modules.md](./native-modules.md))
 - [ ] **Device verify:** cold-start a dev-client or release build; confirm shield splash (not Expo placeholder) and home-screen icon on **iOS and Android**
 - [ ] **Android push accent verify:** after rebuild, confirm notification small-icon tint is brand green
 - [ ] **ASC screenshots (marketing):** upload iPhone set on version 0.1.1 after TestFlight — [distribution/tasks/004-listing-metadata-assets.md](./distribution/tasks/004-listing-metadata-assets.md)

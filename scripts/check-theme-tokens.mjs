@@ -5,9 +5,9 @@
  * Two independent rules run over every `.js/.jsx/.ts/.tsx` file under `app/`
  * and `src/`, excluding `src/theme/` (which owns the palette):
  *
- *   1. Utility-class rule — the dark-only Tailwind classes that predate the
- *      dual-theme tokens (`zinc-*`, `text-white`, `bg-surface-dark`,
- *      `text-ink-muted`).
+ *   1. Utility-class rule — Tailwind's own palette (`zinc-900`, `green-400`)
+ *      and the classes that predate the dual-theme tokens (`text-white`,
+ *      `text-ink`, `bg-surface-dark`).
  *   2. Hex-literal rule — ANY 3-, 4-, 6-, or 8-digit hex colour. Every accent
  *      already has a per-theme foreground token in `src/theme/colors.ts`
  *      (`successOnSurface`, `dangerOnSurface`, `brandOnSurface`, …) that is
@@ -27,8 +27,9 @@ import { extname, join, relative, sep } from 'node:path';
 const roots = ['app', 'src'];
 const extensions = new Set(['.js', '.jsx', '.ts', '.tsx']);
 
-/** Dark-only utility classes superseded by the semantic token classes. */
-const classPattern = /zinc-\d|text-white\b|bg-surface-dark|text-ink-muted/;
+/** Tailwind's own palette and retired classes; the token classes replace both. */
+const classPattern =
+  /\b(?:slate|gray|zinc|neutral|stone|red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose)-\d{2,3}\b|text-white\b|text-ink\b|bg-surface-dark/;
 
 /** 3-, 4-, 6-, or 8-digit hex colour; the lookahead rejects longer runs. */
 const hexPattern =
@@ -43,10 +44,10 @@ const allowlist = new Map([
   [
     'app/+html.tsx',
     {
-      literals: ['#fff', '#000'],
+      literals: ['#e7efea', '#0b1210'],
       reason:
         'Static <head> CSS for the web build. Emitted as a string before React ' +
-        'mounts, so no theme context exists; it drives prefers-color-scheme itself.',
+        'mounts, so no theme context exists; the two `surface` colours are repeated.',
     },
   ],
   [
@@ -56,24 +57,6 @@ const allowlist = new Map([
       reason:
         'QR_MODULE_DARK / QR_MODULE_LIGHT. QR modules must stay pure black on ' +
         'pure white to hold the contrast ratio scanners require.',
-    },
-  ],
-  [
-    'src/features/auth/AuthAtmosphere.tsx',
-    {
-      literals: ['#fafafa', '#ffffff'],
-      reason:
-        'Compared against `theme.surface` to detect the light palette — a value ' +
-        'read from the theme, not a colour rendered to the screen.',
-    },
-  ],
-  [
-    'src/features/log/WellnessScoreCard.tsx',
-    {
-      literals: ['#000000'],
-      reason:
-        'Ink over the active brand fill. `bg-brand` is theme-invariant, so its ' +
-        'ink must be too (21:1 on #00DC82); a per-theme token would invert it.',
     },
   ],
   [
@@ -102,7 +85,7 @@ for (const root of roots) {
       const where = `${displayPath}:${index + 1}`;
 
       if (classPattern.test(line)) {
-        violations.push(`${where}: raw neutral class — ${line.trim()}`);
+        violations.push(`${where}: raw palette class — ${line.trim()}`);
       }
 
       for (const [literal] of line.matchAll(hexPattern)) {

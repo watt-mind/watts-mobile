@@ -1,11 +1,10 @@
 /* Hallmark · genre: modern-minimal · design-system: docs/DESIGN.md · designed-as-app */
 import { router, type Href } from 'expo-router';
-import type { SFSymbol } from 'expo-symbols';
 import { useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { SectionHeader } from '@/src/components/SectionHeader';
 
-import { AppSymbol } from '@/src/components/AppSymbol';
+import { AppIcon, type IconName } from '@/src/components/AppIcon';
 import { useRecentWellness } from '@/src/features/profile/useRecentWellness';
 import type { RecoveryContextItem } from '@/src/features/recovery/types';
 import { WellnessOverviewSheet } from '@/src/features/wellness/WellnessOverviewSheet';
@@ -63,22 +62,20 @@ function WellnessTile({
   unit,
   trend,
   lowerIsBetter = false,
-  sfIcon,
-  emojiIcon,
+  icon,
 }: {
   label: string;
   value: string | number;
   unit: string;
   trend: number | null;
   lowerIsBetter?: boolean;
-  sfIcon: SFSymbol;
-  emojiIcon: string;
+  icon: IconName;
 }) {
   const theme = useThemeColors();
   return (
     <View className="flex-1">
       <View className="flex-row items-center gap-1.5">
-        <AppSymbol sf={sfIcon} size={13} tintColor={theme.textMuted} fallback={emojiIcon} />
+        <AppIcon name={icon} size={13} tintColor={theme.textMuted} />
         <Text className="text-[10px] font-bold uppercase tracking-wide text-text-muted">
           {label}
         </Text>
@@ -183,8 +180,7 @@ export function WellnessSection({
                 value={sleepVal}
                 unit={t('hrs')}
                 trend={sleepTrend}
-                sfIcon="moon.stars"
-                emojiIcon="🌙"
+                icon="moon-stars"
               />
             ) : null}
             {hrvVal != null ? (
@@ -193,8 +189,7 @@ export function WellnessSection({
                 value={hrvVal}
                 unit="ms"
                 trend={hrvTrend}
-                sfIcon="waveform.path.ecg"
-                emojiIcon="💓"
+                icon="heartbeat"
               />
             ) : null}
             {rhrVal != null ? (
@@ -203,8 +198,7 @@ export function WellnessSection({
                 value={rhrVal}
                 unit={t('bpm')}
                 trend={rhrTrend}
-                sfIcon="heart.fill"
-                emojiIcon="❤️"
+                icon="heart"
                 lowerIsBetter
               />
             ) : null}

@@ -48,24 +48,24 @@ export function formatProviderSubscriptionStatus(status: ProviderSubscriptionSta
 } {
   switch (status) {
     case 'ACTIVE':
-      return { label: t('Active'), isUrgent: false, colorClass: 'text-emerald-400' };
+      return { label: t('Active'), isUrgent: false, colorClass: 'text-success' };
     case 'PAST_DUE':
       return {
         label: t('Past Due — Action Required'),
         isUrgent: true,
-        colorClass: 'text-red-400 font-semibold',
+        colorClass: 'text-danger font-semibold',
       };
     case 'BILLING_RETRY':
       return {
         label: t('Billing Retry — Action Required'),
         isUrgent: true,
-        colorClass: 'text-amber-400 font-semibold',
+        colorClass: 'text-modify font-semibold',
       };
     case 'GRACE_PERIOD':
       return {
         label: t('Grace Period — Update Payment Method'),
         isUrgent: true,
-        colorClass: 'text-amber-400 font-semibold',
+        colorClass: 'text-modify font-semibold',
       };
     case 'CANCELED':
       return { label: t('Canceled'), isUrgent: false, colorClass: 'text-text-muted' };

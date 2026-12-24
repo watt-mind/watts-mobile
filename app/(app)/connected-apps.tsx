@@ -6,7 +6,7 @@ import { SafeAreaView } from 'react-native-screens/experimental';
 
 import { useAuth } from '@/src/auth/AuthContext';
 import { Button } from '@/src/components/Button';
-import { AppSymbol } from '@/src/components/AppSymbol';
+import { AppIcon } from '@/src/components/AppIcon';
 import { Skeleton } from '@/src/components/Skeleton';
 import { Spinner } from '@/src/components/Spinner';
 import { openInstanceWeb } from '@/src/features/account/openInstanceWeb';
@@ -152,7 +152,7 @@ export default function ConnectedAppsLiteScreen() {
           >
             <View className="flex-row items-center px-4 py-3.5">
               <View className="mr-3 h-5 w-5 items-center justify-center">
-                <AppSymbol sf="heart" size={18} tintColor={theme.textMuted} fallback="" />
+                <AppIcon name="heartbeat" size={18} tintColor={theme.textMuted} />
               </View>
               <View className="min-w-0 flex-1">
                 <Text className="text-base font-medium text-text-primary">{t('Health Sync')}</Text>
@@ -160,7 +160,7 @@ export default function ConnectedAppsLiteScreen() {
                   {healthDetail}
                 </Text>
               </View>
-              <AppSymbol sf="chevron.right" size={14} tintColor={theme.textMuted} fallback="›" />
+              <AppIcon name="caret-right" size={14} tintColor={theme.textMuted} />
             </View>
           </Pressable>
 

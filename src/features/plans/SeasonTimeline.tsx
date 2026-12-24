@@ -52,7 +52,7 @@ export function SeasonTimeline({
         </Text>
       </View>
 
-      <View className="relative overflow-hidden rounded-xl border border-border bg-card/80">
+      <View className="relative overflow-hidden rounded-xl border border-border bg-card">
         {scrollDense ? (
           <ScrollView
             horizontal

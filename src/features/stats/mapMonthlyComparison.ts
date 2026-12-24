@@ -180,7 +180,7 @@ export function mapMonthlyChartSeries(
       key: 'current',
       label: payload.currentMonthName,
       unit: seriesUnit,
-      color: Colors.brand,
+      color: Colors.chartGreen,
       points: pointsCurrent,
     },
     {

@@ -40,7 +40,7 @@ export function UpdateAccessCard({
   };
 
   return (
-    <View className="mt-6 rounded-xl border border-border bg-card/60 px-4 py-3.5">
+    <View className="mt-6 rounded-xl border border-border bg-card px-4 py-3.5">
       <Text className="text-xs uppercase tracking-wide text-text-muted">{sectionLabel}</Text>
       <Text className="mt-2 text-sm text-text-muted">
         {t('New permissions are available for this — a quick access update unlocks it.')}

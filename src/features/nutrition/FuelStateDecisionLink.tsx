@@ -31,7 +31,7 @@ export function FuelStateDecisionLink() {
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={t('Fueling, {label}. Open nutrition log', { label })}
-        className="flex-row items-center self-start rounded-full border border-border bg-card/60 px-3 py-1.5 active:opacity-70"
+        className="flex-row items-center self-start rounded-full border border-border bg-card px-3 py-1.5 active:opacity-70"
         onPress={() => {
           hapticLight();
           router.push('/(app)/(tabs)/log?section=nutrition' as Href);

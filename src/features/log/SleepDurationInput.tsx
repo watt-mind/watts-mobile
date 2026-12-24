@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Pressable, Text, TextInput, View } from 'react-native';
 
-import { AppSymbol } from '@/src/components/AppSymbol';
+import { AppIcon } from '@/src/components/AppIcon';
 import { stepSleepHours } from '@/src/features/log/mapLogForm';
 import { hapticLight } from '@/src/lib/haptics';
 import { useThemeColors } from '@/src/theme/useThemeColors';
@@ -62,7 +62,7 @@ export function SleepDurationInput({
       {value && !editing ? (
         <View className="mt-3 flex-row items-center justify-between rounded-xl bg-surface p-3">
           <View className="flex-row items-center gap-2">
-            <AppSymbol sf="moon.stars" size={16} tintColor={theme.brandOnSurface} fallback="🌙" />
+            <AppIcon name="moon-stars" size={16} tintColor={theme.brandOnSurface} />
             <Text className="text-base font-bold text-text-primary">
               {localizeDecimal(value)}{' '}
               <Text className="text-xs font-normal text-text-muted">{t('hours')}</Text>
