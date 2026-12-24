@@ -109,7 +109,7 @@
     "eslint-config-expo": "~57.0.2",
     "googleapis": "^173.0.0",
     "husky": "^9.1.7",
-    "lint-staged": "^17.6.0",
+    "lint-staged": "^17.7.1",
     "prettier": "^3.9.6",
     "prettier-plugin-tailwindcss": "^0.8.1",
     "release-it": "^19.2.4",
