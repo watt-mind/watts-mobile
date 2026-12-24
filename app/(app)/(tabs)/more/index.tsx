@@ -30,6 +30,7 @@ import { useThemeColors } from '@/src/theme/useThemeColors';
 import { openInstanceWeb } from '@/src/features/account/openInstanceWeb';
 import { canUseAthleteReferralShare } from '@/src/features/referrals/isHostedReferralInstance';
 import { useMyReferral } from '@/src/features/referrals/useMyReferral';
+import { t } from '@/src/i18n';
 
 function appVersionLabel(): string {
   const version = Constants.expoConfig?.version ?? '0.1.0';
@@ -127,7 +128,7 @@ function MenuRow({
           {title}
         </Text>
         {detail ? (
-          <Text className="mt-0.5 text-sm text-text-muted" numberOfLines={1}>
+          <Text className="mt-0.5 text-sm text-text-muted" numberOfLines={2}>
             {detail}
           </Text>
         ) : null}
@@ -189,7 +190,7 @@ export default function MoreScreen() {
   const openExternal = async (url: string) => {
     if (url.startsWith('mailto:')) {
       const result = await openExternalUrl(url);
-      if (!result.ok) Alert.alert('Contact support', result.message);
+      if (!result.ok) Alert.alert(t('Contact support'), result.message);
       return;
     }
     await WebBrowser.openBrowserAsync(url);
@@ -209,7 +210,7 @@ export default function MoreScreen() {
     PRIVACY_POLICY_URL
       ? {
           key: 'privacy',
-          title: 'Privacy policy',
+          title: t('Privacy policy'),
           sf: 'hand.raised' as const,
           onPress: () => void openExternal(PRIVACY_POLICY_URL),
         }
@@ -217,7 +218,7 @@ export default function MoreScreen() {
     TERMS_OF_SERVICE_URL
       ? {
           key: 'terms',
-          title: 'Terms',
+          title: t('Terms'),
           sf: 'doc.text' as const,
           onPress: () => void openExternal(TERMS_OF_SERVICE_URL),
         }
@@ -242,20 +243,20 @@ export default function MoreScreen() {
           />
         }
       >
-        <Text className="text-2xl font-semibold text-text-primary">More</Text>
+        <Text className="text-2xl font-semibold text-text-primary">{t('More')}</Text>
 
         {/* Interactive Profile Header Card */}
         <Pressable
           testID="more-athlete-profile"
           accessibilityRole="button"
-          accessibilityLabel="Athlete profile"
+          accessibilityLabel={t('Athlete profile')}
           className="mt-6 flex-row items-center rounded-xl border border-border bg-card p-4 active:opacity-80"
           onPress={() => router.push(APP_HREFS.athlete as Href)}
         >
           <AthleteAvatar name={user?.name} />
           <View className="ml-3.5 min-w-0 flex-1">
             <Text className="text-lg font-semibold text-text-primary" numberOfLines={1}>
-              {user?.name || user?.email || 'Athlete'}
+              {user?.name || user?.email || t('Athlete')}
             </Text>
             {user?.email ? (
               <Text className="mt-0.5 text-sm text-text-muted" numberOfLines={1}>
@@ -263,7 +264,7 @@ export default function MoreScreen() {
               </Text>
             ) : null}
             <Text className="mt-1 text-xs font-medium text-brand">
-              Body metrics, AI profile & goal ›
+              {t('Body metrics, AI profile & goal ›')}
             </Text>
           </View>
           <View className="ml-2">
@@ -271,51 +272,51 @@ export default function MoreScreen() {
           </View>
         </Pressable>
 
-        <Section title="Your training">
+        <Section title={t('Your training')}>
           <MenuRow
-            title="Activity history"
-            detail="Completed workouts & analysis"
+            title={t('Activity history')}
+            detail={t('Completed workouts & analysis')}
             sf="list.bullet"
             onPress={() => router.push(APP_HREFS.activityList as Href)}
           />
           <MenuRow
-            title="Upcoming workouts"
-            detail="Scheduled sessions"
+            title={t('Upcoming workouts')}
+            detail={t('Scheduled sessions')}
             sf="calendar"
             onPress={() => router.push(APP_HREFS.upcoming as Href)}
           />
           <MenuRow
-            title="Events"
-            detail="Races & life events"
+            title={t('Events')}
+            detail={t('Races & life events')}
             sf="calendar.badge.clock"
             onPress={() => router.push(APP_HREFS.eventsList as Href)}
           />
           <MenuRow
-            title="Goals"
-            detail="What you’re training for"
+            title={t('Goals')}
+            detail={t('What you’re training for')}
             sf="flag"
             onPress={() => router.push(APP_HREFS.goalsList as Href)}
             isLast
           />
         </Section>
 
-        <Section title="Account">
+        <Section title={t('Account')}>
           <MenuRow
             testID="more-settings"
-            title="Settings"
-            detail="Preferences, integrations & coach"
+            title={t('Settings')}
+            detail={t('Preferences, integrations & coach')}
             sf="gearshape"
             onPress={() => router.push('/(app)/(tabs)/more/settings' as Href)}
           />
           <MenuRow
-            title="Notifications"
+            title={t('Notifications')}
             detail={notificationsRowDetail(unreadCount)}
             sf="bell"
             onPress={() => router.push('/(app)/(tabs)/more/notifications' as Href)}
           />
           <MenuRow
             testID="more-subscription"
-            title="Subscription"
+            title={t('Subscription')}
             detail={subscriptionRowDetail(subscriptionQuery.data, {
               isLoading: subscriptionQuery.isLoading,
               isError: subscriptionQuery.isError,
@@ -328,7 +329,7 @@ export default function MoreScreen() {
           {showInviteFriends ? (
             <MenuRow
               testID="more-invite-friends"
-              title="Invite a friend"
+              title={t('Invite a friend')}
               detail={inviteRowDetail(referralQuery.data?.stats.attributedCount)}
               sf="qrcode"
               onPress={() => router.push(APP_HREFS.invite as Href)}
@@ -337,25 +338,25 @@ export default function MoreScreen() {
           ) : null}
         </Section>
 
-        <Section title="Help">
+        <Section title={t('Help')}>
           <MenuRow
-            title="Help center"
-            detail="Docs, tickets & community"
+            title={t('Help center')}
+            detail={t('Docs, tickets & community')}
             sf="questionmark.circle"
             onPress={() => void openInstanceWeb(instanceUrl, helpCenterWebPath())}
             isExternal
           />
           {SUPPORT_URL ? (
             <MenuRow
-              title="Contact support"
+              title={t('Contact support')}
               sf="envelope"
               onPress={() => void openExternal(SUPPORT_URL)}
               isExternal
             />
           ) : null}
           <MenuRow
-            title="Open on the web"
-            detail="Full control room & deep tools"
+            title={t('Open on the web')}
+            detail={t('Full control room & deep tools')}
             sf="globe"
             onPress={() => void openWeb()}
             isExternal
@@ -364,7 +365,7 @@ export default function MoreScreen() {
         </Section>
 
         {aboutRows.length > 0 ? (
-          <Section title="About">
+          <Section title={t('About')}>
             {aboutRows.map((row, index) => (
               <MenuRow
                 key={row.key}
@@ -380,8 +381,8 @@ export default function MoreScreen() {
 
         <View className="mt-8 overflow-hidden rounded-xl border border-border bg-card">
           <MenuRow
-            title="Sign out"
-            detail={busy ? 'Signing out…' : 'Disconnect this device'}
+            title={t('Sign out')}
+            detail={busy ? t('Signing out…') : t('Disconnect this device')}
             sf="rectangle.portrait.and.arrow.right"
             onPress={() => void onSignOut()}
             isDestructive

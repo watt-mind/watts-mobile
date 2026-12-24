@@ -6,6 +6,7 @@ import { Spinner } from '@/src/components/Spinner';
 import { friendlyError } from '@/src/api/errors';
 import { useAuth } from '@/src/auth/AuthContext';
 import { isAuthCancellation } from '@/src/auth/authErrors';
+import { t } from '@/src/i18n';
 
 /**
  * Quiet inline card for scope drift: the stored token predates a newly required
@@ -32,7 +33,7 @@ export function UpdateAccessCard({
       await updateAccess();
       await queryClient.invalidateQueries();
     } catch (err) {
-      if (!isAuthCancellation(err)) setError(friendlyError(err, 'Could not update access'));
+      if (!isAuthCancellation(err)) setError(friendlyError(err, t('Could not update access')));
     } finally {
       setBusy(false);
     }
@@ -42,13 +43,13 @@ export function UpdateAccessCard({
     <View className="mt-6 rounded-xl border border-border bg-card/60 px-4 py-3.5">
       <Text className="text-xs uppercase tracking-wide text-text-muted">{sectionLabel}</Text>
       <Text className="mt-2 text-sm text-text-muted">
-        New permissions are available for this — a quick access update unlocks it.
+        {t('New permissions are available for this — a quick access update unlocks it.')}
       </Text>
       {error ? <Text className="mt-2 text-sm text-danger">{error}</Text> : null}
       <View className="mt-3 flex-row flex-wrap items-center gap-4">
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel={`Update access for ${sectionLabel}`}
+          accessibilityLabel={t('Update access for {sectionLabel}', { sectionLabel })}
           disabled={busy}
           onPress={() => void onUpdateAccess()}
           hitSlop={8}
@@ -57,7 +58,7 @@ export function UpdateAccessCard({
           {busy ? (
             <Spinner size="small" />
           ) : (
-            <Text className="text-sm font-semibold text-brand">Update access</Text>
+            <Text className="text-sm font-semibold text-brand">{t('Update access')}</Text>
           )}
         </Pressable>
         {onOpenWeb ? (
@@ -67,7 +68,7 @@ export function UpdateAccessCard({
             hitSlop={8}
             className="active:opacity-70"
           >
-            <Text className="text-sm font-semibold text-text-body">Open Coach Watts</Text>
+            <Text className="text-sm font-semibold text-text-body">{t('Open Coach Watts')}</Text>
           </Pressable>
         ) : null}
       </View>

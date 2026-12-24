@@ -6,6 +6,7 @@ import { Button } from '@/src/components/Button';
 import { AllowanceHint } from '@/src/features/subscriptions/AllowanceHint';
 import { QuotaLimitCard } from '@/src/features/subscriptions/QuotaLimitCard';
 import type { QuotaInfo } from '@/src/features/subscriptions/quota';
+import { t } from '@/src/i18n';
 
 export type AnalyzeReadinessState = 'idle' | 'generating' | 'error' | 'quota';
 
@@ -46,10 +47,10 @@ export function AnalyzeReadinessPanel({
         <View className="items-center py-2">
           <Spinner size="small" />
           <Text className="mt-3 text-base font-semibold text-text-primary">
-            Analyzing readiness…
+            {t('Analyzing readiness…')}
           </Text>
           <Text className="mt-1 text-center text-sm leading-5 text-text-muted">
-            Building today’s recommendation from your latest biometrics
+            {t('Building today’s recommendation from your latest biometrics')}
           </Text>
         </View>
       ) : null}
@@ -65,17 +66,17 @@ export function AnalyzeReadinessPanel({
       {state === 'error' ? (
         <View>
           <Text className="text-xs font-semibold uppercase tracking-wide text-danger/90">
-            Analyze Readiness
+            {t('Analyze Readiness')}
           </Text>
           <Text className="mt-2 text-lg font-semibold text-text-primary">
-            Couldn’t analyze readiness
+            {t('Couldn’t analyze readiness')}
           </Text>
           <Text className="mt-2 text-sm leading-5 text-danger">
-            {errorMessage || 'Something went wrong. Try again, or continue in Coach Watts.'}
+            {errorMessage || t('Something went wrong. Try again, or continue in Coach Watts.')}
           </Text>
           <View className="mt-5 gap-3">
-            <Button label="Try again" onPress={onAnalyze} />
-            <Button label="Open Coach Watts" variant="secondary" onPress={onOpenWeb} />
+            <Button label={t('Try again')} onPress={onAnalyze} />
+            <Button label={t('Open Coach Watts')} variant="secondary" onPress={onOpenWeb} />
           </View>
         </View>
       ) : null}
@@ -83,26 +84,34 @@ export function AnalyzeReadinessPanel({
       {state === 'idle' ? (
         <View>
           <Text className="text-xs font-semibold uppercase tracking-wide text-brand">
-            Today’s Recommendation
+            {t('Today’s Recommendation')}
           </Text>
-          <Text className="mt-1 text-xl font-semibold text-text-primary">Ready when you are</Text>
+          <Text className="mt-1 text-xl font-semibold text-text-primary">
+            {t('Ready when you are')}
+          </Text>
           <Text className="mt-1.5 text-sm leading-5 text-text-muted">
-            Generate today’s recommendation from your latest readiness and recovery biometrics.
+            {t(
+              'Generate today’s recommendation from your latest readiness and recovery biometrics.',
+            )}
           </Text>
           <AllowanceHint className="mt-2" feature="READINESS_RECOMMENDATION" />
           <View className="mt-4 gap-3">
-            <Button label="Analyze Readiness" onPress={onAnalyze} loading={generatingPending} />
+            <Button
+              label={t('Analyze Readiness')}
+              onPress={onAnalyze}
+              loading={generatingPending}
+            />
             {onAdhoc ? (
               <Pressable
                 accessibilityRole="button"
-                accessibilityLabel="Generate Ad-Hoc Workout"
+                accessibilityLabel={t('Generate Ad-Hoc Workout')}
                 disabled={adhocDisabled}
                 className={`items-center py-2 active:opacity-70 ${adhocDisabled ? 'opacity-50' : ''}`}
                 onPress={onAdhoc}
                 hitSlop={8}
               >
                 <Text className="text-sm font-medium text-text-muted">
-                  Or generate an ad-hoc workout →
+                  {t('Or generate an ad-hoc workout →')}
                 </Text>
               </Pressable>
             ) : null}

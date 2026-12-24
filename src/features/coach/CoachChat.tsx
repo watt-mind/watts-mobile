@@ -65,6 +65,7 @@ import { useCoachChat } from './useCoachChat';
 import { useCoachDictation } from './useCoachDictation';
 import { useTypingFloor } from './useTypingFloor';
 import { QuotaLimitCard } from '@/src/features/subscriptions/QuotaLimitCard';
+import { t } from '@/src/i18n';
 
 function ChatGlyph({
   sf,
@@ -236,7 +237,7 @@ function Bubble({
       >
         {typing ? (
           <AnimatedView exiting={FadeOut.duration(150)} className="flex-row items-center gap-2">
-            <Text className="text-sm text-text-muted">Coach is typing…</Text>
+            <Text className="text-sm text-text-muted">{t('Coach is typing…')}</Text>
             <TypingIndicator />
           </AnimatedView>
         ) : (
@@ -267,12 +268,12 @@ function Bubble({
         <Pressable
           testID="coach-report-answer"
           accessibilityRole="button"
-          accessibilityLabel="Report this answer"
+          accessibilityLabel={t('Report this answer')}
           className="self-start px-1 py-1.5"
           hitSlop={6}
           onPress={() => askToReportAnswer(message.id)}
         >
-          <Text className="text-xs text-text-muted">Report</Text>
+          <Text className="text-xs text-text-muted">{t('Report')}</Text>
         </Pressable>
       ) : null}
 
@@ -296,7 +297,7 @@ function Bubble({
             <View className="flex-row items-center gap-2">
               <ChatGlyph sf={glyph.sf} emoji={glyph.emoji} size={14} tint={glyph.tint} />
               <Text className="flex-1 text-sm font-semibold text-modify">
-                Approve {humanizeToolName(approval.toolName)}?
+                {t('Approve {toolName}?', { toolName: humanizeToolName(approval.toolName) })}
               </Text>
             </View>
             {preview ? (
@@ -307,13 +308,13 @@ function Bubble({
             <View className="mt-3 flex-row gap-2">
               <View className="flex-1">
                 <Button
-                  label="Approve"
+                  label={t('Approve')}
                   onPress={() => onApprove({ approvalId: approval.toolCallId, approved: true })}
                 />
               </View>
               <View className="flex-1">
                 <Button
-                  label="Deny"
+                  label={t('Deny')}
                   variant="secondary"
                   onPress={() => onApprove({ approvalId: approval.toolCallId, approved: false })}
                 />
@@ -347,9 +348,9 @@ function AttachSheet({
           <View className="mb-4 items-center">
             <View className="h-1 w-10 rounded-full bg-border-strong" />
           </View>
-          <Text className="text-lg font-semibold text-text-primary">Attach photo</Text>
+          <Text className="text-lg font-semibold text-text-primary">{t('Attach photo')}</Text>
           <Text className="mt-1 text-sm text-text-muted">
-            Send a meal or context photo to Coach.
+            {t('Send a meal or context photo to Coach.')}
           </Text>
           <Pressable
             className="mt-5 rounded-xl border border-border-strong px-4 py-3.5 active:opacity-80"
@@ -358,7 +359,7 @@ function AttachSheet({
               onCamera();
             }}
           >
-            <Text className="text-base font-semibold text-text-primary">Camera</Text>
+            <Text className="text-base font-semibold text-text-primary">{t('Camera')}</Text>
           </Pressable>
           <Pressable
             className="mt-2 rounded-xl border border-border-strong px-4 py-3.5 active:opacity-80"
@@ -367,10 +368,12 @@ function AttachSheet({
               onLibrary();
             }}
           >
-            <Text className="text-base font-semibold text-text-primary">Photo library</Text>
+            <Text className="text-base font-semibold text-text-primary">{t('Photo library')}</Text>
           </Pressable>
           <Pressable className="mt-3 px-4 py-3 active:opacity-80" onPress={onClose}>
-            <Text className="text-center text-base font-semibold text-text-muted">Cancel</Text>
+            <Text className="text-center text-base font-semibold text-text-muted">
+              {t('Cancel')}
+            </Text>
           </Pressable>
         </Pressable>
       </Pressable>
@@ -503,9 +506,9 @@ export function CoachChat({
     if (Platform.OS === 'ios') {
       ActionSheetIOS.showActionSheetWithOptions(
         {
-          title: 'Attach photo',
-          message: 'Send a meal or context photo to Coach.',
-          options: ['Cancel', 'Camera', 'Photo library'],
+          title: t('Attach photo'),
+          message: t('Send a meal or context photo to Coach.'),
+          options: [t('Cancel'), t('Camera'), t('Photo library')],
           cancelButtonIndex: 0,
         },
         (buttonIndex) => {
@@ -524,7 +527,7 @@ export function CoachChat({
         <Text className="text-center text-base text-text-primary">{chat.error}</Text>
         <Button
           className="mt-4 self-stretch"
-          label="Try again"
+          label={t('Try again')}
           onPress={() => void chat.refresh()}
         />
       </View>
@@ -551,10 +554,10 @@ export function CoachChat({
     dictation.statusLine ??
     (chat.streaming
       ? chat.isRealtimeConnected
-        ? 'Streaming reply…'
+        ? t('Streaming reply…')
         : chat.usingPollFallback
-          ? 'Waiting for reply (polling)…'
-          : 'Waiting for reply…'
+          ? t('Waiting for reply (polling)…')
+          : t('Waiting for reply…')
       : null);
 
   return (
@@ -564,7 +567,9 @@ export function CoachChat({
           <Pressable
             className="min-w-0 flex-1 active:opacity-80"
             accessibilityRole="button"
-            accessibilityLabel={`Switch chats. Current: ${chat.roomName || 'Coach Watts'}`}
+            accessibilityLabel={t('Switch chats. Current: {roomName}', {
+              roomName: chat.roomName || 'Coach Watts',
+            })}
             onPress={() => {
               void chat.refreshRooms();
               chat.setRoomListOpen(true);
@@ -577,10 +582,10 @@ export function CoachChat({
                 }`}
                 accessibilityLabel={
                   chat.isRealtimeConnected
-                    ? 'Live connection'
+                    ? t('Live connection')
                     : chat.realtimeUnavailable
-                      ? 'Live connection unavailable — replies arrive by polling'
-                      : 'Polling connection'
+                      ? t('Live connection unavailable — replies arrive by polling')
+                      : t('Polling connection')
                 }
               />
               <Text
@@ -597,15 +602,16 @@ export function CoachChat({
             className="rounded-xl border border-border-strong px-3 py-2 active:opacity-80"
             onPress={() => void chat.createRoom()}
           >
-            <Text className="text-sm font-semibold text-text-primary">New</Text>
+            <Text className="text-sm font-semibold text-text-primary">{t('New')}</Text>
           </Pressable>
         </View>
       </View>
 
       <View className="border-b border-border bg-surface px-5 py-2">
         <Text className="text-xs leading-4 text-text-muted">
-          Coach Watts provides general fitness guidance, not medical advice. Consult a healthcare
-          provider for medical concerns.
+          {t(
+            'Coach Watts provides general fitness guidance, not medical advice. Consult a healthcare provider for medical concerns.',
+          )}
         </Text>
       </View>
 
@@ -614,10 +620,10 @@ export function CoachChat({
       {chat.isReadOnly ? (
         <View className="mx-5 mt-3 rounded-xl border border-border-strong bg-card px-4 py-3">
           <Text className="text-sm text-text-muted">
-            This chat is read-only. Start a new chat to keep talking with Coach.
+            {t('This chat is read-only. Start a new chat to keep talking with Coach.')}
           </Text>
           <Pressable className="mt-2" hitSlop={8} onPress={() => void chat.createRoom()}>
-            <Text className="text-sm font-semibold text-brand">New chat</Text>
+            <Text className="text-sm font-semibold text-brand">{t('New chat')}</Text>
           </Pressable>
         </View>
       ) : null}
@@ -629,8 +635,9 @@ export function CoachChat({
           keyboardShouldPersistTaps="handled"
         >
           <Text className="text-base text-text-muted">
-            Ask Coach Watts about today’s recommendation or how you feel. Short questions work best
-            — or attach a meal photo to log nutrition.
+            {t(
+              'Ask Coach Watts about today’s recommendation or how you feel. Short questions work best — or attach a meal photo to log nutrition.',
+            )}
           </Text>
           <View className="mt-5">
             {COACH_STARTER_PROMPTS.map((prompt) => (
@@ -699,14 +706,14 @@ export function CoachChat({
               className="rounded-lg border border-border-strong px-3 py-2 active:opacity-80"
               onPress={() => void chat.resumeTurn()}
             >
-              <Text className="text-sm font-semibold text-text-primary">Resume</Text>
+              <Text className="text-sm font-semibold text-text-primary">{t('Resume')}</Text>
             </Pressable>
           ) : null}
           <Pressable
             className="rounded-lg border border-border-strong px-3 py-2 active:opacity-80"
             onPress={() => void chat.retryTurn()}
           >
-            <Text className="text-sm font-semibold text-text-primary">Retry</Text>
+            <Text className="text-sm font-semibold text-text-primary">{t('Retry')}</Text>
           </Pressable>
         </View>
       ) : null}
@@ -729,7 +736,7 @@ export function CoachChat({
                 className="absolute -right-1 -top-1 h-5 w-5 items-center justify-center rounded-full bg-border-strong"
                 hitSlop={8}
                 accessibilityRole="button"
-                accessibilityLabel="Remove attachment"
+                accessibilityLabel={t('Remove attachment')}
                 onPress={() => chat.removeAttachment(attachment.id)}
               >
                 <Text className="text-xs text-text-primary">×</Text>
@@ -746,7 +753,7 @@ export function CoachChat({
           }`}
           disabled={chat.isReadOnly || composerBusy}
           accessibilityRole="button"
-          accessibilityLabel="Attach photo"
+          accessibilityLabel={t('Attach photo')}
           onPress={openAttachMenu}
         >
           <ChatGlyph sf="plus" emoji="＋" size={20} />
@@ -754,7 +761,7 @@ export function CoachChat({
         <TextInput
           testID="coach-composer"
           className="max-h-28 min-h-11 flex-1 rounded-2xl border border-border-strong bg-card px-4 py-2.5 text-base leading-5 text-text-primary"
-          placeholder={chat.isReadOnly ? 'Read-only chat' : 'Message Coach Watts'}
+          placeholder={chat.isReadOnly ? t('Read-only chat') : t('Message Coach Watts')}
           placeholderTextColor={theme.textMuted}
           value={chat.input}
           onChangeText={(value) => {
@@ -781,7 +788,7 @@ export function CoachChat({
           } ${canDictate ? 'active:opacity-80' : 'opacity-40'}`}
           disabled={!canDictate}
           accessibilityRole="button"
-          accessibilityLabel={dictation.isRecording ? 'Stop dictation' : 'Dictate message'}
+          accessibilityLabel={dictation.isRecording ? t('Stop dictation') : t('Dictate message')}
           onPress={() => void dictation.toggleRecording()}
         >
           {dictation.isTranscribing ? (
@@ -819,7 +826,7 @@ export function CoachChat({
           }`}
           disabled={!canSend}
           accessibilityRole="button"
-          accessibilityLabel="Send message"
+          accessibilityLabel={t('Send message')}
           onPress={() => {
             hapticLight();
             void chat.send();

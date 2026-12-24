@@ -34,6 +34,7 @@ import {
 } from './eventGoalWizardModel';
 import type { GoalApi, GoalType } from './types';
 import { useCreateGoalMutation } from './useGoals';
+import { t, tTerm, tn } from '@/src/i18n';
 
 type Step = 'type' | 'events' | 'configure';
 
@@ -154,7 +155,7 @@ export function EventGoalWizard({ testID = 'event-goal-wizard', onCreated, onCre
       await onCreated(goal);
     } catch (err) {
       hapticError();
-      setError(friendlyError(err, 'Could not create goal'));
+      setError(friendlyError(err, t('Could not create goal')));
     }
   };
 
@@ -169,7 +170,7 @@ export function EventGoalWizard({ testID = 'event-goal-wizard', onCreated, onCre
       {step === 'type' ? (
         <>
           <Text className="text-base font-semibold text-text-primary">
-            What are you training for?
+            {t('What are you training for?')}
           </Text>
           <View className="flex-row flex-wrap gap-2">
             {GOAL_TYPE_OPTIONS.map((opt) => (
@@ -203,13 +204,13 @@ export function EventGoalWizard({ testID = 'event-goal-wizard', onCreated, onCre
             className="self-start"
             testID="goal-wizard-back-type"
           >
-            <Text className="text-sm font-semibold text-brand">← Goal type</Text>
+            <Text className="text-sm font-semibold text-brand">{t('← Goal type')}</Text>
           </AnimatedPressable>
           <Text className="text-base font-semibold text-text-primary">
-            Select your target event
+            {t('Select your target event')}
           </Text>
           <Text className="text-sm text-text-muted">
-            Choose one or more upcoming events. The last selected becomes the primary date.
+            {t('Choose one or more upcoming events. The last selected becomes the primary date.')}
           </Text>
 
           {eventsQuery.isLoading && selectableEvents.length === 0 ? (
@@ -225,10 +226,10 @@ export function EventGoalWizard({ testID = 'event-goal-wizard', onCreated, onCre
               className="gap-3 rounded-xl border border-danger/40 bg-tint-error p-4"
             >
               <Text className="text-sm text-danger">
-                {friendlyError(eventsQuery.error, 'Could not load events')}
+                {friendlyError(eventsQuery.error, t('Could not load events'))}
               </Text>
               <Button
-                label="Retry"
+                label={t('Retry')}
                 variant="secondary"
                 testID="goal-wizard-events-retry"
                 onPress={() => {
@@ -243,19 +244,21 @@ export function EventGoalWizard({ testID = 'event-goal-wizard', onCreated, onCre
             <View className="gap-3 rounded-xl border border-border bg-card/60 p-4">
               <Text className="text-sm text-text-muted">
                 {allowEventDataStub
-                  ? 'No calendar events yet. Continue with a race date and title — we’ll create the linked event with your goal. You can attach a real race later from Goals.'
-                  : 'No events yet. Create a race or life event first, then return here.'}
+                  ? t(
+                      'No calendar events yet. Continue with a race date and title — we’ll create the linked event with your goal. You can attach a real race later from Goals.',
+                    )
+                  : t('No events yet. Create a race or life event first, then return here.')}
               </Text>
               {allowEventDataStub ? (
                 <Button
-                  label="Continue with race date"
+                  label={t('Continue with race date')}
                   testID="goal-wizard-continue-stub"
                   onPress={continueFromEvents}
                 />
               ) : null}
               {onCreateEvent !== null ? (
                 <Button
-                  label="Create event"
+                  label={t('Create event')}
                   testID="goal-wizard-create-event"
                   onPress={() => {
                     hapticLight();
@@ -290,7 +293,7 @@ export function EventGoalWizard({ testID = 'event-goal-wizard', onCreated, onCre
                       {ev.title}
                     </Text>
                     <Text className="mt-0.5 text-xs text-text-muted">
-                      {[ev.dateKey, ev.subType || ev.type].filter(Boolean).join(' · ')}
+                      {[ev.dateKey, tTerm(ev.subType || ev.type || '')].filter(Boolean).join(' · ')}
                     </Text>
                   </AnimatedPressable>
                 );
@@ -300,7 +303,7 @@ export function EventGoalWizard({ testID = 'event-goal-wizard', onCreated, onCre
 
           {selectableEvents.length > 0 ? (
             <Button
-              label="Continue"
+              label={t('Continue')}
               testID="goal-wizard-continue-configure"
               disabled={form.eventIds.length === 0}
               onPress={continueFromEvents}
@@ -322,38 +325,40 @@ export function EventGoalWizard({ testID = 'event-goal-wizard', onCreated, onCre
             testID="goal-wizard-back-configure"
           >
             <Text className="text-sm font-semibold text-brand">
-              ← {form.type === 'EVENT' ? 'Events' : 'Goal type'}
+              ← {form.type === 'EVENT' ? t('Events') : t('Goal type')}
             </Text>
           </AnimatedPressable>
 
           <Text className="text-base font-semibold text-text-primary">
-            Configure {GOAL_TYPE_OPTIONS.find((t) => t.id === form.type)?.label ?? 'goal'}
+            {t('Configure {label}', {
+              label: GOAL_TYPE_OPTIONS.find((t) => t.id === form.type)?.label ?? t('Goal'),
+            })}
           </Text>
 
           <View>
-            <Text className="mb-2 text-sm font-medium text-text-muted">Goal title</Text>
+            <Text className="mb-2 text-sm font-medium text-text-muted">{t('Goal title')}</Text>
             <TextInput
               testID="goal-wizard-title"
               className="rounded-xl border border-border-strong bg-card px-4 py-3 text-base text-text-primary"
-              placeholder="e.g. Sub-4 Hour Marathon or Lose 5kg"
+              placeholder={t('e.g. Sub-4 Hour Marathon or Lose 5kg')}
               placeholderTextColor={theme.textMuted}
               value={form.title}
               onChangeText={(title) => patchForm({ title })}
             />
             <Text className="mt-1.5 text-xs text-text-muted">
-              Make the title descriptive so coaching context stays clear.
+              {t('Make the title descriptive so coaching context stays clear.')}
             </Text>
           </View>
 
           <DateYmdField
-            label="Goal deadline"
+            label={t('Goal deadline')}
             value={form.targetDate}
             onChange={(targetDate) => patchForm({ targetDate })}
             testID="goal-wizard-target-date"
           />
 
           <View>
-            <Text className="mb-2 text-sm font-medium text-text-muted">Priority</Text>
+            <Text className="mb-2 text-sm font-medium text-text-muted">{t('Priority')}</Text>
             <View className="flex-row flex-wrap gap-2">
               {PRIORITY_OPTIONS.map((p) => (
                 <Chip
@@ -372,12 +377,12 @@ export function EventGoalWizard({ testID = 'event-goal-wizard', onCreated, onCre
 
           {form.type === 'EVENT' ? (
             <View>
-              <Text className="mb-2 text-sm font-medium text-text-muted">Race type</Text>
+              <Text className="mb-2 text-sm font-medium text-text-muted">{t('Race type')}</Text>
               <View className="flex-row flex-wrap gap-2">
                 {EVENT_SUBTYPES.map((sub) => (
                   <Chip
                     key={sub}
-                    label={sub}
+                    label={tTerm(sub)}
                     selected={form.eventType === sub}
                     testID={`goal-wizard-event-type-${sub.replace(/\W+/g, '-')}`}
                     onPress={() => {
@@ -389,11 +394,11 @@ export function EventGoalWizard({ testID = 'event-goal-wizard', onCreated, onCre
               </View>
               {form.eventIds.length > 0 ? (
                 <Text className="mt-2 text-xs text-text-muted">
-                  Linked: {form.eventIds.length} event{form.eventIds.length === 1 ? '' : 's'}
+                  {tn(form.eventIds.length, 'Linked: {count} event', 'Linked: {count} events')}
                 </Text>
               ) : allowEventDataStub ? (
                 <Text className="mt-2 text-xs text-text-muted">
-                  No calendar event linked yet — we’ll create one from this title and date.
+                  {t('No calendar event linked yet — we’ll create one from this title and date.')}
                 </Text>
               ) : null}
             </View>
@@ -402,7 +407,9 @@ export function EventGoalWizard({ testID = 'event-goal-wizard', onCreated, onCre
           {form.type === 'BODY_COMPOSITION' ? (
             <View className="flex-row gap-3">
               <View className="flex-1">
-                <Text className="mb-2 text-sm font-medium text-text-muted">Start weight (kg)</Text>
+                <Text className="mb-2 text-sm font-medium text-text-muted">
+                  {t('Start weight (kg)')}
+                </Text>
                 <TextInput
                   testID="goal-wizard-start-value"
                   className="rounded-xl border border-border-strong bg-card px-4 py-3 text-base text-text-primary"
@@ -414,7 +421,9 @@ export function EventGoalWizard({ testID = 'event-goal-wizard', onCreated, onCre
                 />
               </View>
               <View className="flex-1">
-                <Text className="mb-2 text-sm font-medium text-text-muted">Target weight (kg)</Text>
+                <Text className="mb-2 text-sm font-medium text-text-muted">
+                  {t('Target weight (kg)')}
+                </Text>
                 <TextInput
                   testID="goal-wizard-target-value"
                   className="rounded-xl border border-border-strong bg-card px-4 py-3 text-base text-text-primary"
@@ -431,12 +440,12 @@ export function EventGoalWizard({ testID = 'event-goal-wizard', onCreated, onCre
           {form.type === 'PERFORMANCE' ? (
             <>
               <View>
-                <Text className="mb-2 text-sm font-medium text-text-muted">Metric</Text>
+                <Text className="mb-2 text-sm font-medium text-text-muted">{t('Metric')}</Text>
                 <View className="flex-row flex-wrap gap-2">
                   {PERFORMANCE_METRICS.map((m) => (
                     <Chip
                       key={m}
-                      label={m}
+                      label={tTerm(m)}
                       selected={form.metric === m}
                       testID={`goal-wizard-metric-${m.replace(/\W+/g, '-')}`}
                       onPress={() => {
@@ -449,7 +458,7 @@ export function EventGoalWizard({ testID = 'event-goal-wizard', onCreated, onCre
               </View>
               <View className="flex-row gap-3">
                 <View className="flex-1">
-                  <Text className="mb-2 text-sm font-medium text-text-muted">Start</Text>
+                  <Text className="mb-2 text-sm font-medium text-text-muted">{t('Start')}</Text>
                   <TextInput
                     testID="goal-wizard-start-value"
                     className="rounded-xl border border-border-strong bg-card px-4 py-3 text-base text-text-primary"
@@ -460,7 +469,7 @@ export function EventGoalWizard({ testID = 'event-goal-wizard', onCreated, onCre
                   />
                 </View>
                 <View className="flex-1">
-                  <Text className="mb-2 text-sm font-medium text-text-muted">Target</Text>
+                  <Text className="mb-2 text-sm font-medium text-text-muted">{t('Target')}</Text>
                   <TextInput
                     testID="goal-wizard-target-value"
                     className="rounded-xl border border-border-strong bg-card px-4 py-3 text-base text-text-primary"
@@ -477,12 +486,14 @@ export function EventGoalWizard({ testID = 'event-goal-wizard', onCreated, onCre
           {form.type === 'CONSISTENCY' ? (
             <>
               <View>
-                <Text className="mb-2 text-sm font-medium text-text-muted">Weekly commitment</Text>
+                <Text className="mb-2 text-sm font-medium text-text-muted">
+                  {t('Weekly commitment')}
+                </Text>
                 <View className="flex-row flex-wrap gap-2">
                   {CONSISTENCY_METRICS.map((m) => (
                     <Chip
                       key={m}
-                      label={m}
+                      label={tTerm(m)}
                       selected={form.metric === m}
                       testID={`goal-wizard-metric-${m}`}
                       onPress={() => {
@@ -494,18 +505,20 @@ export function EventGoalWizard({ testID = 'event-goal-wizard', onCreated, onCre
                 </View>
               </View>
               <View>
-                <Text className="mb-2 text-sm font-medium text-text-muted">Target per week</Text>
+                <Text className="mb-2 text-sm font-medium text-text-muted">
+                  {t('Target per week')}
+                </Text>
                 <TextInput
                   testID="goal-wizard-target-value"
                   className="rounded-xl border border-border-strong bg-card px-4 py-3 text-base text-text-primary"
                   keyboardType="decimal-pad"
                   value={form.targetValue}
                   onChangeText={(targetValue) => patchForm({ targetValue })}
-                  placeholder="e.g. 8"
+                  placeholder={t('e.g. {example}', { example: '8' })}
                   placeholderTextColor={theme.textMuted}
                 />
                 <Text className="mt-1.5 text-xs text-text-muted">
-                  This sets a habit target date for building and holding this level.
+                  {t('This sets a habit target date for building and holding this level.')}
                 </Text>
               </View>
             </>
@@ -513,14 +526,14 @@ export function EventGoalWizard({ testID = 'event-goal-wizard', onCreated, onCre
 
           <View>
             <Text className="mb-2 text-sm font-medium text-text-muted">
-              Notes & motivation (optional)
+              {t('Notes & motivation (optional)')}
             </Text>
             <TextInput
               testID="goal-wizard-notes"
               className="min-h-[88px] rounded-xl border border-border-strong bg-card px-4 py-3 text-base text-text-primary"
               multiline
               textAlignVertical="top"
-              placeholder="Add why this goal matters…"
+              placeholder={t('Add why this goal matters…')}
               placeholderTextColor={theme.textMuted}
               value={form.description}
               onChangeText={(description) => patchForm({ description })}
@@ -528,7 +541,7 @@ export function EventGoalWizard({ testID = 'event-goal-wizard', onCreated, onCre
           </View>
 
           <Button
-            label="Create goal"
+            label={t('Create goal')}
             testID="goal-wizard-submit"
             loading={createGoal.isPending}
             disabled={createGoal.isPending}

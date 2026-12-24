@@ -10,6 +10,7 @@ import { buildMacroExplainModel } from './macroExplain';
 import { goalProgressPct } from './mapNutrition';
 import type { MacroExplainLabel, NutritionDayTotals } from './types';
 import { useNutritionSettingsQuery } from './useNutritionSettings';
+import { t, tTerm } from '@/src/i18n';
 
 const ACCENT: Record<
   MacroExplainLabel,
@@ -87,7 +88,9 @@ export function NutritionMacroExplainSheet({
           <View className="flex-row items-center justify-between">
             <View className="min-w-0 flex-1 flex-row items-center gap-2 pr-3">
               <AppSymbol sf={accent.sf} size={22} tintColor={accent.color} fallback="·" />
-              <Text className="text-lg font-semibold text-text-primary">{label} analysis</Text>
+              <Text className="text-lg font-semibold text-text-primary">
+                {t('{label} analysis', { label: tTerm(label) })}
+              </Text>
             </View>
             <Text className="text-2xl font-semibold" style={{ color: accent.color }}>
               {Math.round(model.actual)}
@@ -98,7 +101,7 @@ export function NutritionMacroExplainSheet({
           <View className="mt-5 rounded-xl border border-border bg-card px-4 py-3.5">
             <View className="flex-row items-center justify-between">
               <Text className="text-xs font-semibold uppercase tracking-widest text-text-muted">
-                Total daily target
+                {t('Total daily target')}
               </Text>
               <Text className="text-sm font-semibold text-text-primary">
                 {Math.round(model.target)}
@@ -115,12 +118,12 @@ export function NutritionMacroExplainSheet({
 
           <View className="mt-6">
             <Text className="mb-2 text-xs font-semibold uppercase tracking-widest text-text-muted">
-              Calculation logic
+              {t('Calculation logic')}
             </Text>
 
             {model.rows.length === 0 ? (
               <Text className="py-3 text-sm text-text-muted">
-                Target details are not available for this day yet.
+                {t('Target details are not available for this day yet.')}
               </Text>
             ) : (
               model.rows.map((row) => (
@@ -150,11 +153,11 @@ export function NutritionMacroExplainSheet({
           </View>
 
           <View className="mt-5 rounded-xl border border-border bg-card px-4 py-3.5">
-            <Text className="text-sm font-semibold text-text-primary">Coach insight</Text>
+            <Text className="text-sm font-semibold text-text-primary">{t('Coach insight')}</Text>
             <Text className="mt-1.5 text-sm leading-6 text-text-body">{model.coachTip}</Text>
           </View>
 
-          <Button className="mt-6" label="Close" variant="secondary" onPress={onClose} />
+          <Button className="mt-6" label={t('Close')} variant="secondary" onPress={onClose} />
         </ScrollView>
       </SafeAreaView>
     </Modal>

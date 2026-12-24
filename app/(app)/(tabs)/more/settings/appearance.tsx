@@ -9,6 +9,7 @@ import { themePreferenceLabel, type ThemePreference } from '@/src/theme/themePre
 import { useThemeColors } from '@/src/theme/useThemeColors';
 import { useThemePreference } from '@/src/theme/useThemePreference';
 import { useTabScrollPadding } from '@/src/hooks/useTabScrollPadding';
+import { t } from '@/src/i18n';
 
 const OPTIONS: {
   value: ThemePreference;
@@ -17,18 +18,18 @@ const OPTIONS: {
 }[] = [
   {
     value: 'system',
-    title: 'System',
-    detail: 'Match the device light or dark appearance.',
+    title: t('System'),
+    detail: t('Match the device light or dark appearance.'),
   },
   {
     value: 'light',
-    title: 'Light',
-    detail: 'Always use the light theme — better outdoors.',
+    title: t('Light'),
+    detail: t('Always use the light theme — better outdoors.'),
   },
   {
     value: 'dark',
-    title: 'Dark',
-    detail: 'Always use the dark theme.',
+    title: t('Dark'),
+    detail: t('Always use the dark theme.'),
   },
 ];
 
@@ -41,7 +42,7 @@ export default function AppearanceSettingsScreen() {
     <>
       <Stack.Screen
         options={{
-          title: 'Appearance',
+          title: t('Appearance'),
           headerShown: true,
         }}
       />
@@ -51,9 +52,9 @@ export default function AppearanceSettingsScreen() {
           contentContainerClassName="px-6 pt-4"
           contentContainerStyle={{ paddingBottom: tabBottomPad }}
         >
-          <Text className="text-2xl font-semibold text-text-primary">Appearance</Text>
+          <Text className="text-2xl font-semibold text-text-primary">{t('Appearance')}</Text>
           <Text className="mt-2 text-sm text-text-muted">
-            Choose how Coach Watts looks on this device. System follows your phone’s setting.
+            {t('Choose how Coach Watts looks on this device. System follows your phone’s setting.')}
           </Text>
 
           <View className="mt-6 overflow-hidden rounded-xl border border-border bg-card">
@@ -94,7 +95,7 @@ export default function AppearanceSettingsScreen() {
           </View>
 
           <Text className="mt-4 text-sm text-text-muted">
-            Current: {themePreferenceLabel(preference)}
+            {t('Current: {label}', { label: themePreferenceLabel(preference) })}
           </Text>
         </ScrollView>
       </SafeAreaView>

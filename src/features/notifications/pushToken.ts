@@ -5,6 +5,7 @@ import { Platform } from 'react-native';
 import { deleteItemAsync, getItemAsync, setItemAsync } from '@/src/storage/secureStorage';
 
 import type { DevicePlatform } from './types';
+import { t } from '@/src/i18n';
 
 const PUSH_TOKEN_KEY = 'watts.push.expoToken';
 
@@ -62,7 +63,7 @@ export async function acquireExpoPushToken(): Promise<string | null> {
 
   if (Platform.OS === 'android') {
     await Notifications.setNotificationChannelAsync('default', {
-      name: 'Default',
+      name: t('Default'),
       importance: Notifications.AndroidImportance.DEFAULT,
     });
   }

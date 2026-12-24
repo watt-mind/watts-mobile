@@ -13,20 +13,21 @@ import {
   planChangeKind,
 } from './adapters';
 import type { PlanChangeKind, StorePackage, SubscriptionSummary, SubscriptionTier } from './types';
+import { t } from '@/src/i18n';
 
 /** Single source of truth for what each paid tier includes. */
 export const TIER_FEATURES: Record<Exclude<SubscriptionTier, 'FREE'>, string[]> = {
   SUPPORTER: [
-    'Full daily workout coaching & guidance',
-    'Health biometrics & wearable auto-sync',
-    'Log recovery, wellness & nutrition',
-    'Personalized daily recommendations',
+    t('Full daily workout coaching & guidance'),
+    t('Health biometrics & wearable auto-sync'),
+    t('Log recovery, wellness & nutrition'),
+    t('Personalized daily recommendations'),
   ],
   PRO: [
-    'Everything in Supporter',
-    'Unlimited Coach AI chat & workout analysis',
-    'Custom multi-week training plans & adaptation',
-    'Structured interval exports & priority AI',
+    t('Everything in Supporter'),
+    t('Unlimited Coach AI chat & workout analysis'),
+    t('Custom multi-week training plans & adaptation'),
+    t('Structured interval exports & priority AI'),
   ],
 };
 
@@ -61,7 +62,7 @@ function PeriodToggle({
     <View className="mt-4 flex-row rounded-xl border border-border bg-card p-1">
       {(['MONTHLY', 'ANNUAL'] as const).map((option) => {
         const selected = value === option;
-        const label = option === 'ANNUAL' ? 'Annual' : 'Monthly';
+        const label = option === 'ANNUAL' ? t('Annual') : t('Monthly');
         return (
           <Pressable
             key={option}
@@ -69,8 +70,8 @@ function PeriodToggle({
             accessibilityState={{ selected }}
             accessibilityLabel={
               option === 'ANNUAL' && annualSaving
-                ? `Annual billing, save ${annualSaving} percent`
-                : `${label} billing`
+                ? t('Annual billing, save {annualSaving} percent', { annualSaving })
+                : t('{label} billing', { label })
             }
             className={`flex-1 items-center rounded-lg py-2.5 ${selected ? 'bg-brand/15' : ''}`}
             onPress={() => onChange(option)}
@@ -79,7 +80,9 @@ function PeriodToggle({
               className={`text-sm font-semibold ${selected ? 'text-brand' : 'text-text-muted'}`}
             >
               {label}
-              {option === 'ANNUAL' && annualSaving ? ` · save ${annualSaving}%` : ''}
+              {option === 'ANNUAL' && annualSaving
+                ? ` · ${t('save {percent}%', { percent: annualSaving })}`
+                : ''}
             </Text>
           </Pressable>
         );
@@ -134,11 +137,11 @@ export function PlanChooser({
   if (error) {
     return (
       <View className="mt-4 rounded-xl border border-danger/40 bg-tint-error p-4">
-        <Text className="text-sm font-semibold text-danger">Plans couldn’t be loaded</Text>
+        <Text className="text-sm font-semibold text-danger">{t('Plans couldn’t be loaded')}</Text>
         <Text className="mt-1 text-sm leading-5 text-text-body">
           {storeConfigured
-            ? 'The App Store didn’t respond. Check your connection and try again.'
-            : 'In-app purchases aren’t available in this build yet.'}
+            ? t('The App Store didn’t respond. Check your connection and try again.')
+            : t('In-app purchases aren’t available in this build yet.')}
         </Text>
         {__DEV__ ? (
           <Text className="mt-1 text-xs text-text-muted">
@@ -147,7 +150,7 @@ export function PlanChooser({
         ) : null}
         {storeConfigured ? (
           <Pressable className="mt-3" hitSlop={8} onPress={onRetry}>
-            <Text className="text-sm font-semibold text-brand">Try again</Text>
+            <Text className="text-sm font-semibold text-brand">{t('Try again')}</Text>
           </Pressable>
         ) : null}
       </View>
@@ -158,8 +161,9 @@ export function PlanChooser({
     return (
       <View className="mt-4 rounded-xl border border-border bg-card p-4">
         <Text className="text-sm leading-5 text-text-muted">
-          No plans are available for this app build yet. Pull down to refresh, or contact support if
-          this keeps happening.
+          {t(
+            'No plans are available for this app build yet. Pull down to refresh, or contact support if this keeps happening.',
+          )}
         </Text>
       </View>
     );
@@ -199,26 +203,28 @@ export function PlanChooser({
                   {item.savingsPercentage ? (
                     <View className="rounded-full border border-emerald-500/30 bg-emerald-500/20 px-2.5 py-0.5">
                       <Text className="text-[10px] font-bold uppercase tracking-wider text-success">
-                        Save {item.savingsPercentage}%
+                        {t('Save {savingsPercentage}%', {
+                          savingsPercentage: item.savingsPercentage,
+                        })}
                       </Text>
                     </View>
                   ) : null}
                   {isCurrent ? (
                     <View className="rounded-full bg-brand/20 px-2.5 py-0.5">
                       <Text className="text-[10px] font-bold uppercase tracking-wider text-brand">
-                        Current
+                        {t('Current')}
                       </Text>
                     </View>
                   ) : recommended ? (
                     <View className="rounded-full bg-brand/15 px-2.5 py-0.5">
                       <Text className="text-[10px] font-bold uppercase tracking-wider text-brand">
-                        Recommended
+                        {t('Recommended')}
                       </Text>
                     </View>
                   ) : null}
                 </View>
                 <Text className="mt-1 text-sm text-text-muted">
-                  {item.period === 'ANNUAL' ? 'Billed yearly' : 'Billed monthly'}
+                  {item.period === 'ANNUAL' ? t('Billed yearly') : t('Billed monthly')}
                 </Text>
               </View>
 
@@ -226,7 +232,7 @@ export function PlanChooser({
                 <Text className="text-xl font-bold text-brand">{item.price}</Text>
                 {item.monthlyPriceString && item.period === 'ANNUAL' ? (
                   <Text className="mt-0.5 text-xs text-text-muted">
-                    {item.monthlyPriceString}/mo
+                    {t('{monthlyPriceString}/mo', { monthlyPriceString: item.monthlyPriceString })}
                   </Text>
                 ) : null}
               </View>

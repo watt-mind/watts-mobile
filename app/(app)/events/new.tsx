@@ -22,6 +22,7 @@ import { useKeyboardOverlap } from '@/src/hooks/useKeyboardOverlap';
 import { hapticError, hapticLight, hapticSuccess } from '@/src/lib/haptics';
 import { APP_HREFS } from '@/src/linking/appHrefs';
 import { useThemeColors } from '@/src/theme/useThemeColors';
+import { t } from '@/src/i18n';
 
 export default function NewEventScreen() {
   const theme = useThemeColors();
@@ -55,13 +56,13 @@ export default function NewEventScreen() {
       router.replace(APP_HREFS.eventDetail(created.id) as Href);
     } catch (err) {
       hapticError();
-      setError(friendlyError(err, 'Could not create event'));
+      setError(friendlyError(err, t('Could not create event')));
     }
   };
 
   return (
     <>
-      <Stack.Screen options={{ title: 'New event', headerShown: true }} />
+      <Stack.Screen options={{ title: t('New event'), headerShown: true }} />
       <View ref={containerRef} testID="event-create-screen" className="flex-1 bg-surface">
         <ScrollView
           className="flex-1"
@@ -70,24 +71,29 @@ export default function NewEventScreen() {
           keyboardShouldPersistTaps="handled"
         >
           <Text className="text-sm text-text-muted">
-            Add a race or life event. Edit and delete stay on Coach Watts web.
+            {t('Add a race or life event. Edit and delete stay on Coach Watts web.')}
           </Text>
 
-          <Text className="mt-6 text-sm font-medium text-text-muted">Title</Text>
+          <Text className="mt-6 text-sm font-medium text-text-muted">{t('Title')}</Text>
           <TextInput
             testID="event-create-title"
             className="mt-2 rounded-xl border border-border-strong bg-card px-4 py-3 text-base text-text-primary"
-            placeholder="e.g. Autumn gran fondo"
+            placeholder={t('e.g. Autumn gran fondo')}
             placeholderTextColor={theme.textMuted}
             value={title}
             onChangeText={setTitle}
           />
 
           <View className="mt-4">
-            <DateYmdField label="Date" value={date} onChange={setDate} testID="event-create-date" />
+            <DateYmdField
+              label={t('Date')}
+              value={date}
+              onChange={setDate}
+              testID="event-create-date"
+            />
           </View>
 
-          <Text className="mt-4 text-sm font-medium text-text-muted">Type</Text>
+          <Text className="mt-4 text-sm font-medium text-text-muted">{t('Type')}</Text>
           <View className="mt-2 flex-row flex-wrap gap-2">
             {EVENT_TYPE_OPTIONS.map((item) => {
               const selected = type === item.id;
@@ -118,7 +124,7 @@ export default function NewEventScreen() {
             })}
           </View>
 
-          <Text className="mt-4 text-sm font-medium text-text-muted">Priority</Text>
+          <Text className="mt-4 text-sm font-medium text-text-muted">{t('Priority')}</Text>
           <View className="mt-2 flex-row flex-wrap gap-2">
             {EVENT_PRIORITY_OPTIONS.map((item) => {
               const selected = priority === item.id;
@@ -149,17 +155,21 @@ export default function NewEventScreen() {
             })}
           </View>
 
-          <Text className="mt-4 text-sm font-medium text-text-muted">Location (optional)</Text>
+          <Text className="mt-4 text-sm font-medium text-text-muted">
+            {t('Location (optional)')}
+          </Text>
           <TextInput
             testID="event-create-location"
             className="mt-2 rounded-xl border border-border-strong bg-card px-4 py-3 text-base text-text-primary"
-            placeholder="City or venue"
+            placeholder={t('City or venue')}
             placeholderTextColor={theme.textMuted}
             value={location}
             onChangeText={setLocation}
           />
 
-          <Text className="mt-4 text-sm font-medium text-text-muted">Start time (optional)</Text>
+          <Text className="mt-4 text-sm font-medium text-text-muted">
+            {t('Start time (optional)')}
+          </Text>
           <TextInput
             testID="event-create-start-time"
             className="mt-2 rounded-xl border border-border-strong bg-card px-4 py-3 text-base text-text-primary"
@@ -170,11 +180,11 @@ export default function NewEventScreen() {
             autoCapitalize="none"
           />
 
-          <Text className="mt-4 text-sm font-medium text-text-muted">Notes (optional)</Text>
+          <Text className="mt-4 text-sm font-medium text-text-muted">{t('Notes (optional)')}</Text>
           <TextInput
             testID="event-create-notes"
             className="mt-2 min-h-[88px] rounded-xl border border-border-strong bg-card px-4 py-3 text-base text-text-primary"
-            placeholder="Course notes, travel, etc."
+            placeholder={t('Course notes, travel, etc.')}
             placeholderTextColor={theme.textMuted}
             value={description}
             onChangeText={setDescription}
@@ -192,18 +202,18 @@ export default function NewEventScreen() {
                   void onSubmit();
                 }}
                 accessibilityRole="button"
-                accessibilityLabel="Retry"
+                accessibilityLabel={t('Retry')}
                 className="mt-2 self-start"
                 testID="event-create-retry"
               >
-                <Text className="text-sm font-semibold text-brand">Retry</Text>
+                <Text className="text-sm font-semibold text-brand">{t('Retry')}</Text>
               </AnimatedPressable>
             </View>
           ) : null}
 
           <Button
             className="mt-8"
-            label="Create event"
+            label={t('Create event')}
             testID="event-create-submit"
             disabled={createEvent.isPending}
             loading={createEvent.isPending}

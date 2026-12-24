@@ -12,6 +12,7 @@ import Animated, {
 
 import { useReduceMotion } from '@/src/hooks/useReduceMotion';
 import { useThemeColors } from '@/src/theme/useThemeColors';
+import { t } from '@/src/i18n';
 
 /** Stagger between dots so the three read as a travelling wave, not a single pulse. */
 const DOT_DELAYS_MS = [0, 160, 320];
@@ -65,7 +66,7 @@ export function TypingIndicator() {
   const reduceMotion = useReduceMotion();
 
   return (
-    <View className="flex-row items-center gap-1" accessibilityLabel="Coach is typing">
+    <View className="flex-row items-center gap-1" accessibilityLabel={t('Coach is typing')}>
       {DOT_DELAYS_MS.map((delayMs) => (
         <Dot key={delayMs} delayMs={delayMs} color={theme.textMuted} reduceMotion={reduceMotion} />
       ))}

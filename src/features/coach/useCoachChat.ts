@@ -64,6 +64,7 @@ import type {
   PendingAttachment,
   StoredChatMessage,
 } from './types';
+import { t } from '@/src/i18n';
 
 const POLL_INTERVAL_MS = 1500;
 const POLL_GRACE_MS = 15000;
@@ -233,7 +234,7 @@ export function useCoachChat(options: UseCoachChatOptions = {}): UseCoachChatRes
       return url;
     } catch (err) {
       if (activeRef.current) {
-        setError(friendlyError(err, 'Could not resolve chat API'));
+        setError(friendlyError(err, t('Could not resolve chat API')));
       }
       return null;
     }
@@ -249,7 +250,7 @@ export function useCoachChat(options: UseCoachChatOptions = {}): UseCoachChatRes
       })
       .catch((err) => {
         if (!cancelled && activeRef.current) {
-          setError(friendlyError(err, 'Could not resolve chat API'));
+          setError(friendlyError(err, t('Could not resolve chat API')));
         }
       });
     return () => {
@@ -295,7 +296,7 @@ export function useCoachChat(options: UseCoachChatOptions = {}): UseCoachChatRes
       setAwaitingTurn(false);
       const quota = parseQuotaError(err, 'COACH_CHAT');
       setSendQuota(quota);
-      setSendError(quota ? null : friendlyError(err, 'Failed to send message'));
+      setSendError(quota ? null : friendlyError(err, t('Failed to send message')));
       const lost = undelivered.take();
       const room = roomIdRef.current;
       if (!lost || !room) return;
@@ -412,9 +413,9 @@ export function useCoachChat(options: UseCoachChatOptions = {}): UseCoachChatRes
           setMessagesRef.current(transformed);
           if (transformed.length > 0) setSeedUsed(true);
           setError(null);
-          setNotice('You’re offline — showing last saved chat');
+          setNotice(t('You’re offline — showing last saved chat'));
         } else if (!targetSilent) {
-          setError(friendlyError(err, 'Failed to load messages'));
+          setError(friendlyError(err, t('Failed to load messages')));
         }
       } finally {
         loadInFlight.current = false;
@@ -803,7 +804,7 @@ export function useCoachChat(options: UseCoachChatOptions = {}): UseCoachChatRes
         setRooms(loaded);
         const found = findRoomById(loaded, nextRoomId);
         if (!found) {
-          setNotice('Chat not found. Opening a session instead.');
+          setNotice(t('Chat not found. Opening a session instead.'));
           const decision = decideSessionOpen(loaded);
           if (decision.action === 'select') {
             await applyActiveRoom(decision.room);
@@ -832,7 +833,7 @@ export function useCoachChat(options: UseCoachChatOptions = {}): UseCoachChatRes
       await applyActiveRoom(created);
       setNotice(null);
     } catch (err) {
-      setSendError(friendlyError(err, 'Failed to create chat'));
+      setSendError(friendlyError(err, t('Failed to create chat')));
     }
   }, [applyActiveRoom]);
 
@@ -862,7 +863,7 @@ export function useCoachChat(options: UseCoachChatOptions = {}): UseCoachChatRes
             void connectWebSocket();
             return;
           }
-          setNotice('Chat not found. Starting a session instead.');
+          setNotice(t('Chat not found. Starting a session instead.'));
         }
 
         const decision = decideSessionOpen(loadedRooms);
@@ -884,7 +885,7 @@ export function useCoachChat(options: UseCoachChatOptions = {}): UseCoachChatRes
         const cachedRooms = queryClient.getQueryData<ChatRoomSummary[]>(CHAT_ROOMS_QUERY_KEY);
         if (cachedRooms && cachedRooms.length > 0) {
           setRooms(cachedRooms);
-          setNotice('You’re offline — showing last saved chat');
+          setNotice(t('You’re offline — showing last saved chat'));
           const targeted = targetRoomId ? findRoomById(cachedRooms, targetRoomId) : null;
           const decision = targeted
             ? { action: 'select' as const, room: targeted }
@@ -894,12 +895,12 @@ export function useCoachChat(options: UseCoachChatOptions = {}): UseCoachChatRes
           if (room) {
             await applyActiveRoom(room);
           } else {
-            setError(friendlyError(err, 'Failed to open Coach chat'));
+            setError(friendlyError(err, t('Failed to open Coach chat')));
             setLoading(false);
           }
           return;
         }
-        setError(friendlyError(err, 'Failed to open Coach chat'));
+        setError(friendlyError(err, t('Failed to open Coach chat')));
         setLoading(false);
       }
     }
@@ -967,7 +968,7 @@ export function useCoachChat(options: UseCoachChatOptions = {}): UseCoachChatRes
         next[i] = {
           ...item,
           uploading: false,
-          error: friendlyError(err, 'Upload failed'),
+          error: friendlyError(err, t('Upload failed')),
         };
         publish();
         throw new Error(next[i]?.error || 'Upload failed');
@@ -983,7 +984,7 @@ export function useCoachChat(options: UseCoachChatOptions = {}): UseCoachChatRes
       const text = (rawText ?? input).trim();
       if (!roomIdRef.current || !apiUrl) return;
       if (isReadOnly) {
-        setSendError('This chat is read-only. Start a new chat to continue.');
+        setSendError(t('This chat is read-only. Start a new chat to continue.'));
         return;
       }
       if (!text && pendingAttachments.length === 0) return;
@@ -1007,7 +1008,7 @@ export function useCoachChat(options: UseCoachChatOptions = {}): UseCoachChatRes
       } catch (err) {
         releaseLock();
         if (roomGeneration.current === generation) {
-          setSendError(friendlyError(err, 'Failed to upload photo'));
+          setSendError(friendlyError(err, t('Failed to upload photo')));
         }
         return;
       } finally {
@@ -1076,7 +1077,7 @@ export function useCoachChat(options: UseCoachChatOptions = {}): UseCoachChatRes
         }
       } catch (err) {
         setAwaitingTurn(false);
-        setSendError(friendlyError(err, 'Failed to send message'));
+        setSendError(friendlyError(err, t('Failed to send message')));
         undelivered.take();
         if (session) setSessionDiscuss(session);
         setInput(text);
@@ -1161,8 +1162,8 @@ export function useCoachChat(options: UseCoachChatOptions = {}): UseCoachChatRes
       } catch (err) {
         approvalInFlight.current.delete(approval.approvalId);
         const failure = classifyApprovalFailure(err, {
-          rejected: friendlyError(err, 'Tool approval failed'),
-          unknown: 'Lost connection while confirming — checking whether it went through.',
+          rejected: friendlyError(err, t('Tool approval failed')),
+          unknown: t('Lost connection while confirming — checking whether it went through.'),
         });
         if (failure.resubmittable) {
           // The server answered and refused, so nothing ran: give the card back.
@@ -1187,7 +1188,7 @@ export function useCoachChat(options: UseCoachChatOptions = {}): UseCoachChatRes
       restartTurnPolling({ forceForMs: POLL_GRACE_MS });
       if (roomIdRef.current) await loadMessages(roomIdRef.current, { silent: true });
     } catch (err) {
-      setSendError(friendlyError(err, 'Resume failed'));
+      setSendError(friendlyError(err, t('Resume failed')));
     }
   }, [loadMessages, recoverable.turnId, restartTurnPolling, setAwaitingTurn]);
 
@@ -1200,7 +1201,7 @@ export function useCoachChat(options: UseCoachChatOptions = {}): UseCoachChatRes
       restartTurnPolling({ forceForMs: POLL_GRACE_MS });
       if (roomIdRef.current) await loadMessages(roomIdRef.current, { silent: true });
     } catch (err) {
-      setSendError(friendlyError(err, 'Retry failed'));
+      setSendError(friendlyError(err, t('Retry failed')));
     }
   }, [loadMessages, recoverable.turnId, restartTurnPolling, setAwaitingTurn]);
 

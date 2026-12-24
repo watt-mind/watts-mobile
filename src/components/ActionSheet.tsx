@@ -1,6 +1,7 @@
 /* Hallmark · genre: modern-minimal · design-system: docs/DESIGN.md · designed-as-app */
 import { useSyncExternalStore } from 'react';
 import { ActionSheetIOS, Modal, Platform, Pressable, Text, View } from 'react-native';
+import { t } from '@/src/i18n';
 
 export type ActionSheetOption = {
   label: string;
@@ -50,7 +51,7 @@ function dismissAndroid() {
 export function showActionSheet(payload: SheetPayload) {
   const options = payload.options.length
     ? payload.options
-    : [{ label: 'Cancel', style: 'cancel' as const }];
+    : [{ label: t('Cancel'), style: 'cancel' as const }];
 
   if (Platform.OS === 'ios') {
     const labels = options.map((o) => o.label);

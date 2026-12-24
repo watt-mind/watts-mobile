@@ -8,6 +8,7 @@ import type {
   NutritionPlanMealView,
   NutritionPlanWindowView,
 } from './types';
+import { dateLocale, t, tTerm } from '@/src/i18n';
 
 /** True when the plan meal has a catalog/selection payload (not just an empty fueling window). */
 export function mealHasSelection(meal: NutritionPlanMealApi): boolean {
@@ -27,7 +28,7 @@ function mealTitle(meal: NutritionPlanMealApi): string {
     if (typeof o.title === 'string' && o.title.trim()) return o.title.trim();
     if (typeof o.name === 'string' && o.name.trim()) return o.name.trim();
   }
-  return meal.windowType ? String(meal.windowType).replace(/_/g, ' ') : 'Meal';
+  return meal.windowType ? String(meal.windowType).replace(/_/g, ' ') : t('Meal');
 }
 
 function asNumber(value: unknown): number {
@@ -49,7 +50,7 @@ function scheduledLabelFrom(value: unknown): string | null {
   if (!value) return null;
   const d = new Date(value as string | Date);
   if (Number.isNaN(d.getTime())) return null;
-  return d.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
+  return d.toLocaleTimeString(dateLocale(), { hour: 'numeric', minute: '2-digit' });
 }
 
 export function mapNutritionMeal(meal: NutritionPlanMealApi): NutritionPlanMealView | null {
@@ -70,7 +71,7 @@ export function mapNutritionMeal(meal: NutritionPlanMealApi): NutritionPlanMealV
 
 function weekdayLabelForKey(dateKey: string): string {
   const date = localDateFromYmd(dateKey);
-  return date.toLocaleDateString(undefined, {
+  return date.toLocaleDateString(dateLocale(), {
     weekday: 'short',
     month: 'short',
     day: 'numeric',
@@ -91,7 +92,7 @@ function slotNameFromWindow(window: Record<string, unknown>): string {
     (typeof window.label === 'string' && window.label) ||
     '';
   if (slot) return slot;
-  return String(window.type ?? '') === 'DAILY_BASE' ? 'Meal' : '';
+  return String(window.type ?? '') === 'DAILY_BASE' ? t('Meal') : '';
 }
 
 /**
@@ -164,17 +165,21 @@ function compareWindows(a: NutritionPlanWindowView, b: NutritionPlanWindowView):
 }
 
 function humanizeWindowTypeLabel(type: string, slotName?: string | null): string {
-  if (slotName?.trim()) return slotName.trim();
+  if (slotName?.trim()) return tTerm(slotName.trim());
   if (type.startsWith('DAILY_BASE:')) {
-    return type
-      .slice('DAILY_BASE:'.length)
-      .replace(/-/g, ' ')
-      .replace(/\b\w/g, (c) => c.toUpperCase());
+    return tTerm(
+      type
+        .slice('DAILY_BASE:'.length)
+        .replace(/-/g, ' ')
+        .replace(/\b\w/g, (c) => c.toUpperCase()),
+    );
   }
-  return type
-    .replace(/_/g, ' ')
-    .toLowerCase()
-    .replace(/\b\w/g, (c) => c.toUpperCase());
+  return tTerm(
+    type
+      .replace(/_/g, ' ')
+      .toLowerCase()
+      .replace(/\b\w/g, (c) => c.toUpperCase()),
+  );
 }
 
 function targetsFromMeal(meal: NutritionPlanMealApi): {

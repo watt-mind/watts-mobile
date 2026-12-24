@@ -1,6 +1,7 @@
 import { Linking } from 'react-native';
 
 import type { SubscriptionProvider } from './types';
+import { t } from '@/src/i18n';
 
 export const BILLING_SUPPORT_EMAIL = 'support@coachwatts.com';
 
@@ -47,8 +48,10 @@ export async function openExternalUrl(
     return {
       ok: false,
       message: url.startsWith('mailto:')
-        ? `No mail app is set up on this device. Email us at ${BILLING_SUPPORT_EMAIL}.`
-        : `Could not open the link. Visit ${url} in your browser.`,
+        ? t('No mail app is set up on this device. Email us at {email}.', {
+            email: BILLING_SUPPORT_EMAIL,
+          })
+        : t('Could not open the link. Visit {url} in your browser.', { url }),
     };
   }
 }

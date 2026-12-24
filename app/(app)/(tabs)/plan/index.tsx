@@ -13,6 +13,7 @@ import { PLAN_WEEK_SESSIONS_QUERY_KEY, useActivePlanQuery } from '@/src/features
 import { useOfflineCached } from '@/src/hooks/useOfflineCached';
 import { useTabScrollPadding } from '@/src/hooks/useTabScrollPadding';
 import { hapticLight } from '@/src/lib/haptics';
+import { t } from '@/src/i18n';
 
 type PlanSegment = 'training' | 'nutrition';
 
@@ -27,7 +28,7 @@ function PlanModeSegment({
     <View testID="plan-mode" className="flex-row items-center gap-4 px-6 pt-3">
       {(['training', 'nutrition'] as const).map((value) => {
         const selected = mode === value;
-        const label = value === 'training' ? 'Training' : 'Nutrition';
+        const label = value === 'training' ? t('Training') : t('Nutrition');
         return (
           <AnimatedPressable
             key={value}

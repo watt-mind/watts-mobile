@@ -1,6 +1,7 @@
 import { parseDecimal } from '@/src/lib/parseDecimal';
 
 import type { FoodItemResult } from './api';
+import { t } from '@/src/i18n';
 
 export interface ScaledPortion {
   calories: number;
@@ -74,5 +75,7 @@ export function foodItemKey(item: FoodItemResult | null): string | null {
 /** Display label for the item's serving, e.g. "30g serving". */
 export function servingDescription(item: FoodItemResult): string {
   if (item.serving_description) return item.serving_description;
-  return item.serving_size_g ? `${item.serving_size_g}g serving` : '100g serving';
+  return item.serving_size_g
+    ? t('{serving_size_g}g serving', { serving_size_g: item.serving_size_g })
+    : t('100g serving');
 }

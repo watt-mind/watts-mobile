@@ -5,6 +5,7 @@ import { useAuth } from '@/src/auth/AuthContext';
 import { Button } from '@/src/components/Button';
 import { AccountExit } from '@/src/features/activation/AccountExit';
 import { openInstanceWeb } from '@/src/features/account/openInstanceWeb';
+import { t } from '@/src/i18n';
 
 type Props = {
   error: unknown;
@@ -24,29 +25,29 @@ export function ActivationUnavailable({ error, isFetching, onRetry, onDismiss }:
   return (
     <View className="flex-1 items-center justify-center bg-surface px-6">
       <Text className="text-center text-2xl font-semibold text-text-primary">
-        Mobile activation unavailable
+        {t('Mobile activation unavailable')}
       </Text>
       <Text className="mt-3 text-center text-base leading-6 text-text-muted">
         {friendlyError(
           error,
           error instanceof Error
             ? error.message
-            : 'This Coach Watts instance cannot continue mobile activation yet.',
+            : t('This Coach Watts instance cannot continue mobile activation yet.'),
         )}
       </Text>
       {onDismiss ? (
         <Text className="mt-2 text-center text-sm text-text-muted">
-          Your setup is already saved — you can continue and finish anytime from Today.
+          {t('Your setup is already saved — you can continue and finish anytime from Today.')}
         </Text>
       ) : null}
       <View className="mt-6 w-full gap-3">
-        <Button label="Try again" loading={isFetching} onPress={onRetry} />
+        <Button label={t('Try again')} loading={isFetching} onPress={onRetry} />
         {onDismiss ? (
-          <Button variant="secondary" label="Continue to Today" onPress={onDismiss} />
+          <Button variant="secondary" label={t('Continue to Today')} onPress={onDismiss} />
         ) : null}
         <Button
           variant="secondary"
-          label="Open Coach Watts on web"
+          label={t('Open Coach Watts on web')}
           onPress={() => void openInstanceWeb(instanceUrl, '/onboarding')}
         />
         <AccountExit />

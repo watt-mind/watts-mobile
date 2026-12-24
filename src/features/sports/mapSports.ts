@@ -10,6 +10,7 @@ import {
 } from '@/src/lib/pace';
 
 import type { SportProfile, SportThresholdFormValues, SportThresholdPatch } from './types';
+import { t } from '@/src/i18n';
 
 function asFiniteNumber(value: unknown): number | null {
   if (typeof value !== 'number' || !Number.isFinite(value)) return null;
@@ -68,11 +69,11 @@ export function parseSportProfilesFromProfileResponse(json: unknown): SportProfi
 
 export function displaySportName(profile: SportProfile): string {
   if (profile.name?.trim()) return profile.name.trim();
-  if (profile.isDefault) return 'Default';
+  if (profile.isDefault) return t('Default');
   if (profile.types.length > 0) {
     return humanizeWorkoutType(profile.types[0]) ?? profile.types[0]!;
   }
-  return 'Sport profile';
+  return t('Sport profile');
 }
 
 /** Secondary types beyond the primary title, humanized (or null when redundant). */
@@ -81,10 +82,10 @@ export function sportTypesSubtitle(profile: SportProfile): string | null {
   const primary = displaySportName(profile).toLowerCase();
   const extras = profile.types
     .slice(profile.name?.trim() ? 0 : 1)
-    .map((t) => humanizeWorkoutType(t) ?? t)
+    .map((type) => humanizeWorkoutType(type) ?? type)
     .filter((label) => label.toLowerCase() !== primary);
   if (extras.length === 0) return null;
-  return `Also: ${extras.join(' · ')}`;
+  return t('Also: {extras}', { extras: extras.join(' · ') });
 }
 
 /** True when the profile's sport is swum (pace is conventionally per 100 m). */
@@ -108,14 +109,15 @@ export function paceUnitForSport(
 
 /** Field label for the threshold pace input, e.g. `Threshold pace (min/100m)`. */
 export function thresholdPaceFieldLabel(unit: PaceUnit): string {
-  return `Threshold pace (${paceUnitLabel(unit)})`;
+  return t('Threshold pace ({unit})', { unit: paceUnitLabel(unit) });
 }
 
 /** Helper text naming the single resolved unit, never three at once. */
 export function thresholdPaceHelperText(unit: PaceUnit): string {
-  return `Format mm:ss per ${paceUnitDistanceName(unit)} (e.g. ${
-    unit === 'per-100m' ? '1:45' : '5:15'
-  }).`;
+  return t('Format mm:ss per {distance} (e.g. {example}).', {
+    distance: paceUnitDistanceName(unit),
+    example: unit === 'per-100m' ? '1:45' : '5:15',
+  });
 }
 
 export function formFromSportProfile(
@@ -213,9 +215,9 @@ export function buildSportSettingsUpsertPayload(
 
 export function thresholdSummary(profile: SportProfile): string {
   const parts: string[] = [];
-  if (profile.ftp != null) parts.push(`FTP ${profile.ftp}`);
-  if (profile.lthr != null) parts.push(`LTHR ${profile.lthr}`);
-  if (profile.maxHr != null) parts.push(`Max HR ${profile.maxHr}`);
-  if (parts.length === 0) return 'No thresholds set';
+  if (profile.ftp != null) parts.push(t('FTP {ftp}', { ftp: profile.ftp }));
+  if (profile.lthr != null) parts.push(t('LTHR {lthr}', { lthr: profile.lthr }));
+  if (profile.maxHr != null) parts.push(t('Max HR {maxHr}', { maxHr: profile.maxHr }));
+  if (parts.length === 0) return t('No thresholds set');
   return parts.join(' · ');
 }

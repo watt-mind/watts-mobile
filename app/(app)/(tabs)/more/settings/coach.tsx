@@ -21,6 +21,7 @@ import { Colors } from '@/src/theme/colors';
 import { useThemeColors } from '@/src/theme/useThemeColors';
 import { openInstanceWeb } from '@/src/features/account/openInstanceWeb';
 import { useTabScrollPadding } from '@/src/hooks/useTabScrollPadding';
+import { t } from '@/src/i18n';
 
 export default function CoachIdentityScreen() {
   const theme = useThemeColors();
@@ -82,10 +83,10 @@ export default function CoachIdentityScreen() {
           : undefined,
       });
       hapticSuccess();
-      setSuccessMessage('Coach persona saved.');
+      setSuccessMessage(t('Coach persona saved.'));
     } catch (err) {
       hapticError();
-      setFormError(friendlyError(err, 'Failed to save coach identity'));
+      setFormError(friendlyError(err, t('Failed to save coach identity')));
     }
   };
 
@@ -101,18 +102,21 @@ export default function CoachIdentityScreen() {
 
   return (
     <>
-      <Stack.Screen options={{ title: 'Coach persona', headerShown: true }} />
+      <Stack.Screen options={{ title: t('Coach persona'), headerShown: true }} />
       <SafeAreaView style={{ flex: 1, backgroundColor: theme.surface }}>
         {loading ? (
           <DetailSkeleton />
         ) : loadError ? (
           <View className="flex-1 bg-surface px-6 pt-6">
             <Text className="text-danger">
-              {friendlyError(profileQuery.error ?? aiQuery.error, 'Failed to load coach identity')}
+              {friendlyError(
+                profileQuery.error ?? aiQuery.error,
+                t('Failed to load coach identity'),
+              )}
             </Text>
             <Button
               className="mt-4"
-              label="Try again"
+              label={t('Try again')}
               onPress={() => {
                 void profileQuery.refetch();
                 void availableQuery.refetch();
@@ -127,32 +131,36 @@ export default function CoachIdentityScreen() {
             contentContainerStyle={{ paddingBottom: tabBottomPad }}
             keyboardShouldPersistTaps="handled"
           >
-            <Text className="text-2xl font-semibold text-text-primary">Coach persona</Text>
+            <Text className="text-2xl font-semibold text-text-primary">{t('Coach persona')}</Text>
             <Text className="mt-1 text-sm text-text-muted">
-              How Coach Watts addresses you and behaves in chat.
+              {t('How Coach Watts addresses you and behaves in chat.')}
             </Text>
 
             <View className="mt-6">
-              <Text className="text-xs uppercase tracking-wide text-text-muted">Nickname</Text>
+              <Text className="text-xs uppercase tracking-wide text-text-muted">
+                {t('Nickname')}
+              </Text>
               <TextInput
                 className="mt-2 rounded-xl border border-border-strong bg-card/80 px-4 py-3 text-base text-text-primary"
                 value={nickname}
                 onChangeText={setNickname}
                 editable={!pending}
-                placeholder="What should Coach call you?"
+                placeholder={t('What should Coach call you?')}
                 placeholderTextColor={theme.textMuted}
                 maxLength={50}
               />
             </View>
 
             <View className="mt-5">
-              <Text className="text-xs uppercase tracking-wide text-text-muted">About me</Text>
+              <Text className="text-xs uppercase tracking-wide text-text-muted">
+                {t('About me')}
+              </Text>
               <TextInput
                 className="mt-2 min-h-[120px] rounded-xl border border-border-strong bg-card/80 px-4 py-3 text-base text-text-primary"
                 value={aiContext}
                 onChangeText={setAiContext}
                 editable={!pending}
-                placeholder="Context Coach should remember (goals, constraints, preferences)"
+                placeholder={t('Context Coach should remember (goals, constraints, preferences)')}
                 placeholderTextColor={theme.textMuted}
                 multiline
                 textAlignVertical="top"
@@ -162,7 +170,9 @@ export default function CoachIdentityScreen() {
             {aiAvailable ? (
               <>
                 <View className="mt-6">
-                  <Text className="text-xs uppercase tracking-wide text-text-muted">Persona</Text>
+                  <Text className="text-xs uppercase tracking-wide text-text-muted">
+                    {t('Persona')}
+                  </Text>
                   <View className="mt-3 flex-row flex-wrap gap-2">
                     {aiPersonaOptions().map((option) => {
                       const selected = option.value === persona;
@@ -196,10 +206,10 @@ export default function CoachIdentityScreen() {
                 <View className="mt-6 flex-row items-center justify-between rounded-xl border border-border bg-card px-4 py-4">
                   <View className="mr-4 flex-1">
                     <Text className="text-base font-semibold text-text-primary">
-                      Require tool approval
+                      {t('Require tool approval')}
                     </Text>
                     <Text className="mt-1 text-sm leading-5 text-text-muted">
-                      Ask before Coach runs tools that change your data.
+                      {t('Ask before Coach runs tools that change your data.')}
                     </Text>
                   </View>
                   <Switch
@@ -217,17 +227,18 @@ export default function CoachIdentityScreen() {
             ) : (
               <View className="mt-6 rounded-xl border border-border bg-card px-4 py-4">
                 <Text className="text-base font-semibold text-text-primary">
-                  Persona & tool approval
+                  {t('Persona & tool approval')}
                 </Text>
                 <Text className="mt-1 text-sm leading-5 text-text-muted">
-                  These preferences need a server update before they can be edited in the app. Open
-                  AI Coach settings for now — nickname and About me still save here.
+                  {t(
+                    'These preferences need a server update before they can be edited in the app. Open AI Coach settings for now — nickname and About me still save here.',
+                  )}
                 </Text>
                 <Pressable
                   className="mt-3 self-start active:opacity-80"
                   onPress={() => void openWebAiSettings()}
                 >
-                  <Text className="text-sm font-medium text-brand">Open AI settings</Text>
+                  <Text className="text-sm font-medium text-brand">{t('Open AI settings')}</Text>
                 </Pressable>
               </View>
             )}
@@ -237,14 +248,19 @@ export default function CoachIdentityScreen() {
               <Text className="mt-4 text-sm text-success">{successMessage}</Text>
             ) : null}
 
-            <Button className="mt-6" label="Save" loading={pending} onPress={() => void onSave()} />
+            <Button
+              className="mt-6"
+              label={t('Save')}
+              loading={pending}
+              onPress={() => void onSave()}
+            />
 
             <Pressable
               className="mt-3 items-center rounded-xl border border-border-strong py-3.5 active:opacity-80"
               onPress={() => void openWebProfile()}
             >
               <Text className="text-base font-semibold text-text-primary">
-                Open Profile Settings
+                {t('Open Profile Settings')}
               </Text>
             </Pressable>
           </ScrollView>

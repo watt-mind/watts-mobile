@@ -8,12 +8,13 @@ import { useKeyboardSheetInset } from '@/src/hooks/useKeyboardSheetInset';
 import type { AdHocWorkoutRequest } from '@/src/features/today/adHocApi';
 import { validateAdHocForm } from '@/src/features/today/adHocForm';
 import { useThemeColors } from '@/src/theme/useThemeColors';
+import { t, tTerm } from '@/src/i18n';
 
 const ACTIVITY_OPTIONS: { label: string; value: AdHocWorkoutRequest['type'] }[] = [
-  { label: 'Cycling', value: 'Ride' },
-  { label: 'Running', value: 'Run' },
-  { label: 'Swimming', value: 'Swim' },
-  { label: 'Strength', value: 'WeightTraining' },
+  { label: t('Cycling'), value: 'Ride' },
+  { label: t('Running'), value: 'Run' },
+  { label: t('Swimming'), value: 'Swim' },
+  { label: t('Strength'), value: 'WeightTraining' },
 ];
 
 const INTENSITY_OPTIONS: AdHocWorkoutRequest['intensity'][] = [
@@ -124,10 +125,10 @@ export function CreateAdHocWorkoutSheet({
           <View className="flex-row items-start justify-between border-b border-border px-5 py-4">
             <View className="min-w-0 flex-1 pr-3">
               <Text className="text-xl font-semibold text-text-primary">
-                Generate Ad-Hoc Workout
+                {t('Generate Ad-Hoc Workout')}
               </Text>
               <Text className="mt-1 text-sm leading-5 text-text-muted">
-                Create a custom workout for today instantly.
+                {t('Create a custom workout for today instantly.')}
               </Text>
             </View>
             <Pressable
@@ -136,7 +137,7 @@ export function CreateAdHocWorkoutSheet({
               hitSlop={8}
               disabled={submitting}
             >
-              <Text className="text-sm font-semibold text-brand">Cancel</Text>
+              <Text className="text-sm font-semibold text-brand">{t('Cancel')}</Text>
             </Pressable>
           </View>
 
@@ -147,9 +148,11 @@ export function CreateAdHocWorkoutSheet({
             keyboardShouldPersistTaps="handled"
           >
             <Text className="text-xs font-semibold uppercase tracking-wide text-text-muted">
-              Activity Type
+              {t('Activity Type')}
             </Text>
-            <Text className="mt-1 text-sm text-text-muted">What kind of session is this?</Text>
+            <Text className="mt-1 text-sm text-text-muted">
+              {t('What kind of session is this?')}
+            </Text>
             <ChipRow
               options={ACTIVITY_OPTIONS.map((o) => o.value)}
               value={form.type}
@@ -158,9 +161,9 @@ export function CreateAdHocWorkoutSheet({
             />
 
             <Text className="mt-5 text-xs font-semibold uppercase tracking-wide text-text-muted">
-              Duration
+              {t('Duration')}
             </Text>
-            <Text className="mt-1 text-sm text-text-muted">Target time in minutes</Text>
+            <Text className="mt-1 text-sm text-text-muted">{t('Target time in minutes')}</Text>
             <TextInput
               className="mt-2 rounded-xl border border-border-strong bg-card px-3 py-3 text-base text-text-primary"
               keyboardType="number-pad"
@@ -172,19 +175,24 @@ export function CreateAdHocWorkoutSheet({
             />
 
             <Text className="mt-5 text-xs font-semibold uppercase tracking-wide text-text-muted">
-              Intensity
+              {t('Intensity')}
             </Text>
-            <Text className="mt-1 text-sm text-text-muted">Effort level for the session</Text>
+            <Text className="mt-1 text-sm text-text-muted">
+              {t('Effort level for the session')}
+            </Text>
             <ChipRow
               options={INTENSITY_OPTIONS}
               value={form.intensity}
               onChange={(intensity) => setForm((prev) => ({ ...prev, intensity }))}
+              labelFor={tTerm}
             />
 
             <Text className="mt-5 text-xs font-semibold uppercase tracking-wide text-text-muted">
-              Instructions / Focus
+              {t('Instructions / Focus')}
             </Text>
-            <Text className="mt-1 text-sm text-text-muted">Any specific intervals or goals?</Text>
+            <Text className="mt-1 text-sm text-text-muted">
+              {t('Any specific intervals or goals?')}
+            </Text>
             <TextInput
               className="mt-2 min-h-[100px] rounded-xl border border-border-strong bg-card px-3 py-3 text-base text-text-primary"
               multiline
@@ -197,7 +205,7 @@ export function CreateAdHocWorkoutSheet({
                 requestAnimationFrame(() => scrollRef.current?.scrollToEnd({ animated: true }))
               }
               editable={!submitting}
-              placeholder="e.g. 'Focus on high cadence', 'Hill repeats', 'Upper body focus'"
+              placeholder={t("e.g. 'Focus on high cadence', 'Hill repeats', 'Upper body focus'")}
               placeholderTextColor={theme.textMuted}
             />
 
@@ -205,8 +213,13 @@ export function CreateAdHocWorkoutSheet({
           </ScrollView>
 
           <View className="gap-3 border-t border-border px-5 py-4">
-            <Button label="Generate Workout" onPress={submit} loading={submitting} />
-            <Button variant="secondary" label="Cancel" onPress={onClose} disabled={submitting} />
+            <Button label={t('Generate Workout')} onPress={submit} loading={submitting} />
+            <Button
+              variant="secondary"
+              label={t('Cancel')}
+              onPress={onClose}
+              disabled={submitting}
+            />
           </View>
         </View>
       </SafeAreaView>

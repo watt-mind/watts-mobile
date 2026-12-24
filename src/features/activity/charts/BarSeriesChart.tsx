@@ -2,6 +2,7 @@ import { Text, View } from 'react-native';
 
 import type { ZoneBar } from '../chartTypes';
 import { Colors, zoneColor } from '@/src/theme/colors';
+import { t } from '@/src/i18n';
 
 type BarItem = {
   key: string;
@@ -52,7 +53,9 @@ export function zoneBarsToItems(bars: ZoneBar[]): BarItem[] {
     key: b.key,
     label: b.label,
     detail: b.detail,
-    valueLabel: `${b.minutes < 10 ? b.minutes.toFixed(1) : Math.round(b.minutes)} min`,
+    valueLabel: t('{minutes} min', {
+      minutes: b.minutes < 10 ? b.minutes.toFixed(1) : Math.round(b.minutes),
+    }),
     fraction: b.fraction,
     color: zoneColor(index),
   }));
@@ -63,7 +66,7 @@ export function powerCurveToItems(points: { label: string; power: number }[]): B
   return points.map((p) => ({
     key: p.label,
     label: p.label,
-    valueLabel: `${p.power} W`,
+    valueLabel: t('{power} W', { power: p.power }),
     fraction: p.power / max,
   }));
 }

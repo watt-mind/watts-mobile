@@ -1,6 +1,11 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { deleteAthleteAccount, fetchAthleteProfile, patchAthleteMetrics } from '../api';
+import {
+  deleteAthleteAccount,
+  fetchAthleteProfile,
+  patchAthleteMetrics,
+  patchCoachLanguage,
+} from '../api';
 
 const { apiFetch } = vi.hoisted(() => ({ apiFetch: vi.fn() }));
 
@@ -33,6 +38,19 @@ describe('profile api', () => {
     expect(apiFetch).toHaveBeenCalledTimes(1);
     expect(profile.name).toBe('Athlete');
     expect(profile.email).toBe('athlete@example.com');
+  });
+
+  it('saves the language of the coach', async () => {
+    apiFetch.mockResolvedValueOnce(
+      new Response(JSON.stringify({ profile: { name: 'Athlete' } }), { status: 200 }),
+    );
+
+    const profile = await patchCoachLanguage('Hungarian');
+
+    const [path, init] = apiFetch.mock.lastCall as [string, RequestInit];
+    expect(path).toBe('/api/profile');
+    expect(JSON.parse(String(init.body))).toEqual({ language: 'Hungarian' });
+    expect(profile.language).toBe('Hungarian');
   });
 
   it('patches athlete metrics', async () => {

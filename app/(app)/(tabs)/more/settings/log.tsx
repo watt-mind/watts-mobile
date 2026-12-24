@@ -13,6 +13,7 @@ import { hapticLight } from '@/src/lib/haptics';
 import { Colors } from '@/src/theme/colors';
 import { useThemeColors } from '@/src/theme/useThemeColors';
 import { useTabScrollPadding } from '@/src/hooks/useTabScrollPadding';
+import { t } from '@/src/i18n';
 
 const OPTIONS: {
   value: LogTabPreference;
@@ -22,24 +23,24 @@ const OPTIONS: {
 }[] = [
   {
     value: 'auto',
-    title: 'Automatic',
-    detail: 'Open the Log overview with nothing expanded.',
+    title: t('Automatic'),
+    detail: t('Open the Log overview with nothing expanded.'),
   },
   {
     value: 'nutrition',
-    title: 'Nutrition',
-    detail: 'Open Log with nutrition & hydration details expanded.',
+    title: t('Nutrition'),
+    detail: t('Open Log with nutrition & hydration details expanded.'),
     needsNutrition: true,
   },
   {
     value: 'wellness',
-    title: 'Wellness',
-    detail: 'Open Log with the daily wellness check-in ready.',
+    title: t('Wellness'),
+    detail: t('Open Log with the daily wellness check-in ready.'),
   },
   {
     value: 'measurements',
-    title: 'Measurements',
-    detail: 'Open Log with body measurement details expanded.',
+    title: t('Measurements'),
+    detail: t('Open Log with body measurement details expanded.'),
   },
 ];
 
@@ -50,18 +51,18 @@ const PHOTO_MODE_OPTIONS: {
 }[] = [
   {
     value: 'ask',
-    title: 'Ask every time',
-    detail: 'Choose between Take Photo and Photo Library each time.',
+    title: t('Ask every time'),
+    detail: t('Choose between Take Photo and Photo Library each time.'),
   },
   {
     value: 'camera',
-    title: 'Always open Camera',
-    detail: 'Directly launch camera photo mode when tapping photo shortcuts.',
+    title: t('Always open Camera'),
+    detail: t('Directly launch camera photo mode when tapping photo shortcuts.'),
   },
   {
     value: 'library',
-    title: 'Always open Photo Library',
-    detail: 'Directly open device photo library when tapping photo shortcuts.',
+    title: t('Always open Photo Library'),
+    detail: t('Directly open device photo library when tapping photo shortcuts.'),
   },
 ];
 
@@ -78,7 +79,7 @@ export default function LogSettingsScreen() {
     <>
       <Stack.Screen
         options={{
-          title: 'Default log view',
+          title: t('Default log view'),
           headerShown: true,
         }}
       />
@@ -88,10 +89,11 @@ export default function LogSettingsScreen() {
           contentContainerClassName="px-6 pt-4"
           contentContainerStyle={{ paddingBottom: tabBottomPad }}
         >
-          <Text className="text-2xl font-semibold text-text-primary">Default log view</Text>
+          <Text className="text-2xl font-semibold text-text-primary">{t('Default log view')}</Text>
           <Text className="mt-2 text-sm text-text-muted">
-            Choose what opens when you enter the Log tab. Deep links (Check in, Nutrition,
-            Measurements) always win over this default.
+            {t(
+              'Choose what opens when you enter the Log tab. Deep links (Check in, Nutrition, Measurements) always win over this default.',
+            )}
           </Text>
 
           <View className="mt-6 overflow-hidden rounded-xl border border-border bg-card">
@@ -120,7 +122,7 @@ export default function LogSettingsScreen() {
                       </Text>
                       <Text className="mt-1 text-sm text-text-muted">
                         {disabled
-                          ? 'Turn on nutrition tracking in Coach Watts to use this default.'
+                          ? t('Turn on nutrition tracking in Coach Watts to use this default.')
                           : option.detail}
                       </Text>
                     </View>
@@ -140,14 +142,16 @@ export default function LogSettingsScreen() {
           </View>
 
           <Text className="mt-4 text-sm text-text-muted">
-            Current default: {logTabPreferenceLabel(preference, nutritionEnabled)}
+            {t('Current default: {label}', {
+              label: logTabPreferenceLabel(preference, nutritionEnabled),
+            })}
           </Text>
 
           <Text className="mt-8 text-xl font-semibold text-text-primary">
-            Meal Photo Camera Settings
+            {t('Meal Photo Camera Settings')}
           </Text>
           <Text className="mt-1 text-sm text-text-muted">
-            Customize camera shortcut behavior and photo saving options.
+            {t('Customize camera shortcut behavior and photo saving options.')}
           </Text>
 
           <View className="mt-4 overflow-hidden rounded-xl border border-border bg-card">
@@ -191,10 +195,12 @@ export default function LogSettingsScreen() {
             <View className="flex-row items-center justify-between gap-4">
               <View className="flex-1">
                 <Text className="text-base font-semibold text-text-primary">
-                  Save Photos to Library
+                  {t('Save Photos to Library')}
                 </Text>
                 <Text className="mt-1 text-xs text-text-muted">
-                  Save photos taken with the in-app camera directly to your device photo library.
+                  {t(
+                    'Save photos taken with the in-app camera directly to your device photo library.',
+                  )}
                 </Text>
               </View>
               <Switch

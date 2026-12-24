@@ -16,6 +16,7 @@ import {
 import type { NutritionQuickLogForm } from './types';
 import { hapticLight, hapticSuccess } from '@/src/lib/haptics';
 import { useThemeColors } from '@/src/theme/useThemeColors';
+import { t } from '@/src/i18n';
 
 export interface PortionCalculatorModalProps {
   visible: boolean;
@@ -60,7 +61,7 @@ export function PortionCalculatorModal({
   const handleApply = () => {
     hapticSuccess();
     const brandPrefix = item.brand ? `${item.brand.trim()} ` : '';
-    const portionSuffix = grams > 0 ? ` (${grams}g)` : '';
+    const portionSuffix = grams > 0 ? ` (${t('{grams}g', { grams })})` : '';
     const name = `${brandPrefix}${item.name.trim()}${portionSuffix}`;
 
     onApplyPortion({
@@ -108,12 +109,12 @@ export function PortionCalculatorModal({
             </View>
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel="Close portion calculator"
+              accessibilityLabel={t('Close portion calculator')}
               hitSlop={8}
               onPress={onClose}
               className="p-1 active:opacity-70"
             >
-              <Text className="text-base font-semibold text-text-muted">Cancel</Text>
+              <Text className="text-base font-semibold text-text-muted">{t('Cancel')}</Text>
             </Pressable>
           </View>
 
@@ -121,7 +122,7 @@ export function PortionCalculatorModal({
             {/* Gram Weight Input */}
             <View className="mb-4 rounded-xl border border-border bg-card p-4">
               <Text className="mb-1.5 text-xs font-semibold uppercase tracking-wider text-text-muted">
-                Portion Size (Grams)
+                {t('Portion Size (Grams)')}
               </Text>
               <View className="flex-row items-center gap-3">
                 <TextInput
@@ -132,7 +133,7 @@ export function PortionCalculatorModal({
                   placeholder="100"
                   placeholderTextColor={theme.textMuted}
                 />
-                <Text className="text-base font-semibold text-text-primary">g</Text>
+                <Text className="text-base font-semibold text-text-primary">{t('g')}</Text>
               </View>
 
               {/* Quick Gram Presets */}
@@ -152,7 +153,9 @@ export function PortionCalculatorModal({
                           isSelected ? 'text-brand' : 'text-text-muted'
                         }`}
                       >
-                        {preset === item.serving_size_g ? `1 Serving (${preset}g)` : `${preset}g`}
+                        {preset === item.serving_size_g
+                          ? t('1 Serving ({preset}g)', { preset })
+                          : t('{preset}g', { preset })}
                       </Text>
                     </Pressable>
                   );
@@ -163,43 +166,45 @@ export function PortionCalculatorModal({
             {/* Calculated Macro Summary Card */}
             <View className="mb-5 rounded-2xl border border-border bg-card p-4">
               <Text className="mb-2 text-xs font-semibold uppercase tracking-wider text-text-muted">
-                Nutritional Breakdown ({grams}g)
+                {t('Nutritional Breakdown ({grams}g)', { grams })}
               </Text>
 
               <View className="mb-4 flex-row items-baseline gap-1">
                 <Text className="text-3xl font-extrabold text-text-primary">
                   {calculated.calories}
                 </Text>
-                <Text className="text-sm font-semibold text-text-muted">kcal</Text>
+                <Text className="text-sm font-semibold text-text-muted">{t('kcal')}</Text>
               </View>
 
               <View className="flex-row gap-3">
                 <View className="flex-1 rounded-xl border border-border bg-surface p-3">
                   <Text className="text-[11px] font-semibold uppercase text-macro-carbs">
-                    Carbs
+                    {t('Carbs')}
                   </Text>
                   <Text className="mt-1 text-lg font-bold text-text-primary">
-                    {calculated.carbs}g
+                    {t('{carbs}g', { carbs: calculated.carbs })}
                   </Text>
                 </View>
                 <View className="flex-1 rounded-xl border border-border bg-surface p-3">
                   <Text className="text-[11px] font-semibold uppercase text-macro-protein">
-                    Protein
+                    {t('Protein')}
                   </Text>
                   <Text className="mt-1 text-lg font-bold text-text-primary">
-                    {calculated.protein}g
+                    {t('{protein}g', { protein: calculated.protein })}
                   </Text>
                 </View>
                 <View className="flex-1 rounded-xl border border-border bg-surface p-3">
-                  <Text className="text-[11px] font-semibold uppercase text-macro-fat">Fat</Text>
+                  <Text className="text-[11px] font-semibold uppercase text-macro-fat">
+                    {t('Fat')}
+                  </Text>
                   <Text className="mt-1 text-lg font-bold text-text-primary">
-                    {calculated.fat}g
+                    {t('{fat}g', { fat: calculated.fat })}
                   </Text>
                 </View>
               </View>
             </View>
 
-            <Button label="Add to Meal Log" onPress={handleApply} disabled={grams <= 0} />
+            <Button label={t('Add to Meal Log')} onPress={handleApply} disabled={grams <= 0} />
           </ScrollView>
         </View>
       </SheetKeyboardView>

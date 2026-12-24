@@ -1,0 +1,12 @@
+{
+  "ios": {
+    "NSCameraUsageDescription": "Coach Watts utilise l’appareil photo pour que vous puissiez photographier vos repas pour le suivi nutritionnel et la discussion avec le coach, et scanner les codes-barres des emballages alimentaires.",
+    "NSPhotoLibraryUsageDescription": "Coach Watts accède à votre photothèque pour que vous puissiez joindre des photos de repas à la discussion avec le coach, pour le suivi nutritionnel.",
+    "NSPhotoLibraryAddUsageDescription": "Coach Watts enregistre dans votre photothèque les photos de repas prises dans l’application lorsque vous activez Enregistrer dans la photothèque.",
+    "NSMicrophoneUsageDescription": "Coach Watts utilise le microphone pour que vous puissiez dicter des messages dans la discussion avec le coach.",
+    "NSHealthShareUsageDescription": "Coach Watts lit dans Apple Health le sommeil, la fréquence cardiaque (y compris les flux de fréquence cardiaque et de puissance, cadence et vitesse des séances), la HRV, les mesures corporelles, les pas, la distance, les minutes d’exercice, les étages, les parcours GPS et les séances afin de préremplir les check-ins et, lorsque vous activez Health Sync, de les envoyer à votre instance Coach Watts.",
+    "NSHealthUpdateUsageDescription": "Coach Watts n’écrit aucune donnée de santé dans Apple Health.",
+    "\"Scan Meal\"": "Scanner un repas",
+    "\"Estimate macros from photo\"": "Estimer les macros d’après une photo"
+  }
+}

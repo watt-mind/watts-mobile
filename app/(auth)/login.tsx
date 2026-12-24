@@ -18,6 +18,8 @@ import { Button } from '@/src/components/Button';
 import { PRIVACY_POLICY_URL, TERMS_OF_SERVICE_URL } from '@/src/features/account/paths';
 import { AuthAtmosphere } from '@/src/features/auth/AuthAtmosphere';
 import { useReduceMotion } from '@/src/hooks/useReduceMotion';
+import { t } from '@/src/i18n';
+import { tRich } from '@/src/i18n/rich';
 
 function EnterSection({
   order,
@@ -104,12 +106,13 @@ export default function LoginScreen() {
 
         <EnterSection order={1} reduceMotion={reduceMotion}>
           <Text className="text-xs font-semibold uppercase tracking-widest text-brand">
-            Endurance coaching
+            {t('Endurance coaching')}
           </Text>
-          <Text className="mt-2 text-3xl font-semibold text-text-primary">Coach Watts</Text>
+          <Text className="mt-2 text-3xl font-semibold text-text-primary">{t('Coach Watts')}</Text>
           <Text className="mt-2 text-base leading-6 text-text-muted">
-            Create an account or sign in. Set your goal and plan on this device — your session stays
-            here.
+            {t(
+              'Create an account or sign in. Set your goal and plan on this device — your session stays here.',
+            )}
           </Text>
         </EnterSection>
 
@@ -117,7 +120,7 @@ export default function LoginScreen() {
           <EnterSection order={2} reduceMotion={reduceMotion}>
             <View className="mt-8 rounded-xl border border-border bg-card/90 p-4">
               <Text className="text-xs font-semibold uppercase tracking-wide text-text-muted">
-                Instance
+                {t('Instance')}
               </Text>
               <Text className="mt-1 text-base text-text-primary" numberOfLines={2}>
                 {instanceUrl}
@@ -125,7 +128,7 @@ export default function LoginScreen() {
               <View className="mt-3 flex-row gap-4">
                 <Link href="/(auth)/instance" asChild>
                   <Pressable hitSlop={8}>
-                    <Text className="text-sm font-medium text-brand">Change URL</Text>
+                    <Text className="text-sm font-medium text-brand">{t('Change URL')}</Text>
                   </Pressable>
                 </Link>
                 <Pressable
@@ -135,13 +138,13 @@ export default function LoginScreen() {
                       setBusy(true);
                       await saveInstance(defaultInstanceUrl);
                     } catch (err) {
-                      setLocalError(friendlyError(err, 'Failed to restore default'));
+                      setLocalError(friendlyError(err, t('Failed to restore default')));
                     } finally {
                       setBusy(false);
                     }
                   }}
                 >
-                  <Text className="text-sm font-medium text-danger">Use hosted default</Text>
+                  <Text className="text-sm font-medium text-danger">{t('Use hosted default')}</Text>
                 </Pressable>
               </View>
             </View>
@@ -164,35 +167,41 @@ export default function LoginScreen() {
           <Button
             testID="login-continue"
             className="mt-8"
-            label={message ? 'Try again' : 'Continue'}
+            label={message ? t('Try again') : t('Continue')}
             onPress={() => void onSignIn()}
             loading={busy}
             disabled={busy}
           />
           <Text className="mt-3 text-center text-sm leading-5 text-text-muted">
-            Continue to sign in or create your account securely in the system browser.
+            {t('Continue to sign in or create your account securely in the system browser.')}
           </Text>
           <Text
             testID="login-legal-notice"
             className="mt-4 text-center text-xs leading-5 text-text-muted"
           >
-            By continuing, you agree to our{' '}
-            <Text
-              className="font-medium text-brand"
-              onPress={() => void Linking.openURL(TERMS_OF_SERVICE_URL)}
-              accessibilityRole="link"
-            >
-              Terms of Service
-            </Text>{' '}
-            and{' '}
-            <Text
-              className="font-medium text-brand"
-              onPress={() => void Linking.openURL(PRIVACY_POLICY_URL)}
-              accessibilityRole="link"
-            >
-              Privacy Policy
-            </Text>
-            .
+            {tRich(
+              'By continuing, you agree to our <terms>Terms of Service</terms> and <privacy>Privacy Policy</privacy>.',
+              {
+                terms: (text) => (
+                  <Text
+                    className="font-medium text-brand"
+                    onPress={() => void Linking.openURL(TERMS_OF_SERVICE_URL)}
+                    accessibilityRole="link"
+                  >
+                    {text}
+                  </Text>
+                ),
+                privacy: (text) => (
+                  <Text
+                    className="font-medium text-brand"
+                    onPress={() => void Linking.openURL(PRIVACY_POLICY_URL)}
+                    accessibilityRole="link"
+                  >
+                    {text}
+                  </Text>
+                ),
+              },
+            )}
           </Text>
         </EnterSection>
 
@@ -200,7 +209,9 @@ export default function LoginScreen() {
           <EnterSection order={4} reduceMotion={reduceMotion}>
             <Link href="/(auth)/instance" asChild>
               <Pressable className="mt-6 self-center" hitSlop={8}>
-                <Text className="text-sm font-medium text-brand">Use self-hosted instance</Text>
+                <Text className="text-sm font-medium text-brand">
+                  {t('Use self-hosted instance')}
+                </Text>
               </Pressable>
             </Link>
           </EnterSection>
@@ -209,17 +220,17 @@ export default function LoginScreen() {
         {canRevealDev && showDevDetails ? (
           <View className="mt-8 rounded-xl border border-border bg-card/90 p-3">
             <Text className="text-xs font-semibold uppercase tracking-wide text-text-muted">
-              Developer
+              {t('Developer')}
             </Text>
             <Text selectable className="mt-2 text-xs leading-5 text-text-muted">
-              Redirect URI:{'\n'}
+              Redirect URI: {'\n'}
               {getRedirectUri()}
               {isExpoGoRuntime()
                 ? '\n\nExpo Go — register this exp:// URI if sign-in fails with redirect_uri mismatch.'
                 : '\n\nExpected: coachwatts://oauth/callback'}
             </Text>
             <Pressable hitSlop={8} className="mt-2" onPress={() => setShowDevDetails(false)}>
-              <Text className="text-xs font-medium text-brand">Hide</Text>
+              <Text className="text-xs font-medium text-brand">{t('Hide')}</Text>
             </Pressable>
           </View>
         ) : null}

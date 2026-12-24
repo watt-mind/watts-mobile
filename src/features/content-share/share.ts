@@ -1,4 +1,5 @@
 import { Share, ShareAction } from 'react-native';
+import { t } from '@/src/i18n';
 
 export interface ShareContentOptions {
   url: string;
@@ -16,12 +17,12 @@ export async function sharePublicContent(options: ShareContentOptions): Promise<
 
   return Share.share(
     {
-      title: title || 'Coach Watts Workout',
+      title: title || t('Coach Watts Workout'),
       message: contentMessage,
       url,
     },
     {
-      dialogTitle: title || 'Share Workout',
+      dialogTitle: title || t('Share Workout'),
     },
   );
 }

@@ -17,6 +17,7 @@ import type {
   NutritionQuickLogForm,
   NutritionUploadPayload,
 } from './types';
+import { t, tTerm } from '@/src/i18n';
 
 const API_MEAL_TYPES: ApiMealType[] = ['breakfast', 'lunch', 'dinner', 'snacks'];
 
@@ -51,20 +52,20 @@ export function apiMealTypeToMealSlot(mealType: ApiMealType): MealSlot {
 export function apiMealTypeLabel(mealType: ApiMealType): string {
   switch (mealType) {
     case 'breakfast':
-      return 'Breakfast';
+      return t('Breakfast');
     case 'lunch':
-      return 'Lunch';
+      return t('Lunch');
     case 'dinner':
-      return 'Dinner';
+      return t('Dinner');
     case 'snacks':
-      return 'Snack';
+      return t('Snack');
   }
 }
 
 function mapLoggedItem(raw: unknown, mealType: ApiMealType): NutritionLoggedItem | null {
   if (!raw || typeof raw !== 'object') return null;
   const r = raw as Record<string, unknown>;
-  const name = typeof r.name === 'string' && r.name.trim() ? r.name.trim() : 'Untitled item';
+  const name = typeof r.name === 'string' && r.name.trim() ? r.name.trim() : t('Untitled item');
   return {
     id: typeof r.id === 'string' && r.id.trim() ? r.id.trim() : null,
     name,
@@ -152,7 +153,9 @@ function planDailyTotals(plan: unknown): Record<string, unknown> | null {
 /** One way to write a drink volume: millilitres below a litre, litres from there. */
 export function formatFluid(ml: number): string {
   const rounded = Math.round(ml);
-  return rounded < 1000 ? `${rounded} ml` : `${Number((rounded / 1000).toFixed(2))} L`;
+  return rounded < 1000
+    ? t('{rounded} ml', { rounded })
+    : t('{rounded} L', { rounded: Number((rounded / 1000).toFixed(2)) });
 }
 
 /** Daily fluid target lives inside the row's fuelingPlan JSON (dailyTotals.fluid, ml). */
@@ -180,7 +183,7 @@ function mapWorkoutCalories(raw: unknown): FuelingPlanWorkoutCalories[] {
     const calories = asNumber(w.calories);
     if (!(calories > 0)) continue;
     out.push({
-      title: typeof w.title === 'string' && w.title.trim() ? w.title.trim() : 'Training Demand',
+      title: typeof w.title === 'string' && w.title.trim() ? w.title.trim() : t('Training Demand'),
       calories,
       sourceType: w.sourceType === 'actual' ? 'actual' : 'estimated',
     });
@@ -235,7 +238,7 @@ export function mapFuelingPlanAnalysis(plan: unknown): FuelingPlanAnalysis | nul
 }
 
 export function fuelStateLabel(state: 1 | 2 | 3): string {
-  return state === 3 ? 'Performance day' : state === 2 ? 'Steady day' : 'Eco day';
+  return state === 3 ? t('Performance day') : state === 2 ? t('Steady day') : t('Eco day');
 }
 
 /** True when the metric can open an analysis sheet (goal and/or fueling plan). */
@@ -481,13 +484,13 @@ export function formatMacroGrams(value: number): string {
 }
 
 const WINDOW_TYPE_LABELS: Record<string, string> = {
-  PRE_WORKOUT: 'Pre-workout',
-  INTRA_WORKOUT: 'Intra-workout',
-  POST_WORKOUT: 'Post-workout',
-  WORKOUT_EVENT: 'Workout',
-  TRANSITION: 'Transition',
-  DAILY_BASE: 'Meal',
-  general_day: 'Meal',
+  PRE_WORKOUT: t('Pre-workout'),
+  INTRA_WORKOUT: t('Intra-workout'),
+  POST_WORKOUT: t('Post-workout'),
+  WORKOUT_EVENT: t('Workout'),
+  TRANSITION: t('Transition'),
+  DAILY_BASE: t('Meal'),
+  general_day: t('Meal'),
 };
 
 /** Pick the next upcoming window from GET /api/nutrition/upcoming-plan. */
@@ -514,7 +517,7 @@ export function pickNextFuelingWindow(
     const type = String(r.type ?? '');
     bestStart = start;
     best = {
-      label: slotName ?? WINDOW_TYPE_LABELS[type] ?? 'Fueling window',
+      label: (slotName && tTerm(slotName)) ?? WINDOW_TYPE_LABELS[type] ?? t('Fueling window'),
       startTime: new Date(start).toISOString(),
       targetCarbs: Math.round(asNumber(r.targetCarbs)),
       targetProtein: Math.round(asNumber(r.targetProtein)),

@@ -2,6 +2,7 @@ import type { StreamSeries } from '@/src/features/activity/chartTypes';
 import { Colors } from '@/src/theme/colors';
 
 import type { PmcPayload, PmcPoint, PmcSummary } from './types';
+import { dateLocale, t } from '@/src/i18n';
 
 function asFiniteNumber(value: unknown): number | null {
   if (typeof value !== 'number' || !Number.isFinite(value)) return null;
@@ -51,7 +52,7 @@ export function mapPmcPayload(json: unknown): PmcPayload {
     formStatus:
       typeof summaryRaw.formStatus === 'string' && summaryRaw.formStatus
         ? summaryRaw.formStatus
-        : 'Unknown',
+        : t('Unknown'),
     formColor:
       typeof summaryRaw.formColor === 'string' && summaryRaw.formColor
         ? summaryRaw.formColor
@@ -82,7 +83,10 @@ export function mapPmcPayload(json: unknown): PmcPayload {
 }
 
 function chartDayLabel(ymd: string): string {
-  return new Date(`${ymd}T12:00:00`).toLocaleDateString([], { month: 'short', day: 'numeric' });
+  return new Date(`${ymd}T12:00:00`).toLocaleDateString(dateLocale(), {
+    month: 'short',
+    day: 'numeric',
+  });
 }
 
 export function mapPmcChartSeries(points: PmcPoint[]): {
@@ -101,7 +105,7 @@ export function mapPmcChartSeries(points: PmcPoint[]): {
   const series: StreamSeries[] = [
     {
       key: 'ctl',
-      label: 'Fitness',
+      label: t('Fitness'),
       unit: 'CTL',
       scaleGroup: 'training-load',
       color: Colors.brand,
@@ -109,7 +113,7 @@ export function mapPmcChartSeries(points: PmcPoint[]): {
     },
     {
       key: 'atl',
-      label: 'Fatigue',
+      label: t('Fatigue'),
       unit: 'ATL',
       scaleGroup: 'training-load',
       color: Colors.modify,
@@ -117,7 +121,7 @@ export function mapPmcChartSeries(points: PmcPoint[]): {
     },
     {
       key: 'tsb',
-      label: 'Form',
+      label: t('Form'),
       unit: 'TSB',
       scaleGroup: 'training-load',
       color: Colors.recovery,

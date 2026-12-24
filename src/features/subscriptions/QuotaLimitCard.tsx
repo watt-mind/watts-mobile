@@ -16,6 +16,7 @@ import {
   quotaUsageLine,
   type QuotaInfo,
 } from './quota';
+import { t } from '@/src/i18n';
 
 type Props = {
   info: QuotaInfo;
@@ -62,7 +63,9 @@ export function QuotaLimitCard({ info, surface, onDismiss, compact = false, clas
         className ?? ''
       }`}
     >
-      <Text className="text-xs font-semibold uppercase tracking-wide text-modify">Plan limit</Text>
+      <Text className="text-xs font-semibold uppercase tracking-wide text-modify">
+        {t('Plan limit')}
+      </Text>
       <Text className={`mt-2 font-semibold text-text-primary ${compact ? 'text-base' : 'text-lg'}`}>
         {quotaHeadline(info)}
       </Text>
@@ -75,10 +78,10 @@ export function QuotaLimitCard({ info, surface, onDismiss, compact = false, clas
 
       <View className={hosted && !canBuyInApp ? '' : compact ? 'mt-4' : 'mt-5'}>
         {canBuyInApp ? (
-          <Button label="See plans" onPress={openUpgrade} />
+          <Button label={t('See plans')} onPress={openUpgrade} />
         ) : !hosted ? (
           <Text className="text-sm leading-5 text-text-muted">
-            Limits are set by the Coach Watts instance this app is connected to.
+            {t('Limits are set by the Coach Watts instance this app is connected to.')}
           </Text>
         ) : null}
         {onDismiss ? (
@@ -89,7 +92,7 @@ export function QuotaLimitCard({ info, surface, onDismiss, compact = false, clas
             onPress={onDismiss}
           >
             <Text className="text-sm font-semibold text-text-muted">
-              {canBuyInApp ? 'Not now' : 'OK'}
+              {canBuyInApp ? t('Not now') : 'OK'}
             </Text>
           </Pressable>
         ) : null}

@@ -35,6 +35,7 @@ import { useKeyboardOverlap } from '@/src/hooks/useKeyboardOverlap';
 import { hapticError, hapticLight, hapticSuccess } from '@/src/lib/haptics';
 import { APP_HREFS } from '@/src/linking/appHrefs';
 import { useThemeColors } from '@/src/theme/useThemeColors';
+import { t } from '@/src/i18n';
 
 export default function AthleteMetricsScreen() {
   const theme = useThemeColors();
@@ -86,21 +87,21 @@ export default function AthleteMetricsScreen() {
 
     if (formHasInvalidNumbers(values)) {
       hapticError();
-      setFormError('Enter valid numbers for each metric you want to update.');
+      setFormError(t('Enter valid numbers for each metric you want to update.'));
       return;
     }
 
     const body = toAthleteMetricsPatch(values, data.weightUnits);
     if (!patchHasFields(body)) {
       hapticError();
-      setFormError('Enter at least one metric to save.');
+      setFormError(t('Enter at least one metric to save.'));
       return;
     }
 
     try {
       const updated = await saveMutation.mutateAsync(body);
       setValues(formFromAthleteProfile(updated));
-      setSuccessMessage('Metrics saved.');
+      setSuccessMessage(t('Metrics saved.'));
       hapticSuccess();
       try {
         await refreshUser();
@@ -109,7 +110,7 @@ export default function AthleteMetricsScreen() {
       }
     } catch (err) {
       hapticError();
-      setFormError(friendlyError(err, 'Failed to save metrics'));
+      setFormError(friendlyError(err, t('Failed to save metrics')));
     }
   };
 
@@ -118,18 +119,18 @@ export default function AthleteMetricsScreen() {
 
   return (
     <>
-      <Stack.Screen options={{ title: 'Athlete', headerShown: true }} />
+      <Stack.Screen options={{ title: t('Athlete'), headerShown: true }} />
       {isLoading && !data ? (
         <AthleteScreenSkeleton />
       ) : isError && !data ? (
         <View className="flex-1 bg-surface px-6 pt-6">
           <View className="rounded-xl border border-danger/40 bg-tint-error px-4 py-4">
             <Text className="text-sm text-danger">
-              {friendlyError(error, 'Failed to load profile')}
+              {friendlyError(error, t('Failed to load profile'))}
             </Text>
             <AnimatedPressable
               accessibilityRole="button"
-              accessibilityLabel="Retry loading profile"
+              accessibilityLabel={t('Retry loading profile')}
               className="mt-3 self-start"
               hitSlop={8}
               onPress={() => {
@@ -137,13 +138,13 @@ export default function AthleteMetricsScreen() {
                 void refetch();
               }}
             >
-              <Text className="text-sm font-semibold text-brand">Retry</Text>
+              <Text className="text-sm font-semibold text-brand">{t('Retry')}</Text>
             </AnimatedPressable>
           </View>
           <Button
             className="mt-4"
             variant="secondary"
-            label="Open Coach Watts"
+            label={t('Open Coach Watts')}
             onPress={() => void openWebReport()}
           />
         </View>
@@ -175,7 +176,7 @@ export default function AthleteMetricsScreen() {
               <AnimatedPressable
                 accessibilityRole="button"
                 accessibilityState={{ expanded: metricsOpen }}
-                accessibilityLabel={metricsOpen ? 'Hide edit metrics' : 'Show edit metrics'}
+                accessibilityLabel={metricsOpen ? t('Hide edit metrics') : t('Show edit metrics')}
                 className="flex-row items-center justify-between py-1"
                 hitSlop={8}
                 onPress={() => {
@@ -183,7 +184,7 @@ export default function AthleteMetricsScreen() {
                   setMetricsOpen((open) => !open);
                 }}
               >
-                <Text className="text-xl font-semibold text-text-primary">Edit metrics</Text>
+                <Text className="text-xl font-semibold text-text-primary">{t('Edit metrics')}</Text>
                 <AppSymbol
                   sf={metricsOpen ? 'chevron.down' : 'chevron.right'}
                   size={18}
@@ -194,33 +195,34 @@ export default function AthleteMetricsScreen() {
               {metricsOpen ? (
                 <View className="mt-2">
                   <Text className="text-sm text-text-muted">
-                    Your default sport profile. Per-sport thresholds live under Sports & thresholds,
-                    below.
+                    {t(
+                      'Your default sport profile. Per-sport thresholds live under Sports & thresholds, below.',
+                    )}
                   </Text>
 
                   <Field
-                    label={`Weight (${unit})`}
+                    label={t('Weight ({unit})', { unit })}
                     value={values.weight}
                     onChangeText={(text) => patch('weight', text)}
                     keyboardType="decimal-pad"
                     editable={!pending}
                   />
                   <Field
-                    label="FTP (W)"
+                    label={t('FTP (W)')}
                     value={values.ftp}
                     onChangeText={(text) => patch('ftp', text)}
                     keyboardType="number-pad"
                     editable={!pending}
                   />
                   <Field
-                    label="Max HR (bpm)"
+                    label={t('Max HR (bpm)')}
                     value={values.maxHr}
                     onChangeText={(text) => patch('maxHr', text)}
                     keyboardType="number-pad"
                     editable={!pending}
                   />
                   <Field
-                    label="LTHR (bpm)"
+                    label={t('LTHR (bpm)')}
                     value={values.lthr}
                     onChangeText={(text) => patch('lthr', text)}
                     keyboardType="number-pad"
@@ -238,14 +240,14 @@ export default function AthleteMetricsScreen() {
 
                   <Button
                     className="mt-6"
-                    label="Save metrics"
+                    label={t('Save metrics')}
                     loading={pending}
                     onPress={() => void onSave()}
                   />
                 </View>
               ) : (
                 <Text className="mt-2 text-sm text-text-muted">
-                  Weight, FTP, and heart-rate defaults — expand to edit.
+                  {t('Weight, FTP, and heart-rate defaults — expand to edit.')}
                 </Text>
               )}
             </View>
@@ -254,14 +256,14 @@ export default function AthleteMetricsScreen() {
               <LinkRow
                 testID="athlete-sports"
                 sf="figure.run"
-                title="Sports & thresholds"
-                detail="Per-sport FTP, LTHR, Max HR"
+                title={t('Sports & thresholds')}
+                detail={t('Per-sport FTP, LTHR, Max HR')}
                 onPress={() => router.push(APP_HREFS.settingsSports as Href)}
               />
               <LinkRow
                 sf="globe"
-                title="Manage full profile on the web"
-                detail="Zones, history & everything else"
+                title={t('Manage full profile on the web')}
+                detail={t('Zones, history & everything else')}
                 isExternal
                 onPress={() => void openWebSettings()}
               />

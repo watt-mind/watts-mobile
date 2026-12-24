@@ -30,6 +30,7 @@ import { hapticLight, hapticSuccess, hapticError } from '@/src/lib/haptics';
 import { Colors } from '@/src/theme/colors';
 import { useThemeColors } from '@/src/theme/useThemeColors';
 import { useTabScrollPadding } from '@/src/hooks/useTabScrollPadding';
+import { t } from '@/src/i18n';
 
 function goBackToSettings() {
   if (router.canGoBack()) {
@@ -136,12 +137,12 @@ export default function NotificationSettingsScreen() {
     <>
       <Stack.Screen
         options={{
-          title: 'Notification settings',
+          title: t('Notification settings'),
           headerShown: true,
           headerLeft: () => (
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel="Back"
+              accessibilityLabel={t('Back')}
               hitSlop={12}
               onPress={goBackToSettings}
               style={{
@@ -163,9 +164,9 @@ export default function NotificationSettingsScreen() {
         ) : isError ? (
           <View className="flex-1 bg-surface px-6 pt-6">
             <Text className="text-danger">
-              {friendlyError(error, 'Failed to load preferences')}
+              {friendlyError(error, t('Failed to load preferences'))}
             </Text>
-            <Button className="mt-4" label="Try again" onPress={() => void refetch()} />
+            <Button className="mt-4" label={t('Try again')} onPress={() => void refetch()} />
           </View>
         ) : (
           <ScrollView
@@ -173,10 +174,13 @@ export default function NotificationSettingsScreen() {
             contentContainerClassName="px-6 pt-4"
             contentContainerStyle={{ paddingBottom: tabBottomPad }}
           >
-            <Text className="text-2xl font-semibold text-text-primary">Push notifications</Text>
+            <Text className="text-2xl font-semibold text-text-primary">
+              {t('Push notifications')}
+            </Text>
             <Text className="mt-1 text-sm text-text-muted">
-              Choose which coaching alerts Coach Watts may send as push notifications on your
-              signed-in devices.
+              {t(
+                'Choose which coaching alerts Coach Watts may send as push notifications on your signed-in devices.',
+              )}
             </Text>
 
             {osPermission === 'denied' ? (
@@ -189,56 +193,63 @@ export default function NotificationSettingsScreen() {
                     fallback="⚠️"
                   />
                   <Text className="text-sm font-semibold text-modify">
-                    Notifications disabled in device settings
+                    {t('Notifications disabled in device settings')}
                   </Text>
                 </View>
                 <Text className="leading-4.5 mt-1.5 text-xs text-text-muted">
-                  System notifications are currently turned off for Coach Watts. Enable
-                  notifications in your phone settings to receive coaching alerts.
+                  {t(
+                    'System notifications are currently turned off for Coach Watts. Enable notifications in your phone settings to receive coaching alerts.',
+                  )}
                 </Text>
                 <Pressable
                   className="mt-3 self-start active:opacity-75"
                   onPress={() => void Linking.openSettings()}
                 >
-                  <Text className="text-xs font-semibold text-modify">Open Device Settings ›</Text>
+                  <Text className="text-xs font-semibold text-modify">
+                    {t('Open Device Settings ›')}
+                  </Text>
                 </Pressable>
               </View>
             ) : null}
 
             <View className="mt-6 overflow-hidden rounded-xl border border-border bg-card">
               <PreferenceRow
-                title="Daily Recommendation"
-                description="Get notified when your daily training and recovery recommendation is ready."
+                title={t('Daily Recommendation')}
+                description={t(
+                  'Get notified when your daily training and recovery recommendation is ready.',
+                )}
                 value={preferences?.RECOMMENDATION_READY ?? true}
                 onValueChange={(val) => handleToggle('RECOMMENDATION_READY', val)}
                 disabled={updateMutation.isPending || osPermission === 'denied'}
                 disabledReason={
                   osPermission === 'denied'
-                    ? 'Enable notifications in system settings first'
+                    ? t('Enable notifications in system settings first')
                     : undefined
                 }
               />
               <PreferenceRow
-                title="Workout Analysis"
-                description="Receive AI insights and summary reports on your completed workouts."
+                title={t('Workout Analysis')}
+                description={t(
+                  'Receive AI insights and summary reports on your completed workouts.',
+                )}
                 value={preferences?.WORKOUT_ANALYSIS_READY ?? true}
                 onValueChange={(val) => handleToggle('WORKOUT_ANALYSIS_READY', val)}
                 disabled={updateMutation.isPending || osPermission === 'denied'}
                 disabledReason={
                   osPermission === 'denied'
-                    ? 'Enable notifications in system settings first'
+                    ? t('Enable notifications in system settings first')
                     : undefined
                 }
               />
               <PreferenceRow
-                title="Coach Messages"
-                description="Receive alerts when the AI Coach replies to your discussions."
+                title={t('Coach Messages')}
+                description={t('Receive alerts when the AI Coach replies to your discussions.')}
                 value={preferences?.COACH_MESSAGE ?? true}
                 onValueChange={(val) => handleToggle('COACH_MESSAGE', val)}
                 disabled={updateMutation.isPending || osPermission === 'denied'}
                 disabledReason={
                   osPermission === 'denied'
-                    ? 'Enable notifications in system settings first'
+                    ? t('Enable notifications in system settings first')
                     : undefined
                 }
               />
@@ -246,7 +257,7 @@ export default function NotificationSettingsScreen() {
 
             {updateMutation.isError ? (
               <Text className="mt-4 text-center text-sm text-danger">
-                Failed to save changes. Please try again.
+                {t('Failed to save changes. Please try again.')}
               </Text>
             ) : null}
           </ScrollView>

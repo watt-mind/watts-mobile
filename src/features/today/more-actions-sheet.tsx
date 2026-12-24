@@ -2,6 +2,7 @@
 import { Modal, Pressable, Text, View } from 'react-native';
 
 import { hapticLight } from '@/src/lib/haptics';
+import { t } from '@/src/i18n';
 
 export type MoreAction = {
   key: string;
@@ -24,7 +25,7 @@ export function MoreActionsSheet({
       <View className="flex-1 bg-black/50">
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel="Close"
+          accessibilityLabel={t('Close')}
           className="flex-1"
           onPress={onClose}
         />
@@ -49,11 +50,13 @@ export function MoreActionsSheet({
           ))}
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel="Cancel"
+            accessibilityLabel={t('Cancel')}
             className="mt-2 rounded-xl border border-border-strong py-3.5 active:opacity-70"
             onPress={onClose}
           >
-            <Text className="text-center text-base font-semibold text-text-muted">Cancel</Text>
+            <Text className="text-center text-base font-semibold text-text-muted">
+              {t('Cancel')}
+            </Text>
           </Pressable>
         </View>
       </View>

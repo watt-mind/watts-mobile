@@ -1,0 +1,12 @@
+{
+  "ios": {
+    "NSCameraUsageDescription": "Coach Watts gebruikt de camera zodat je maaltijden kunt fotograferen voor het loggen van voeding en de chat met Coach, en barcodes op voedselverpakkingen kunt scannen.",
+    "NSPhotoLibraryUsageDescription": "Coach Watts opent je fotobibliotheek zodat je in de chat met Coach maaltijdfoto’s kunt bijvoegen om je voeding te loggen.",
+    "NSPhotoLibraryAddUsageDescription": "Coach Watts bewaart maaltijdfoto’s die je in de app maakt in je fotobibliotheek als je Foto’s in bibliotheek opslaan aanzet.",
+    "NSMicrophoneUsageDescription": "Coach Watts gebruikt de microfoon zodat je berichten voor de chat met Coach kunt dicteren.",
+    "NSHealthShareUsageDescription": "Coach Watts leest slaap, hartslag (incl. hartslag tijdens trainingen en gegevensstromen voor vermogen, cadans en snelheid), HRV, lichaamsgegevens, stappen, afstand, trainingsminuten, verdiepingen, GPS-routes van trainingen en trainingen uit Apple Health om check-ins vooraf in te vullen en, als je Health Sync aanzet, ze naar je Coach Watts-instantie te uploaden.",
+    "NSHealthUpdateUsageDescription": "Coach Watts schrijft geen gezondheidsgegevens naar Apple Health.",
+    "\"Scan Meal\"": "Maaltijd scannen",
+    "\"Estimate macros from photo\"": "Macro’s schatten uit foto"
+  }
+}

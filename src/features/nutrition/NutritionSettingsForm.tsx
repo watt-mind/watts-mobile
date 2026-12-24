@@ -42,6 +42,7 @@ import type {
   NutritionSettingsState,
 } from './nutritionSettingsTypes';
 import { useSaveNutritionSettings } from './useNutritionSettings';
+import { t } from '@/src/i18n';
 
 function SectionCard({
   title,
@@ -307,7 +308,7 @@ export function NutritionSettingsForm({ initial }: { initial: NutritionSettingsS
       form.baseCaloriesMode === 'MANUAL_NON_EXERCISE' &&
       (form.nonExerciseBaseCalories == null || form.nonExerciseBaseCalories <= 0)
     ) {
-      setFormError('Set a non-exercise baseline when using Manual mode.');
+      setFormError(t('Set a non-exercise baseline when using Manual mode.'));
       hapticError();
       return;
     }
@@ -323,10 +324,10 @@ export function NutritionSettingsForm({ initial }: { initial: NutritionSettingsS
       setBaseline(next);
       setForm(next);
       hapticSuccess();
-      setSuccessMessage('Nutrition settings saved.');
+      setSuccessMessage(t('Nutrition settings saved.'));
     } catch (err) {
       hapticError();
-      setFormError(friendlyError(err, 'Failed to save nutrition settings'));
+      setFormError(friendlyError(err, t('Failed to save nutrition settings')));
     }
   };
 
@@ -338,17 +339,19 @@ export function NutritionSettingsForm({ initial }: { initial: NutritionSettingsS
       keyboardShouldPersistTaps="handled"
     >
       <Text className="text-sm text-text-muted">
-        Calibrate tracking, targets, constraints, and hydration. Meal plans and grocery stay on web.
+        {t(
+          'Calibrate tracking, targets, constraints, and hydration. Meal plans and grocery stay on web.',
+        )}
       </Text>
 
       <View className="mt-4 flex-row items-center justify-between gap-3">
         {dirty ? (
-          <Text className="flex-1 text-sm text-text-muted">Unsaved changes</Text>
+          <Text className="flex-1 text-sm text-text-muted">{t('Unsaved changes')}</Text>
         ) : (
           <View className="flex-1" />
         )}
         <Button
-          label={saveMutation.isPending ? 'Saving…' : 'Save'}
+          label={saveMutation.isPending ? t('Saving…') : t('Save')}
           onPress={() => void onSave()}
           disabled={!dirty || quickAddError != null || saveMutation.isPending}
         />
@@ -359,15 +362,20 @@ export function NutritionSettingsForm({ initial }: { initial: NutritionSettingsS
       {saveMutation.isPending ? (
         <View className="mt-3 flex-row items-center gap-2">
           <Spinner />
-          <Text className="text-sm text-text-muted">Saving and refreshing fueling plans…</Text>
+          <Text className="text-sm text-text-muted">
+            {t('Saving and refreshing fueling plans…')}
+          </Text>
         </View>
       ) : null}
 
-      <SectionCard title="Nutrition tracking" subtitle="Show Log & Today nutrition when enabled.">
+      <SectionCard
+        title={t('Nutrition tracking')}
+        subtitle={t('Show Log & Today nutrition when enabled.')}
+      >
         <View className="flex-row items-center justify-between px-4 py-3">
-          <Text className="text-base text-text-primary">Enable nutrition tracking</Text>
+          <Text className="text-base text-text-primary">{t('Enable nutrition tracking')}</Text>
           <Switch
-            accessibilityLabel="Enable nutrition tracking"
+            accessibilityLabel={t('Enable nutrition tracking')}
             value={form.nutritionTrackingEnabled}
             onValueChange={(value) => {
               hapticLight();
@@ -378,7 +386,7 @@ export function NutritionSettingsForm({ initial }: { initial: NutritionSettingsS
         </View>
       </SectionCard>
 
-      <SectionCard title="Metabolic" subtitle="BMR, activity, and calorie goal profile.">
+      <SectionCard title={t('Metabolic')} subtitle={t('BMR, activity, and calorie goal profile.')}>
         <NumberField
           label="BMR"
           value={form.bmr}
@@ -386,70 +394,74 @@ export function NutritionSettingsForm({ initial }: { initial: NutritionSettingsS
           onChange={(n) => patch('bmr', n ?? form.bmr)}
         />
         <Text className="border-b border-border/80 px-4 py-2 text-xs text-text-muted">
-          Auto-calc from height/sex needs web Profile basics. Enter BMR manually here.
+          {t('Auto-calc from height/sex needs web Profile basics. Enter BMR manually here.')}
         </Text>
         <ChoiceChips
-          label="Activity level"
+          label={t('Activity level')}
           options={ACTIVITY_LEVEL_OPTIONS}
           value={form.activityLevel}
           onChange={(v: ActivityLevel) => patch('activityLevel', v)}
         />
         <ChoiceChips
-          label="Base calories mode"
+          label={t('Base calories mode')}
           options={BASE_CALORIES_MODE_OPTIONS}
           value={form.baseCaloriesMode}
           onChange={onBaseModeChange}
         />
         {form.baseCaloriesMode === 'MANUAL_NON_EXERCISE' ? (
           <NumberField
-            label="Non-exercise baseline"
+            label={t('Non-exercise baseline')}
             value={form.nonExerciseBaseCalories}
             suffix="kcal"
             onChange={(n) => patch('nonExerciseBaseCalories', n)}
           />
         ) : null}
         <View className="border-b border-border/80 px-4 py-3">
-          <Text className="text-sm text-text-muted">Estimated TDEE</Text>
-          <Text className="mt-1 text-lg font-semibold text-text-primary">{tdee} kcal</Text>
+          <Text className="text-sm text-text-muted">{t('Estimated TDEE')}</Text>
+          <Text className="mt-1 text-lg font-semibold text-text-primary">
+            {t('{tdee} kcal', { tdee })}
+          </Text>
         </View>
         <ChoiceChips
-          label="Goal profile"
+          label={t('Goal profile')}
           options={GOAL_PROFILE_OPTIONS}
           value={form.goalProfile}
           onChange={onGoalChange}
         />
         {form.goalProfile !== 'MAINTAIN' ? (
           <NumberField
-            label="Target adjustment"
+            label={t('Target adjustment')}
             value={form.targetAdjustmentPercent}
             suffix="%"
             onChange={(n) => patch('targetAdjustmentPercent', n ?? 0)}
           />
         ) : null}
         <View className="border-b border-border/80 px-4 py-3">
-          <Text className="text-sm text-text-muted">Target calories</Text>
+          <Text className="text-sm text-text-muted">{t('Target calories')}</Text>
           <Text className="mt-1 text-lg font-semibold text-text-primary">
-            {targetCalories} kcal
+            {t('{targetCalories} kcal', { targetCalories })}
           </Text>
         </View>
         <NumberField
-          label="Metabolic floor"
+          label={t('Metabolic floor')}
           value={Math.round(form.metabolicFloor * 100)}
           suffix="%"
           onChange={(n) => patch('metabolicFloor', Math.min(0.95, Math.max(0.1, (n ?? 60) / 100)))}
         />
         <View className="px-4 py-3">
-          <Text className="text-sm text-text-muted">Effective weight</Text>
-          <Text className="mt-1 text-base text-text-primary">{initial.weightKg} kg</Text>
+          <Text className="text-sm text-text-muted">{t('Effective weight')}</Text>
+          <Text className="mt-1 text-base text-text-primary">
+            {t('{weightKg} kg', { weightKg: initial.weightKg })}
+          </Text>
         </View>
       </SectionCard>
 
-      <SectionCard title="Meal schedule" subtitle="Typical meal names and times.">
+      <SectionCard title={t('Meal schedule')} subtitle={t('Typical meal names and times.')}>
         {form.mealPattern.map((meal, index) => (
           <View key={`meal-${index}`} className="border-b border-border/80 px-4 py-3">
             <View className="flex-row items-center gap-2">
               <TextInput
-                accessibilityLabel={`Meal ${index + 1} name`}
+                accessibilityLabel={t('Meal {index} name', { index: index + 1 })}
                 value={meal.name}
                 onChangeText={(name) => {
                   const next = [...form.mealPattern];
@@ -458,10 +470,10 @@ export function NutritionSettingsForm({ initial }: { initial: NutritionSettingsS
                 }}
                 className="min-w-0 flex-1 rounded-lg border border-border-strong bg-surface px-3 py-2 text-base text-text-primary"
                 placeholderTextColor={theme.textMuted}
-                placeholder="Meal name"
+                placeholder={t('Meal name')}
               />
               <TextInput
-                accessibilityLabel={`Meal ${index + 1} time`}
+                accessibilityLabel={t('Meal {index} time', { index: index + 1 })}
                 value={meal.time}
                 onChangeText={(time) => {
                   const next = [...form.mealPattern];
@@ -474,7 +486,7 @@ export function NutritionSettingsForm({ initial }: { initial: NutritionSettingsS
               />
               <Pressable
                 accessibilityRole="button"
-                accessibilityLabel={`Remove meal ${index + 1}`}
+                accessibilityLabel={t('Remove meal {index}', { index: index + 1 })}
                 className="rounded-lg px-2 py-2 active:opacity-70"
                 onPress={() => {
                   hapticLight();
@@ -484,7 +496,7 @@ export function NutritionSettingsForm({ initial }: { initial: NutritionSettingsS
                   );
                 }}
               >
-                <Text className="text-sm font-medium text-danger">Remove</Text>
+                <Text className="text-sm font-medium text-danger">{t('Remove')}</Text>
               </Pressable>
             </View>
           </View>
@@ -494,34 +506,37 @@ export function NutritionSettingsForm({ initial }: { initial: NutritionSettingsS
           className="px-4 py-3 active:opacity-80"
           onPress={() => {
             hapticLight();
-            patch('mealPattern', [...form.mealPattern, { name: 'New Meal', time: '08:00' }]);
+            patch('mealPattern', [...form.mealPattern, { name: t('New Meal'), time: '08:00' }]);
           }}
         >
-          <Text className="text-sm font-semibold text-brand">Add meal</Text>
+          <Text className="text-sm font-semibold text-brand">{t('Add meal')}</Text>
         </Pressable>
       </SectionCard>
 
-      <SectionCard title="Dietary constraints" subtitle="Non-negotiables for recommendations.">
+      <SectionCard
+        title={t('Dietary constraints')}
+        subtitle={t('Non-negotiables for recommendations.')}
+      >
         <MultiChips
-          label="Dietary profile"
+          label={t('Dietary profile')}
           options={DIETARY_OPTIONS}
           values={form.dietaryProfile}
           onChange={(v) => patch('dietaryProfile', v)}
         />
         <MultiChips
-          label="Allergies"
+          label={t('Allergies')}
           options={ALLERGY_OPTIONS}
           values={form.foodAllergies}
           onChange={(v) => patch('foodAllergies', v)}
         />
         <MultiChips
-          label="Intolerances"
+          label={t('Intolerances')}
           options={INTOLERANCE_OPTIONS}
           values={form.foodIntolerances}
           onChange={(v) => patch('foodIntolerances', v)}
         />
         <MultiChips
-          label="Lifestyle exclusions"
+          label={t('Lifestyle exclusions')}
           options={LIFESTYLE_OPTIONS}
           values={form.lifestyleExclusions}
           onChange={(v) => patch('lifestyleExclusions', v)}
@@ -529,57 +544,57 @@ export function NutritionSettingsForm({ initial }: { initial: NutritionSettingsS
       </SectionCard>
 
       <SectionCard
-        title="Fuel calibration"
-        subtitle="Fueling sensitivity and state ranges (g/kg carbs)."
+        title={t('Fuel calibration')}
+        subtitle={t('Fueling sensitivity and state ranges (g/kg carbs).')}
         badge={paidTierBadge}
       >
         <NumberField
-          label="Fueling sensitivity"
+          label={t('Fueling sensitivity')}
           value={form.fuelingSensitivity}
           onChange={(n) => patch('fuelingSensitivity', n ?? 1)}
         />
         <NumberField
-          label="Eco trigger"
+          label={t('Eco trigger')}
           value={form.fuelState1Trigger}
           onChange={(n) => patch('fuelState1Trigger', n ?? form.fuelState1Trigger)}
         />
         <NumberField
-          label="Eco min"
+          label={t('Eco min')}
           value={form.fuelState1Min}
           suffix="g/kg"
           onChange={(n) => patch('fuelState1Min', n ?? form.fuelState1Min)}
         />
         <NumberField
-          label="Eco max"
+          label={t('Eco max')}
           value={form.fuelState1Max}
           suffix="g/kg"
           onChange={(n) => patch('fuelState1Max', n ?? form.fuelState1Max)}
         />
         <NumberField
-          label="Steady trigger"
+          label={t('Steady trigger')}
           value={form.fuelState2Trigger}
           onChange={(n) => patch('fuelState2Trigger', n ?? form.fuelState2Trigger)}
         />
         <NumberField
-          label="Steady min"
+          label={t('Steady min')}
           value={form.fuelState2Min}
           suffix="g/kg"
           onChange={(n) => patch('fuelState2Min', n ?? form.fuelState2Min)}
         />
         <NumberField
-          label="Steady max"
+          label={t('Steady max')}
           value={form.fuelState2Max}
           suffix="g/kg"
           onChange={(n) => patch('fuelState2Max', n ?? form.fuelState2Max)}
         />
         <NumberField
-          label="Performance min"
+          label={t('Performance min')}
           value={form.fuelState3Min}
           suffix="g/kg"
           onChange={(n) => patch('fuelState3Min', n ?? form.fuelState3Min)}
         />
         <NumberField
-          label="Performance max"
+          label={t('Performance max')}
           value={form.fuelState3Max}
           suffix="g/kg"
           onChange={(n) => patch('fuelState3Max', n ?? form.fuelState3Max)}
@@ -587,80 +602,80 @@ export function NutritionSettingsForm({ initial }: { initial: NutritionSettingsS
       </SectionCard>
 
       <SectionCard
-        title="Adaptive engine"
-        subtitle="Gut training, macros per kg, windows, supplements."
+        title={t('Adaptive engine')}
+        subtitle={t('Gut training, macros per kg, windows, supplements.')}
         badge={paidTierBadge}
       >
         <ChoiceChips
-          label="Training phase preset"
+          label={t('Training phase preset')}
           options={TRAINING_PHASE_OPTIONS}
           value={phase}
           onChange={onPhaseChange}
         />
         <NumberField
-          label="Current carb max"
+          label={t('Current carb max')}
           value={form.currentCarbMax}
           suffix="g/hr"
           onChange={(n) => patch('currentCarbMax', n ?? form.currentCarbMax)}
         />
         <NumberField
-          label="Ultimate carb goal"
+          label={t('Ultimate carb goal')}
           value={form.ultimateCarbGoal}
           suffix="g/hr"
           onChange={(n) => patch('ultimateCarbGoal', n ?? form.ultimateCarbGoal)}
         />
         <NumberField
-          label="Carb scaling factor"
+          label={t('Carb scaling factor')}
           value={form.carbScalingFactor}
           onChange={(n) => patch('carbScalingFactor', n ?? form.carbScalingFactor)}
         />
         <NumberField
-          label="Base protein"
+          label={t('Base protein')}
           value={form.baseProteinPerKg}
           suffix="g/kg"
           onChange={(n) => patch('baseProteinPerKg', n ?? form.baseProteinPerKg)}
         />
         <NumberField
-          label="Base fat"
+          label={t('Base fat')}
           value={form.baseFatPerKg}
           suffix="g/kg"
           onChange={(n) => patch('baseFatPerKg', n ?? form.baseFatPerKg)}
         />
         <NumberField
-          label="Pre-workout window"
+          label={t('Pre-workout window')}
           value={form.preWorkoutWindow}
           suffix="min"
           onChange={(n) => patch('preWorkoutWindow', n ?? form.preWorkoutWindow)}
         />
         <NumberField
-          label="Post-workout window"
+          label={t('Post-workout window')}
           value={form.postWorkoutWindow}
           suffix="min"
           onChange={(n) => patch('postWorkoutWindow', n ?? form.postWorkoutWindow)}
         />
         <MultiChips
-          label="Supplements"
+          label={t('Supplements')}
           options={SUPPLEMENT_OPTIONS}
           values={form.enabledSupplements}
           onChange={(v) => patch('enabledSupplements', v)}
         />
       </SectionCard>
 
-      <SectionCard title="Hydration" subtitle="Sweat, sodium, and quick-add volumes.">
+      <SectionCard title={t('Hydration')} subtitle={t('Sweat, sodium, and quick-add volumes.')}>
         <NumberField
-          label="Sweat rate"
+          label={t('Sweat rate')}
           value={form.sweatRate}
           suffix="L/hr"
           onChange={(n) => patch('sweatRate', n ?? form.sweatRate)}
         />
         <NumberField
-          label="Sodium target"
+          label={t('Sodium target')}
           value={form.sodiumTarget}
           suffix="mg/L"
           onChange={(n) => patch('sodiumTarget', n ?? form.sodiumTarget)}
         />
         <NumberField
-          label="Quick-add volume 1"
+          label={t('Quick-add volume 1')}
           value={form.quickAddVolumes[0]}
           suffix="ml"
           onChange={(n) =>
@@ -672,7 +687,7 @@ export function NutritionSettingsForm({ initial }: { initial: NutritionSettingsS
           }
         />
         <NumberField
-          label="Quick-add volume 2"
+          label={t('Quick-add volume 2')}
           value={form.quickAddVolumes[1]}
           suffix="ml"
           onChange={(n) =>
@@ -684,7 +699,7 @@ export function NutritionSettingsForm({ initial }: { initial: NutritionSettingsS
           }
         />
         <NumberField
-          label="Quick-add volume 3"
+          label={t('Quick-add volume 3')}
           value={form.quickAddVolumes[2]}
           suffix="ml"
           onChange={(n) =>
@@ -704,7 +719,7 @@ export function NutritionSettingsForm({ initial }: { initial: NutritionSettingsS
 
       <View className="mt-6">
         <Button
-          label={saveMutation.isPending ? 'Saving…' : 'Save nutrition settings'}
+          label={saveMutation.isPending ? t('Saving…') : t('Save nutrition settings')}
           onPress={() => void onSave()}
           disabled={!dirty || quickAddError != null || saveMutation.isPending}
         />

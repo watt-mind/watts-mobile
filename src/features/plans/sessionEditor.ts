@@ -1,10 +1,11 @@
 import { parseDecimal, parseNonNegativeDecimal } from '@/src/lib/parseDecimal';
+import { t, tTerm } from '@/src/i18n';
 
 export const SESSION_SPORT_OPTIONS = [
-  { label: 'Cycling', value: 'Ride' },
-  { label: 'Running', value: 'Run' },
-  { label: 'Swimming', value: 'Swim' },
-  { label: 'Strength', value: 'WeightTraining' },
+  { label: t('Cycling'), value: 'Ride' },
+  { label: t('Running'), value: 'Run' },
+  { label: t('Swimming'), value: 'Swim' },
+  { label: t('Strength'), value: 'WeightTraining' },
 ] as const;
 
 export type SessionSportType = (typeof SESSION_SPORT_OPTIONS)[number]['value'];
@@ -71,10 +72,12 @@ function humanizeSportValue(value: string): string {
     .replace(/([a-z0-9])([A-Z])/g, '$1 $2')
     .trim();
   if (!spaced) return value;
-  return spaced
-    .split(/\s+/)
-    .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
-    .join(' ');
+  return tTerm(
+    spaced
+      .split(/\s+/)
+      .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
+      .join(' '),
+  );
 }
 
 /** Display label for any stored sport value, known option or not. */
@@ -168,20 +171,20 @@ export function validateSessionEditorForm(
   const { requireType = true } = options;
   const fieldErrors: Partial<Record<SessionEditorField, string>> = {};
   const title = form.title.trim();
-  if (!title) fieldErrors.title = 'Title is required';
-  if (requireType && !form.type.trim()) fieldErrors.type = 'Activity type is required';
-  if (!form.dateKey) fieldErrors.dateKey = 'Day is required';
+  if (!title) fieldErrors.title = t('Title is required');
+  if (requireType && !form.type.trim()) fieldErrors.type = t('Activity type is required');
+  if (!form.dateKey) fieldErrors.dateKey = t('Day is required');
 
   const durationSec = normalizeDurationSec(form.durationMinutes);
   if (durationSec == null) {
-    fieldErrors.durationMinutes = 'Duration (minutes) is required';
+    fieldErrors.durationMinutes = t('Duration (minutes) is required');
   }
 
   // Blank TSS is legal; text that is present but unparseable is not.
   let tss: number | null = null;
   if (form.tss.trim()) {
     tss = normalizeTss(form.tss);
-    if (tss == null) fieldErrors.tss = 'TSS must be a number';
+    if (tss == null) fieldErrors.tss = t('TSS must be a number');
   }
 
   // The `durationSec == null` arm is implied by the field error above; it is spelled out so

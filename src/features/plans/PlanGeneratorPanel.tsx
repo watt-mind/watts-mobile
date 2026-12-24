@@ -29,7 +29,7 @@ import {
   initializePlan,
   saveAvailability,
 } from './api';
-import { formatDayChipLabel } from './formatPlanCopy';
+import { formatDayChipLabel, humanizeBlockType } from './formatPlanCopy';
 import {
   clampDurationWeeks,
   clampVolumeHours,
@@ -61,13 +61,15 @@ import type {
   PlanStrategy,
   StartingPhase,
 } from './types';
+import { t } from '@/src/i18n';
+import { humanizeWorkoutType } from '@/src/lib/humanizeWorkoutType';
 
-const DAY_LABELS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+const DAY_LABELS = [t('Sun'), t('Mon'), t('Tue'), t('Wed'), t('Thu'), t('Fri'), t('Sat')];
 const SPORTS = [
-  { id: 'Ride', label: 'Ride' },
-  { id: 'Run', label: 'Run' },
-  { id: 'Swim', label: 'Swim' },
-  { id: 'Gym', label: 'Strength' },
+  { id: 'Ride', label: t('Ride') },
+  { id: 'Run', label: t('Run') },
+  { id: 'Swim', label: t('Swim') },
+  { id: 'Gym', label: t('Strength') },
 ];
 
 const FORM_STEPS = ['goal', 'days', 'volume', 'sports', 'timeline', 'approach'] as const;
@@ -147,7 +149,7 @@ function ChipRow<T extends string | number>({
 function StepMeta({ step, label }: { step: FormStep; label?: string }) {
   return (
     <Text className="mb-3 text-xs font-semibold uppercase tracking-widest text-text-muted">
-      Step {stepIndex(step)} of {FORM_STEPS.length}
+      {t('Step {step} of {total}', { step: stepIndex(step), total: FORM_STEPS.length })}
       {label ? ` · ${label}` : ''}
     </Text>
   );
@@ -308,7 +310,11 @@ export function PlanGeneratorPanel({
   );
 
   const volumeBand =
-    volumeHours <= 5 ? 'lighter load' : volumeHours >= 10 ? 'heavier load' : 'balanced load';
+    volumeHours <= 5
+      ? t('lighter load')
+      : volumeHours >= 10
+        ? t('heavier load')
+        : t('balanced load');
 
   const todayYmd = localDateYmd();
   const mondayYmd = nextMondayYmd();
@@ -340,7 +346,7 @@ export function PlanGeneratorPanel({
       if (controller.signal.aborted && generateAbortRef.current !== controller) return;
       setPhase('form');
       setFormStep('approach');
-      setError(friendlyError(err, 'Could not generate plan'));
+      setError(friendlyError(err, t('Could not generate plan')));
       hapticError();
     } finally {
       if (generateAbortRef.current === controller) {
@@ -365,11 +371,11 @@ export function PlanGeneratorPanel({
       const quotaReached = parseQuotaError(err, 'WORKOUT_GENERATION') != null;
       setOutOfAllowance(quotaReached);
       setError(
-        `${friendlyError(err, 'Could not generate the first week')} ${
+        `${friendlyError(err, t('Could not generate the first week'))} ${
           // Activating draws on the same allowance.
           quotaReached
-            ? 'Your plan is saved, so you can activate it later.'
-            : 'Your plan is saved, and you can activate it without the preview.'
+            ? t('Your plan is saved, so you can activate it later.')
+            : t('Your plan is saved, and you can activate it without the preview.')
         }`,
       );
       hapticError();
@@ -380,12 +386,12 @@ export function PlanGeneratorPanel({
   const onGenerate = async () => {
     setLastAction('generate');
     if (!selectedGoalId) {
-      setError('Select a goal first, then generate.');
+      setError(t('Select a goal first, then generate.'));
       hapticError();
       return;
     }
     if (!endYmd || !isPlanSpanValid(startYmd, endYmd)) {
-      setError('Pick a target date or duration of at least 4 weeks.');
+      setError(t('Pick a target date or duration of at least 4 weeks.'));
       hapticError();
       return;
     }
@@ -460,7 +466,7 @@ export function PlanGeneratorPanel({
       await onActivated(planId);
     } catch (err) {
       setOutOfAllowance(parseQuotaError(err, 'WORKOUT_GENERATION') != null);
-      setError(friendlyError(err, 'Could not activate plan'));
+      setError(friendlyError(err, t('Could not activate plan')));
       hapticError();
     } finally {
       setBusy(false);
@@ -492,11 +498,11 @@ export function PlanGeneratorPanel({
               hitSlop={8}
               onPress={onRetry}
               accessibilityRole="button"
-              accessibilityLabel="Retry"
+              accessibilityLabel={t('Retry')}
               className="mt-2 self-start"
               testID="plan-generator-retry"
             >
-              <Text className="text-sm font-semibold text-brand">Retry</Text>
+              <Text className="text-sm font-semibold text-brand">{t('Retry')}</Text>
             </AnimatedPressable>
           ) : null}
           {outOfAllowance && onContinueWithoutPlan ? (
@@ -507,7 +513,9 @@ export function PlanGeneratorPanel({
               className="mt-3 self-start"
               testID="plan-generator-continue-without-plan"
             >
-              <Text className="text-sm font-semibold text-brand">Continue without a plan</Text>
+              <Text className="text-sm font-semibold text-brand">
+                {t('Continue without a plan')}
+              </Text>
             </AnimatedPressable>
           ) : null}
         </View>
@@ -520,11 +528,13 @@ export function PlanGeneratorPanel({
               <View className="gap-3 py-2" testID="plan-generator-working">
                 <View className="flex-row items-center justify-between gap-2">
                   <Text className="shrink text-sm text-text-primary">
-                    Generating your first week…
+                    {t('Generating your first week…')}
                   </Text>
                   <Text
                     className="text-sm text-text-muted"
-                    accessibilityLabel={`Elapsed ${progress.elapsedLabel}`}
+                    accessibilityLabel={t('Elapsed {elapsedLabel}', {
+                      elapsedLabel: progress.elapsedLabel,
+                    })}
                   >
                     {progress.elapsedLabel}
                   </Text>
@@ -534,7 +544,7 @@ export function PlanGeneratorPanel({
                 <Skeleton className="h-16 rounded-xl" />
                 <Skeleton className="h-16 rounded-xl" />
                 <Button
-                  label="Cancel and go back"
+                  label={t('Cancel and go back')}
                   variant="secondary"
                   onPress={onCancelGenerate}
                   haptic={false}
@@ -553,10 +563,10 @@ export function PlanGeneratorPanel({
               className="gap-3 rounded-xl border border-brand/40 bg-card p-4"
             >
               <Text className="text-sm text-text-primary">
-                You have a plan that isn’t active yet. Creating a new one replaces it.
+                {t('You have a plan that isn’t active yet. Creating a new one replaces it.')}
               </Text>
               <Button
-                label="Continue with my draft"
+                label={t('Continue with my draft')}
                 onPress={onResumeDraft}
                 haptic={false}
                 testID="plan-generator-resume-draft"
@@ -565,20 +575,20 @@ export function PlanGeneratorPanel({
           ) : null}
           <StepMeta step="goal" />
           <View>
-            <Text className="mb-1 text-base font-semibold text-text-primary">Goal</Text>
+            <Text className="mb-1 text-base font-semibold text-text-primary">{t('Goal')}</Text>
             <Text className="mb-3 text-sm text-text-muted">
-              Which goal should this plan train toward?
+              {t('Which goal should this plan train toward?')}
             </Text>
             {goalsLoading ? (
               <Skeleton className="h-16 rounded-xl" />
             ) : goals.length === 0 ? (
               <View className="gap-3">
                 <Text className="text-sm text-text-muted">
-                  Create a goal with a target date, then return here to generate.
+                  {t('Create a goal with a target date, then return here to generate.')}
                 </Text>
                 {onCreateGoal ? (
                   <Button
-                    label="Create goal"
+                    label={t('Create goal')}
                     onPress={() => {
                       hapticLight();
                       onCreateGoal();
@@ -631,14 +641,16 @@ export function PlanGeneratorPanel({
                     className="self-start py-1"
                     testID="plan-generator-create-goal"
                   >
-                    <Text className="text-sm font-semibold text-brand">Create another goal</Text>
+                    <Text className="text-sm font-semibold text-brand">
+                      {t('Create another goal')}
+                    </Text>
                   </AnimatedPressable>
                 ) : null}
               </View>
             )}
           </View>
           <Button
-            label="Continue"
+            label={t('Continue')}
             onPress={() => {
               hapticLight();
               setFormStep('days');
@@ -652,7 +664,7 @@ export function PlanGeneratorPanel({
       {phase === 'form' && formStep === 'days' ? (
         <>
           <BackLink
-            label="Goal"
+            label={t('Goal')}
             testID="plan-generator-back-goal"
             onPress={() => {
               hapticLight();
@@ -661,8 +673,10 @@ export function PlanGeneratorPanel({
           />
           <StepMeta step="days" />
           <View>
-            <Text className="mb-1 text-base font-semibold text-text-primary">Training days</Text>
-            <Text className="mb-3 text-sm text-text-muted">Which days can you train?</Text>
+            <Text className="mb-1 text-base font-semibold text-text-primary">
+              {t('Training days')}
+            </Text>
+            <Text className="mb-3 text-sm text-text-muted">{t('Which days can you train?')}</Text>
             <View className="flex-row flex-wrap gap-2">
               {DAY_LABELS.map((label, index) => {
                 const selected = days.includes(index);
@@ -691,7 +705,7 @@ export function PlanGeneratorPanel({
             </View>
           </View>
           <Button
-            label="Continue"
+            label={t('Continue')}
             onPress={() => {
               hapticLight();
               setFormStep('volume');
@@ -705,7 +719,7 @@ export function PlanGeneratorPanel({
       {phase === 'form' && formStep === 'volume' ? (
         <>
           <BackLink
-            label="Training days"
+            label={t('Training days')}
             testID="plan-generator-back-days"
             onPress={() => {
               hapticLight();
@@ -714,9 +728,11 @@ export function PlanGeneratorPanel({
           />
           <StepMeta step="volume" />
           <View>
-            <Text className="mb-1 text-base font-semibold text-text-primary">Weekly volume</Text>
+            <Text className="mb-1 text-base font-semibold text-text-primary">
+              {t('Weekly volume')}
+            </Text>
             <Text className="mb-3 text-sm text-text-muted">
-              About {volumeHours} hours/week · {volumeBand}
+              {t('About {hours} hours/week · {band}', { hours: volumeHours, band: volumeBand })}
             </Text>
             <View className="flex-row flex-wrap gap-2">
               {VOLUME_HOUR_CHIPS.map((h) => {
@@ -741,7 +757,7 @@ export function PlanGeneratorPanel({
                         selected ? 'text-brand' : 'text-text-primary'
                       }`}
                     >
-                      {h}h
+                      {t('{h}h', { h })}
                     </Text>
                   </AnimatedPressable>
                 );
@@ -749,7 +765,7 @@ export function PlanGeneratorPanel({
             </View>
           </View>
           <Button
-            label="Continue"
+            label={t('Continue')}
             onPress={() => {
               hapticLight();
               setFormStep('sports');
@@ -762,7 +778,7 @@ export function PlanGeneratorPanel({
       {phase === 'form' && formStep === 'sports' ? (
         <>
           <BackLink
-            label="Weekly volume"
+            label={t('Weekly volume')}
             testID="plan-generator-back-volume"
             onPress={() => {
               hapticLight();
@@ -771,8 +787,10 @@ export function PlanGeneratorPanel({
           />
           <StepMeta step="sports" />
           <View>
-            <Text className="mb-1 text-base font-semibold text-text-primary">Sports</Text>
-            <Text className="mb-3 text-sm text-text-muted">What should this plan train?</Text>
+            <Text className="mb-1 text-base font-semibold text-text-primary">{t('Sports')}</Text>
+            <Text className="mb-3 text-sm text-text-muted">
+              {t('What should this plan train?')}
+            </Text>
             <View className="flex-row flex-wrap gap-2">
               {SPORTS.map((s) => {
                 const selected = sports.includes(s.id);
@@ -801,7 +819,7 @@ export function PlanGeneratorPanel({
             </View>
           </View>
           <Button
-            label="Continue"
+            label={t('Continue')}
             onPress={() => {
               hapticLight();
               setFormStep('timeline');
@@ -815,7 +833,7 @@ export function PlanGeneratorPanel({
       {phase === 'form' && formStep === 'timeline' ? (
         <>
           <BackLink
-            label="Sports"
+            label={t('Sports')}
             testID="plan-generator-back-sports"
             onPress={() => {
               hapticLight();
@@ -824,23 +842,25 @@ export function PlanGeneratorPanel({
           />
           <StepMeta step="timeline" />
           <View>
-            <Text className="mb-1 text-base font-semibold text-text-primary">Season timeline</Text>
-            <Text className="mb-3 text-sm text-text-muted">
-              When should this plan start and end?
+            <Text className="mb-1 text-base font-semibold text-text-primary">
+              {t('Season timeline')}
             </Text>
-            <Text className="mb-2 text-sm font-medium text-text-muted">Start</Text>
+            <Text className="mb-3 text-sm text-text-muted">
+              {t('When should this plan start and end?')}
+            </Text>
+            <Text className="mb-2 text-sm font-medium text-text-muted">{t('Start')}</Text>
             <View className="mb-3 flex-row flex-wrap gap-2">
               {(
                 [
-                  { id: todayYmd, label: 'Today' },
-                  { id: mondayYmd, label: 'Next Monday' },
+                  { id: todayYmd, label: t('Today') },
+                  { id: mondayYmd, label: t('Next Monday') },
                 ] as const
               ).map((opt) => {
                 const selected = startYmd === opt.id;
                 return (
                   <AnimatedPressable
                     key={opt.label}
-                    testID={`plan-start-${opt.label === 'Today' ? 'today' : 'monday'}`}
+                    testID={`plan-start-${opt.id === mondayYmd ? 'monday' : 'today'}`}
                     onPress={() => {
                       hapticLight();
                       setStartYmd(opt.id);
@@ -864,10 +884,10 @@ export function PlanGeneratorPanel({
               })}
             </View>
             <Text className="mb-1 text-xs text-text-muted">
-              Starts {formatDayChipLabel(startYmd)}
+              {t('Starts {dayChipLabel}', { dayChipLabel: formatDayChipLabel(startYmd) })}
             </Text>
 
-            <Text className="mb-2 mt-3 text-sm font-medium text-text-muted">End</Text>
+            <Text className="mb-2 mt-3 text-sm font-medium text-text-muted">{t('End')}</Text>
             <View className="mb-2 flex-row flex-wrap gap-2">
               <AnimatedPressable
                 testID="plan-end-mode-goal"
@@ -891,7 +911,7 @@ export function PlanGeneratorPanel({
                     endMode === 'goal' ? 'text-brand' : 'text-text-primary'
                   }`}
                 >
-                  From goal
+                  {t('From goal')}
                 </Text>
               </AnimatedPressable>
               <AnimatedPressable
@@ -912,7 +932,7 @@ export function PlanGeneratorPanel({
                     endMode === 'duration' ? 'text-brand' : 'text-text-primary'
                   }`}
                 >
-                  Duration
+                  {t('Duration')}
                 </Text>
               </AnimatedPressable>
             </View>
@@ -940,7 +960,7 @@ export function PlanGeneratorPanel({
                           selected ? 'text-brand' : 'text-text-primary'
                         }`}
                       >
-                        {w} wk
+                        {t('{w} wk', { w })}
                       </Text>
                     </AnimatedPressable>
                   );
@@ -949,19 +969,19 @@ export function PlanGeneratorPanel({
             ) : null}
             {endYmd && endReady ? (
               <Text className="text-xs text-text-muted">
-                Ends {formatDayChipLabel(endYmd)}
+                {t('Ends {date}', { date: formatDayChipLabel(endYmd) })}
                 {selectedGoal ? ` · ${selectedGoal.title}` : ''}
               </Text>
             ) : (
               <Text className="text-xs text-danger">
                 {selectedGoal?.planEndDateKey
-                  ? 'Season must be at least 4 weeks. Switch to Duration or pick a later goal.'
-                  : 'This goal has no target date — choose a duration of at least 4 weeks.'}
+                  ? t('Season must be at least 4 weeks. Switch to Duration or pick a later goal.')
+                  : t('This goal has no target date — choose a duration of at least 4 weeks.')}
               </Text>
             )}
           </View>
           <Button
-            label="Continue"
+            label={t('Continue')}
             onPress={() => {
               hapticLight();
               setFormStep('approach');
@@ -975,7 +995,7 @@ export function PlanGeneratorPanel({
       {phase === 'form' && formStep === 'approach' ? (
         <>
           <BackLink
-            label="Season timeline"
+            label={t('Season timeline')}
             testID="plan-generator-back-timeline"
             onPress={() => {
               hapticLight();
@@ -986,7 +1006,9 @@ export function PlanGeneratorPanel({
 
           <View>
             <View className="mb-2 flex-row items-center justify-between gap-2">
-              <Text className="text-base font-semibold text-text-primary">Training approach</Text>
+              <Text className="text-base font-semibold text-text-primary">
+                {t('Training approach')}
+              </Text>
               <AnimatedPressable
                 hitSlop={8}
                 onPress={() => {
@@ -1003,10 +1025,10 @@ export function PlanGeneratorPanel({
                   setStrategyRationale(pick.rationale);
                 }}
                 accessibilityRole="button"
-                accessibilityLabel="Help me choose training approach"
+                accessibilityLabel={t('Help me choose training approach')}
                 testID="plan-strategy-help"
               >
-                <Text className="text-sm font-semibold text-brand">Help me choose</Text>
+                <Text className="text-sm font-semibold text-brand">{t('Help me choose')}</Text>
               </AnimatedPressable>
             </View>
             <View className="flex-row flex-wrap gap-2">
@@ -1055,8 +1077,12 @@ export function PlanGeneratorPanel({
           </View>
 
           <View>
-            <Text className="mb-1 text-base font-semibold text-text-primary">Recovery cycle</Text>
-            <Text className="mb-3 text-sm text-text-muted">How often do you need a rest week?</Text>
+            <Text className="mb-1 text-base font-semibold text-text-primary">
+              {t('Recovery cycle')}
+            </Text>
+            <Text className="mb-3 text-sm text-text-muted">
+              {t('How often do you need a rest week?')}
+            </Text>
             <View className="gap-2">
               {RECOVERY_RHYTHM_OPTIONS.map((opt) => {
                 const selected = recoveryRhythm === opt.id;
@@ -1103,9 +1129,11 @@ export function PlanGeneratorPanel({
           </View>
 
           <View>
-            <Text className="mb-1 text-base font-semibold text-text-primary">Starting point</Text>
+            <Text className="mb-1 text-base font-semibold text-text-primary">
+              {t('Starting point')}
+            </Text>
             <Text className="mb-3 text-sm text-text-muted">
-              How ready are you as the season begins?
+              {t('How ready are you as the season begins?')}
             </Text>
             <ChipRow
               options={STARTING_PHASE_OPTIONS}
@@ -1117,21 +1145,21 @@ export function PlanGeneratorPanel({
 
           <View>
             <Text className="mb-2 text-sm font-medium text-text-muted">
-              Anything else? (optional)
+              {t('Anything else? (optional)')}
             </Text>
             <TextInput
               className="min-h-[72px] rounded-xl border border-border-strong bg-card px-3 py-2 text-text-primary"
               multiline
               value={customInstructions}
               onChangeText={setCustomInstructions}
-              placeholder="e.g. Keep Tuesdays easy, race in October"
+              placeholder={t('e.g. Keep Tuesdays easy, race in October')}
               placeholderTextColor={theme.textMuted}
               testID="plan-generator-instructions"
             />
           </View>
 
           <Button
-            label="Generate plan"
+            label={t('Generate plan')}
             onPress={() => void onGenerate()}
             loading={busy}
             disabled={!canGenerate || busy}
@@ -1142,15 +1170,16 @@ export function PlanGeneratorPanel({
 
       {phase === 'preview' ? (
         <View className="gap-3">
-          <Text className="text-base font-semibold text-text-primary">Review your plan</Text>
+          <Text className="text-base font-semibold text-text-primary">{t('Review your plan')}</Text>
           <Text className="text-sm text-text-muted">
-            Check the season phases and first week, then activate. The plan may improve after you
-            connect data.
+            {t(
+              'Check the season phases and first week, then activate. The plan may improve after you connect data.',
+            )}
           </Text>
 
           {phases.length > 0 ? (
             <View className="gap-2">
-              <Text className="text-sm font-semibold text-text-primary">Season phases</Text>
+              <Text className="text-sm font-semibold text-text-primary">{t('Season phases')}</Text>
               {phases.map((p) => {
                 const accent = blockTypeColor(p.type);
                 return (
@@ -1162,7 +1191,11 @@ export function PlanGeneratorPanel({
                     <View className="flex-row items-center justify-between gap-2">
                       <View className="min-w-0 flex-1 flex-row items-center gap-2">
                         <View
-                          accessibilityLabel={p.type ? `${p.type} phase` : 'Phase'}
+                          accessibilityLabel={
+                            p.type
+                              ? t('{type} phase', { type: humanizeBlockType(p.type) })
+                              : t('Phase')
+                          }
                           style={{ backgroundColor: accent }}
                           className="h-2.5 w-2.5 rounded-sm"
                         />
@@ -1181,10 +1214,12 @@ export function PlanGeneratorPanel({
             </View>
           ) : null}
 
-          <Text className="text-sm font-semibold text-text-primary">First week</Text>
+          <Text className="text-sm font-semibold text-text-primary">{t('First week')}</Text>
           {preview.length === 0 ? (
             <Text className="text-sm text-text-muted">
-              No sessions in the preview yet. You can still activate and generate weeks on Plan.
+              {t(
+                'No sessions in the preview yet. You can still activate and generate weeks on Plan.',
+              )}
             </Text>
           ) : (
             preview.map((w, i) => {
@@ -1198,14 +1233,14 @@ export function PlanGeneratorPanel({
                   <View className="flex-row items-center gap-2">
                     <SportIcon type={w.type} size={14} />
                     <Text className="flex-1 text-sm font-semibold text-text-primary">
-                      {w.title || 'Workout'}
+                      {w.title || t('Workout')}
                     </Text>
                   </View>
                   <Text className="mt-0.5 text-xs text-text-muted">
                     {[
-                      w.type,
+                      humanizeWorkoutType(w.type),
                       dateKey ? formatDayChipLabel(dateKey) : null,
-                      w.duration != null ? `${w.duration} min` : null,
+                      w.duration != null ? t('{duration} min', { duration: w.duration }) : null,
                     ]
                       .filter(Boolean)
                       .join(' · ')}
@@ -1215,14 +1250,14 @@ export function PlanGeneratorPanel({
             })
           )}
           <Button
-            label="Activate plan"
+            label={t('Activate plan')}
             onPress={() => void onActivate()}
             loading={busy}
             disabled={busy}
             testID="plan-generator-activate"
           />
           <Button
-            label="Back to edit"
+            label={t('Back to edit')}
             variant="secondary"
             testID="plan-generator-back-edit"
             onPress={() => {

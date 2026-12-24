@@ -3,6 +3,7 @@ import { ymdToLocalEndOfDayIso, ymdToLocalStartOfDayIso } from '@/src/lib/wireDa
 
 import type { AvailabilityDay } from './api';
 import type { PlanInitializeResult, PlanStrategy, StartingPhase, VolumePreference } from './types';
+import { t, tc } from '@/src/i18n';
 
 /** Web PlanWizard mapping: ≤5 LOW, ≥10 HIGH, else MID. */
 export function volumePreferenceFromHours(hours: number): VolumePreference {
@@ -125,7 +126,7 @@ export function mapPhaseGlance(
       const name =
         (typeof block.name === 'string' && block.name.trim()) ||
         (typeof block.type === 'string' && block.type.trim()) ||
-        `Phase ${index + 1}`;
+        t('Phase {index}', { index: index + 1 });
       const weeks =
         typeof block.durationWeeks === 'number' && block.durationWeeks > 0
           ? block.durationWeeks
@@ -144,7 +145,7 @@ export function mapPhaseGlance(
       return {
         id,
         title: name,
-        weeksLabel: weeks > 0 ? `${weeks} wk` : '—',
+        weeksLabel: weeks > 0 ? t('{weeks} wk', { weeks }) : '—',
         rangeLabel,
         type,
       };
@@ -252,44 +253,44 @@ export const PLAN_STRATEGY_OPTIONS: {
 }[] = [
   {
     id: 'LINEAR',
-    label: 'Linear',
-    hint: 'Steady progression',
-    description: 'Steady progression. Classic approach.',
+    label: t('Linear'),
+    hint: t('Steady progression'),
+    description: t('Steady progression. Classic approach.'),
     sparklinePath: STRATEGY_SPARKLINE_PATHS.LINEAR,
   },
   {
     id: 'POLARIZED',
-    label: 'Polarized',
-    hint: 'Mostly easy, some hard',
-    description: '80% Easy, 20% Hard. Max freshness.',
+    label: t('Polarized'),
+    hint: t('Mostly easy, some hard'),
+    description: t('80% Easy, 20% Hard. Max freshness.'),
     sparklinePath: STRATEGY_SPARKLINE_PATHS.POLARIZED,
   },
   {
     id: 'BLOCK',
-    label: 'Block',
-    hint: 'Concentrated intensity',
-    description: 'Concentrated intensity weeks. Advanced.',
+    label: t('Block'),
+    hint: t('Concentrated intensity'),
+    description: t('Concentrated intensity weeks. Advanced.'),
     sparklinePath: STRATEGY_SPARKLINE_PATHS.BLOCK,
   },
   {
     id: 'UNDULATING',
-    label: 'Undulating',
-    hint: 'Varied daily focus',
-    description: 'Varied daily focus. Prevents plateaus.',
+    label: t('Undulating'),
+    hint: t('Varied daily focus'),
+    description: t('Varied daily focus. Prevents plateaus.'),
     sparklinePath: STRATEGY_SPARKLINE_PATHS.UNDULATING,
   },
   {
     id: 'REVERSE',
-    label: 'Reverse',
-    hint: 'Hard early, long later',
-    description: 'Intense first, then long. Ideal for Ironman/Ultras.',
+    label: t('Reverse'),
+    hint: t('Hard early, long later'),
+    description: t('Intense first, then long. Ideal for Ironman/Ultras.'),
     sparklinePath: STRATEGY_SPARKLINE_PATHS.REVERSE,
   },
   {
     id: 'MAINTENANCE',
-    label: 'Maintenance',
-    hint: 'Stay fit between goals',
-    description: 'Steady load, no peak. Stay fit between goals.',
+    label: t('Maintenance'),
+    hint: t('Stay fit between goals'),
+    description: t('Steady load, no peak. Stay fit between goals.'),
     sparklinePath: STRATEGY_SPARKLINE_PATHS.MAINTENANCE,
   },
 ];
@@ -308,32 +309,36 @@ export const RECOVERY_RHYTHM_OPTIONS: {
   {
     id: 2,
     label: '1:1',
-    hint: 'Work · recover',
-    title: 'Return to Play',
-    description:
+    hint: t('Work · recover'),
+    title: t('Return to Play'),
+    description: t(
       '1 week build, 1 week recovery. Best for injury recovery or extreme intensity blocks.',
+    ),
   },
   {
     id: 3,
     label: '2:1',
-    hint: 'Two on · one off',
-    title: 'High Recovery',
-    description: '2 weeks build, 1 week rest. Ideal for Masters (45+) and high-stress lifestyles.',
+    hint: t('Two on · one off'),
+    title: t('High Recovery'),
+    description: t(
+      '2 weeks build, 1 week rest. Ideal for Masters (45+) and high-stress lifestyles.',
+    ),
   },
   {
     id: 4,
     label: '3:1',
-    hint: 'Classic load cycle',
-    title: 'Standard Build',
-    description: '3 weeks build, 1 week rest. The classic standard for most healthy athletes.',
+    hint: t('Classic load cycle'),
+    title: t('Standard Build'),
+    description: t('3 weeks build, 1 week rest. The classic standard for most healthy athletes.'),
   },
   {
     id: 5,
     label: '4:1',
-    hint: 'Longer load block',
-    title: 'Professional',
-    description:
+    hint: t('Longer load block'),
+    title: t('Professional'),
+    description: t(
       '4 weeks build, 1 week rest. Advanced pattern for high-volume, full-time athletes.',
+    ),
   },
 ];
 
@@ -346,26 +351,30 @@ export function recommendStrategy(input: {
   if (input.volumeHours > 10) {
     return {
       strategy: 'POLARIZED',
-      rationale:
+      rationale: t(
         'With high volume (>10h), Polarized is excellent for avoiding burnout while building huge aerobic capacity.',
+      ),
     };
   }
   if (input.eventBased && input.weeksToGoal != null) {
     if (input.weeksToGoal < 8) {
       return {
         strategy: 'BLOCK',
-        rationale:
+        rationale: t(
           'With limited time (<8 weeks), Block periodization can provide a rapid fitness boost.',
+        ),
       };
     }
     return {
       strategy: 'LINEAR',
-      rationale: 'Linear periodization is the safest and most reliable way to peak for your event.',
+      rationale: t(
+        'Linear periodization is the safest and most reliable way to peak for your event.',
+      ),
     };
   }
   return {
     strategy: 'LINEAR',
-    rationale: 'Linear periodization is the best starting point for most athletes.',
+    rationale: t('Linear periodization is the best starting point for most athletes.'),
   };
 }
 
@@ -374,9 +383,9 @@ export const STARTING_PHASE_OPTIONS: {
   label: string;
   hint: string;
 }[] = [
-  { id: 'BASE', label: 'Fresh', hint: 'Start in Base' },
-  { id: 'BUILD', label: 'Ready', hint: 'Skip into Build' },
-  { id: 'PEAK', label: 'Race-ready', hint: 'Short Peak path' },
+  { id: 'BASE', label: t('Fresh'), hint: t('Start in Base') },
+  { id: 'BUILD', label: tc('athlete', 'Ready'), hint: t('Skip into Build') },
+  { id: 'PEAK', label: t('Race-ready'), hint: t('Short Peak path') },
 ];
 
 export const VOLUME_HOUR_CHIPS = [4, 5, 6, 8, 10, 12, 14, 16] as const;
@@ -400,9 +409,9 @@ export function formatGenerateProgress(
   const remainingMs = Math.max(0, timeoutMs - elapsedMs);
   const hint =
     remainingMs === 0
-      ? 'This is taking longer than expected — you can cancel and try again.'
+      ? t('This is taking longer than expected — you can cancel and try again.')
       : elapsedMs >= 30_000
-        ? 'Still working. Building a season can take a couple of minutes.'
-        : 'This usually takes under a minute.';
+        ? t('Still working. Building a season can take a couple of minutes.')
+        : t('This usually takes under a minute.');
   return { elapsedLabel, hint };
 }

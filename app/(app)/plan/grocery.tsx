@@ -11,6 +11,7 @@ import { formatWeekRangeLabel } from '@/src/features/plans/formatPlanCopy';
 import { weekRangeFromOffset } from '@/src/lib/date';
 import { mapGroceryItems } from '@/src/features/plans/mapNutritionPlan';
 import { APP_HREFS } from '@/src/linking/appHrefs';
+import { t } from '@/src/i18n';
 
 export default function PlanGroceryScreen() {
   const params = useLocalSearchParams<{ start?: string; end?: string }>();
@@ -33,7 +34,7 @@ export default function PlanGroceryScreen() {
 
   return (
     <>
-      <Stack.Screen options={{ title: 'Grocery list', headerShown: true }} />
+      <Stack.Screen options={{ title: t('Grocery list'), headerShown: true }} />
       {grocery.isLoading && !grocery.data ? (
         <ListSkeleton rows={6} />
       ) : (
@@ -45,25 +46,27 @@ export default function PlanGroceryScreen() {
           }
         >
           <Text className="mb-4 text-sm text-text-muted">
-            {rangeLabel} · ingredients from planned (non-skipped) meals
+            {t('{rangeLabel} · ingredients from planned (non-skipped) meals', { rangeLabel })}
           </Text>
 
           {grocery.isError ? (
             <View className="rounded-xl border border-danger/40 bg-tint-error p-4">
               <Text className="text-base text-danger">
-                {friendlyError(grocery.error, 'Failed to load grocery list')}
+                {friendlyError(grocery.error, t('Failed to load grocery list'))}
               </Text>
               <Pressable className="mt-3" hitSlop={8} onPress={() => void grocery.refetch()}>
-                <Text className="text-sm font-semibold text-brand">Retry</Text>
+                <Text className="text-sm font-semibold text-brand">{t('Retry')}</Text>
               </Pressable>
             </View>
           ) : items.length === 0 ? (
             <View className="gap-3" testID="plan-grocery-empty">
               <Text className="text-sm text-text-muted">
-                No grocery items yet. Generate a meal plan on the Nutrition tab, then come back.
+                {t(
+                  'No grocery items yet. Generate a meal plan on the Nutrition tab, then come back.',
+                )}
               </Text>
               <Button
-                label="Back to Plan"
+                label={t('Back to Plan')}
                 onPress={() => router.replace(APP_HREFS.plan as never)}
               />
             </View>

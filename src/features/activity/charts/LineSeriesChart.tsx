@@ -8,6 +8,7 @@ import { useThemeColors } from '@/src/theme/useThemeColors';
 import type { StreamSeries } from '../chartTypes';
 import { formatChartMinutes } from '../mapCharts';
 import { bucketStreamEnvelope, niceThreeTickDomain } from '../streamEnvelope';
+import { t, tn } from '@/src/i18n';
 
 type Props = {
   series: StreamSeries[];
@@ -47,10 +48,19 @@ function accessibleDuration(seconds: number): string {
 
 function accessibleSeriesSummary(series: StreamSeries): string {
   const values = series.points.map((point) => point.y).filter(Number.isFinite);
-  if (values.length === 0) return `${series.label}, no data`;
+  if (values.length === 0) return t('{label}, no data', { label: series.label });
   const { min: minimum, max: maximum } = extent(values);
   const average = values.reduce((total, value) => total + value, 0) / values.length;
-  return `${series.label}, minimum ${Math.round(minimum)} ${series.unit}, maximum ${Math.round(maximum)} ${series.unit}, average ${Math.round(average)} ${series.unit}`;
+  return t(
+    '{label}, minimum {minimum} {unit}, maximum {maximum} {unit}, average {average} {unit}',
+    {
+      label: series.label,
+      minimum: Math.round(minimum),
+      unit: series.unit,
+      maximum: Math.round(maximum),
+      average: Math.round(average),
+    },
+  );
 }
 
 export function LineSeriesChart({
@@ -115,8 +125,8 @@ export function LineSeriesChart({
             padT + (1 - (y - domainMin) / (domainMax - domainMin)) * innerH;
           const accessibilityLabel = `${group.series.map(accessibleSeriesSummary).join('. ')}. ${
             xUnit === 'days'
-              ? `Period ${Math.round(maxX) + 1} days`
-              : `Duration ${accessibleDuration(maxX)}`
+              ? tn(Math.round(maxX) + 1, 'Period {count} day', 'Period {count} days')
+              : t('Duration {duration}', { duration: accessibleDuration(maxX) })
           }`;
 
           return (

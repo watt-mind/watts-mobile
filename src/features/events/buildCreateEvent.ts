@@ -2,6 +2,7 @@ import { addLocalMonthsYmd, isValidCalendarYmd } from '@/src/features/log/mapLog
 import { ymdToWireDate } from '@/src/lib/wireDate';
 
 import type { CreateEventInput, EventPriority } from './types';
+import { t } from '@/src/i18n';
 
 export type EventCreateFormValues = {
   title: string;
@@ -15,15 +16,15 @@ export type EventCreateFormValues = {
 };
 
 export const EVENT_TYPE_OPTIONS = [
-  { id: 'Ride', label: 'Ride' },
-  { id: 'Run', label: 'Run' },
-  { id: 'Swim', label: 'Swim' },
-  { id: 'Triathlon', label: 'Triathlon' },
-  { id: 'Other', label: 'Other' },
+  { id: 'Ride', label: t('Ride') },
+  { id: 'Run', label: t('Run') },
+  { id: 'Swim', label: t('Swim') },
+  { id: 'Triathlon', label: t('Triathlon') },
+  { id: 'Other', label: t('Other') },
 ] as const;
 
 export const EVENT_PRIORITY_OPTIONS: { id: EventPriority | ''; label: string }[] = [
-  { id: '', label: 'None' },
+  { id: '', label: t('None') },
   { id: 'A', label: 'A' },
   { id: 'B', label: 'B' },
   { id: 'C', label: 'C' },
@@ -34,10 +35,10 @@ export function defaultEventDateYmd(monthsAhead = 2): string {
 }
 
 export function validateEventCreateForm(values: EventCreateFormValues): string | null {
-  if (!values.title.trim()) return 'Enter an event title.';
+  if (!values.title.trim()) return t('Enter an event title.');
   const date = values.date.trim();
   if (!isValidCalendarYmd(date)) {
-    return 'Enter a valid date as YYYY-MM-DD.';
+    return t('Enter a valid date as YYYY-MM-DD.');
   }
   return null;
 }

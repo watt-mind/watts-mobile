@@ -9,6 +9,7 @@ import { HealthSyncRunner } from '@/src/features/health/HealthSyncRunner';
 import { OfflineWellnessFlush } from '@/src/features/log/OfflineWellnessFlush';
 import { ScanMealQuickActionBridge } from '@/src/linking/ScanMealQuickActionBridge';
 import { useThemeColors } from '@/src/theme/useThemeColors';
+import { t } from '@/src/i18n';
 
 /**
  * Keep the tabs under every pushed (app) route so a direct push into this stack
@@ -59,7 +60,7 @@ export default function AppLayout() {
             name="daily-checkin"
             options={{
               headerShown: false,
-              title: 'Coach check-in',
+              title: t('Coach check-in'),
               presentation: 'transparentModal',
               animation: 'slide_from_bottom',
               contentStyle: { backgroundColor: 'transparent' },
@@ -69,42 +70,51 @@ export default function AppLayout() {
             name="recovery-event"
             options={{
               headerShown: true,
-              title: 'Recovery event',
+              title: t('Recovery event'),
               presentation: 'modal',
             }}
           />
-          <Stack.Screen name="athlete" options={{ headerShown: true, title: 'Athlete' }} />
-          <Stack.Screen name="invite" options={{ headerShown: false, title: 'Invite a friend' }} />
+          <Stack.Screen name="athlete" options={{ headerShown: true, title: t('Athlete') }} />
+          <Stack.Screen
+            name="invite"
+            options={{ headerShown: false, title: t('Invite a friend') }}
+          />
           <Stack.Screen
             name="activity/index"
-            options={{ headerShown: true, title: 'Activity history' }}
+            options={{ headerShown: true, title: t('Activity history') }}
           />
-          <Stack.Screen name="activity/[id]" options={{ headerShown: true, title: 'Activity' }} />
-          <Stack.Screen name="planned/[id]" options={{ headerShown: true, title: 'Workout' }} />
+          <Stack.Screen
+            name="activity/[id]"
+            options={{ headerShown: true, title: t('Activity') }}
+          />
+          <Stack.Screen name="planned/[id]" options={{ headerShown: true, title: t('Workout') }} />
           <Stack.Screen
             name="upcoming/index"
-            options={{ headerShown: true, title: 'Upcoming workouts' }}
+            options={{ headerShown: true, title: t('Upcoming workouts') }}
           />
-          <Stack.Screen name="events/index" options={{ headerShown: true, title: 'Events' }} />
+          <Stack.Screen name="events/index" options={{ headerShown: true, title: t('Events') }} />
           <Stack.Screen
             name="events/new"
-            options={{ headerShown: true, title: 'New event', presentation: 'modal' }}
+            options={{ headerShown: true, title: t('New event'), presentation: 'modal' }}
           />
-          <Stack.Screen name="events/[id]" options={{ headerShown: true, title: 'Event' }} />
-          <Stack.Screen name="goals/index" options={{ headerShown: true, title: 'Goals' }} />
+          <Stack.Screen name="events/[id]" options={{ headerShown: true, title: t('Event') }} />
+          <Stack.Screen name="goals/index" options={{ headerShown: true, title: t('Goals') }} />
           <Stack.Screen
             name="goals/new"
-            options={{ headerShown: true, title: 'New goal', presentation: 'modal' }}
+            options={{ headerShown: true, title: t('New goal'), presentation: 'modal' }}
           />
-          <Stack.Screen name="goals/[id]" options={{ headerShown: true, title: 'Goal' }} />
+          <Stack.Screen name="goals/[id]" options={{ headerShown: true, title: t('Goal') }} />
           <Stack.Screen
             name="plan/create"
-            options={{ headerShown: true, title: 'Create plan', presentation: 'modal' }}
+            options={{ headerShown: true, title: t('Create plan'), presentation: 'modal' }}
           />
-          <Stack.Screen name="plan/blocks" options={{ headerShown: true, title: 'Edit blocks' }} />
+          <Stack.Screen
+            name="plan/blocks"
+            options={{ headerShown: true, title: t('Edit blocks') }}
+          />
           <Stack.Screen
             name="plan/grocery"
-            options={{ headerShown: true, title: 'Grocery list' }}
+            options={{ headerShown: true, title: t('Grocery list') }}
           />
           <Stack.Screen
             name="health-sync"
@@ -112,27 +122,27 @@ export default function AppLayout() {
           />
           <Stack.Screen
             name="health-history"
-            options={{ headerShown: true, title: 'Sync history' }}
+            options={{ headerShown: true, title: t('Sync history') }}
           />
           <Stack.Screen
             name="health-workouts"
-            options={{ headerShown: true, title: 'Recent workouts' }}
+            options={{ headerShown: true, title: t('Recent workouts') }}
           />
           <Stack.Screen
             name="connected-apps"
-            options={{ headerShown: true, title: 'Connected apps' }}
+            options={{ headerShown: true, title: t('Connected apps') }}
           />
           <Stack.Screen
             name="paywall"
-            options={{ headerShown: true, title: 'Upgrade', presentation: 'modal' }}
+            options={{ headerShown: true, title: t('Upgrade'), presentation: 'modal' }}
           />
           <Stack.Screen
             name="sports/index"
-            options={{ headerShown: true, title: 'Sports & thresholds' }}
+            options={{ headerShown: true, title: t('Sports & thresholds') }}
           />
           <Stack.Screen
             name="sports/[id]"
-            options={{ headerShown: true, title: 'Sport profile' }}
+            options={{ headerShown: true, title: t('Sport profile') }}
           />
         </Stack>
       </AiConsentGate>

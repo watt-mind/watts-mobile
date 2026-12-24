@@ -1,3 +1,5 @@
+import { t } from '@/src/i18n';
+
 /**
  * "Save Photos to Library" decision logic for meal capture (CW-475).
  *
@@ -76,7 +78,7 @@ export async function saveMealPhotoToLibrary(
   } catch (err) {
     return {
       status: 'error',
-      message: errorMessage(err, 'Could not check photo library permission'),
+      message: errorMessage(err, t('Could not check photo library permission')),
     };
   }
 
@@ -87,7 +89,10 @@ export async function saveMealPhotoToLibrary(
   try {
     await port.save(input.uri);
   } catch (err) {
-    return { status: 'error', message: errorMessage(err, 'Could not save photo to your library') };
+    return {
+      status: 'error',
+      message: errorMessage(err, t('Could not save photo to your library')),
+    };
   }
 
   return { status: 'saved' };
@@ -116,18 +121,23 @@ export function resolveSaveToLibraryFeedback(outcome: SaveToLibraryOutcome): Sav
     case 'denied':
       return outcome.canAskAgain
         ? {
-            notice:
+            notice: t(
               'Meal photo was not saved to your library — photo access was declined. Your meal was still analyzed.',
+            ),
             disableSetting: false,
           }
         : {
-            notice:
+            notice: t(
               'Coach Watts cannot save meal photos without photo library access, so “Save Photos to Library” has been turned off. Allow photo access in system settings to turn it back on.',
+            ),
             disableSetting: true,
           };
     case 'error':
       return {
-        notice: `Meal photo was not saved to your library (${outcome.message}). Your meal was still analyzed.`,
+        notice: t(
+          'Meal photo was not saved to your library ({message}). Your meal was still analyzed.',
+          { message: outcome.message },
+        ),
         disableSetting: false,
       };
   }

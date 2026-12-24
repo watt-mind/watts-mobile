@@ -1,6 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
 import type { MonthlyMetric } from './types';
+import { t } from '@/src/i18n';
 
 const STORAGE_KEY = 'watts.stats.monthlyProgress.metric.v1';
 
@@ -63,13 +64,13 @@ export function subscribeMonthlyProgressMetric(listener: () => void): () => void
 export function monthlyMetricLabel(metric: MonthlyMetric): string {
   switch (metric) {
     case 'duration':
-      return 'Duration';
+      return t('Duration');
     case 'distance':
-      return 'Distance';
+      return t('Distance');
     case 'elevation':
-      return 'Elevation';
+      return t('Elevation');
     case 'count':
-      return 'Count';
+      return t('Count');
     default:
       return 'TSS';
   }

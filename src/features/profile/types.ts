@@ -15,6 +15,8 @@ export type AthleteProfile = {
   distanceUnits: DistanceUnits;
   temperatureUnits: TemperatureUnits;
   timezone: string | null;
+  /** The language the coach writes in, such as `Hungarian`. Older servers leave it out. */
+  language?: string | null;
   /** Missing until the profile is fetched: like `email` and `dob`, it isn't kept offline. */
   aiContext?: string | null;
   ftp: number | null;

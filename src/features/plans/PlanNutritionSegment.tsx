@@ -27,6 +27,7 @@ import { MealRecommendationPickerSheet } from './MealRecommendationPickerSheet';
 import { weekRangeFromOffset } from '@/src/lib/date';
 import { mapNutritionPlanDays, weekHasSelectedMeals } from './mapNutritionPlan';
 import type { NutritionPlanApi, NutritionPlanMealView, NutritionPlanWindowView } from './types';
+import { t, tn } from '@/src/i18n';
 
 type NutritionSubmode = 'strategy' | 'plan';
 
@@ -41,7 +42,7 @@ function NutritionSubmodeSegment({
     <View testID="plan-nutrition-submode" className="mb-1 flex-row items-center gap-4">
       {(['strategy', 'plan'] as const).map((value) => {
         const selected = mode === value;
-        const label = value === 'strategy' ? 'Strategy' : 'Plan';
+        const label = value === 'strategy' ? t('Strategy') : t('Plan');
         return (
           <AnimatedPressable
             key={value}
@@ -110,12 +111,14 @@ export function PlanNutritionSegment() {
   if (!trackingOn) {
     return (
       <View testID="plan-nutrition-tracking-off" className="gap-4 px-6 pt-6">
-        <Text className="text-2xl font-semibold text-text-primary">Nutrition tracking is off</Text>
+        <Text className="text-2xl font-semibold text-text-primary">
+          {t('Nutrition tracking is off')}
+        </Text>
         <Text className="text-sm text-text-muted">
-          Turn on tracking in Settings → Nutrition to see strategy and plan meals here.
+          {t('Turn on tracking in Settings → Nutrition to see strategy and plan meals here.')}
         </Text>
         <Button
-          label="Open Nutrition settings"
+          label={t('Open Nutrition settings')}
           onPress={() => router.push(APP_HREFS.settingsNutrition as Href)}
         />
       </View>
@@ -130,7 +133,7 @@ export function PlanNutritionSegment() {
       hapticSuccess();
     } catch (err) {
       hapticError();
-      setError(friendlyError(err, 'Something went wrong'));
+      setError(friendlyError(err, t('Something went wrong')));
     } finally {
       setBusy(null);
     }
@@ -148,7 +151,7 @@ export function PlanNutritionSegment() {
   };
 
   const generateDraft = () =>
-    void run('Generating meal plan', () =>
+    void run(t('Generating meal plan'), () =>
       generate.mutateAsync({ startDate: range.start, endDate: range.end }),
     );
 
@@ -182,9 +185,9 @@ export function PlanNutritionSegment() {
                 setWeekOffset((o) => o - 1);
               }}
               accessibilityRole="button"
-              accessibilityLabel="Previous week"
+              accessibilityLabel={t('Previous week')}
             >
-              <Text className="text-sm font-semibold text-brand">Previous</Text>
+              <Text className="text-sm font-semibold text-brand">{t('Previous')}</Text>
             </AnimatedPressable>
             <View className="items-center px-2">
               <Text className="text-sm font-semibold text-text-primary">{weekLabel}</Text>
@@ -194,11 +197,11 @@ export function PlanNutritionSegment() {
                   disabled={Boolean(busy)}
                   onPress={jumpToCurrentWeek}
                   accessibilityRole="button"
-                  accessibilityLabel="Jump to this week"
+                  accessibilityLabel={t('Jump to this week')}
                   className="mt-1"
                   testID="plan-nutrition-this-week"
                 >
-                  <Text className="text-xs font-semibold text-brand">This week</Text>
+                  <Text className="text-xs font-semibold text-brand">{t('This week')}</Text>
                 </AnimatedPressable>
               ) : null}
             </View>
@@ -210,9 +213,9 @@ export function PlanNutritionSegment() {
                 setWeekOffset((o) => o + 1);
               }}
               accessibilityRole="button"
-              accessibilityLabel="Next week"
+              accessibilityLabel={t('Next week')}
             >
-              <Text className="text-sm font-semibold text-brand">Next</Text>
+              <Text className="text-sm font-semibold text-brand">{t('Next')}</Text>
             </AnimatedPressable>
           </View>
 
@@ -223,11 +226,12 @@ export function PlanNutritionSegment() {
               {!hasMeals ? (
                 <View className="gap-3" testID="plan-nutrition-empty">
                   <Text className="text-sm text-text-muted">
-                    No meals selected this week yet. Generate a draft to fill fueling windows from
-                    your catalog.
+                    {t(
+                      'No meals selected this week yet. Generate a draft to fill fueling windows from your catalog.',
+                    )}
                   </Text>
                   <Button
-                    label="Generate draft"
+                    label={t('Generate draft')}
                     onPress={generateDraft}
                     loading={Boolean(busy)}
                     disabled={Boolean(busy)}
@@ -238,17 +242,17 @@ export function PlanNutritionSegment() {
                     disabled={Boolean(busy)}
                     onPress={openGrocery}
                     accessibilityRole="button"
-                    accessibilityLabel="Grocery list"
+                    accessibilityLabel={t('Grocery list')}
                     className="self-start py-1"
                   >
-                    <Text className="text-sm font-semibold text-brand">Grocery list</Text>
+                    <Text className="text-sm font-semibold text-brand">{t('Grocery list')}</Text>
                   </AnimatedPressable>
                 </View>
               ) : (
                 <View className="flex-row items-center justify-between gap-3">
                   <Button
                     className="flex-1"
-                    label="Regenerate draft"
+                    label={t('Regenerate draft')}
                     variant="secondary"
                     disabled={Boolean(busy)}
                     onPress={generateDraft}
@@ -258,10 +262,10 @@ export function PlanNutritionSegment() {
                     disabled={Boolean(busy)}
                     onPress={openGrocery}
                     accessibilityRole="button"
-                    accessibilityLabel="Grocery list"
+                    accessibilityLabel={t('Grocery list')}
                     className="py-1"
                   >
-                    <Text className="text-sm font-semibold text-brand">Grocery</Text>
+                    <Text className="text-sm font-semibold text-brand">{t('Grocery')}</Text>
                   </AnimatedPressable>
                 </View>
               )}
@@ -290,19 +294,23 @@ export function PlanNutritionSegment() {
                               {day.workoutTitles.join(' · ')}
                             </Text>
                           ) : (
-                            <Text className="mt-0.5 text-xs text-text-muted">Rest day</Text>
+                            <Text className="mt-0.5 text-xs text-text-muted">{t('Rest day')}</Text>
                           )}
                         </View>
 
                         {day.targetCarbsTotal ? (
                           <View className="items-end">
                             <Text className="text-sm font-semibold text-text-primary">
-                              {day.targetCarbsTotal}g carbs
+                              {t('{targetCarbsTotal}g carbs', {
+                                targetCarbsTotal: day.targetCarbsTotal,
+                              })}
                             </Text>
                             <Text className="text-xs text-text-muted">
                               {day.plannedCarbsTotal
-                                ? `${day.plannedCarbsTotal}g planned`
-                                : '0g planned'}
+                                ? t('{plannedCarbsTotal}g planned', {
+                                    plannedCarbsTotal: day.plannedCarbsTotal,
+                                  })
+                                : t('0g planned')}
                             </Text>
                           </View>
                         ) : null}
@@ -313,9 +321,16 @@ export function PlanNutritionSegment() {
                         <Text className="text-xs text-text-muted">
                           {day.meals.length === 0
                             ? day.windows.length > 0
-                              ? `${day.windows.length} windows · no meals locked`
-                              : 'No meals selected'
-                            : `${day.meals.length} / ${day.windows.length} meals locked`}
+                              ? tn(
+                                  day.windows.length,
+                                  '{count} window · no meals locked',
+                                  '{count} windows · no meals locked',
+                                )
+                              : t('No meals selected')
+                            : t('{locked} / {total} meals locked', {
+                                locked: day.meals.length,
+                                total: day.windows.length,
+                              })}
                         </Text>
                       </View>
                     </AnimatedPressable>
@@ -334,17 +349,19 @@ export function PlanNutritionSegment() {
               {selectedDay?.weekdayLabel}
             </Text>
             <Button
-              label="Regenerate day fueling"
+              label={t('Regenerate day fueling')}
               variant="secondary"
               disabled={Boolean(busy)}
               onPress={() => {
                 if (!selectedDateKey) return;
-                void run('Regenerating day', () => regenDay.mutateAsync(selectedDateKey));
+                void run(t('Regenerating day'), () => regenDay.mutateAsync(selectedDateKey));
               }}
             />
             <View className="mt-3 gap-2">
               {(selectedDay?.windows ?? []).length === 0 ? (
-                <Text className="text-sm text-text-muted">No fueling windows for this day.</Text>
+                <Text className="text-sm text-text-muted">
+                  {t('No fueling windows for this day.')}
+                </Text>
               ) : (
                 (selectedDay?.windows ?? []).map((window) => (
                   <WindowRow
@@ -357,7 +374,7 @@ export function PlanNutritionSegment() {
                     }}
                     onAction={(action) => {
                       if (!window.meal) return;
-                      void run('Updating meal', () =>
+                      void run(t('Updating meal'), () =>
                         patchMeal.mutateAsync({ mealId: window.meal!.id, action }),
                       );
                     }}
@@ -366,7 +383,11 @@ export function PlanNutritionSegment() {
               )}
             </View>
             <View className="mt-4">
-              <Button label="Close" variant="secondary" onPress={() => setSelectedDateKey(null)} />
+              <Button
+                label={t('Close')}
+                variant="secondary"
+                onPress={() => setSelectedDateKey(null)}
+              />
             </View>
           </BottomSheet>
 
@@ -455,9 +476,11 @@ function WindowRow({
   onAction: (action: 'complete' | 'skip' | 'unlock') => void;
 }) {
   const targets = [
-    window.targetCarbs > 0 ? `${window.targetCarbs}g C` : null,
-    window.targetProtein > 0 ? `${window.targetProtein}g P` : null,
-    window.targetKcal > 0 ? `${window.targetKcal} kcal` : null,
+    window.targetCarbs > 0 ? t('{targetCarbs}g C', { targetCarbs: window.targetCarbs }) : null,
+    window.targetProtein > 0
+      ? t('{targetProtein}g P', { targetProtein: window.targetProtein })
+      : null,
+    window.targetKcal > 0 ? t('{targetKcal} kcal', { targetKcal: window.targetKcal }) : null,
   ]
     .filter(Boolean)
     .join(' · ');
@@ -472,7 +495,7 @@ function WindowRow({
       >
         <Text className="text-sm font-medium text-text-primary">{window.label}</Text>
         {meta ? <Text className="mt-0.5 text-xs text-text-muted">{meta}</Text> : null}
-        <Text className="mt-1 text-xs text-text-muted">No meal locked</Text>
+        <Text className="mt-1 text-xs text-text-muted">{t('No meal locked')}</Text>
         <AnimatedPressable
           hitSlop={8}
           disabled={busy}
@@ -480,9 +503,9 @@ function WindowRow({
           className="mt-2 self-start"
           testID={`plan-nutrition-pick-${window.key}`}
           accessibilityRole="button"
-          accessibilityLabel={`Choose meal for ${window.label}`}
+          accessibilityLabel={t('Choose meal for {label}', { label: window.label })}
         >
-          <Text className="text-sm font-semibold text-brand">Choose meal</Text>
+          <Text className="text-sm font-semibold text-brand">{t('Choose meal')}</Text>
         </AnimatedPressable>
       </View>
     );
@@ -516,16 +539,16 @@ function MealActions({
       <Text className="mt-0.5 text-xs text-text-muted">{humanizeMealStatus(meal.status)}</Text>
       <View className="mt-2 flex-row flex-wrap gap-4">
         <AnimatedPressable hitSlop={8} disabled={busy} onPress={() => onAction('complete')}>
-          <Text className="text-sm font-semibold text-brand">Done</Text>
+          <Text className="text-sm font-semibold text-brand">{t('Done')}</Text>
         </AnimatedPressable>
         <AnimatedPressable hitSlop={8} disabled={busy} onPress={() => onAction('skip')}>
-          <Text className="text-sm font-semibold text-text-muted">Skip</Text>
+          <Text className="text-sm font-semibold text-text-muted">{t('Skip')}</Text>
         </AnimatedPressable>
         <AnimatedPressable hitSlop={8} disabled={busy} onPress={() => onAction('unlock')}>
-          <Text className="text-sm font-semibold text-text-muted">Unlock</Text>
+          <Text className="text-sm font-semibold text-text-muted">{t('Unlock')}</Text>
         </AnimatedPressable>
         <AnimatedPressable hitSlop={8} disabled={busy} onPress={onReplace}>
-          <Text className="text-sm font-semibold text-brand">Replace</Text>
+          <Text className="text-sm font-semibold text-brand">{t('Replace')}</Text>
         </AnimatedPressable>
       </View>
     </View>

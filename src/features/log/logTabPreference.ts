@@ -1,4 +1,5 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { t } from '@/src/i18n';
 
 export type LogSection = 'recovery' | 'wellness' | 'nutrition' | 'measurements';
 
@@ -94,12 +95,12 @@ export function logTabPreferenceLabel(
   nutritionEnabled: boolean,
 ): string {
   if (preference === 'auto') {
-    return nutritionEnabled ? 'Automatic (Nutrition)' : 'Automatic (Recovery)';
+    return nutritionEnabled ? t('Automatic (Nutrition)') : t('Automatic (Recovery)');
   }
-  if (preference === 'nutrition') return 'Nutrition';
-  if (preference === 'recovery') return 'Recovery';
-  if (preference === 'measurements') return 'Measurements';
-  return 'Wellness';
+  if (preference === 'nutrition') return t('Nutrition');
+  if (preference === 'recovery') return t('Recovery');
+  if (preference === 'measurements') return t('Measurements');
+  return t('Wellness');
 }
 
 /** Test helper */

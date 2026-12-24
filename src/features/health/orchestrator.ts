@@ -39,6 +39,7 @@ import { LOOKBACK_DAYS } from './types';
 import { uploadWellnessPayload } from './uploadWellness';
 import { uploadPlatformWorkout } from './uploadWorkout';
 import { clearWatermarks, resolveReadWindow, setWatermark } from './watermarks';
+import { t } from '@/src/i18n';
 
 let inFlight: Promise<SyncPassResult> | null = null;
 
@@ -246,7 +247,7 @@ async function syncWellnessSampleLocked(
     return 'synced';
   } catch (err) {
     if (generation !== undefined && !isHealthSyncGenerationCurrent(generation)) return 'cancelled';
-    const message = err instanceof Error ? err.message : 'Upload failed';
+    const message = err instanceof Error ? err.message : t('Upload failed');
     item = completeLedgerFailure(item, message);
     await saveLedgerItem(item);
     return 'failed';
@@ -315,7 +316,10 @@ async function syncWorkoutSessionLocked(
     if (existing.attemptCount >= MAX_PENDING_UPLOAD_ROUNDS) {
       const abandoned = completeLedgerFailure(
         existing,
-        `Server accepted the workout but never returned an id (${existing.attemptCount} attempts). Tap Retry to try again.`,
+        t(
+          'Server accepted the workout but never returned an id ({attemptCount} attempts). Tap Retry to try again.',
+          { attemptCount: existing.attemptCount },
+        ),
       );
       if (generation !== undefined && !isHealthSyncGenerationCurrent(generation))
         return 'cancelled';
@@ -379,7 +383,7 @@ async function syncWorkoutSessionLocked(
     return 'synced';
   } catch (err) {
     if (generation !== undefined && !isHealthSyncGenerationCurrent(generation)) return 'cancelled';
-    const message = err instanceof Error ? err.message : 'Upload failed';
+    const message = err instanceof Error ? err.message : t('Upload failed');
     item = completeLedgerFailure(item, message);
     await saveLedgerItem(item);
     return 'failed';
@@ -660,13 +664,13 @@ async function retryLedgerItemImpl(id: string): Promise<void> {
   if (!item) throw new Error('Sync item not found');
 
   if (item.kind === 'wellness') {
-    if (!item.localDate) throw await failLedgerItemWith(item, 'Missing wellness date');
+    if (!item.localDate) throw await failLedgerItemWith(item, t('Missing wellness date'));
     // Widen the read so it covers this item's own day, not just the pass window.
     const lookbackDays = retryLookbackDays(item.localDate);
     const samples = await readPlatformWellness({ lookbackDays });
     const sample = samples.find((s) => s.date === item.localDate);
     if (!sample || !sampleHasMetrics(sample)) {
-      throw await failLedgerItemWith(item, 'No on-device metrics for that day');
+      throw await failLedgerItemWith(item, t('No on-device metrics for that day'));
     }
     const status = await syncWellnessSample(sample, true, generation);
     if (status === 'failed') await throwLedgerFailure(id);
@@ -680,7 +684,7 @@ async function retryLedgerItemImpl(id: string): Promise<void> {
   const sessions = await readPlatformWorkouts({ lookbackDays });
   const sessionId = id.replace(/^workout:/, '');
   const session = sessions.find((s) => s.platformSessionId === sessionId);
-  if (!session) throw await failLedgerItemWith(item, 'Workout no longer on device');
+  if (!session) throw await failLedgerItemWith(item, t('Workout no longer on device'));
   const remotes = await fetchRemoteWorkoutsForMatch(lookbackDays);
   const status = await syncWorkoutSession(session, remotes, true, generation);
   if (status === 'failed' || status === 'abandoned') await throwLedgerFailure(id);
@@ -727,7 +731,7 @@ export async function syncUnsyncedWorkouts(): Promise<SyncUnsyncedWorkoutsResult
   return trackManualSync(syncUnsyncedWorkoutsImpl());
 }
 
-const UNREADABLE_WORKOUT_ERROR = 'Workout is no longer readable on this device';
+const UNREADABLE_WORKOUT_ERROR = t('Workout is no longer readable on this device');
 
 /** Write the reason a listed workout could not be re-read onto its ledger row. */
 async function recordUnreadableWorkout(

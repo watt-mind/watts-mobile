@@ -2,6 +2,7 @@ import { NativeTabs } from 'expo-router/unstable-native-tabs';
 
 import { useUnreadNotificationsCount } from '@/src/features/notifications/useNotifications';
 import { useThemeColors } from '@/src/theme/useThemeColors';
+import { t } from '@/src/i18n';
 
 function moreBadgeLabel(count: number): string | null {
   if (count <= 0) return null;
@@ -29,21 +30,21 @@ export default function TabsLayout() {
     >
       <NativeTabs.Trigger name="today" contentStyle={tabContentStyle}>
         <NativeTabs.Trigger.Icon sf={{ default: 'sun.max', selected: 'sun.max.fill' }} md="sunny" />
-        <NativeTabs.Trigger.Label>Today</NativeTabs.Trigger.Label>
+        <NativeTabs.Trigger.Label>{t('Today')}</NativeTabs.Trigger.Label>
       </NativeTabs.Trigger>
       <NativeTabs.Trigger name="plan" contentStyle={tabContentStyle}>
         <NativeTabs.Trigger.Icon
           sf={{ default: 'calendar', selected: 'calendar' }}
           md="calendar_month"
         />
-        <NativeTabs.Trigger.Label>Plan</NativeTabs.Trigger.Label>
+        <NativeTabs.Trigger.Label>{t('Plan')}</NativeTabs.Trigger.Label>
       </NativeTabs.Trigger>
       <NativeTabs.Trigger name="log" contentStyle={tabContentStyle}>
         <NativeTabs.Trigger.Icon
           sf={{ default: 'square.and.pencil', selected: 'square.and.pencil' }}
           md="edit_note"
         />
-        <NativeTabs.Trigger.Label>Log</NativeTabs.Trigger.Label>
+        <NativeTabs.Trigger.Label>{t('Log')}</NativeTabs.Trigger.Label>
       </NativeTabs.Trigger>
       <NativeTabs.Trigger name="coach" disableAutomaticContentInsets contentStyle={tabContentStyle}>
         <NativeTabs.Trigger.Icon
@@ -53,14 +54,14 @@ export default function TabsLayout() {
           }}
           md="forum"
         />
-        <NativeTabs.Trigger.Label>Coach</NativeTabs.Trigger.Label>
+        <NativeTabs.Trigger.Label>{t('Coach')}</NativeTabs.Trigger.Label>
       </NativeTabs.Trigger>
       <NativeTabs.Trigger name="more" role="more" contentStyle={tabContentStyle}>
         <NativeTabs.Trigger.Icon
           sf={{ default: 'ellipsis.circle', selected: 'ellipsis.circle.fill' }}
           md="more_horiz"
         />
-        <NativeTabs.Trigger.Label>More</NativeTabs.Trigger.Label>
+        <NativeTabs.Trigger.Label>{t('More')}</NativeTabs.Trigger.Label>
         {moreBadge ? <NativeTabs.Trigger.Badge>{moreBadge}</NativeTabs.Trigger.Badge> : null}
       </NativeTabs.Trigger>
     </NativeTabs>

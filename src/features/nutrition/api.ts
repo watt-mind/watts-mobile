@@ -11,6 +11,7 @@ import type {
   NutritionUploadPayload,
 } from './types';
 import type { MealRecommendationOption } from '@/src/features/plans/types';
+import { t } from '@/src/i18n';
 
 export type NutritionItemPatchAction = 'add' | 'update' | 'delete';
 
@@ -467,7 +468,7 @@ export async function requestMealRecommendationOptions(
         isQuotaFailure(rec.contextJson) ||
         isQuotaFailure(rec.resultJson)
       ) {
-        throw new ApiError('Meal recommendation limit reached — try again later', 429, rec);
+        throw new ApiError(t('Meal recommendation limit reached — try again later'), 429, rec);
       }
       throw new Error(
         typeof rec.message === 'string' && rec.message.trim()
@@ -482,7 +483,7 @@ export async function requestMealRecommendationOptions(
       if (options?.length) return options;
       if (isQuotaFailure(rec.resultJson)) {
         throw new ApiError(
-          'Meal recommendation limit reached — try again later',
+          t('Meal recommendation limit reached — try again later'),
           429,
           rec.resultJson,
         );
@@ -608,7 +609,7 @@ function positiveNumber(value: unknown): number | undefined {
 export function normalizeFoodItemResult(item: unknown): FoodItemResult {
   if (!isRecord(item)) {
     return {
-      name: 'Unknown Food',
+      name: t('Unknown Food'),
       nutrients_per_100g: { calories_kcal: 0, protein_g: 0, carbs_g: 0, fat_g: 0 },
     };
   }

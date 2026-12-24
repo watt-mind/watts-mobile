@@ -18,6 +18,7 @@ import { useOfflineCached } from '@/src/hooks/useOfflineCached';
 import { hapticLight } from '@/src/lib/haptics';
 import { APP_HREFS } from '@/src/linking/appHrefs';
 import { useThemeColors } from '@/src/theme/useThemeColors';
+import { t } from '@/src/i18n';
 
 export default function UpcomingEventsListScreen() {
   const theme = useThemeColors();
@@ -53,17 +54,17 @@ export default function UpcomingEventsListScreen() {
     <>
       <Stack.Screen
         options={{
-          title: 'Events',
+          title: t('Events'),
           headerShown: true,
           headerRight: () => (
             <AnimatedPressable
               accessibilityRole="button"
-              accessibilityLabel="Create event"
+              accessibilityLabel={t('Create event')}
               hitSlop={8}
               className="px-1"
               onPress={openCreate}
             >
-              <Text className="text-sm font-semibold text-brand">Add</Text>
+              <Text className="text-sm font-semibold text-brand">{t('Add')}</Text>
             </AnimatedPressable>
           ),
         }}
@@ -73,10 +74,10 @@ export default function UpcomingEventsListScreen() {
       ) : isError && !data ? (
         <View className="flex-1 bg-surface px-6 pt-6">
           <Text className="text-danger">
-            {friendlyError(error, 'Failed to load upcoming events')}
+            {friendlyError(error, t('Failed to load upcoming events'))}
           </Text>
           <AnimatedPressable className="mt-4" hitSlop={8} onPress={() => void refetch()}>
-            <Text className="text-sm font-semibold text-brand">Try again</Text>
+            <Text className="text-sm font-semibold text-brand">{t('Try again')}</Text>
           </AnimatedPressable>
         </View>
       ) : (
@@ -95,13 +96,17 @@ export default function UpcomingEventsListScreen() {
 
           {!data || data.length === 0 ? (
             <View className="pt-8">
-              <Text className="text-base text-text-muted">No upcoming race or life events.</Text>
+              <Text className="text-base text-text-muted">
+                {t('No upcoming race or life events.')}
+              </Text>
               <AnimatedPressable className="mt-4" hitSlop={8} onPress={openCreate}>
-                <Text className="text-sm font-semibold text-brand">Create event</Text>
+                <Text className="text-sm font-semibold text-brand">{t('Create event')}</Text>
               </AnimatedPressable>
               {instanceUrl ? (
                 <AnimatedPressable className="mt-3" hitSlop={8} onPress={() => void openWeb()}>
-                  <Text className="text-sm font-semibold text-brand">Manage events on web</Text>
+                  <Text className="text-sm font-semibold text-brand">
+                    {t('Manage events on web')}
+                  </Text>
                 </AnimatedPressable>
               ) : null}
             </View>
@@ -112,7 +117,9 @@ export default function UpcomingEventsListScreen() {
               ))}
               {instanceUrl ? (
                 <AnimatedPressable className="mt-4" hitSlop={8} onPress={() => void openWeb()}>
-                  <Text className="text-sm font-semibold text-brand">Manage events on web</Text>
+                  <Text className="text-sm font-semibold text-brand">
+                    {t('Manage events on web')}
+                  </Text>
                 </AnimatedPressable>
               ) : null}
             </View>

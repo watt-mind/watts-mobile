@@ -17,6 +17,7 @@ import type {
   WellnessOverviewMetric,
   WellnessTrendPoint,
 } from './types';
+import { t } from '@/src/i18n';
 
 function asFiniteNumber(value: unknown): number | null {
   if (typeof value !== 'number' || !Number.isFinite(value)) return null;
@@ -114,25 +115,37 @@ export function heuristicCoachNote(input: {
   const { recoveryScore, hrv, sleepHours, restingHr, restingHrTrendPercent } = input;
 
   if (recoveryScore != null && recoveryScore >= 67) {
-    return "You're well recovered! This is a great day for high-intensity training or hard workouts. Your body is ready to handle significant stress.";
+    return t(
+      "You're well recovered! This is a great day for high-intensity training or hard workouts. Your body is ready to handle significant stress.",
+    );
   }
   if (hrv != null && hrv >= 60 && sleepHours != null && sleepHours >= 7.5) {
-    return "Good recovery metrics indicate you're ready for challenging training. Consider intervals, tempo runs, or strength work.";
+    return t(
+      "Good recovery metrics indicate you're ready for challenging training. Consider intervals, tempo runs, or strength work.",
+    );
   }
   if ((recoveryScore != null && recoveryScore >= 34) || (hrv != null && hrv >= 40)) {
-    return 'Moderate recovery suggests sticking to moderate-intensity training. Good day for aerobic base work, technique sessions, or moderate volume.';
+    return t(
+      'Moderate recovery suggests sticking to moderate-intensity training. Good day for aerobic base work, technique sessions, or moderate volume.',
+    );
   }
   if (
     (recoveryScore != null && recoveryScore < 34) ||
     (hrv != null && hrv < 40) ||
     (sleepHours != null && sleepHours < 6.5)
   ) {
-    return 'Your body needs recovery. Focus on easy aerobic work, mobility, or consider a rest day. Quality recovery now will pay dividends later.';
+    return t(
+      'Your body needs recovery. Focus on easy aerobic work, mobility, or consider a rest day. Quality recovery now will pay dividends later.',
+    );
   }
   if (restingHr != null && restingHrTrendPercent != null && restingHrTrendPercent > 3) {
-    return 'Elevated resting heart rate suggests your body is under stress. Prioritize recovery activities like easy movement, stretching, or complete rest.';
+    return t(
+      'Elevated resting heart rate suggests your body is under stress. Prioritize recovery activities like easy movement, stretching, or complete rest.',
+    );
   }
-  return 'Listen to your body and adjust training intensity based on how you feel throughout your session.';
+  return t(
+    'Listen to your body and adjust training intensity based on how you feel throughout your session.',
+  );
 }
 
 export type WellnessOverviewUnits = {
@@ -206,45 +219,45 @@ export function mapWellnessOverview(
     metric('hrv', 'HRV', hrv != null ? Math.round(hrv) : null, 'ms', hrvTrendPercent),
     metric(
       'sleep',
-      'Sleep',
+      t('Sleep'),
       sleepHours != null ? Number(sleepHours.toFixed(1)) : null,
-      'hrs',
+      t('hrs'),
       sleepTrendPercent,
     ),
     metric(
       'restingHr',
-      'Resting HR',
+      t('Resting HR'),
       restingHr != null ? Math.round(restingHr) : null,
-      'bpm',
+      t('bpm'),
       rhrTrendPercent,
       true,
     ),
     metric(
       'recoveryScore',
-      'Recovery',
+      t('Recovery'),
       recoveryScore != null ? Math.round(recoveryScore) : null,
       '%',
       recoveryTrendPercent,
     ),
-    metric('readiness', 'Readiness', readiness != null ? Math.round(readiness) : null, '', null),
+    metric('readiness', t('Readiness'), readiness != null ? Math.round(readiness) : null, '', null),
     // Plausibility runs on kg (ratio comparison, unit-invariant); only display converts.
     metric(
       'weight',
-      'Weight',
+      t('Weight'),
       kgToDisplayWeight(weight, units.weightUnits),
       weightUnitLabel(units.weightUnits),
       null,
     ),
-    metric('stress', 'Stress', stress != null ? Math.round(stress) : null, '', null),
-    metric('mood', 'Mood', mood != null ? Math.round(mood) : null, '', null),
+    metric('stress', t('Stress'), stress != null ? Math.round(stress) : null, '', null),
+    metric('mood', t('Mood'), mood != null ? Math.round(mood) : null, '', null),
     metric('spo2', 'SpO2', spo2 != null ? Math.round(spo2) : null, '%', null),
-    metric('bloodPressure', 'Blood pressure', bloodPressure, 'mmHg', null),
+    metric('bloodPressure', t('Blood pressure'), bloodPressure, 'mmHg', null),
   ].filter((m): m is WellnessOverviewMetric => m != null);
 
   const barSeries: WellnessBarSeries[] = [];
   const sleepBars = lastSevenDays(sleepTrend?.history ?? []);
   if (sleepBars.some((p) => p.value != null)) {
-    barSeries.push({ key: 'sleep', label: 'Sleep', unit: 'hrs', points: sleepBars });
+    barSeries.push({ key: 'sleep', label: t('Sleep'), unit: t('hrs'), points: sleepBars });
   }
   const hrvBars = lastSevenDays(hrvTrend?.history ?? []);
   if (hrvBars.some((p) => p.value != null)) {
@@ -252,13 +265,13 @@ export function mapWellnessOverview(
   }
   const rhrBars = lastSevenDays(rhrTrend?.history ?? []);
   if (rhrBars.some((p) => p.value != null)) {
-    barSeries.push({ key: 'restingHr', label: 'Resting HR', unit: 'bpm', points: rhrBars });
+    barSeries.push({ key: 'restingHr', label: t('Resting HR'), unit: t('bpm'), points: rhrBars });
   }
   const recoveryBars = lastSevenDays(recoveryTrend?.history ?? []);
   if (recoveryBars.some((p) => p.value != null)) {
     barSeries.push({
       key: 'recoveryScore',
-      label: 'Recovery',
+      label: t('Recovery'),
       unit: '%',
       points: recoveryBars,
     });

@@ -16,12 +16,13 @@ import type { CuratedProviderRow, ProviderRowState } from '@/src/features/integr
 import { getHealthAuthStatus } from '@/src/features/log/healthAuth';
 import { APP_HREFS } from '@/src/linking/appHrefs';
 import { useThemeColors } from '@/src/theme/useThemeColors';
+import { dateLocale, t } from '@/src/i18n';
 
 function formatLastSync(iso: string | null): string | null {
   if (!iso) return null;
   const d = new Date(iso);
   if (!Number.isFinite(d.getTime())) return null;
-  return d.toLocaleString(undefined, {
+  return d.toLocaleString(dateLocale(), {
     month: 'short',
     day: 'numeric',
     hour: 'numeric',
@@ -30,15 +31,15 @@ function formatLastSync(iso: string | null): string | null {
 }
 
 function statusLabel(state: ProviderRowState): string {
-  if (state === 'connected') return 'Connected';
-  if (state === 'error') return 'Needs attention';
-  return 'Not connected';
+  if (state === 'connected') return t('Connected');
+  if (state === 'error') return t('Needs attention');
+  return t('Not connected');
 }
 
 function actionLabel(state: ProviderRowState): string {
-  if (state === 'connected') return 'Manage';
-  if (state === 'error') return 'Fix';
-  return 'Connect';
+  if (state === 'connected') return t('Manage');
+  if (state === 'error') return t('Fix');
+  return t('Connect');
 }
 
 function StatusDot({ state }: { state: ProviderRowState }) {
@@ -59,10 +60,10 @@ function ProviderRow({
   const lastSync = formatLastSync(row.lastSyncAt);
   const detailParts: string[] = [statusLabel(row.state)];
   if (row.state === 'connected' && lastSync) {
-    detailParts.push(`Last sync ${lastSync}`);
+    detailParts.push(t('Last sync {lastSync}', { lastSync }));
   }
   if (row.state === 'error') {
-    detailParts.push(row.errorMessage || 'Reconnect on the web');
+    detailParts.push(row.errorMessage || t('Reconnect on the web'));
   }
 
   return (
@@ -94,7 +95,7 @@ export default function ConnectedAppsLiteScreen() {
   const theme = useThemeColors();
   const { instanceUrl } = useAuth();
   const { rows, isLoading, isError, isFetching, refetch, error } = useIntegrationStatus();
-  const [healthDetail, setHealthDetail] = useState('Checking…');
+  const [healthDetail, setHealthDetail] = useState(t('Checking…'));
 
   useEffect(() => {
     let active = true;
@@ -103,16 +104,16 @@ export default function ConnectedAppsLiteScreen() {
         const result = await getHealthAuthStatus();
         if (!active) return;
         if (result.status === 'connected' || result.status === 'unnecessary') {
-          setHealthDetail('Connected');
+          setHealthDetail(t('Connected'));
         } else if (result.status === 'partially_connected') {
-          setHealthDetail('Partially connected');
+          setHealthDetail(t('Partially connected'));
         } else if (result.status === 'should_request' || result.status === 'not_connected') {
-          setHealthDetail('Not connected');
+          setHealthDetail(t('Not connected'));
         } else {
-          setHealthDetail('Not available');
+          setHealthDetail(t('Not available'));
         }
       } catch {
-        if (active) setHealthDetail('Not available');
+        if (active) setHealthDetail(t('Not available'));
       }
     };
     void update();
@@ -131,21 +132,21 @@ export default function ConnectedAppsLiteScreen() {
 
   return (
     <>
-      <Stack.Screen options={{ title: 'Connected apps' }} />
+      <Stack.Screen options={{ title: t('Connected apps') }} />
       <SafeAreaView edges={{ bottom: true }} style={{ flex: 1, backgroundColor: theme.surface }}>
         <ScrollView className="flex-1 bg-surface" contentContainerClassName="px-6 pb-12 pt-4">
           <Text className="text-sm text-text-muted">
-            Phone health and Coach Watts Connected Apps are different pipes. Connect wearables here
-            so Coach Watts can sync them on the server; use Health Sync for data already on this
-            phone.
+            {t(
+              'Phone health and Coach Watts Connected Apps are different pipes. Connect wearables here so Coach Watts can sync them on the server; use Health Sync for data already on this phone.',
+            )}
           </Text>
 
           <Text className="mb-2 mt-8 text-xs font-semibold uppercase tracking-widest text-text-muted">
-            On this phone
+            {t('On this phone')}
           </Text>
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel="Health Sync"
+            accessibilityLabel={t('Health Sync')}
             className="overflow-hidden rounded-xl border border-border bg-card active:opacity-80"
             onPress={() => router.push(APP_HREFS.settingsHealth as Href)}
           >
@@ -154,7 +155,7 @@ export default function ConnectedAppsLiteScreen() {
                 <AppSymbol sf="heart" size={18} tintColor={theme.textMuted} fallback="" />
               </View>
               <View className="min-w-0 flex-1">
-                <Text className="text-base font-medium text-text-primary">Health Sync</Text>
+                <Text className="text-base font-medium text-text-primary">{t('Health Sync')}</Text>
                 <Text className="mt-0.5 text-sm text-text-muted" numberOfLines={1}>
                   {healthDetail}
                 </Text>
@@ -165,7 +166,7 @@ export default function ConnectedAppsLiteScreen() {
 
           <View className="mt-8 flex-row items-center justify-between">
             <Text className="text-xs font-semibold uppercase tracking-widest text-text-muted">
-              Coach Watts Connected Apps
+              {t('Coach Watts Connected Apps')}
             </Text>
             {isFetching && !isLoading ? <Spinner size="small" tone="muted" /> : null}
           </View>
@@ -179,16 +180,18 @@ export default function ConnectedAppsLiteScreen() {
           ) : isError && !rows ? (
             <View className="mt-2 rounded-xl border border-border bg-card px-4 py-5">
               <Text className="text-base font-medium text-text-primary">
-                Couldn’t load connection status
+                {t('Couldn’t load connection status')}
               </Text>
               <Text className="mt-2 text-sm text-text-muted">
                 {error instanceof Error
                   ? error.message
-                  : 'This instance may not support companion status yet. Manage apps on the web.'}
+                  : t(
+                      'This instance may not support companion status yet. Manage apps on the web.',
+                    )}
               </Text>
               <View className="mt-4 gap-3">
-                <Button label="Open Connected Apps on web" onPress={openAppsWeb} />
-                <Button variant="secondary" label="Try again" onPress={() => void refetch()} />
+                <Button label={t('Open Connected Apps on web')} onPress={openAppsWeb} />
+                <Button variant="secondary" label={t('Try again')} onPress={() => void refetch()} />
               </View>
             </View>
           ) : (
@@ -206,13 +209,15 @@ export default function ConnectedAppsLiteScreen() {
 
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel="Manage all Connected Apps"
+            accessibilityLabel={t('Manage all Connected Apps')}
             className="mt-6 items-center py-3 active:opacity-70"
             onPress={openAppsWeb}
           >
-            <Text className="text-sm font-semibold text-brand">Manage all Connected Apps</Text>
+            <Text className="text-sm font-semibold text-brand">
+              {t('Manage all Connected Apps')}
+            </Text>
             <Text className="mt-1 text-center text-xs text-text-muted">
-              Opens Coach Watts in the browser
+              {t('Opens Coach Watts in the browser')}
             </Text>
           </Pressable>
         </ScrollView>

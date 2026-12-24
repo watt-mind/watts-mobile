@@ -18,6 +18,7 @@ import type { DistanceUnits, TemperatureUnits, WeightUnits } from '@/src/feature
 import { hapticError, hapticLight, hapticSuccess } from '@/src/lib/haptics';
 import { useThemeColors } from '@/src/theme/useThemeColors';
 import { useTabScrollPadding } from '@/src/hooks/useTabScrollPadding';
+import { t } from '@/src/i18n';
 
 function ChoiceRow<T extends string>({
   title,
@@ -112,10 +113,10 @@ export default function UnitsLocaleScreen() {
         timezone,
       });
       hapticSuccess();
-      setSuccessMessage('Units saved.');
+      setSuccessMessage(t('Units saved.'));
     } catch (err) {
       hapticError();
-      setFormError(friendlyError(err, 'Failed to save units'));
+      setFormError(friendlyError(err, t('Failed to save units')));
     }
   };
 
@@ -123,14 +124,14 @@ export default function UnitsLocaleScreen() {
 
   return (
     <>
-      <Stack.Screen options={{ title: 'Units & locale', headerShown: true }} />
+      <Stack.Screen options={{ title: t('Units & locale'), headerShown: true }} />
       <SafeAreaView style={{ flex: 1, backgroundColor: theme.surface }}>
         {isLoading && !data ? (
           <DetailSkeleton />
         ) : isError && !data ? (
           <View className="flex-1 bg-surface px-6 pt-6">
-            <Text className="text-danger">{friendlyError(error, 'Failed to load units')}</Text>
-            <Button className="mt-4" label="Try again" onPress={() => void refetch()} />
+            <Text className="text-danger">{friendlyError(error, t('Failed to load units'))}</Text>
+            <Button className="mt-4" label={t('Try again')} onPress={() => void refetch()} />
           </View>
         ) : (
           <ScrollView
@@ -140,52 +141,65 @@ export default function UnitsLocaleScreen() {
             keyboardShouldPersistTaps="handled"
           >
             <Text className="text-sm text-text-muted">
-              How distances, weight, temperature, and today’s date appear in the app.
+              {t('How distances, weight, temperature, and today’s date appear in the app.')}
             </Text>
 
             <View className="mt-6 overflow-hidden rounded-xl border border-border bg-card">
               <ChoiceRow
-                title="Distance"
+                title={t('Distance')}
                 value={distanceUnits}
                 disabled={pending}
                 onChange={setDistanceUnits}
                 options={[
-                  { value: 'Kilometers', label: `Kilometers (${distanceUnitLabel('Kilometers')})` },
-                  { value: 'Miles', label: `Miles (${distanceUnitLabel('Miles')})` },
+                  {
+                    value: 'Kilometers',
+                    label: t('Kilometers ({unit})', { unit: distanceUnitLabel('Kilometers') }),
+                  },
+                  {
+                    value: 'Miles',
+                    label: t('Miles ({unit})', { unit: distanceUnitLabel('Miles') }),
+                  },
                 ]}
               />
               <ChoiceRow
-                title="Weight"
+                title={t('Weight')}
                 value={weightUnits}
                 disabled={pending}
                 onChange={setWeightUnits}
                 options={[
-                  { value: 'Kilograms', label: `Kilograms (${weightUnitLabel('Kilograms')})` },
-                  { value: 'Pounds', label: `Pounds (${weightUnitLabel('Pounds')})` },
+                  {
+                    value: 'Kilograms',
+                    label: t('Kilograms ({unit})', { unit: weightUnitLabel('Kilograms') }),
+                  },
+                  {
+                    value: 'Pounds',
+                    label: t('Pounds ({unit})', { unit: weightUnitLabel('Pounds') }),
+                  },
                 ]}
               />
               <ChoiceRow
-                title="Temperature"
+                title={t('Temperature')}
                 value={temperatureUnits}
                 disabled={pending}
                 onChange={setTemperatureUnits}
                 options={[
                   {
                     value: 'Celsius',
-                    label: `Celsius (${temperatureUnitLabel('Celsius')})`,
+                    label: t('Celsius ({unit})', { unit: temperatureUnitLabel('Celsius') }),
                   },
                   {
                     value: 'Fahrenheit',
-                    label: `Fahrenheit (${temperatureUnitLabel('Fahrenheit')})`,
+                    label: t('Fahrenheit ({unit})', { unit: temperatureUnitLabel('Fahrenheit') }),
                   },
                 ]}
               />
 
               <View className="px-4 py-4">
-                <Text className="text-base font-semibold text-text-primary">Timezone</Text>
+                <Text className="text-base font-semibold text-text-primary">{t('Timezone')}</Text>
                 <Text className="mt-1 text-sm text-text-muted">
-                  Selected: {timezone.replace(/_/g, ' ')}
-                  {timezone === deviceTimeZone() ? ' (device)' : ''}
+                  {timezone === deviceTimeZone()
+                    ? t('Selected: {timezone} (device)', { timezone: timezone.replace(/_/g, ' ') })
+                    : t('Selected: {timezone}', { timezone: timezone.replace(/_/g, ' ') })}
                 </Text>
                 <Pressable
                   className="mt-2 self-start active:opacity-80"
@@ -197,7 +211,7 @@ export default function UnitsLocaleScreen() {
                     setTimezonePickerOpen(false);
                   }}
                 >
-                  <Text className="text-sm font-medium text-brand">Use device timezone</Text>
+                  <Text className="text-sm font-medium text-brand">{t('Use device timezone')}</Text>
                 </Pressable>
                 {!timezonePickerOpen ? (
                   <Pressable
@@ -208,7 +222,7 @@ export default function UnitsLocaleScreen() {
                       setTimezonePickerOpen(true);
                     }}
                   >
-                    <Text className="text-sm font-medium text-brand">Change…</Text>
+                    <Text className="text-sm font-medium text-brand">{t('Change…')}</Text>
                   </Pressable>
                 ) : (
                   <>
@@ -216,7 +230,7 @@ export default function UnitsLocaleScreen() {
                       className="mt-3 rounded-xl border border-border-strong bg-surface px-4 py-3 text-base text-text-primary"
                       value={timezoneQuery}
                       onChangeText={setTimezoneQuery}
-                      placeholder="Search timezones"
+                      placeholder={t('Search timezones')}
                       placeholderTextColor={theme.textMuted}
                       editable={!pending}
                       autoCapitalize="none"
@@ -263,7 +277,7 @@ export default function UnitsLocaleScreen() {
 
             <Button
               className="mt-6"
-              label="Save units"
+              label={t('Save units')}
               loading={pending}
               onPress={() => void onSave()}
             />

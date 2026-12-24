@@ -6,6 +6,7 @@ Implementation docs for the native companion app. Product narrative originally d
 |-----|---------|
 | [product-baseline.md](./product-baseline.md) | Positioning, stack, v1 scope, IA, auth/API contract |
 | [DESIGN.md](./DESIGN.md) | UI conventions: tokens, type scale, shared components, states |
+| [localization.md](./localization.md) | Languages, how to add a text, native permission texts |
 | [issues.md](./issues.md) | UX/UI backlog index → per-issue files in `issues/` |
 | [implementation-plan.md](./implementation-plan.md) | Phased delivery + checklist for this repo |
 | [open-questions.md](./open-questions.md) | Decisions that block or shape Phase 0–1 |

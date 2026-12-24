@@ -1,4 +1,5 @@
 import { Text, View } from 'react-native';
+import { dateLocale, t } from '@/src/i18n';
 
 type OfflineBannerProps = {
   /** True when showing stale cache because the network request failed. */
@@ -12,8 +13,8 @@ export function OfflineBanner({ visible, lastUpdatedLabel }: OfflineBannerProps)
   return (
     <View className="mb-3 rounded-lg border border-modify/40 bg-modify/10 px-3 py-2">
       <Text className="text-sm text-modify">
-        You’re offline — showing last saved data
-        {lastUpdatedLabel ? ` · updated ${lastUpdatedLabel}` : ''}
+        {t('You’re offline — showing last saved data')}
+        {lastUpdatedLabel ? ` · ${t('updated {time}', { time: lastUpdatedLabel })}` : ''}
       </Text>
     </View>
   );
@@ -23,5 +24,5 @@ export function formatLastUpdated(date: Date | number | null | undefined): strin
   if (date == null) return null;
   const d = typeof date === 'number' ? new Date(date) : date;
   if (Number.isNaN(d.getTime())) return null;
-  return d.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
+  return d.toLocaleTimeString(dateLocale(), { hour: 'numeric', minute: '2-digit' });
 }

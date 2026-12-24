@@ -1,6 +1,7 @@
 /* Hallmark · genre: modern-minimal · design-system: docs/DESIGN.md · designed-as-app */
 import type { ReactNode } from 'react';
 import { Modal, Pressable, ScrollView, useWindowDimensions, View } from 'react-native';
+import { t } from '@/src/i18n';
 
 import { SheetKeyboardView } from './SheetKeyboardView';
 
@@ -62,7 +63,7 @@ export function BottomSheet({
           className="flex-1"
           onPress={onClose}
           accessibilityRole="button"
-          accessibilityLabel="Dismiss"
+          accessibilityLabel={t('Dismiss')}
         />
         {keyboard ? <SheetKeyboardView style={{ flexShrink: 1 }}>{body}</SheetKeyboardView> : body}
       </View>

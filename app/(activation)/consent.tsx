@@ -15,23 +15,25 @@ import { AiConsentDetails } from '@/src/features/ai-consent/AiConsentDetails';
 import { grantAiConsent } from '@/src/features/ai-consent/aiConsent';
 import { AI_CONSENT_SUMMARY, AI_PROVIDER_NAME } from '@/src/features/ai-consent/copy';
 import { useAiConsent } from '@/src/features/ai-consent/useAiConsent';
+import { t } from '@/src/i18n';
+import { tRich } from '@/src/i18n/rich';
 
 // Human-readable disclosure of the HealthKit / Health Connect record types
 // read for coaching (see src/features/health/syncPermissions.ts for the exact
 // native identifiers). Kept local to this screen — it's the only place that
 // needs a user-facing label per type; syncPermissions.ts stays type-only.
 const HEALTH_DATA_TYPES_READ = [
-  'Body weight & body fat percentage',
-  'Sleep',
-  'Heart rate & resting heart rate',
-  'Heart rate variability (HRV)',
-  'Blood oxygen (SpO2) & respiratory rate',
-  'VO2 max',
-  'Steps & flights climbed',
-  'Active & resting calories burned',
-  'Distance (walking, running, cycling, swimming, wheelchair)',
-  'Cycling & running power, cadence, and speed',
-  'Workouts, including GPS routes',
+  t('Body weight & body fat percentage'),
+  t('Sleep'),
+  t('Heart rate & resting heart rate'),
+  t('Heart rate variability (HRV)'),
+  t('Blood oxygen (SpO2) & respiratory rate'),
+  t('VO2 max'),
+  t('Steps & flights climbed'),
+  t('Active & resting calories burned'),
+  t('Distance (walking, running, cycling, swimming, wheelchair)'),
+  t('Cycling & running power, cadence, and speed'),
+  t('Workouts, including GPS routes'),
 ];
 
 export default function ActivationConsentScreen() {
@@ -59,7 +61,7 @@ export default function ActivationConsentScreen() {
       await advance({ mobileActivationStep: 'goal' });
       router.replace('/(activation)/goal');
     } catch (err) {
-      setError(friendlyError(err, 'Could not save consent'));
+      setError(friendlyError(err, t('Could not save consent')));
     } finally {
       setBusy(false);
     }
@@ -68,36 +70,42 @@ export default function ActivationConsentScreen() {
   return (
     <SafeAreaView className="flex-1 bg-surface" edges={['bottom']}>
       <ScrollView contentContainerClassName="px-6 pb-10 pt-2">
-        <Text className="text-2xl font-semibold text-text-primary">Before we coach you</Text>
+        <Text className="text-2xl font-semibold text-text-primary">{t('Before we coach you')}</Text>
         <Text className="mt-2 text-base text-text-muted">
-          Coach Watts processes training and health-related data to personalize recommendations.
-          Please review and accept to continue.
+          {t(
+            'Coach Watts processes training and health-related data to personalize recommendations. Please review and accept to continue.',
+          )}
         </Text>
 
         <View className="mt-8 gap-4">
           <View className="flex-row items-center justify-between gap-4 rounded-xl border border-border bg-card p-4">
             <View className="flex-1">
-              <Text className="text-base font-medium text-text-primary">Terms & privacy</Text>
+              <Text className="text-base font-medium text-text-primary">
+                {t('Terms & privacy')}
+              </Text>
               <Text className="mt-1 text-sm text-text-muted">
-                I accept the{' '}
-                <Text
-                  className="text-brand"
-                  onPress={() => void Linking.openURL(TERMS_OF_SERVICE_URL)}
-                >
-                  Terms
-                </Text>{' '}
-                and{' '}
-                <Text
-                  className="text-brand"
-                  onPress={() => void Linking.openURL(PRIVACY_POLICY_URL)}
-                >
-                  Privacy Policy
-                </Text>
-                .
+                {tRich('I accept the <terms>Terms</terms> and <privacy>Privacy Policy</privacy>.', {
+                  terms: (text) => (
+                    <Text
+                      className="text-brand"
+                      onPress={() => void Linking.openURL(TERMS_OF_SERVICE_URL)}
+                    >
+                      {text}
+                    </Text>
+                  ),
+                  privacy: (text) => (
+                    <Text
+                      className="text-brand"
+                      onPress={() => void Linking.openURL(PRIVACY_POLICY_URL)}
+                    >
+                      {text}
+                    </Text>
+                  ),
+                })}
               </Text>
             </View>
             <Switch
-              accessibilityLabel="I accept the Terms and Privacy Policy"
+              accessibilityLabel={t('I accept the Terms and Privacy Policy')}
               value={terms}
               onValueChange={setTerms}
             />
@@ -106,13 +114,13 @@ export default function ActivationConsentScreen() {
           <View className="rounded-xl border border-border bg-card p-4">
             <View className="flex-row items-center justify-between gap-4">
               <View className="flex-1">
-                <Text className="text-base font-medium text-text-primary">Health data</Text>
+                <Text className="text-base font-medium text-text-primary">{t('Health data')}</Text>
                 <Text className="mt-1 text-sm text-text-muted">
-                  I consent to processing health and biometric data for coaching.
+                  {t('I consent to processing health and biometric data for coaching.')}
                 </Text>
               </View>
               <Switch
-                accessibilityLabel="I consent to processing health and biometric data"
+                accessibilityLabel={t('I consent to processing health and biometric data')}
                 value={health}
                 onValueChange={setHealth}
               />
@@ -125,7 +133,7 @@ export default function ActivationConsentScreen() {
               onPress={() => setShowHealthDataTypes((prev) => !prev)}
             >
               <Text className="text-sm font-medium text-brand">
-                {showHealthDataTypes ? 'Hide what we read' : 'What we read'}
+                {showHealthDataTypes ? t('Hide what we read') : t('What we read')}
               </Text>
             </Pressable>
 
@@ -144,13 +152,17 @@ export default function ActivationConsentScreen() {
             <View className="flex-row items-center justify-between gap-4">
               <View className="flex-1">
                 <Text className="text-base font-medium text-text-primary">
-                  Sharing data with {AI_PROVIDER_NAME}
+                  {t('Sharing data with {provider}', { provider: AI_PROVIDER_NAME })}
                 </Text>
-                <Text className="mt-1 text-sm text-text-muted">{AI_CONSENT_SUMMARY} I agree.</Text>
+                <Text className="mt-1 text-sm text-text-muted">
+                  {t('{summary} I agree.', { summary: AI_CONSENT_SUMMARY })}
+                </Text>
               </View>
               <Switch
                 testID="consent-ai-switch"
-                accessibilityLabel={`I agree to sharing my data with ${AI_PROVIDER_NAME}`}
+                accessibilityLabel={t('I agree to sharing my data with {provider}', {
+                  provider: AI_PROVIDER_NAME,
+                })}
                 value={ai}
                 onValueChange={setAi}
               />
@@ -163,7 +175,7 @@ export default function ActivationConsentScreen() {
               onPress={() => setShowAiData((prev) => !prev)}
             >
               <Text className="text-sm font-medium text-brand">
-                {showAiData ? 'Hide what we send' : 'What we send'}
+                {showAiData ? t('Hide what we send') : t('What we send')}
               </Text>
             </Pressable>
 
@@ -179,12 +191,12 @@ export default function ActivationConsentScreen() {
 
         <Button
           className="mt-8"
-          label="Continue"
+          label={t('Continue')}
           disabled={!terms || !health || !ai}
           loading={busy}
           onPress={() => void onContinue()}
         />
-        <AccountExit signOutLabel="Don’t agree and sign out" />
+        <AccountExit signOutLabel={t('Don’t agree and sign out')} />
       </ScrollView>
     </SafeAreaView>
   );

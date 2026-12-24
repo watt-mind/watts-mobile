@@ -6,6 +6,7 @@ import type {
   SubscriptionSummary,
   SubscriptionTier,
 } from './types';
+import { dateLocale, t, tn } from '@/src/i18n';
 
 export function classifyProductTier(
   productId: string,
@@ -47,31 +48,31 @@ export function formatProviderSubscriptionStatus(status: ProviderSubscriptionSta
 } {
   switch (status) {
     case 'ACTIVE':
-      return { label: 'Active', isUrgent: false, colorClass: 'text-emerald-400' };
+      return { label: t('Active'), isUrgent: false, colorClass: 'text-emerald-400' };
     case 'PAST_DUE':
       return {
-        label: 'Past Due — Action Required',
+        label: t('Past Due — Action Required'),
         isUrgent: true,
         colorClass: 'text-red-400 font-semibold',
       };
     case 'BILLING_RETRY':
       return {
-        label: 'Billing Retry — Action Required',
+        label: t('Billing Retry — Action Required'),
         isUrgent: true,
         colorClass: 'text-amber-400 font-semibold',
       };
     case 'GRACE_PERIOD':
       return {
-        label: 'Grace Period — Update Payment Method',
+        label: t('Grace Period — Update Payment Method'),
         isUrgent: true,
         colorClass: 'text-amber-400 font-semibold',
       };
     case 'CANCELED':
-      return { label: 'Canceled', isUrgent: false, colorClass: 'text-text-muted' };
+      return { label: t('Canceled'), isUrgent: false, colorClass: 'text-text-muted' };
     case 'EXPIRED':
-      return { label: 'Expired', isUrgent: false, colorClass: 'text-text-muted' };
+      return { label: t('Expired'), isUrgent: false, colorClass: 'text-text-muted' };
     case 'PAUSED':
-      return { label: 'Paused', isUrgent: false, colorClass: 'text-text-muted' };
+      return { label: t('Paused'), isUrgent: false, colorClass: 'text-text-muted' };
     default:
       return { label: status.replaceAll('_', ' '), isUrgent: false, colorClass: 'text-text-muted' };
   }
@@ -147,7 +148,18 @@ export function monthlyEquivalentPrice(
 export function formatOfferPeriod(periodUnit: string, periodNumberOfUnits: number): string {
   const unit = periodUnit.toLowerCase().replace(/s$/, '');
   const count = periodNumberOfUnits > 0 ? periodNumberOfUnits : 1;
-  return `${count} ${unit}${count === 1 ? '' : 's'}`;
+  switch (unit) {
+    case 'day':
+      return tn(count, '{count} day', '{count} days');
+    case 'week':
+      return tn(count, '{count} week', '{count} weeks');
+    case 'month':
+      return tn(count, '{count} month', '{count} months');
+    case 'year':
+      return tn(count, '{count} year', '{count} years');
+    default:
+      return `${count} ${unit}${count === 1 ? '' : 's'}`;
+  }
 }
 
 /**
@@ -159,12 +171,32 @@ export function formatIntroOfferDisclosure(
   recurringPrice: string,
   period: 'MONTHLY' | 'ANNUAL',
 ): string {
-  const cadence = period === 'ANNUAL' ? 'year' : 'month';
   if (offer.type === 'FREE_TRIAL') {
-    return `${offer.periodLabel} free, then ${recurringPrice} per ${cadence}. Cancel anytime before the trial ends.`;
+    const params = { trial: offer.periodLabel, price: recurringPrice };
+    return period === 'ANNUAL'
+      ? t('{trial} free, then {price} per year. Cancel anytime before the trial ends.', params)
+      : t('{trial} free, then {price} per month. Cancel anytime before the trial ends.', params);
   }
-  const cycles = offer.cycles > 1 ? ` for ${offer.cycles} periods` : '';
-  return `${offer.priceString} for the first ${offer.periodLabel}${cycles}, then ${recurringPrice} per ${cadence}.`;
+  const params = {
+    introPrice: offer.priceString,
+    period: offer.periodLabel,
+    cycles: offer.cycles,
+    price: recurringPrice,
+  };
+  if (offer.cycles > 1) {
+    return period === 'ANNUAL'
+      ? t(
+          '{introPrice} for the first {period} for {cycles} periods, then {price} per year.',
+          params,
+        )
+      : t(
+          '{introPrice} for the first {period} for {cycles} periods, then {price} per month.',
+          params,
+        );
+  }
+  return period === 'ANNUAL'
+    ? t('{introPrice} for the first {period}, then {price} per year.', params)
+    : t('{introPrice} for the first {period}, then {price} per month.', params);
 }
 
 /** Lifecycle of the subscription-summary query, collapsed to the states callers need. */
@@ -247,15 +279,17 @@ export function planActionLabel(
   const tierName = pkg.tier === 'PRO' ? 'Pro' : 'Supporter';
   switch (kind) {
     case 'current':
-      return 'Current plan';
+      return t('Current plan');
     case 'upgrade':
-      return `Upgrade to ${tierName} · ${pkg.price}`;
+      return t('Upgrade to {tierName} · {price}', { tierName, price: pkg.price });
     case 'downgrade':
-      return `Switch to ${tierName} · ${pkg.price}`;
+      return t('Switch to {tierName} · {price}', { tierName, price: pkg.price });
     case 'switch-period':
-      return `Switch to ${pkg.period === 'ANNUAL' ? 'annual' : 'monthly'} · ${pkg.price}`;
+      return pkg.period === 'ANNUAL'
+        ? t('Switch to annual · {price}', { price: pkg.price })
+        : t('Switch to monthly · {price}', { price: pkg.price });
     default:
-      return `Subscribe · ${pkg.price}`;
+      return t('Subscribe · {price}', { price: pkg.price });
   }
 }
 
@@ -264,12 +298,12 @@ export function formatRenewalNotice(
   entitlementEnd: string | null,
 ): string | null {
   if (!entitlementEnd) return null;
-  const dateStr = new Date(entitlementEnd).toLocaleDateString();
+  const dateStr = new Date(entitlementEnd).toLocaleDateString(dateLocale());
   if (autoRenew === true) {
-    return `Renews automatically on ${dateStr}`;
+    return t('Renews automatically on {dateStr}', { dateStr });
   }
   if (autoRenew === false) {
-    return `Cancels automatically on ${dateStr} (Access through ${dateStr})`;
+    return t('Cancels automatically on {dateStr} (Access through {dateStr})', { dateStr });
   }
-  return `Access through ${dateStr}`;
+  return t('Access through {dateStr}', { dateStr });
 }

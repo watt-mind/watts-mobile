@@ -16,6 +16,7 @@ import {
 import { hapticError, hapticLight, hapticSuccess } from '@/src/lib/haptics';
 
 import type { MealRecommendationOption, NutritionPlanWindowView } from './types';
+import { t } from '@/src/i18n';
 
 const SLOW_HINT_MS = 8000;
 
@@ -27,12 +28,14 @@ type Props = {
 };
 
 function optionMacros(option: MealRecommendationOption): string {
-  const t = option.totals ?? {};
+  const totals = option.totals ?? {};
   const parts: string[] = [];
-  if (t.kcal != null) parts.push(`${Math.round(Number(t.kcal))} kcal`);
-  if (t.carbs != null) parts.push(`${Math.round(Number(t.carbs))}g C`);
-  if (t.protein != null) parts.push(`${Math.round(Number(t.protein))}g P`);
-  if (t.fat != null) parts.push(`${Math.round(Number(t.fat))}g F`);
+  if (totals.kcal != null) parts.push(t('{kcal} kcal', { kcal: Math.round(Number(totals.kcal)) }));
+  if (totals.carbs != null)
+    parts.push(t('{carbs}g C', { carbs: Math.round(Number(totals.carbs)) }));
+  if (totals.protein != null)
+    parts.push(t('{protein}g P', { protein: Math.round(Number(totals.protein)) }));
+  if (totals.fat != null) parts.push(t('{fat}g F', { fat: Math.round(Number(totals.fat)) }));
   return parts.join(' · ');
 }
 
@@ -83,7 +86,7 @@ function PickerBody({
         if (limit) {
           setQuota(limit);
         } else {
-          setError(friendlyError(err, 'Could not load meal options'));
+          setError(friendlyError(err, t('Could not load meal options')));
         }
       })
       .finally(() => {
@@ -126,7 +129,7 @@ function PickerBody({
       onClose();
     } catch (err) {
       hapticError();
-      setError(friendlyError(err, 'Could not lock this meal'));
+      setError(friendlyError(err, t('Could not lock this meal')));
     } finally {
       setConfirming(false);
     }
@@ -134,19 +137,19 @@ function PickerBody({
 
   return (
     <>
-      <Text className="mb-1 text-lg font-semibold text-text-primary">Choose a meal</Text>
+      <Text className="mb-1 text-lg font-semibold text-text-primary">{t('Choose a meal')}</Text>
       <Text className="mb-3 text-sm text-text-muted">
         {window.label}
-        {window.targetKcal ? ` · ~${window.targetKcal} kcal` : ''}
+        {window.targetKcal ? ` · ${t('~{kcal} kcal', { kcal: window.targetKcal })}` : ''}
       </Text>
 
       {loading ? (
         <View className="items-center gap-2 py-8" testID="plan-nutrition-meal-picker-pending">
           <Spinner />
-          <Text className="text-sm text-text-muted">Finding meal options…</Text>
+          <Text className="text-sm text-text-muted">{t('Finding meal options…')}</Text>
           {slowHint ? (
             <Text className="px-2 text-center text-xs text-text-muted">
-              Still working — meal recommendations can take a minute.
+              {t('Still working — meal recommendations can take a minute.')}
             </Text>
           ) : null}
         </View>
@@ -170,7 +173,9 @@ function PickerBody({
       ) : null}
 
       {!loading && !error && !quota && options.length === 0 ? (
-        <Text className="py-4 text-sm text-text-muted">No meal options for this window.</Text>
+        <Text className="py-4 text-sm text-text-muted">
+          {t('No meal options for this window.')}
+        </Text>
       ) : null}
 
       <View className="gap-2">
@@ -201,7 +206,7 @@ function PickerBody({
       {!loading ? (
         <View className="mt-3">
           <Button
-            label="✨ Suggest AI meal"
+            label={t('✨ Suggest AI meal')}
             variant="secondary"
             disabled={busy}
             onPress={() => {
@@ -229,7 +234,7 @@ function PickerBody({
                   if (limit) {
                     setQuota(limit);
                   } else {
-                    setError(friendlyError(err, 'Could not generate AI meal suggestion'));
+                    setError(friendlyError(err, t('Could not generate AI meal suggestion')));
                   }
                 })
                 .finally(() => {
@@ -242,14 +247,14 @@ function PickerBody({
 
       <Button
         className="mt-4"
-        label={window.meal ? 'Replace meal' : 'Lock meal'}
+        label={window.meal ? t('Replace meal') : t('Lock meal')}
         testID="plan-nutrition-meal-lock"
         loading={confirming}
         disabled={busy || selectedIndex == null}
         onPress={() => void onConfirm()}
       />
       <View className="mt-2">
-        <Button label="Cancel" variant="secondary" disabled={confirming} onPress={onClose} />
+        <Button label={t('Cancel')} variant="secondary" disabled={confirming} onPress={onClose} />
       </View>
     </>
   );

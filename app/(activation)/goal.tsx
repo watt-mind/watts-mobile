@@ -7,6 +7,7 @@ import { trackActivationEvent } from '@/src/features/activation/analytics';
 import { useAdvanceActivationStatus } from '@/src/features/activation/useActivationStatus';
 import { EventGoalWizard } from '@/src/features/goals/EventGoalWizard';
 import { useKeyboardOverlap } from '@/src/hooks/useKeyboardOverlap';
+import { t } from '@/src/i18n';
 
 export default function ActivationGoalScreen() {
   const router = useRouter();
@@ -22,10 +23,10 @@ export default function ActivationGoalScreen() {
           keyboardShouldPersistTaps="handled"
         >
           <Text className="text-2xl font-semibold text-text-primary">
-            What are you training for?
+            {t('What are you training for?')}
           </Text>
           <Text className="mb-6 mt-2 text-base text-text-muted">
-            Pick a primary goal. You can refine it later on Goals.
+            {t('Pick a primary goal. You can refine it later on Goals.')}
           </Text>
           <EventGoalWizard
             testID="activation-event-goal-wizard"

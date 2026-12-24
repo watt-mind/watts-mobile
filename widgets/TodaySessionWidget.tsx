@@ -3,6 +3,7 @@ import { font, foregroundStyle, padding } from '@expo/ui/swift-ui/modifiers';
 import { createWidget, type WidgetEnvironment } from 'expo-widgets';
 
 export type TodaySessionWidgetProps = {
+  heading: string;
   actionLabel: string;
   sessionTitle: string;
   metaLine: string;
@@ -19,7 +20,7 @@ const TodaySessionWidget = (props: TodaySessionWidgetProps, env: WidgetEnvironme
   return (
     <VStack modifiers={[padding({ all: 12 })]}>
       <Text modifiers={[font({ size: 11, weight: 'semibold' }), foregroundStyle(muted)]}>
-        TODAY
+        {props.heading || 'TODAY'}
       </Text>
       <Text modifiers={[font({ size: 16, weight: 'bold' }), foregroundStyle('#00DC82')]}>
         {props.actionLabel || 'Open Coach Watts'}
