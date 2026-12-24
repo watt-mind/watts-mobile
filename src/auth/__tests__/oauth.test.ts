@@ -17,6 +17,7 @@ const authSession = vi.hoisted(() => ({
   promptOptions: null as Record<string, unknown> | null,
   result: { type: 'success', params: { code: 'mock-code' } } as {
     type: string;
+    error?: { code: string };
     params: Record<string, string>;
   },
   codeVerifier: 'mock-verifier' as string | undefined,
