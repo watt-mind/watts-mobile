@@ -13,6 +13,7 @@ import { humanizeBlockType } from '@/src/features/plans/formatPlanCopy';
 import { useActivePlanQuery, useBlockMutations } from '@/src/features/plans/usePlans';
 import { hapticError, hapticLight, hapticSuccess } from '@/src/lib/haptics';
 import { APP_HREFS } from '@/src/linking/appHrefs';
+import { parseDecimal } from '@/src/lib/parseDecimal';
 import { useThemeColors } from '@/src/theme/useThemeColors';
 
 const BLOCK_TYPES = [
@@ -244,7 +245,10 @@ export default function PlanBlocksScreen() {
                 loading={busy}
                 disabled={busy || !name.trim()}
                 onPress={() => {
-                  const durationWeeks = Math.max(1, Math.min(12, Number(weeks) || 1));
+                  const durationWeeks = Math.max(
+                    1,
+                    Math.min(12, Math.round(parseDecimal(weeks) ?? 1)),
+                  );
                   void run(async () => {
                     await create.mutateAsync({
                       planId: shell.id,

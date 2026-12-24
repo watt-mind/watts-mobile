@@ -39,6 +39,7 @@ import { createAppQueryClient } from '@/src/query/queryClient';
 import {
   clearPersistedQueryCache,
   queryPersister,
+  removeLegacyPersistedCache,
   shouldDehydratePersistedQuery,
 } from '@/src/query/persist';
 
@@ -62,6 +63,7 @@ type AuthContextValue = {
 const AuthContext = createContext<AuthContextValue | null>(null);
 
 const queryClient = createAppQueryClient();
+void removeLegacyPersistedCache().catch(() => undefined);
 
 /**
  * Every identity transition (sign-out, rejected session, instance switch, a

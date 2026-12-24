@@ -2,6 +2,7 @@ import { ActivityIndicator, Text } from 'react-native';
 
 import { AnimatedPressable } from '@/src/components/AnimatedPressable';
 import { hapticLight } from '@/src/lib/haptics';
+import { Spinner } from '@/src/components/Spinner';
 import { Colors } from '@/src/theme/colors';
 
 type ButtonVariant = 'primary' | 'secondary' | 'danger';
@@ -28,12 +29,6 @@ const labelByVariant: Record<ButtonVariant, string> = {
   primary: 'text-ink',
   secondary: 'text-text-primary',
   danger: 'text-danger',
-};
-
-const spinnerByVariant: Record<ButtonVariant, string> = {
-  primary: Colors.ink, // dark ink on brand fill — theme-invariant
-  secondary: Colors.brand,
-  danger: Colors.danger,
 };
 
 export function Button({
@@ -65,7 +60,13 @@ export function Button({
       {/* Keep the label while busy: a spinner-only button reads as "the button
           disappeared" when work stalls, which is how an onboarding step became
           an unlabelled pill with no way forward. */}
-      {loading ? <ActivityIndicator size="small" color={spinnerByVariant[variant]} /> : null}
+      {loading && variant === 'primary' ? (
+        // Dark ink on the brand fill, which is the same in both themes.
+        <ActivityIndicator size="small" color={Colors.ink} />
+      ) : null}
+      {loading && variant !== 'primary' ? (
+        <Spinner tone={variant === 'danger' ? 'danger' : 'brand'} />
+      ) : null}
       <Text
         className={`shrink text-base font-semibold ${labelByVariant[variant]}`}
         numberOfLines={1}

@@ -222,3 +222,6 @@ To avoid keyboards layout overlap or blocking inputs:
 - No full-screen `ActivityIndicator` for initial loads.
 - No CTL grids, Today calendar heatmaps, or dashboard clones (see [product-baseline.md](./product-baseline.md)). Athlete’s compact swipeable 12-week day-circle glance (Activity done/planned; Nutrition logged/gaps when tracking on) is allowed; keep it glance-scale (no streak gamification, no TSS/calorie heat legend).
 
+## Typed numbers
+
+Read numbers people type with `parseDecimal` (`src/lib/parseDecimal.ts`), never with `Number(...)`: many keyboards type a decimal comma, and `Number('27,5')` is `NaN`. `src/components/__tests__/sourceGuards.test.ts` fails on a new raw `Number(...)` over form state.

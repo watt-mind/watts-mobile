@@ -213,3 +213,26 @@ describe('mapMeasurements comma-decimal input (CW-555)', () => {
     }
   });
 });
+
+describe('readings of zero', () => {
+  const entry = (id: string, value: number, recordedAt: string) => ({
+    id,
+    metricKey: 'body_fat_pct',
+    value,
+    unit: 'pct',
+    recordedAt,
+    source: 'connected',
+  });
+
+  it('drops them and shows the newest real value instead', () => {
+    const zero = entry('zero', 0, '2026-05-30T00:00:00Z');
+    const older = entry('older', 19, '2026-05-01T00:00:00Z');
+    const newer = entry('newer', 18, '2026-05-20T00:00:00Z');
+    const parsed = parseBodyMeasurementsResponse({
+      items: [zero, older, newer],
+      latestByMetric: { body_fat_pct: zero, waist: { ...zero, id: 'w', metricKey: 'waist' } },
+    });
+    expect(parsed.items.map((item) => item.id)).toEqual(['older', 'newer']);
+    expect(parsed.latestByMetric.map((item) => item.id)).toEqual(['newer']);
+  });
+});

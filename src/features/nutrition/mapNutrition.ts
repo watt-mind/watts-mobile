@@ -149,6 +149,12 @@ function planDailyTotals(plan: unknown): Record<string, unknown> | null {
   return totals as Record<string, unknown>;
 }
 
+/** One way to write a drink volume: millilitres below a litre, litres from there. */
+export function formatFluid(ml: number): string {
+  const rounded = Math.round(ml);
+  return rounded < 1000 ? `${rounded} ml` : `${Number((rounded / 1000).toFixed(2))} L`;
+}
+
 /** Daily fluid target lives inside the row's fuelingPlan JSON (dailyTotals.fluid, ml). */
 function fluidGoalFromPlan(plan: unknown): number | null {
   return asGoal(planDailyTotals(plan)?.fluid);

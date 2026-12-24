@@ -884,6 +884,8 @@ export function mapPlannedListItem(
     type: raw.type ?? null,
     durationSec: typeof raw.durationSec === 'number' ? raw.durationSec : null,
     tss: typeof raw.tss === 'number' ? raw.tss : null,
+    // Left out when the row has none: editors read a missing description as "unknown".
+    ...(raw.description !== undefined ? { description: raw.description } : {}),
     ...(chartBlocks.length >= 2 ? { structureChartBlocks: chartBlocks } : {}),
   };
 }

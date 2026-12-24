@@ -24,6 +24,7 @@ import { isNutritionTrackingEnabled } from '@/src/features/profile/mapProfile';
 import { useAthleteProfileQuery } from '@/src/features/profile/useProfile';
 import { humanizeWorkoutType } from '@/src/lib/humanizeWorkoutType';
 import { hapticError, hapticLight, hapticSuccess } from '@/src/lib/haptics';
+import { parseNonNegativeDecimal } from '@/src/lib/parseDecimal';
 import { APP_HREFS } from '@/src/linking/appHrefs';
 import { useThemeColors } from '@/src/theme/useThemeColors';
 import { localDateKey } from '@/src/lib/date';
@@ -907,8 +908,8 @@ export function PlanTrainingSegment({
                 weekId: weekMeta.id,
                 input: {
                   focusLabel: focusLabel.trim() || undefined,
-                  volumeTargetMinutes: volumeMins ? Number(volumeMins) : undefined,
-                  tssTarget: tss ? Number(tss) : undefined,
+                  volumeTargetMinutes: parseNonNegativeDecimal(volumeMins) ?? undefined,
+                  tssTarget: parseNonNegativeDecimal(tss) ?? undefined,
                   isRecovery,
                 },
               });

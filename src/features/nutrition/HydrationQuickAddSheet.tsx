@@ -6,17 +6,13 @@ import { Spinner } from '@/src/components/Spinner';
 import { friendlyError } from '@/src/api/errors';
 import { AppSymbol } from '@/src/components/AppSymbol';
 import { localDateYmd } from '@/src/lib/date';
+import { formatFluid } from '@/src/features/nutrition/mapNutrition';
 import { hydrationPresetVolumes } from '@/src/features/nutrition/mapNutritionSettings';
 import { DEFAULT_QUICK_ADD_VOLUMES } from '@/src/features/nutrition/nutritionSettingsTypes';
 import { useQuickAddHydration } from '@/src/features/nutrition/useNutrition';
 import { useNutritionSettingsQuery } from '@/src/features/nutrition/useNutritionSettings';
 import { hapticError, hapticLight, hapticSuccess } from '@/src/lib/haptics';
 import { NutritionAccents } from '@/src/theme/nutritionAccents';
-
-function formatVolumeLabel(ml: number): string {
-  if (ml >= 1000 && ml % 1000 === 0) return `${ml / 1000} L`;
-  return `${ml} ml`;
-}
 
 interface HydrationQuickAddSheetProps {
   visible: boolean;
@@ -38,8 +34,8 @@ export function HydrationQuickAddSheet({
     const volumes = hydrationPresetVolumes(settings?.quickAddVolumes, DEFAULT_QUICK_ADD_VOLUMES);
     return volumes.map((ml) => ({
       ml,
-      label: formatVolumeLabel(ml),
-      sub: `Add ${formatVolumeLabel(ml)}`,
+      label: formatFluid(ml),
+      sub: `Add ${formatFluid(ml)}`,
     }));
   }, [settings?.quickAddVolumes]);
 
@@ -86,8 +82,7 @@ export function HydrationQuickAddSheet({
 
           {targetWaterMl != null ? (
             <Text className="mb-4 text-xs text-text-muted">
-              Current: {(currentWaterMl / 1000).toFixed(1)} L / {(targetWaterMl / 1000).toFixed(1)}{' '}
-              L goal
+              Current: {formatFluid(currentWaterMl)} / {formatFluid(targetWaterMl)} goal
             </Text>
           ) : (
             <Text className="mb-4 text-xs text-text-muted">
@@ -119,7 +114,7 @@ export function HydrationQuickAddSheet({
           {lastAddedMl ? (
             <View className="mt-4 rounded-xl border border-success/40 bg-tint-success p-3">
               <Text className="text-center text-xs font-bold text-success">
-                {`✓ Added ${lastAddedMl} ml to today's total`}
+                {`✓ Added ${formatFluid(lastAddedMl)} to today's total`}
               </Text>
             </View>
           ) : null}

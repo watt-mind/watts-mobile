@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
+import { InstanceTransportError } from '@/src/config/instanceTransport';
+
 import {
   ApiError,
   friendlyError,
@@ -142,5 +144,17 @@ describe('isReachabilityError (CW-161)', () => {
     expect(isReachabilityError(new Error('weird parse failure'))).toBe(false);
     expect(isReachabilityError(null)).toBe(false);
     expect(isReachabilityError(undefined)).toBe(false);
+  });
+});
+
+describe('messages written for the user', () => {
+  it('shows a refused server address as it is', () => {
+    const error = new InstanceTransportError('insecure-public', 'This server must use https://');
+    expect(friendlyError(error, 'Could not connect')).toBe('This server must use https://');
+  });
+
+  it('falls back when such a message is empty', () => {
+    const error = new InstanceTransportError('insecure-public', ' ');
+    expect(friendlyError(error, 'Could not connect')).toBe('Could not connect');
   });
 });

@@ -58,6 +58,9 @@ jobs:
       - name: Run unit tests
         run: pnpm test
 
+      - name: Run unit tests in other time zones
+        run: pnpm test:tz
+
       - name: Validate Maestro flow definitions
         run: pnpm test:e2e:validate
 

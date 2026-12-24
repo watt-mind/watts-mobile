@@ -22,6 +22,7 @@ import {
   apiMealTypeLabel,
   canExplainMetric,
   emptyQuickLogForm,
+  formatFluid,
   formatMacroGrams,
   goalProgressPct,
   nutritionWebPath,
@@ -110,12 +111,7 @@ function DayNotesEditor({
   );
 }
 
-const HYDRATION_BUTTONS = [
-  { ml: 250, label: '+250ml Glass', icon: 'cup.and.saucer' },
-  { ml: 500, label: '+500ml Bottle', icon: 'drop' },
-  { ml: 750, label: '+750ml Shaker', icon: 'takeoutbag.and.cup.and.straw' },
-  { ml: 1000, label: '+1000ml Jug', icon: 'popcorn' },
-];
+const HYDRATION_BUTTONS = [{ ml: 250 }, { ml: 500 }, { ml: 750 }, { ml: 1000 }];
 
 const MEAL_ICONS: Record<MealSlot, { label: string; icon: string }> = {
   BREAKFAST: { label: 'Breakfast', icon: '🥣' },
@@ -317,7 +313,7 @@ export function NutritionSection({ entriesMode = 'full' }: NutritionSectionProps
     try {
       await hydrationMutation.mutateAsync({ date: selectedDate, volumeMl });
       hapticSuccess();
-      setHydrationSaved(`Added ${volumeMl} ml`);
+      setHydrationSaved(`Added ${formatFluid(volumeMl)}`);
     } catch (err) {
       setHydrationError(friendlyError(err, 'Hydration save failed'));
     }
@@ -519,11 +515,9 @@ export function NutritionSection({ entriesMode = 'full' }: NutritionSectionProps
                     />
                   </View>
                   <Text className="mt-2 text-2xl font-semibold text-text-primary">
-                    {(today.waterMl / 1000).toFixed(1)}
+                    {formatFluid(today.waterMl)}
                     <Text className="text-xs font-semibold text-text-muted">
-                      {today.fluidGoalMl != null
-                        ? ` / ${(today.fluidGoalMl / 1000).toFixed(1)} L`
-                        : ' L'}
+                      {today.fluidGoalMl != null ? ` / ${formatFluid(today.fluidGoalMl)}` : ''}
                     </Text>
                   </Text>
                   <GoalBar
@@ -679,7 +673,7 @@ export function NutritionSection({ entriesMode = 'full' }: NutritionSectionProps
             <Text className="text-xs text-text-muted">
               {today.waterMl >= today.fluidGoalMl
                 ? '✓ Goal Reached'
-                : `${today.fluidGoalMl - today.waterMl} ml remaining`}
+                : `${formatFluid(today.fluidGoalMl - today.waterMl)} remaining`}
             </Text>
           ) : null}
         </View>
@@ -689,12 +683,14 @@ export function NutritionSection({ entriesMode = 'full' }: NutritionSectionProps
             <Pressable
               key={btn.ml}
               accessibilityRole="button"
-              accessibilityLabel={`Add ${btn.ml} ml hydration`}
+              accessibilityLabel={`Add ${formatFluid(btn.ml)} hydration`}
               className="min-w-[45%] flex-1 flex-row items-center justify-center gap-1.5 rounded-xl border border-border-strong bg-surface py-2.5 active:opacity-80"
               onPress={() => void onHydration(btn.ml)}
               disabled={hydrationMutation.isPending}
             >
-              <Text className="text-xs font-semibold text-text-primary">+{btn.ml} ml</Text>
+              <Text className="text-xs font-semibold text-text-primary">
+                +{formatFluid(btn.ml)}
+              </Text>
             </Pressable>
           ))}
         </View>

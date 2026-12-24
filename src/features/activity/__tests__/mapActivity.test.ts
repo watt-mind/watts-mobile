@@ -835,3 +835,13 @@ describe('terrain axis distance (CW-491)', () => {
     expect(formatAxisDistanceKm(80.4672, 'Miles', 1)).toBe('50.0 mi');
   });
 });
+
+describe('mapPlannedListItem description', () => {
+  it('carries the description and tells "none" from "not sent"', () => {
+    expect(mapPlannedListItem({ id: 'p1', description: 'Easy spin' }).description).toBe(
+      'Easy spin',
+    );
+    expect(mapPlannedListItem({ id: 'p1', description: null }).description).toBeNull();
+    expect('description' in mapPlannedListItem({ id: 'p1' })).toBe(false);
+  });
+});
