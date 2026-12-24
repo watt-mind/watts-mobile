@@ -455,9 +455,7 @@ function WindowCirclesIndicator({ windows }: { windows: NutritionPlanWindowView[
           <View
             key={`${w.key}-${index}`}
             className={`h-2.5 w-2.5 rounded-full border ${
-              isPrePost
-                ? 'border-amber-400/80 bg-amber-400/10'
-                : 'border-text-muted/60 bg-transparent'
+              isPrePost ? 'border-modify/80 bg-modify/10' : 'border-text-muted/60 bg-transparent'
             }`}
           />
         );

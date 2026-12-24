@@ -7,7 +7,7 @@ import { ScrollView, Text, View } from 'react-native';
 import { friendlyError } from '@/src/api/errors';
 import { useAuth } from '@/src/auth/AuthContext';
 import { AnimatedPressable } from '@/src/components/AnimatedPressable';
-import { AppSymbol } from '@/src/components/AppSymbol';
+import { AppIcon } from '@/src/components/AppIcon';
 import { Button } from '@/src/components/Button';
 import { HeroStatTiles, type HeroStat } from '@/src/components/HeroStatTiles';
 import { OfflineBanner } from '@/src/components/OfflineBanner';
@@ -165,12 +165,7 @@ export default function GoalDetailScreen() {
                       <Text className="mt-1 text-sm text-text-muted">{event.dateLabel}</Text>
                     ) : null}
                   </View>
-                  <AppSymbol
-                    sf="chevron.right"
-                    size={14}
-                    tintColor={theme.textMuted}
-                    fallback="›"
-                  />
+                  <AppIcon name="caret-right" size={14} tintColor={theme.textMuted} />
                 </AnimatedPressable>
               ))}
             </View>

@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { AppState, Linking, Modal, Platform, Pressable, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { AppSymbol } from '@/src/components/AppSymbol';
+import { AppIcon } from '@/src/components/AppIcon';
 import { Button } from '@/src/components/Button';
 import { Spinner } from '@/src/components/Spinner';
 import { lookupFoodBarcode, type FoodItemResult } from './api';
@@ -125,7 +125,7 @@ function NativeScannerContent({
       {!permission?.granted ? (
         <View className="flex-1 items-center justify-center bg-surface px-6">
           <View className="mb-4 h-16 w-16 items-center justify-center rounded-full border border-border bg-card">
-            <AppSymbol sf="camera.fill" size={28} tintColor={theme.brandOnSurface} fallback="📷" />
+            <AppIcon name="camera" size={28} tintColor={theme.brandOnSurface} />
           </View>
           <Text
             accessibilityRole="header"
@@ -189,7 +189,7 @@ function NativeScannerContent({
               onPress={onClose}
               className="h-9 w-9 items-center justify-center rounded-full bg-white/20 active:opacity-70"
             >
-              <AppSymbol sf="xmark" size={18} tintColor="#FFFFFF" fallback="✕" />
+              <AppIcon name="x" size={18} tintColor="#FFFFFF" />
             </Pressable>
           </View>
 
@@ -292,7 +292,7 @@ export function BarcodeScannerModal({
           className="flex-1 items-center justify-center bg-surface px-6"
         >
           <View className="mb-4 h-16 w-16 items-center justify-center rounded-full border border-border bg-card">
-            <AppSymbol sf="camera.fill" size={28} tintColor={theme.brandOnSurface} fallback="📷" />
+            <AppIcon name="camera" size={28} tintColor={theme.brandOnSurface} />
           </View>
           <Text className="text-center text-xl font-bold text-text-primary">
             {'Rebuild Dev Client Required'}

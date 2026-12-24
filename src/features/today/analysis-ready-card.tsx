@@ -48,7 +48,7 @@ export function AnalysisReadyCard({ recent }: AnalysisReadyCardProps) {
   const title = ready.title.trim() || t('Workout');
 
   return (
-    <View className="mt-6 rounded-xl border border-border bg-card/80 px-4 py-3">
+    <View className="mt-6 rounded-xl border border-border bg-card px-4 py-3">
       <View className="flex-row items-start justify-between gap-3">
         <Pressable
           accessibilityRole="button"

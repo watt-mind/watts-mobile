@@ -45,7 +45,7 @@ function PlanCard({
   durationMin,
   tss,
   description,
-  tintClass = 'bg-card/80 border-border',
+  tintClass = 'bg-card border-border',
 }: {
   title: string;
   durationMin: number | null;
@@ -181,7 +181,7 @@ export function RecommendationDetailSheet({
                     {recovery.map((item) => (
                       <View
                         key={item.id}
-                        className="rounded-xl border border-border bg-card/80 px-3 py-3"
+                        className="rounded-xl border border-border bg-card px-3 py-3"
                       >
                         <View className="flex-row flex-wrap items-center gap-2">
                           <Text className="text-sm font-medium text-text-primary">
@@ -254,7 +254,7 @@ export function RecommendationDetailSheet({
                     durationMin={detail.suggestedChanges.durationMin}
                     tss={detail.suggestedChanges.tss}
                     description={detail.suggestedChanges.description}
-                    tintClass="border-sky-800/40 bg-sky-950/25"
+                    tintClass="border-recovery/40 bg-recovery/10"
                   />
                 </View>
               ) : null}

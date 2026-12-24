@@ -5,7 +5,7 @@ import { Modal, Pressable, Text, View } from 'react-native';
 
 import { Spinner } from '@/src/components/Spinner';
 import { friendlyError } from '@/src/api/errors';
-import { AppSymbol } from '@/src/components/AppSymbol';
+import { AppIcon } from '@/src/components/AppIcon';
 import { localDateYmd } from '@/src/lib/date';
 import { formatFluid } from '@/src/features/nutrition/mapNutrition';
 import { hydrationPresetVolumes } from '@/src/features/nutrition/mapNutritionSettings';
@@ -70,12 +70,7 @@ export function HydrationQuickAddSheet({
 
           <View className="mb-2 flex-row items-center justify-between">
             <View className="flex-row items-center gap-2">
-              <AppSymbol
-                sf="drop.fill"
-                size={20}
-                tintColor={NutritionAccents.hydration}
-                fallback="ml"
-              />
+              <AppIcon name="drop" size={20} tintColor={NutritionAccents.hydration} />
               <Text accessibilityRole="header" className="text-lg font-semibold text-text-primary">
                 {t('Add water')}
               </Text>

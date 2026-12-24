@@ -116,7 +116,7 @@ export default function NewEventScreen() {
                       setType(item.id);
                     }}
                     className={`rounded-xl border px-3 py-2 ${
-                      selected ? 'border-brand bg-brand/15' : 'border-border bg-card/60'
+                      selected ? 'border-brand bg-brand/15' : 'border-border bg-card'
                     }`}
                   >
                     <Text
@@ -147,7 +147,7 @@ export default function NewEventScreen() {
                       setPriority(item.id);
                     }}
                     className={`rounded-xl border px-3 py-2 ${
-                      selected ? 'border-brand bg-brand/15' : 'border-border bg-card/60'
+                      selected ? 'border-brand bg-brand/15' : 'border-border bg-card'
                     }`}
                   >
                     <Text

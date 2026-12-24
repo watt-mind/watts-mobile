@@ -34,7 +34,7 @@ import {
 import { BarcodeScannerModal } from '@/src/features/nutrition/BarcodeScannerModal';
 import { PortionCalculatorModal } from '@/src/features/nutrition/PortionCalculatorModal';
 import { Button } from '@/src/components/Button';
-import { AppSymbol } from '@/src/components/AppSymbol';
+import { AppIcon } from '@/src/components/AppIcon';
 import { Spinner } from '@/src/components/Spinner';
 import {
   getMealHistory,
@@ -231,10 +231,10 @@ type LoggedMealSnapshot = {
 type NutritionModalStage = 'sheet' | 'scanner' | 'portion' | 'transition';
 
 const NUTRIENT_ICONS = {
-  Energy: { sf: 'flame.fill', md: 'local_fire_department', fallback: 'E' },
-  Protein: { sf: 'dumbbell.fill', md: 'fitness_center', fallback: 'P' },
-  Carbs: { sf: 'leaf.fill', md: 'grain', fallback: 'C' },
-  Fat: { sf: 'drop.halffull', md: 'opacity', fallback: 'F' },
+  Energy: { icon: 'fire' },
+  Protein: { icon: 'barbell' },
+  Carbs: { icon: 'grains' },
+  Fat: { icon: 'drop-half' },
 } as const;
 
 const ANALYZING_MESSAGES = [
@@ -392,13 +392,7 @@ function SuccessContributionTile({
       style={style}
     >
       <View className="h-8 w-8 items-center justify-center rounded-full bg-border">
-        <AppSymbol
-          sf={icon.sf}
-          md={icon.md}
-          size={16}
-          tintColor={tintColor}
-          fallback={icon.fallback}
-        />
+        <AppIcon name={icon.icon} size={16} tintColor={tintColor} />
       </View>
       <View className="min-w-0 flex-1">
         <Text className="text-xs text-text-muted" numberOfLines={2}>
@@ -468,10 +462,10 @@ function LoggedMealSuccess({
         <Animated.View
           accessibilityRole="image"
           accessibilityLabel={t('Meal logged successfully')}
-          className="h-20 w-20 items-center justify-center rounded-full border-4 border-brand/20 bg-brand"
+          className="h-20 w-20 items-center justify-center rounded-full border-4 border-brand/20 bg-brand-action"
           style={markStyle}
         >
-          <AppSymbol sf="checkmark" md="check" size={34} tintColor={theme.ink} fallback="✓" />
+          <AppIcon name="check" size={34} tintColor={theme.onBrand} />
         </Animated.View>
         <Animated.View className="items-center" style={headingStyle}>
           <Text className="mt-3 text-center text-sm text-text-muted">
@@ -512,7 +506,7 @@ function LoggedMealSuccess({
       {meal.coachInsight ? (
         <View className="mb-4 rounded-xl border border-brand/40 bg-tint-success px-4 py-3.5">
           <View className="flex-row items-center gap-2">
-            <AppSymbol sf="bolt.fill" size={16} tintColor={theme.brandOnSurface} fallback="⚡️" />
+            <AppIcon name="sparkle" size={16} tintColor={theme.brandOnSurface} />
             <Text className="text-sm font-semibold text-brand">{t('Coach Insight')}</Text>
           </View>
           <Text className="mt-2 text-sm leading-5 text-text-body">{meal.coachInsight}</Text>
@@ -1225,12 +1219,7 @@ export function LogMealSheet({
             {estimateInsight ? (
               <View className="mb-3 rounded-xl border border-brand/40 bg-tint-success px-4 py-3.5">
                 <View className="flex-row items-center gap-2">
-                  <AppSymbol
-                    sf="bolt.fill"
-                    size={16}
-                    tintColor={theme.brandOnSurface}
-                    fallback="⚡️"
-                  />
+                  <AppIcon name="sparkle" size={16} tintColor={theme.brandOnSurface} />
                   <Text className="text-sm font-bold text-brand">{t('Coach Insight')}</Text>
                 </View>
                 <Text className="mt-1.5 text-sm leading-5 text-text-body">{estimateInsight}</Text>
@@ -1327,12 +1316,7 @@ export function LogMealSheet({
                 <UnanalyzedPhoto uri={capturedPhoto.uri} />
               ) : (
                 <View className="h-16 w-16 items-center justify-center rounded-full border border-border bg-card">
-                  <AppSymbol
-                    sf="camera.fill"
-                    size={26}
-                    tintColor={theme.brandOnSurface}
-                    fallback="📷"
-                  />
+                  <AppIcon name="camera" size={26} tintColor={theme.brandOnSurface} />
                 </View>
               )}
               <Text
@@ -1401,19 +1385,17 @@ export function LogMealSheet({
                     {
                       tab: 'quick',
                       label: t('Quick Log'),
-                      sf: 'square.and.pencil',
-                      fallback: '✏️',
+                      icon: 'note-pencil',
                     },
                     {
                       tab: 'search',
                       label: t('Search Food'),
-                      sf: 'magnifyingglass',
-                      fallback: '🔍',
+                      icon: 'magnifying-glass',
                       testID: 'log-meal-search-tab',
                     },
-                    { tab: 'photo', label: t('Photo Log'), sf: 'camera.fill', fallback: '📷' },
+                    { tab: 'photo', label: t('Photo Log'), icon: 'camera' },
                   ] as const
-                ).map(({ tab, label, sf, fallback, ...rest }) => {
+                ).map(({ tab, label, icon, ...rest }) => {
                   const selected = composeTab === tab;
                   return (
                     <Pressable
@@ -1429,11 +1411,10 @@ export function LogMealSheet({
                         selected ? 'border border-brand/40 bg-surface' : ''
                       }`}
                     >
-                      <AppSymbol
-                        sf={sf}
+                      <AppIcon
+                        name={icon}
                         size={14}
                         tintColor={selected ? theme.brandOnSurface : theme.textMuted}
-                        fallback={fallback}
                       />
                       <Text
                         className={`text-xs font-semibold ${
@@ -1452,12 +1433,7 @@ export function LogMealSheet({
                   {/* Search bar & Scan Barcode trigger */}
                   <View className="mb-3 flex-row items-center gap-2">
                     <View className="flex-1 flex-row items-center rounded-xl border border-border-strong bg-card px-3 py-2.5">
-                      <AppSymbol
-                        sf="magnifyingglass"
-                        size={16}
-                        tintColor={theme.textMuted}
-                        fallback="🔍"
-                      />
+                      <AppIcon name="magnifying-glass" size={16} tintColor={theme.textMuted} />
                       <TextInput
                         className="ml-2 flex-1 text-sm text-text-primary"
                         placeholder={t('Search food by name...')}
@@ -1475,12 +1451,7 @@ export function LogMealSheet({
                           onPress={() => setSearchQuery('')}
                           hitSlop={8}
                         >
-                          <AppSymbol
-                            sf="xmark.circle.fill"
-                            size={16}
-                            tintColor={theme.textMuted}
-                            fallback="✕"
-                          />
+                          <AppIcon name="x-circle" size={16} tintColor={theme.textMuted} />
                         </Pressable>
                       ) : null}
                     </View>
@@ -1492,12 +1463,7 @@ export function LogMealSheet({
                       onPress={openBarcodeScanner}
                       className="flex-row items-center gap-1.5 rounded-xl border border-brand bg-tint-success px-3.5 py-2.5 active:opacity-80"
                     >
-                      <AppSymbol
-                        sf="barcode.viewfinder"
-                        size={18}
-                        tintColor={theme.brandOnSurface}
-                        fallback="📷"
-                      />
+                      <AppIcon name="barcode" size={18} tintColor={theme.brandOnSurface} />
                       <Text className="text-xs font-semibold text-brand">{t('Scan')}</Text>
                     </Pressable>
                   </View>
@@ -1638,12 +1604,7 @@ export function LogMealSheet({
                     <UnanalyzedPhoto uri={capturedPhoto.uri} className="mb-3" />
                   ) : (
                     <View className="mb-3 h-12 w-12 items-center justify-center rounded-full bg-border-strong">
-                      <AppSymbol
-                        sf="camera.fill"
-                        size={22}
-                        tintColor={theme.brandOnSurface}
-                        fallback="📷"
-                      />
+                      <AppIcon name="camera" size={22} tintColor={theme.brandOnSurface} />
                     </View>
                   )}
                   <Text className="text-base font-bold text-text-primary">

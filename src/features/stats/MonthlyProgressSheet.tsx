@@ -103,11 +103,11 @@ export function MonthlyProgressSheet({
                   accessibilityRole="radio"
                   accessibilityState={{ selected: metric === key, checked: metric === key }}
                   className={`rounded-full px-3 py-1.5 ${
-                    selected ? 'bg-brand' : 'border border-border-strong bg-card'
+                    selected ? 'bg-brand-action' : 'border border-border-strong bg-card'
                   }`}
                 >
                   <Text
-                    className={`text-xs font-semibold ${selected ? 'text-ink' : 'text-text-body'}`}
+                    className={`text-xs font-semibold ${selected ? 'text-on-brand' : 'text-text-body'}`}
                   >
                     {monthlyMetricLabel(key)}
                   </Text>
@@ -134,12 +134,12 @@ export function MonthlyProgressSheet({
                     accessibilityRole="radio"
                     accessibilityState={{ selected: sport === value, checked: sport === value }}
                     className={`rounded-full px-3 py-1.5 ${
-                      selected ? 'bg-brand' : 'border border-border-strong bg-card'
+                      selected ? 'bg-brand-action' : 'border border-border-strong bg-card'
                     }`}
                   >
                     <Text
                       className={`text-xs font-semibold ${
-                        selected ? 'text-ink' : 'text-text-body'
+                        selected ? 'text-on-brand' : 'text-text-body'
                       }`}
                     >
                       {label}
@@ -171,11 +171,11 @@ export function MonthlyProgressSheet({
                   accessibilityRole="radio"
                   accessibilityState={{ selected: viewMode === key, checked: viewMode === key }}
                   className={`rounded-full px-3 py-1.5 ${
-                    selected ? 'bg-brand' : 'border border-border-strong bg-card'
+                    selected ? 'bg-brand-action' : 'border border-border-strong bg-card'
                   }`}
                 >
                   <Text
-                    className={`text-xs font-semibold ${selected ? 'text-ink' : 'text-text-body'}`}
+                    className={`text-xs font-semibold ${selected ? 'text-on-brand' : 'text-text-body'}`}
                   >
                     {label}
                   </Text>

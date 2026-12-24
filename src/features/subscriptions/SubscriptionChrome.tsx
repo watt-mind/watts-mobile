@@ -19,7 +19,7 @@ export function FeedbackBanner({
     feedback.type === 'error'
       ? { shell: 'border-danger/40 bg-tint-error', text: 'text-danger' }
       : feedback.type === 'success'
-        ? { shell: 'border-emerald-500/40 bg-emerald-500/10', text: 'text-success' }
+        ? { shell: 'border-success/40 bg-success/10', text: 'text-success' }
         : { shell: 'border-brand/40 bg-brand/10', text: 'text-text-primary' };
 
   return (
@@ -42,7 +42,7 @@ export function FeedbackBanner({
 
 export function AutoRenewTerms() {
   return (
-    <View className="mt-6 rounded-xl border border-border bg-card/60 p-4">
+    <View className="mt-6 rounded-xl border border-border bg-card p-4">
       <Text
         accessibilityRole="header"
         className="text-xs font-semibold uppercase tracking-wider text-text-muted"

@@ -54,7 +54,7 @@ export function TrainingLoadGlance() {
       // key forces a remount when swapping to content — see MonthlyProgressGlance.
       <View
         key="skeleton"
-        className="mt-6 h-24 animate-pulse rounded-xl border border-border bg-card/40"
+        className="mt-6 h-24 animate-pulse rounded-xl border border-border bg-card"
       />
     );
   }

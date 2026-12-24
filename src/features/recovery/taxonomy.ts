@@ -1,5 +1,4 @@
-import type { SFSymbol } from 'expo-symbols';
-
+import type { IconName } from '@/src/components/AppIcon';
 import type {
   JourneyEventCategory,
   JourneyEventOptionId,
@@ -13,9 +12,8 @@ export type JourneyEventOption = {
   id: JourneyEventOptionId;
   title: string;
   subtitle: string;
-  /** SF Symbol for iOS; emoji fallback elsewhere (mirrors web Lucide icons). */
-  sf: SFSymbol;
-  emoji: string;
+  /** Same icon as on the web. */
+  icon: IconName;
   category: JourneyEventCategory;
   eventType: JourneyEventType;
 };
@@ -25,8 +23,7 @@ export const JOURNEY_EVENT_OPTIONS: JourneyEventOption[] = [
     id: 'illness',
     title: t('Illness / sick'),
     subtitle: t('Cold, fever, flu, feeling run down, or unexplained crash.'),
-    sf: 'thermometer',
-    emoji: '🌡️',
+    icon: 'thermometer',
     category: 'FATIGUE',
     eventType: 'WELLNESS_CHECK',
   },
@@ -34,8 +31,7 @@ export const JOURNEY_EVENT_OPTIONS: JourneyEventOption[] = [
     id: 'injury',
     title: t('Injury / pain'),
     subtitle: t('Pain, soreness, or something that may limit normal training.'),
-    sf: 'cross.case.fill',
-    emoji: '🩹',
+    icon: 'first-aid',
     category: 'MUSCLE_PAIN',
     eventType: 'SYMPTOM',
   },
@@ -43,8 +39,7 @@ export const JOURNEY_EVENT_OPTIONS: JourneyEventOption[] = [
     id: 'fatigue',
     title: t('Fatigue / heavy legs'),
     subtitle: t('Low energy, unusually hard effort, flat legs, or poor readiness.'),
-    sf: 'battery.25percent',
-    emoji: '🪫',
+    icon: 'battery-low',
     category: 'FATIGUE',
     eventType: 'SYMPTOM',
   },
@@ -52,8 +47,7 @@ export const JOURNEY_EVENT_OPTIONS: JourneyEventOption[] = [
     id: 'sleep',
     title: t('Poor sleep'),
     subtitle: t('Short sleep, frequent wakeups, restless night, or poor sleep quality.'),
-    sf: 'moon.stars',
-    emoji: '🌙',
+    icon: 'moon-stars',
     category: 'SLEEP',
     eventType: 'WELLNESS_CHECK',
   },
@@ -61,8 +55,7 @@ export const JOURNEY_EVENT_OPTIONS: JourneyEventOption[] = [
     id: 'mood',
     title: t('Mood / stress'),
     subtitle: t('Stress, anxiety, emotional strain, or feeling mentally off.'),
-    sf: 'cloud.bolt',
-    emoji: '⛈️',
+    icon: 'cloud-lightning',
     category: 'MOOD',
     eventType: 'WELLNESS_CHECK',
   },
@@ -70,8 +63,7 @@ export const JOURNEY_EVENT_OPTIONS: JourneyEventOption[] = [
     id: 'gi',
     title: t('GI issues'),
     subtitle: t('Nausea, bloating, stomach discomfort, or gut problems during training.'),
-    sf: 'allergens',
-    emoji: '🐚',
+    icon: 'flower',
     category: 'GI_DISTRESS',
     eventType: 'SYMPTOM',
   },
@@ -79,8 +71,7 @@ export const JOURNEY_EVENT_OPTIONS: JourneyEventOption[] = [
     id: 'cramping',
     title: t('Cramping'),
     subtitle: t('Muscle cramping, tightness, or spasms affecting performance.'),
-    sf: 'bolt.fill',
-    emoji: '⚡️',
+    icon: 'spiral',
     category: 'CRAMPING',
     eventType: 'SYMPTOM',
   },
@@ -88,8 +79,7 @@ export const JOURNEY_EVENT_OPTIONS: JourneyEventOption[] = [
     id: 'dizziness',
     title: t('Dizziness'),
     subtitle: t('Lightheadedness, dizziness, or feeling unstable.'),
-    sf: 'arrow.triangle.2.circlepath',
-    emoji: '💫',
+    icon: 'arrows-clockwise',
     category: 'DIZZINESS',
     eventType: 'SYMPTOM',
   },
@@ -97,8 +87,7 @@ export const JOURNEY_EVENT_OPTIONS: JourneyEventOption[] = [
     id: 'hunger',
     title: t('Hunger / underfueled'),
     subtitle: t('Low energy from underfueling, hunger, or poor intake.'),
-    sf: 'fork.knife',
-    emoji: '🍽️',
+    icon: 'fork-knife',
     category: 'HUNGER',
     eventType: 'SYMPTOM',
   },
@@ -106,8 +95,7 @@ export const JOURNEY_EVENT_OPTIONS: JourneyEventOption[] = [
     id: 'note',
     title: t('General recovery note'),
     subtitle: t('Anything unusual you want Coach Watts to remember or correlate.'),
-    sf: 'square.and.pencil',
-    emoji: '📝',
+    icon: 'note-pencil',
     category: 'FATIGUE',
     eventType: 'RECOVERY_NOTE',
   },
@@ -118,32 +106,28 @@ export const SEVERITY_PRESETS: {
   label: string;
   value: number;
   description: string;
-  sf: SFSymbol;
-  emoji: string;
+  icon: IconName;
 }[] = [
   {
     id: 'mild',
     label: t('Mild'),
     value: 3,
     description: t('Noticeable but manageable.'),
-    sf: 'leaf',
-    emoji: '🍃',
+    icon: 'leaf',
   },
   {
     id: 'moderate',
     label: t('Moderate'),
     value: 6,
     description: t('Clearly affecting recovery or training.'),
-    sf: 'gauge.with.dots.needle.33percent',
-    emoji: '📊',
+    icon: 'gauge',
   },
   {
     id: 'severe',
     label: t('Severe'),
     value: 9,
     description: t('Strong impact, likely explains major disruption.'),
-    sf: 'exclamationmark.triangle',
-    emoji: '⚠️',
+    icon: 'warning',
   },
 ];
 

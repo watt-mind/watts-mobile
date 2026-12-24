@@ -10,7 +10,6 @@ import { usePhotoMealSettings } from '@/src/features/nutrition/usePhotoMealSetti
 import { isNutritionTrackingEnabled } from '@/src/features/profile/mapProfile';
 import { useAthleteProfileQuery } from '@/src/features/profile/useProfile';
 import { hapticLight } from '@/src/lib/haptics';
-import { Colors } from '@/src/theme/colors';
 import { useThemeColors } from '@/src/theme/useThemeColors';
 import { useTabScrollPadding } from '@/src/hooks/useTabScrollPadding';
 import { t } from '@/src/i18n';
@@ -131,8 +130,8 @@ export default function LogSettingsScreen() {
                     <View
                       className="mt-1 h-5 w-5 items-center justify-center rounded-full border"
                       style={{
-                        borderColor: selected ? Colors.brand : theme.textMuted,
-                        backgroundColor: selected ? Colors.brand : 'transparent',
+                        borderColor: selected ? theme.brand : theme.textMuted,
+                        backgroundColor: selected ? theme.brand : 'transparent',
                       }}
                     >
                       {selected ? <View className="h-2 w-2 rounded-full bg-surface" /> : null}
@@ -181,8 +180,8 @@ export default function LogSettingsScreen() {
                     <View
                       className="mt-1 h-5 w-5 items-center justify-center rounded-full border"
                       style={{
-                        borderColor: selected ? Colors.brand : theme.textMuted,
-                        backgroundColor: selected ? Colors.brand : 'transparent',
+                        borderColor: selected ? theme.brand : theme.textMuted,
+                        backgroundColor: selected ? theme.brand : 'transparent',
                       }}
                     >
                       {selected ? <View className="h-2 w-2 rounded-full bg-surface" /> : null}
@@ -212,8 +211,8 @@ export default function LogSettingsScreen() {
                   hapticLight();
                   void setSaveToLibrary(val);
                 }}
-                trackColor={{ false: theme.border, true: Colors.brand }}
-                thumbColor={theme.surface}
+                trackColor={{ false: theme.borderStrong, true: theme.brandAction }}
+                thumbColor={theme.onBrand}
               />
             </View>
           </View>

@@ -4,7 +4,7 @@ import { useMemo, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { SectionHeader } from '@/src/components/SectionHeader';
 
-import { AppSymbol } from '@/src/components/AppSymbol';
+import { AppIcon } from '@/src/components/AppIcon';
 import { Skeleton } from '@/src/components/Skeleton';
 import { isNutritionTrackingEnabled } from '@/src/features/profile/mapProfile';
 import { useAthleteProfileQuery } from '@/src/features/profile/useProfile';
@@ -149,7 +149,7 @@ export function NutritionGlance() {
       </View>
 
       {isLoading && !today ? (
-        <View className="mt-3 rounded-2xl border border-border bg-card/60 p-4">
+        <View className="mt-3 rounded-2xl border border-border bg-card p-4">
           <Skeleton className="h-7 w-40" />
           <Skeleton className="mt-3 h-1.5 w-full rounded-full" />
           <View className="mt-4 flex-row gap-3">
@@ -159,7 +159,7 @@ export function NutritionGlance() {
           </View>
         </View>
       ) : (
-        <View className="mt-3 rounded-2xl border border-border bg-card/60 p-4">
+        <View className="mt-3 rounded-2xl border border-border bg-card p-4">
           {!today || (today.isEmpty && !hasGoals) ? (
             <Pressable
               accessibilityRole="button"
@@ -249,12 +249,7 @@ export function NutritionGlance() {
 
               {/* Hydration Row */}
               <View className="mt-3.5 flex-row items-center gap-2">
-                <AppSymbol
-                  sf="drop.fill"
-                  size={13}
-                  tintColor={NutritionAccents.hydration}
-                  fallback="ml"
-                />
+                <AppIcon name="drop" size={13} tintColor={NutritionAccents.hydration} />
                 <Text className="text-sm font-semibold text-text-primary">
                   {formatFluid(today.waterMl)}
                   <Text className="text-sm font-normal text-text-muted">
@@ -309,7 +304,7 @@ export function NutritionGlance() {
               className="mt-3.5 flex-row items-center border-t border-border pt-3 active:opacity-70"
               onPress={openNutritionLog}
             >
-              <AppSymbol sf="clock.fill" size={14} tintColor={theme.textMuted} fallback="⏱" />
+              <AppIcon name="clock" size={14} tintColor={theme.textMuted} />
               <View className="ml-2 flex-1">
                 <Text className="text-xs text-text-muted">
                   {t('Next window · {label} {windowTime}', {
@@ -324,7 +319,7 @@ export function NutritionGlance() {
                   })}
                 </Text>
               </View>
-              <AppSymbol sf="chevron.right" size={12} tintColor={theme.textMuted} fallback="›" />
+              <AppIcon name="caret-right" size={12} tintColor={theme.textMuted} />
             </Pressable>
           ) : null}
         </View>

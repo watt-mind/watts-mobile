@@ -15,7 +15,7 @@ import { SafeAreaView } from 'react-native-screens/experimental';
 
 import { friendlyError } from '@/src/api/errors';
 import { Button } from '@/src/components/Button';
-import { AppSymbol } from '@/src/components/AppSymbol';
+import { AppIcon } from '@/src/components/AppIcon';
 import { DetailSkeleton } from '@/src/components/Skeleton';
 import {
   useNotificationPreferencesQuery,
@@ -27,7 +27,6 @@ import {
 } from '@/src/features/notifications/pushToken';
 import type { NotificationPreferences } from '@/src/features/notifications/types';
 import { hapticLight, hapticSuccess, hapticError } from '@/src/lib/haptics';
-import { Colors } from '@/src/theme/colors';
 import { useThemeColors } from '@/src/theme/useThemeColors';
 import { useTabScrollPadding } from '@/src/hooks/useTabScrollPadding';
 import { t } from '@/src/i18n';
@@ -70,8 +69,8 @@ function PreferenceRow({
       </View>
       <Switch
         accessibilityLabel={title}
-        trackColor={{ false: theme.border, true: Colors.brand }}
-        thumbColor={Platform.OS === 'ios' ? undefined : theme.textPrimary}
+        trackColor={{ false: theme.borderStrong, true: theme.brandAction }}
+        thumbColor={theme.onBrand}
         value={value}
         onValueChange={onValueChange}
         disabled={disabled}
@@ -153,7 +152,7 @@ export default function NotificationSettingsScreen() {
                 marginLeft: Platform.OS === 'ios' ? -6 : 0,
               }}
             >
-              <AppSymbol sf="chevron.left" size={22} tintColor={theme.textPrimary} fallback="←" />
+              <AppIcon name="caret-left" size={22} tintColor={theme.textPrimary} />
             </Pressable>
           ),
         }}
@@ -186,12 +185,7 @@ export default function NotificationSettingsScreen() {
             {osPermission === 'denied' ? (
               <View className="mt-6 rounded-xl border border-modify/40 bg-modify/10 p-4">
                 <View className="flex-row items-center gap-2">
-                  <AppSymbol
-                    sf="exclamationmark.triangle"
-                    size={18}
-                    tintColor={theme.modifyOnSurface}
-                    fallback="⚠️"
-                  />
+                  <AppIcon name="warning" size={18} tintColor={theme.modifyOnSurface} />
                   <Text className="text-sm font-semibold text-modify">
                     {t('Notifications disabled in device settings')}
                   </Text>

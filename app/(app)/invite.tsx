@@ -7,7 +7,7 @@ import QRCode from 'react-native-qrcode-svg';
 import { SafeAreaView } from 'react-native-screens/experimental';
 
 import { AnimatedPressable } from '@/src/components/AnimatedPressable';
-import { AppSymbol } from '@/src/components/AppSymbol';
+import { AppIcon } from '@/src/components/AppIcon';
 import { Button } from '@/src/components/Button';
 import { Skeleton } from '@/src/components/Skeleton';
 import { copyText } from '@/src/features/referrals/copyText';
@@ -76,7 +76,7 @@ export default function InviteFriendsScreen() {
           className="h-10 w-10 items-center justify-center rounded-full"
           onPress={() => router.back()}
         >
-          <AppSymbol sf="chevron.left" size={20} tintColor={theme.textPrimary} fallback="‹" />
+          <AppIcon name="caret-left" size={20} tintColor={theme.textPrimary} />
         </AnimatedPressable>
         <Text
           accessibilityRole="header"

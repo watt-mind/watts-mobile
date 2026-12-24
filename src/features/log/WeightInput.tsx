@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Pressable, Text, TextInput, View } from 'react-native';
 
-import { AppSymbol } from '@/src/components/AppSymbol';
+import { AppIcon } from '@/src/components/AppIcon';
 import { hapticLight } from '@/src/lib/haptics';
 import { useThemeColors } from '@/src/theme/useThemeColors';
 import { t } from '@/src/i18n';
@@ -53,7 +53,7 @@ export function WeightInput({
       {value && !editing ? (
         <View className="mt-3 flex-row items-center justify-between rounded-xl bg-surface p-3">
           <View className="flex-row items-center gap-2">
-            <AppSymbol sf="ruler" size={16} tintColor={theme.brandOnSurface} fallback="⚖️" />
+            <AppIcon name="ruler" size={16} tintColor={theme.brandOnSurface} />
             <Text className="text-base font-bold text-text-primary">
               {value} <Text className="text-xs font-normal text-text-muted">{unitLabel}</Text>
             </Text>

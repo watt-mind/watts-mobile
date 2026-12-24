@@ -8,7 +8,6 @@ import { Button } from '@/src/components/Button';
 import { Spinner } from '@/src/components/Spinner';
 import { hapticError, hapticLight, hapticSuccess } from '@/src/lib/haptics';
 import { parseDecimal } from '@/src/lib/parseDecimal';
-import { Colors } from '@/src/theme/colors';
 import { useThemeColors } from '@/src/theme/useThemeColors';
 import { useTabScrollPadding } from '@/src/hooks/useTabScrollPadding';
 
@@ -157,7 +156,7 @@ function ChoiceChips<T extends string>({
               accessibilityRole="radio"
               accessibilityState={{ selected: selected, checked: selected }}
               className={`rounded-lg px-3 py-2 ${
-                selected ? 'bg-brand' : 'border border-border-strong bg-surface'
+                selected ? 'bg-brand-action' : 'border border-border-strong bg-surface'
               } active:opacity-80`}
               onPress={() => {
                 hapticLight();
@@ -165,7 +164,7 @@ function ChoiceChips<T extends string>({
               }}
             >
               <Text
-                className={`text-sm font-medium ${selected ? 'text-ink' : 'text-text-primary'}`}
+                className={`text-sm font-medium ${selected ? 'text-on-brand' : 'text-text-primary'}`}
               >
                 {option.label}
               </Text>
@@ -201,7 +200,7 @@ function MultiChips({
               accessibilityRole="checkbox"
               accessibilityState={{ checked: isOn }}
               className={`rounded-lg px-3 py-2 ${
-                isOn ? 'bg-brand' : 'border border-border-strong bg-surface'
+                isOn ? 'bg-brand-action' : 'border border-border-strong bg-surface'
               } active:opacity-80`}
               onPress={() => {
                 hapticLight();
@@ -212,7 +211,9 @@ function MultiChips({
                 }
               }}
             >
-              <Text className={`text-sm font-medium ${isOn ? 'text-ink' : 'text-text-primary'}`}>
+              <Text
+                className={`text-sm font-medium ${isOn ? 'text-on-brand' : 'text-text-primary'}`}
+              >
                 {option.label}
               </Text>
             </Pressable>
@@ -386,7 +387,7 @@ export function NutritionSettingsForm({ initial }: { initial: NutritionSettingsS
               hapticLight();
               patch('nutritionTrackingEnabled', value);
             }}
-            trackColor={{ false: theme.borderStrong, true: Colors.brand }}
+            trackColor={{ false: theme.borderStrong, true: theme.brandAction }}
           />
         </View>
       </SectionCard>

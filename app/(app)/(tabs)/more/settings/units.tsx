@@ -50,7 +50,7 @@ function ChoiceRow<T extends string>({
               accessibilityState={{ checked: selected }}
               disabled={disabled}
               className={`rounded-lg px-3 py-2 ${
-                selected ? 'bg-brand' : 'border border-border-strong bg-card'
+                selected ? 'bg-brand-action' : 'border border-border-strong bg-card'
               } ${disabled ? 'opacity-50' : 'active:opacity-80'}`}
               onPress={() => {
                 hapticLight();
@@ -58,7 +58,7 @@ function ChoiceRow<T extends string>({
               }}
             >
               <Text
-                className={`text-sm font-medium ${selected ? 'text-ink' : 'text-text-primary'}`}
+                className={`text-sm font-medium ${selected ? 'text-on-brand' : 'text-text-primary'}`}
               >
                 {option.label}
               </Text>

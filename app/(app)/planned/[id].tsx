@@ -198,7 +198,7 @@ export default function PlannedWorkoutDetailScreen() {
         <ScrollView className="flex-1 bg-surface" contentContainerClassName="px-6 pb-10 pt-4">
           <OfflineBanner visible={showCachedOffline} lastUpdatedLabel={lastUpdatedLabel} />
           <View className="flex-row items-center gap-3">
-            <SportIcon type={data.type} size={18} />
+            <SportIcon type={data.type} size={40} />
             <Text
               accessibilityRole="header"
               className="min-w-0 flex-1 text-2xl font-semibold text-text-primary"
@@ -270,7 +270,7 @@ export default function PlannedWorkoutDetailScreen() {
             <Pressable
               accessibilityRole="button"
               accessibilityLabel={t('View completed activity')}
-              className="mt-4 rounded-xl border border-border bg-card/60 px-4 py-3 active:opacity-80"
+              className="mt-4 rounded-xl border border-border bg-card px-4 py-3 active:opacity-80"
               onPress={() =>
                 router.push(APP_HREFS.activityDetail(data.linkedCompleted!.id) as Href)
               }

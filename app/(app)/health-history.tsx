@@ -95,7 +95,7 @@ const HistoryRow = memo(function HistoryRow({
     item.status === 'failed' || item.status === 'needs_sync' || item.status === 'pending';
   const isBusy = busy || item.status === 'syncing';
   return (
-    <View className="mb-3 rounded-xl border border-border bg-card/60 px-4 py-3.5">
+    <View className="mb-3 rounded-xl border border-border bg-card px-4 py-3.5">
       <View className="flex-row items-start justify-between">
         <View className="mr-3 flex-1">
           <Text className="text-sm font-semibold text-text-primary">{item.title}</Text>

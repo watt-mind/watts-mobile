@@ -73,7 +73,7 @@ function RecentRow({ item, mark }: { item: ActivityListItem; mark: ComplianceMar
       className="flex-row items-center gap-3 border-b border-border/80 py-3 active:opacity-80"
       onPress={() => router.push(APP_HREFS.activityDetail(item.id) as Href)}
     >
-      <SportIcon type={item.type} size={13} />
+      <SportIcon type={item.type} size={32} />
       <View className="min-w-0 flex-1">
         <View className="flex-row items-start justify-between gap-3">
           <View className="min-w-0 flex-1 flex-row items-center">

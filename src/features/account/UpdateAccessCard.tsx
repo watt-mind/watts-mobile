@@ -42,7 +42,7 @@ export function UpdateAccessCard({
   };
 
   return (
-    <View className="mt-6 rounded-xl border border-border bg-card/60 px-4 py-3.5">
+    <View className="mt-6 rounded-xl border border-border bg-card px-4 py-3.5">
       <Text accessibilityRole="header" className="text-xs uppercase tracking-wide text-text-muted">
         {sectionLabel}
       </Text>

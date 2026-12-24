@@ -3,14 +3,13 @@ import { useAnnounce } from '@/src/hooks/useAnnounce';
 /* Hallmark · genre: modern-minimal · macrostructure: Workbench · design-system: docs/DESIGN.md · designed-as-app */
 import { useQueryClient } from '@tanstack/react-query';
 import { Stack, router, type Href } from 'expo-router';
-import type { SFSymbol } from 'expo-symbols';
 import { useState } from 'react';
 import { ScrollView, Text, TextInput, View } from 'react-native';
 
 import { friendlyError } from '@/src/api/errors';
 import { useAuth } from '@/src/auth/AuthContext';
 import { AnimatedPressable } from '@/src/components/AnimatedPressable';
-import { AppSymbol } from '@/src/components/AppSymbol';
+import { AppIcon, type IconName } from '@/src/components/AppIcon';
 import { Button } from '@/src/components/Button';
 import { Skeleton, SkeletonScreen } from '@/src/components/Skeleton';
 import { openInstanceWeb } from '@/src/features/account/openInstanceWeb';
@@ -193,8 +192,8 @@ export default function AthleteMetricsScreen() {
                 >
                   {t('Edit metrics')}
                 </Text>
-                <AppSymbol
-                  sf={metricsOpen ? 'chevron.down' : 'chevron.right'}
+                <AppIcon
+                  name={metricsOpen ? 'caret-down' : 'caret-right'}
                   size={18}
                   tintColor={theme.textMuted}
                 />
@@ -267,13 +266,13 @@ export default function AthleteMetricsScreen() {
             <View className="mt-10 border-t border-border pt-6">
               <LinkRow
                 testID="athlete-sports"
-                sf="figure.run"
+                icon="person-simple-run"
                 title={t('Sports & thresholds')}
                 detail={t('Per-sport FTP, LTHR, Max HR')}
                 onPress={() => router.push(APP_HREFS.settingsSports as Href)}
               />
               <LinkRow
-                sf="globe"
+                icon="globe"
                 title={t('Manage full profile on the web')}
                 detail={t('Zones, history & everything else')}
                 isExternal
@@ -289,14 +288,14 @@ export default function AthleteMetricsScreen() {
 
 /** Bottom-of-screen navigation rows: the two places that own the rest of the profile. */
 function LinkRow({
-  sf,
+  icon,
   title,
   detail,
   onPress,
   isExternal = false,
   testID,
 }: {
-  sf: SFSymbol;
+  icon: IconName;
   title: string;
   detail: string;
   onPress: () => void;
@@ -318,17 +317,16 @@ function LinkRow({
       }}
     >
       <View className="mr-3 h-5 w-5 items-center justify-center">
-        <AppSymbol sf={sf} size={18} tintColor={theme.textMuted} fallback="" />
+        <AppIcon name={icon} size={18} tintColor={theme.textMuted} />
       </View>
       <View className="min-w-0 flex-1">
         <Text className="text-base font-medium text-text-primary">{title}</Text>
         <Text className="mt-0.5 text-sm text-text-muted">{detail}</Text>
       </View>
-      <AppSymbol
-        sf={isExternal ? 'arrow.up.right' : 'chevron.right'}
+      <AppIcon
+        name={isExternal ? 'arrow-up-right' : 'caret-right'}
         size={isExternal ? 13 : 14}
         tintColor={theme.textMuted}
-        fallback={isExternal ? '↗' : '›'}
       />
     </AnimatedPressable>
   );
@@ -375,7 +373,7 @@ function Field({
       <Text className="text-xs uppercase tracking-wide text-text-muted">{label}</Text>
       <TextInput
         accessibilityLabel={label}
-        className="mt-2 rounded-xl border border-border-strong bg-card/80 px-4 py-3 text-base text-text-primary"
+        className="mt-2 rounded-xl border border-border-strong bg-card px-4 py-3 text-base text-text-primary"
         value={value}
         onChangeText={onChangeText}
         keyboardType={keyboardType}

@@ -7,7 +7,7 @@ import * as Linking from 'expo-linking';
 import { SafeAreaView } from 'react-native-screens/experimental';
 
 import { Button } from '@/src/components/Button';
-import { AppSymbol } from '@/src/components/AppSymbol';
+import { AppIcon } from '@/src/components/AppIcon';
 import { DetailSkeleton } from '@/src/components/Skeleton';
 import {
   disconnectHealth,
@@ -22,7 +22,6 @@ import { runHealthSyncPass } from '@/src/features/health/orchestrator';
 import { useHealthSyncPreferences } from '@/src/features/health/useHealthSyncPreferences';
 import { hapticError, hapticLight, hapticSuccess } from '@/src/lib/haptics';
 import { APP_HREFS } from '@/src/linking/appHrefs';
-import { Colors } from '@/src/theme/colors';
 import { useThemeColors } from '@/src/theme/useThemeColors';
 import { dateLocale, t } from '@/src/i18n';
 
@@ -273,16 +272,11 @@ export default function HealthSyncSettingsScreen() {
               )}
             </Text>
 
-            <View className="mt-6 rounded-xl border border-border bg-card/60 p-5">
+            <View className="mt-6 rounded-xl border border-border bg-card p-5">
               <View className="flex-row items-center justify-between gap-3">
                 <View className="flex-1 flex-row items-center">
                   <View className="mr-3 h-5 w-5 items-center justify-center">
-                    <AppSymbol
-                      sf="heart.text.square.fill"
-                      size={18}
-                      tintColor={theme.textMuted}
-                      fallback=""
-                    />
+                    <AppIcon name="heartbeat" size={18} tintColor={theme.textMuted} />
                   </View>
                   <View className="flex-1">
                     <Text
@@ -440,7 +434,7 @@ export default function HealthSyncSettingsScreen() {
               )}
             </View>
 
-            <View className="mt-6 overflow-hidden rounded-xl border border-border bg-card/60">
+            <View className="mt-6 overflow-hidden rounded-xl border border-border bg-card">
               <View className="flex-row items-center justify-between px-4 py-4">
                 <View className="mr-4 flex-1">
                   <Text className="text-base font-semibold text-text-primary">
@@ -454,8 +448,8 @@ export default function HealthSyncSettingsScreen() {
                 </View>
                 <Switch
                   accessibilityLabel={t('Sync to Coach Watts')}
-                  trackColor={{ false: theme.border, true: Colors.brand }}
-                  thumbColor={Platform.OS === 'ios' ? undefined : theme.textPrimary}
+                  trackColor={{ false: theme.borderStrong, true: theme.brandAction }}
+                  thumbColor={theme.onBrand}
                   value={preferences.syncEnabled}
                   onValueChange={(v) => void handleToggleSync(v)}
                   disabled={busy}
@@ -476,8 +470,8 @@ export default function HealthSyncSettingsScreen() {
                   </View>
                   <Switch
                     accessibilityLabel={t('Sync workouts')}
-                    trackColor={{ false: theme.border, true: Colors.brand }}
-                    thumbColor={Platform.OS === 'ios' ? undefined : theme.textPrimary}
+                    trackColor={{ false: theme.borderStrong, true: theme.brandAction }}
+                    thumbColor={theme.onBrand}
                     value={preferences.syncWorkouts}
                     onValueChange={(v) => void handleToggleWorkouts(v)}
                     disabled={busy}
@@ -523,7 +517,7 @@ export default function HealthSyncSettingsScreen() {
                   hapticLight();
                   router.push(APP_HREFS.healthWorkouts as Href);
                 }}
-                className="flex-row items-center justify-between rounded-xl border border-border bg-card/60 px-4 py-4"
+                className="flex-row items-center justify-between rounded-xl border border-border bg-card px-4 py-4"
               >
                 <View className="flex-1 pr-3">
                   <Text className="text-base font-semibold text-text-primary">
@@ -543,7 +537,7 @@ export default function HealthSyncSettingsScreen() {
                     hapticLight();
                     router.push(APP_HREFS.healthHistory as Href);
                   }}
-                  className="flex-row items-center justify-between rounded-xl border border-border bg-card/60 px-4 py-4"
+                  className="flex-row items-center justify-between rounded-xl border border-border bg-card px-4 py-4"
                 >
                   <View>
                     <Text className="text-base font-semibold text-text-primary">

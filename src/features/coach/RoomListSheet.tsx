@@ -87,10 +87,10 @@ export function RoomListSheet({
 
         <Pressable
           accessibilityRole="button"
-          className="mx-5 mb-3 mt-4 items-center rounded-xl bg-brand py-3.5 active:opacity-80"
+          className="mx-5 mb-3 mt-4 items-center rounded-xl bg-brand-action py-3.5 active:opacity-80"
           onPress={onCreate}
         >
-          <Text className="text-base font-semibold text-ink">{t('New chat')}</Text>
+          <Text className="text-base font-semibold text-on-brand">{t('New chat')}</Text>
         </Pressable>
 
         {loading && rooms.length === 0 ? (

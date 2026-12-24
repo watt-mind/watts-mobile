@@ -246,7 +246,7 @@ export default function DailyCheckinScreen() {
           {checkin.questions.map((q) => {
             const currentAnswer = answers[q.id];
             return (
-              <View key={q.id} className="rounded-xl border border-border bg-card/40 p-4">
+              <View key={q.id} className="rounded-xl border border-border bg-card p-4">
                 <Text className="text-base leading-6 text-text-body">{q.text}</Text>
                 <View className="mt-4 flex-row gap-3">
                   <Pressable
@@ -256,9 +256,7 @@ export default function DailyCheckinScreen() {
                     accessibilityState={{ checked: currentAnswer === 'YES' }}
                     onPress={() => onAnswer(q.id, 'YES')}
                     className={`flex-1 items-center justify-center rounded-lg border py-2.5 ${
-                      currentAnswer === 'YES'
-                        ? 'border-brand bg-brand/10'
-                        : 'border-border bg-card/60'
+                      currentAnswer === 'YES' ? 'border-brand bg-brand/10' : 'border-border bg-card'
                     }`}
                   >
                     <Text
@@ -277,8 +275,8 @@ export default function DailyCheckinScreen() {
                     onPress={() => onAnswer(q.id, 'NO')}
                     className={`flex-1 items-center justify-center rounded-lg border py-2.5 ${
                       currentAnswer === 'NO'
-                        ? 'border-red-500 bg-red-500/10'
-                        : 'border-border bg-card/60'
+                        ? 'border-danger bg-danger/10'
+                        : 'border-border bg-card'
                     }`}
                   >
                     <Text
@@ -302,7 +300,7 @@ export default function DailyCheckinScreen() {
           <TextInput
             accessibilityLabel={t('Notes for Coach (Optional)')}
             testID="daily-checkin-notes"
-            className="min-h-[80px] w-full rounded-lg border border-border bg-card/40 px-3 py-2 text-base text-text-primary"
+            className="min-h-[80px] w-full rounded-lg border border-border bg-card px-3 py-2 text-base text-text-primary"
             placeholder={t('Add context about how you feel, soreness, stress...')}
             placeholderTextColor={theme.textMuted}
             multiline

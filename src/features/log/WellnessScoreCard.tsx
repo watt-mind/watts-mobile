@@ -69,7 +69,7 @@ export function WellnessScoreCard({
               <Text
                 className="text-xs font-bold"
                 style={{
-                  color: active ? '#000000' : isFilled ? tintColor : theme.textMuted,
+                  color: active ? theme.onBrand : isFilled ? tintColor : theme.textMuted,
                 }}
               >
                 {score}

@@ -8,7 +8,7 @@ import { Text, TextInput, View } from 'react-native';
 
 import { friendlyError } from '@/src/api/errors';
 import { AnimatedPressable } from '@/src/components/AnimatedPressable';
-import { AppSymbol, type MappedSFSymbol } from '@/src/components/AppSymbol';
+import { AppIcon, type IconName } from '@/src/components/AppIcon';
 import { Button } from '@/src/components/Button';
 import { DateYmdField } from '@/src/components/DateYmdField';
 import { Skeleton } from '@/src/components/Skeleton';
@@ -51,11 +51,11 @@ type Props = {
   onCreateEvent?: (() => void) | null;
 };
 
-const TYPE_ICONS: Record<GoalType, MappedSFSymbol> = {
-  EVENT: 'calendar',
+const TYPE_ICONS: Record<GoalType, IconName> = {
+  EVENT: 'flag',
   BODY_COMPOSITION: 'ruler',
-  PERFORMANCE: 'bolt.fill',
-  CONSISTENCY: 'arrow.triangle.2.circlepath',
+  PERFORMANCE: 'gauge',
+  CONSISTENCY: 'calendar-dots',
 };
 
 function Chip({
@@ -77,7 +77,7 @@ function Chip({
       accessibilityRole="radio"
       accessibilityState={{ checked: selected }}
       className={`rounded-xl border px-3 py-2 ${
-        selected ? 'border-brand bg-brand/15' : 'border-border bg-card/60'
+        selected ? 'border-brand bg-brand/15' : 'border-border bg-card'
       }`}
     >
       <Text className={`text-sm font-semibold ${selected ? 'text-brand' : 'text-text-primary'}`}>
@@ -183,10 +183,10 @@ export function EventGoalWizard({ testID = 'event-goal-wizard', onCreated, onCre
                 testID={`goal-wizard-type-${opt.id}`}
                 onPress={() => pickType(opt.id)}
                 accessibilityRole="button"
-                className="w-[48%] rounded-xl border border-border bg-card/70 p-3"
+                className="w-[48%] rounded-xl border border-border bg-card p-3"
               >
                 <View className="mb-2 h-9 w-9 items-center justify-center rounded-lg border border-border bg-card">
-                  <AppSymbol sf={TYPE_ICONS[opt.id]} size={18} tintColor={theme.brandOnSurface} />
+                  <AppIcon name={TYPE_ICONS[opt.id]} size={18} tintColor={theme.brandOnSurface} />
                 </View>
                 <Text className="text-sm font-semibold text-text-primary">{opt.label}</Text>
                 <Text className="mt-1 text-xs leading-snug text-text-muted">{opt.description}</Text>
@@ -245,7 +245,7 @@ export function EventGoalWizard({ testID = 'event-goal-wizard', onCreated, onCre
           ) : null}
 
           {!eventsQuery.isError && selectableEvents.length === 0 && !eventsQuery.isLoading ? (
-            <View className="gap-3 rounded-xl border border-border bg-card/60 p-4">
+            <View className="gap-3 rounded-xl border border-border bg-card p-4">
               <Text className="text-sm text-text-muted">
                 {allowEventDataStub
                   ? t(
@@ -286,7 +286,7 @@ export function EventGoalWizard({ testID = 'event-goal-wizard', onCreated, onCre
                     accessibilityRole="checkbox"
                     accessibilityState={{ checked: selected }}
                     className={`rounded-xl border px-3 py-3 ${
-                      selected ? 'border-brand bg-brand/15' : 'border-border bg-card/60'
+                      selected ? 'border-brand bg-brand/15' : 'border-border bg-card'
                     }`}
                   >
                     <Text

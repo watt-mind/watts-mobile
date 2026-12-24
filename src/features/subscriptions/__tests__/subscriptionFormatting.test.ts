@@ -7,25 +7,25 @@ describe('subscription formatting helpers', () => {
     expect(formatProviderSubscriptionStatus('ACTIVE')).toEqual({
       label: 'Active',
       isUrgent: false,
-      colorClass: 'text-emerald-400',
+      colorClass: 'text-success',
     });
 
     expect(formatProviderSubscriptionStatus('PAST_DUE')).toEqual({
       label: 'Past Due — Action Required',
       isUrgent: true,
-      colorClass: 'text-red-400 font-semibold',
+      colorClass: 'text-danger font-semibold',
     });
 
     expect(formatProviderSubscriptionStatus('BILLING_RETRY')).toEqual({
       label: 'Billing Retry — Action Required',
       isUrgent: true,
-      colorClass: 'text-amber-400 font-semibold',
+      colorClass: 'text-modify font-semibold',
     });
 
     expect(formatProviderSubscriptionStatus('GRACE_PERIOD')).toEqual({
       label: 'Grace Period — Update Payment Method',
       isUrgent: true,
-      colorClass: 'text-amber-400 font-semibold',
+      colorClass: 'text-modify font-semibold',
     });
 
     expect(formatProviderSubscriptionStatus('CANCELED')).toEqual({

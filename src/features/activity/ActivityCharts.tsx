@@ -95,7 +95,7 @@ export function ActivityCharts({ workoutId }: Props) {
               {t('Peak 20 min · {peak20min} W', { peak20min: curveData.peak20min })}
             </Text>
           ) : null}
-          <BarSeriesChart items={powerCurveToItems(curveData.points)} accent={Colors.brandDeep} />
+          <BarSeriesChart items={powerCurveToItems(curveData.points)} accent={Colors.chartGreen} />
         </View>
       ) : null}
     </View>

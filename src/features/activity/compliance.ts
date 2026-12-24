@@ -20,7 +20,7 @@ const BADGE: Record<ComplianceMark, ComplianceBadge> = {
     mark: 'done',
     glyph: '✓',
     label: t('Done as planned'),
-    colorClass: 'text-green-400',
+    colorClass: 'text-success',
   },
   modified: {
     mark: 'modified',

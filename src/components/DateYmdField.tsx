@@ -122,7 +122,7 @@ export function DateYmdField({
               disabled={disabled}
               onPress={() => applyYmd(ymd)}
               className={`rounded-xl border px-3 py-2 ${
-                selected ? 'border-brand bg-brand/15' : 'border-border bg-card/60'
+                selected ? 'border-brand bg-brand/15' : 'border-border bg-card'
               } ${disabled ? 'opacity-50' : ''}`}
             >
               <Text

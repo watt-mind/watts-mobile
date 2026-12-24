@@ -22,17 +22,16 @@ import Animated, {
   FadeOut,
   LinearTransition,
 } from 'react-native-reanimated';
-import type { SFSymbol } from 'expo-symbols';
 import { Button } from '@/src/components/Button';
 import { AnimatedPressable } from '@/src/components/AnimatedPressable';
 import { AnimatedView } from '@/src/components/AnimatedView';
-import { AppSymbol } from '@/src/components/AppSymbol';
+import { AppIcon, type IconName } from '@/src/components/AppIcon';
 import { hapticLight, hapticSuccess } from '@/src/lib/haptics';
 import { CoachChatSkeleton } from '@/src/components/Skeleton';
 import { Spinner } from '@/src/components/Spinner';
 import { useAnnounce } from '@/src/hooks/useAnnounce';
 import { useKeyboardOverlap } from '@/src/hooks/useKeyboardOverlap';
-import { Colors, type ThemeColors } from '@/src/theme/colors';
+import type { ThemeColors } from '@/src/theme/colors';
 import { useThemeColors } from '@/src/theme/useThemeColors';
 
 import {
@@ -69,20 +68,10 @@ import { useTypingFloor } from './useTypingFloor';
 import { QuotaLimitCard } from '@/src/features/subscriptions/QuotaLimitCard';
 import { t } from '@/src/i18n';
 
-function ChatGlyph({
-  sf,
-  emoji,
-  size = 18,
-  tint,
-}: {
-  sf: SFSymbol;
-  emoji: string;
-  size?: number;
-  tint?: string;
-}) {
+function ChatGlyph({ icon, size = 18, tint }: { icon: IconName; size?: number; tint?: string }) {
   const theme = useThemeColors();
   const color = tint ?? theme.textPrimary;
-  return <AppSymbol sf={sf} size={size} tintColor={color} fallback={emoji} />;
+  return <AppIcon name={icon} size={size} tintColor={color} />;
 }
 
 /**
@@ -90,21 +79,18 @@ function ChatGlyph({
  * its meaning while staying legible on both surfaces — the raw accents these
  * replaced ran 1.84:1–2.46:1 on light `#fafafa`, well under the AA 4.5:1 floor.
  */
-function domainGlyph(
-  domain: ToolDomain,
-  theme: ThemeColors,
-): { sf: SFSymbol; emoji: string; tint: string } {
+function domainGlyph(domain: ToolDomain, theme: ThemeColors): { icon: IconName; tint: string } {
   switch (domain) {
     case 'nutrition':
-      return { sf: 'fork.knife', emoji: '🍽', tint: theme.successOnSurface };
+      return { icon: 'fork-knife', tint: theme.successOnSurface };
     case 'wellness':
-      return { sf: 'heart.fill', emoji: '♥', tint: theme.dangerOnSurface };
+      return { icon: 'heartbeat', tint: theme.dangerOnSurface };
     case 'planning':
-      return { sf: 'calendar', emoji: '📅', tint: theme.macroFatOnSurface };
+      return { icon: 'calendar-dots', tint: theme.macroFatOnSurface };
     case 'workouts':
-      return { sf: 'figure.run', emoji: '🏃', tint: theme.recoveryOnSurface };
+      return { icon: 'person-simple-run', tint: theme.recoveryOnSurface };
     default:
-      return { sf: 'wrench.and.screwdriver', emoji: '🔧', tint: theme.textMuted };
+      return { icon: 'wrench', tint: theme.textMuted };
   }
 }
 
@@ -128,14 +114,14 @@ function ToolProgressChip({ item }: { item: ToolInProgressSummary }) {
   const glyph = domainGlyph(item.domain, theme);
   return (
     <View
-      className={`mt-2 flex-row items-center gap-2 rounded-xl border bg-card/80 px-3 py-2 ${domainAccentBorder(item.domain)}`}
+      className={`mt-2 flex-row items-center gap-2 rounded-xl border bg-card px-3 py-2 ${domainAccentBorder(item.domain)}`}
     >
       {/* Not `<Spinner />`: the tint is data-driven, not semantic — it carries the
-          running tool's domain (one of five hues from `domainGlyph`) and must match
-          the glyph beside it. A closed brand/muted/danger union cannot express that,
-          and should not try to. Allowlisted in `spinnerUsage.test.ts`. */}
+running tool's domain (one of five hues from `domainGlyph`) and must match
+the glyph beside it. A closed brand/muted/danger union cannot express that,
+and should not try to. Allowlisted in `spinnerUsage.test.ts`. */}
       <ActivityIndicator accessible={false} size="small" color={glyph.tint} />
-      <ChatGlyph sf={glyph.sf} emoji={glyph.emoji} size={14} tint={glyph.tint} />
+      <ChatGlyph icon={glyph.icon} size={14} tint={glyph.tint} />
       <Text className="flex-1 text-sm text-text-muted">{item.label}</Text>
     </View>
   );
@@ -146,10 +132,10 @@ function ToolOutcomeCard({ outcome }: { outcome: ToolOutcomeSummary }) {
   const glyph = domainGlyph(outcome.domain, theme);
   const containerClass =
     outcome.status === 'success'
-      ? 'border-green-700/50 bg-tint-success'
+      ? 'border-success/50 bg-tint-success'
       : outcome.status === 'denied'
         ? `bg-card ${domainAccentBorder(outcome.domain)}`
-        : 'border-red-800/50 bg-tint-error';
+        : 'border-danger/50 bg-tint-error';
   const textClass =
     outcome.status === 'success'
       ? 'text-success'
@@ -167,7 +153,7 @@ function ToolOutcomeCard({ outcome }: { outcome: ToolOutcomeSummary }) {
       className={`mt-2 flex-row items-start gap-2 rounded-xl border px-3 py-2 ${containerClass}`}
     >
       <View className="mt-0.5">
-        <ChatGlyph sf={glyph.sf} emoji={glyph.emoji} size={14} tint={iconTint} />
+        <ChatGlyph icon={glyph.icon} size={14} tint={iconTint} />
       </View>
       <Text className={`flex-1 text-sm font-medium ${textClass}`}>{outcome.message}</Text>
     </View>
@@ -234,7 +220,7 @@ function Bubble({
         // edge settles instead of wobbling past its final width.
         layout={morphing ? LinearTransition.springify().damping(28).stiffness(200) : undefined}
         className={`rounded-2xl px-4 py-3 ${
-          isUser ? 'bg-brand' : 'border border-border-strong bg-card'
+          isUser ? 'bg-brand-action' : 'border border-border-strong bg-card'
         }`}
       >
         {typing ? (
@@ -258,7 +244,7 @@ function Bubble({
               isUser ? (
                 <Text
                   accessibilityLabel={t('You: {text}', { text })}
-                  className="text-base leading-6 text-ink"
+                  className="text-base leading-6 text-on-brand"
                 >
                   {text}
                 </Text>
@@ -267,7 +253,9 @@ function Bubble({
               )
             ) : null}
             {!text && images.length === 0 && !typing ? (
-              <Text className={`text-base ${isUser ? 'text-ink' : 'text-text-primary'}`}>…</Text>
+              <Text className={`text-base ${isUser ? 'text-on-brand' : 'text-text-primary'}`}>
+                …
+              </Text>
             ) : null}
           </Animated.View>
         )}
@@ -304,7 +292,7 @@ function Bubble({
             className={`mt-2 rounded-xl border border-modify/40 bg-modify/10 px-3 py-3 ${domainAccentBorder(domain)}`}
           >
             <View className="flex-row items-center gap-2">
-              <ChatGlyph sf={glyph.sf} emoji={glyph.emoji} size={14} tint={glyph.tint} />
+              <ChatGlyph icon={glyph.icon} size={14} tint={glyph.tint} />
               <Text className="flex-1 text-sm font-semibold text-modify">
                 {t('Approve {toolName}?', { toolName: humanizeToolName(approval.toolName) })}
               </Text>
@@ -610,7 +598,7 @@ export function CoachChat({
             <View className="flex-row items-center gap-2">
               <View
                 className={`h-2.5 w-2.5 rounded-full ${
-                  chat.isRealtimeConnected ? 'bg-green-400' : 'bg-text-muted'
+                  chat.isRealtimeConnected ? 'bg-success' : 'bg-text-muted'
                 }`}
                 accessibilityLabel={connectionLabel}
               />
@@ -620,7 +608,7 @@ export function CoachChat({
               >
                 {chat.roomName || 'Coach Watts'}
               </Text>
-              <ChatGlyph sf="chevron.down" emoji="▾" size={14} tint={theme.textMuted} />
+              <ChatGlyph icon="caret-down" size={14} tint={theme.textMuted} />
             </View>
             {statusLine ? <Text className="mt-1 text-sm text-text-muted">{statusLine}</Text> : null}
           </Pressable>
@@ -805,7 +793,7 @@ export function CoachChat({
           accessibilityLabel={t('Attach photo')}
           onPress={openAttachMenu}
         >
-          <ChatGlyph sf="plus" emoji="＋" size={20} />
+          <ChatGlyph icon="plus" size={20} />
         </Pressable>
         <TextInput
           accessibilityLabel={chat.isReadOnly ? t('Read-only chat') : t('Message Coach Watts')}
@@ -831,9 +819,9 @@ export function CoachChat({
         <Pressable
           className={`h-11 w-11 shrink-0 items-center justify-center rounded-full ${
             dictation.isRecording
-              ? 'bg-red-500'
+              ? 'bg-danger'
               : composerEmpty
-                ? 'bg-brand'
+                ? 'bg-brand-action'
                 : 'border border-border-strong bg-card'
           } ${canDictate ? 'active:opacity-80' : 'opacity-40'}`}
           disabled={!canDictate}
@@ -847,27 +835,22 @@ export function CoachChat({
             // is on a fill in one state and a surface in the other — the
             // `Button.tsx` situation, which no surface-foreground tone can express.
             // Empty composer = brand fill, so ink. Otherwise the spinner sits on
-            // `bg-card` and needs the per-theme brand foreground: the raw fill is
-            // 1.74:1 on light #fafafa, brandOnSurface is 4.51:1.
+            // `bg-card` and needs the per-theme brand foreground.
             // Allowlisted in `spinnerUsage.test.ts`.
             <ActivityIndicator
               accessibilityLabel={t('Loading')}
-              color={composerEmpty ? theme.ink : theme.brandOnSurface}
+              color={composerEmpty ? theme.onBrand : theme.brandOnSurface}
             />
           ) : (
             <ChatGlyph
-              sf={dictation.isRecording ? 'stop.fill' : 'mic.fill'}
-              emoji={dictation.isRecording ? '■' : '🎙'}
+              icon={dictation.isRecording ? 'stop' : 'microphone'}
               size={18}
               tint={
                 dictation.isRecording
-                  ? // Recording paints the button `bg-red-500`, a theme-invariant
-                    // fill, so its ink must be invariant too — `theme.textPrimary`
-                    // would flip to near-black on light and lose the affordance.
-                    // #ffffff on #ef4444 is 3.76:1, over the 3:1 non-text floor.
-                    Colors.textPrimary
+                  ? // `bg-danger` is the same in both themes, so the icon on it stays white.
+                    theme.onBrand
                   : composerEmpty
-                    ? theme.ink
+                    ? theme.onBrand
                     : theme.textPrimary
               }
             />
@@ -876,7 +859,7 @@ export function CoachChat({
         <AnimatedPressable
           testID="coach-send"
           className={`h-11 w-11 shrink-0 items-center justify-center rounded-full ${
-            canSend ? 'bg-brand' : 'bg-border-strong'
+            canSend ? 'bg-brand-action' : 'bg-border-strong'
           }`}
           disabled={!canSend}
           accessibilityRole="button"
@@ -894,12 +877,7 @@ export function CoachChat({
             // `borderStrong` #3f3f46; `brandOnSurface` is 6.2:1 dark / 3.2:1 light.
             <Spinner />
           ) : (
-            <ChatGlyph
-              sf="arrow.up"
-              emoji="↑"
-              size={18}
-              tint={canSend ? theme.ink : theme.textMuted}
-            />
+            <ChatGlyph icon="arrow-up" size={18} tint={canSend ? theme.onBrand : theme.textMuted} />
           )}
         </AnimatedPressable>
       </View>

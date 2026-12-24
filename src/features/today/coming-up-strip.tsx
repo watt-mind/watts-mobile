@@ -85,7 +85,7 @@ function ComingUpRow({ item }: { item: PlannedListItem }) {
       className="flex-row items-center gap-3 border-b border-border/80 py-3 active:opacity-80"
       onPress={() => router.push(APP_HREFS.plannedDetail(item.id) as Href)}
     >
-      <SportIcon type={item.type} size={13} />
+      <SportIcon type={item.type} size={32} />
       <View className="min-w-0 flex-1">
         <Text className="text-base font-medium text-text-primary" numberOfLines={2}>
           {item.title}

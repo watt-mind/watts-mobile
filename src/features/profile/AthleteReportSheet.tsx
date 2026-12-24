@@ -3,7 +3,7 @@ import { Modal, ScrollView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { AnimatedPressable } from '@/src/components/AnimatedPressable';
-import { AppSymbol } from '@/src/components/AppSymbol';
+import { AppIcon } from '@/src/components/AppIcon';
 import { ScoreChip } from '@/src/components/ScoreChip';
 import { hapticLight } from '@/src/lib/haptics';
 import { PAGE_SHEET_EDGES } from '@/src/lib/pageSheetEdges';
@@ -17,7 +17,7 @@ function BulletRow({ text, tint }: { text: string; tint: string }) {
   return (
     <View className="flex-row gap-2.5">
       <View className="mt-0.5">
-        <AppSymbol sf="chevron.right" size={14} tintColor={tint} fallback="›" />
+        <AppIcon name="caret-right" size={14} tintColor={tint} />
       </View>
       <Text className="min-w-0 flex-1 text-sm leading-5 text-text-body">{text}</Text>
     </View>
