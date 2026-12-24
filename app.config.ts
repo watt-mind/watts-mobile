@@ -37,7 +37,8 @@ export default ({ config }: ConfigContext): ExpoConfig => {
       return (
         name !== 'expo-notifications' &&
         name !== 'expo-widgets' &&
-        name !== '@kingstinct/react-native-healthkit'
+        name !== '@kingstinct/react-native-healthkit' &&
+        name !== './plugins/withHealthKitBackgroundLaunch'
       );
     });
     plugins.push('./plugins/withIosFreeTeamStrip');
