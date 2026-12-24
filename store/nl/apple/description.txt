@@ -1,0 +1,15 @@
+Coach Watts is je AI-coach voor duursporters die trainen op vermogen, hartslag en tempo. Stel je doel in, krijg een eenvoudig trainingsplan dat bij je past en bekijk binnen enkele minuten je eerste inzicht – alles gesynchroniseerd met je Coach Watts-account op het web.
+
+Na het instellen helpt de app je elke dag verder:
+
+• Vandaag – je aanbevolen sessie en wat er al gepland staat, in één oogopslag
+• Log – snelle check-ins voor welzijn, herstel en voeding
+• Coach – chat met je AI-coach en krijg advies in realtime
+• Koppelen – synchroniseer je Coach Watts-account en, als je wilt, Apple Health en je favoriete fitnessapps
+• Meldingen – herinneringen op het juiste moment, zodat je op schema blijft
+
+Coach Watts gebruikt Google Gemini voor de AI-antwoorden. De app vraagt je toestemming voordat er gegevens worden gedeeld, en je kunt die toestemming altijd intrekken.
+
+De app is een aanvulling op het webplatform van Coach Watts op coachwatts.com. Daar vind je meer mogelijkheden om je plan te bewerken, uitgebreide analyses en coachingtools. Log veilig in via je browser met je Coach Watts-account of maak een nieuw account aan. De app slaat geen wachtwoorden op.
+
+Coach Watts is geen medisch hulpmiddel en geeft geen medisch advies, diagnose of behandeling. Raadpleeg bij medische zorgen altijd een gekwalificeerde zorgverlener.

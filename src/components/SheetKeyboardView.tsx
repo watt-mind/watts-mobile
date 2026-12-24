@@ -11,7 +11,7 @@ import { useKeyboardSheetInset } from '@/src/hooks/useKeyboardSheetInset';
  * remapProps, so classes never resolve. The sheet inside needs `flexShrink: 1`.
  */
 export function SheetKeyboardView({ children, style }: { children: ReactNode; style: ViewStyle }) {
-  const inset = useKeyboardSheetInset();
+  const inset = useKeyboardSheetInset({ hasSafeArea: false });
   if (Platform.OS === 'ios') {
     return (
       <KeyboardAvoidingView behavior="padding" style={style}>

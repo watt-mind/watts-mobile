@@ -1,0 +1,30 @@
+A Coach Watts AI-alapú edzőtárs kerékpárosoknak, futóknak, triatlonistáknak és minden állóképességi sportolónak.
+
+Állítsd be a sportolói profilodat, nézd meg a napi edzésajánlást, naplózd a közérzetedet és a regenerációdat, kövesd a frissítésedet, és csevegj közvetlenül az AI-edződdel – mindezt a telefonodon.
+
+FŐ FUNKCIÓK
+
+• MAI EDZÉSAJÁNLÁS
+Nézd meg a mára ajánlott edzést, amely a fáradtságodhoz, az alvásminőségedhez, a legutóbbi edzések terheléséhez és a regenerációdhoz igazodik.
+
+• ALKALMAZKODÓ EDZÉSTERV
+Tekintsd át az aktuális edzésblokkot, a tervezett edzéseket és a közelgő célversenyeidet. Útközben is módosíthatod vagy újratervezheted az edzéseidet.
+
+• KÖZÉRZET- ÉS REGENERÁCIÓS CHECK-IN
+Rögzítsd naponta az alvásminőségedet, a készenlétedet, a közérzetedet, a fáradtságodat és mindazt, ami a regenerációdat befolyásolja (betegség, stressz, zavart alvás), hogy az AI-edződ a teljes képet lássa.
+
+• HEALTH CONNECT-SZINKRONIZÁLÁS
+Ha szeretnéd, a napi közérzeti adataid (alvás, nyugalmi pulzus, HRV, testsúly, lépések, aktív kalóriák) és az edzéseid (pulzus-, teljesítmény-, pedálfordulat- és sebességadatok, GPS-útvonalak) a Health Connectből közvetlenül a Coach Watts-fiókodba szinkronizálhatók.
+
+• CSEVEGÉS AZ AI-EDZŐVEL
+Kérdezd az edződet az edzések végrehajtásáról, a tempóbeosztásról, a táplálkozás tervezéséről vagy a regeneráció módosításáról.
+
+• TÁPLÁLKOZÁSI ÉS FRISSÍTÉSI NAPLÓ
+Becsüld meg gyorsan a szénhidrát- és energiabeviteledet a fontos edzéseken és a hétköznapokban.
+
+A Coach Watts a Google Gemini segítségével készíti az AI-válaszokat. Az alkalmazás engedélyt kér, mielőtt adatokat osztana meg, és ezt az engedélyt bármikor visszavonhatod.
+
+Mi van a weben: a részletes elemzéseket, az egyéni tervsablonokat és a csapatok kezelését a coachwatts.com oldalon találod.
+
+FONTOS TUDNIVALÓ
+A Coach Watts edzőtárs az állóképességi edzéshez, nem orvostechnikai eszköz. Nem diagnosztizál, nem kezel, nem előz meg és nem gyógyít semmilyen betegséget vagy egészségügyi állapotot.

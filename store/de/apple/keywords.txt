@@ -1,0 +1,1 @@
+training,radfahren,laufen,rennrad,triathlon,marathon,leistung,herzfrequenz,trainingsplan,ftp,hrv
