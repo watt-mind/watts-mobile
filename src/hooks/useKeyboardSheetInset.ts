@@ -16,17 +16,18 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
  *
  * Anchored containers need no measurement: the keyboard covers `endCoordinates.height`
  * up from the screen bottom, and SafeAreaView has already inset the container by
- * `insets.bottom`, so the remaining overlap is simply the difference.
+ * `insets.bottom`, so the remaining overlap is simply the difference. Pass
+ * `hasSafeArea: false` for a sheet that has no SafeAreaView at its bottom.
  */
-export function useKeyboardSheetInset() {
+export function useKeyboardSheetInset({ hasSafeArea = true }: { hasSafeArea?: boolean } = {}) {
   const insets = useSafeAreaInsets();
   const [keyboardHeight, setKeyboardHeight] = useState(0);
 
   useEffect(() => {
     if (Platform.OS === 'android') {
-      // The reported height leaves out the navigation bar, as `insets.bottom` does on iOS.
+      // A floating keyboard covers nothing and reports a negative height.
       const show = Keyboard.addListener('keyboardDidShow', (event) =>
-        setKeyboardHeight(event.endCoordinates.height),
+        setKeyboardHeight(Math.max(0, event.endCoordinates.height)),
       );
       const hide = Keyboard.addListener('keyboardDidHide', () => setKeyboardHeight(0));
       return () => {
@@ -57,5 +58,9 @@ export function useKeyboardSheetInset() {
     };
   }, []);
 
-  return Platform.OS === 'android' ? keyboardHeight : Math.max(0, keyboardHeight - insets.bottom);
+  if (Platform.OS === 'android') {
+    // Android leaves the navigation bar out of the keyboard's height.
+    return keyboardHeight > 0 && !hasSafeArea ? keyboardHeight + insets.bottom : keyboardHeight;
+  }
+  return Math.max(0, keyboardHeight - insets.bottom);
 }
