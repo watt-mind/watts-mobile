@@ -66,7 +66,7 @@ describe('sentences with links', () => {
       </p>,
     );
     expect(container.textContent).toBe(
-      'Elfogadom a Felhasználási feltételeket és az Adatvédelmi szabályzatot.',
+      'Elfogadom a Felhasználási feltételeket és az Adatvédelmi tájékoztatót.',
     );
     expect(container.querySelectorAll('a')).toHaveLength(2);
   });
