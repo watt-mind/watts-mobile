@@ -54,14 +54,10 @@ export function assertOAuthClientConfigured(): string {
   return OAUTH_CLIENT_ID;
 }
 
-export async function loginWithPkce(
-  instanceBaseUrl: string,
-  expectedGeneration = getAuthSessionGeneration(),
-): Promise<StoredTokens> {
-  // Callers bump the auth session generation before invoking this (see
-  // AuthContext.signIn) so in-flight 401/refresh handlers from a prior session
-  // can't clear the brand-new tokens — and so the post-flow generation check
-  // doesn't chase a second, redundant bump made here.
+export type NewTokens = { accessToken: string; refreshToken: string; expiresIn: number };
+
+/** The hosted sign-in up to its tokens. Saves nothing. */
+export async function authorizeWithPkce(instanceBaseUrl: string): Promise<NewTokens> {
   const clientId = assertOAuthClientConfigured();
   const redirectUri = getRedirectUri();
 
@@ -152,19 +148,29 @@ export async function loginWithPkce(
     throw new AuthFlowError({ code: 'invalid_token_response', stage: 'token_exchange' });
   }
 
+  return {
+    accessToken: token.access_token,
+    refreshToken: token.refresh_token,
+    expiresIn: token.expires_in ?? 3600,
+  };
+}
+
+export async function loginWithPkce(
+  instanceBaseUrl: string,
+  expectedGeneration = getAuthSessionGeneration(),
+): Promise<StoredTokens> {
+  // Callers bump the auth session generation before invoking this (see
+  // AuthContext.signIn) so in-flight 401/refresh handlers from a prior session
+  // can't clear the brand-new tokens — and so the post-flow generation check
+  // doesn't chase a second, redundant bump made here.
+  const tokens = await authorizeWithPkce(instanceBaseUrl);
+
   if (expectedGeneration !== getAuthSessionGeneration()) {
     throw new AuthFlowError({ code: 'cancelled', stage: 'account_verification' });
   }
 
   try {
-    return await saveTokens(
-      {
-        accessToken: token.access_token,
-        refreshToken: token.refresh_token,
-        expiresIn: token.expires_in ?? 3600,
-      },
-      expectedGeneration,
-    );
+    return await saveTokens(tokens, expectedGeneration);
   } catch (cause) {
     if (expectedGeneration !== getAuthSessionGeneration()) {
       throw new AuthFlowError({ code: 'cancelled', stage: 'account_verification', cause });
@@ -298,9 +304,13 @@ export async function refreshAccessToken(params: {
     throw new Error('Auth session changed during token refresh');
   }
 
-  return saveTokens({
-    accessToken: body.access_token,
-    refreshToken: body.refresh_token ?? params.refreshToken,
-    expiresIn: body.expires_in ?? 3600,
-  });
+  return saveTokens(
+    {
+      accessToken: body.access_token,
+      refreshToken: body.refresh_token ?? params.refreshToken,
+      expiresIn: body.expires_in ?? 3600,
+    },
+    generation,
+    params.refreshToken,
+  );
 }

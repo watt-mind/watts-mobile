@@ -271,8 +271,12 @@ export async function apiFetch(path: string, options: ApiFetchOptions = {}): Pro
   }
 }
 
-export async function fetchUserInfo(): Promise<UserInfo> {
-  const response = await apiFetch('/api/oauth/userinfo');
+/** The signed-in account, or the owner of a token that isn't stored (yet). */
+export async function fetchUserInfo(accessToken?: string): Promise<UserInfo> {
+  const response = await apiFetch(
+    '/api/oauth/userinfo',
+    accessToken ? { skipAuth: true, headers: { Authorization: `Bearer ${accessToken}` } } : {},
+  );
   if (!response.ok) {
     // Preserve the HTTP status so callers (e.g. AuthContext.bootstrap) can distinguish
     // a genuine auth failure (401/403) from a transient connectivity/server error (5xx)

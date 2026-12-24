@@ -1,6 +1,7 @@
 /* Hallmark · genre: modern-minimal · design-system: docs/DESIGN.md */
-import { useRef, useState } from 'react';
-import { Modal, Pressable, Text, View } from 'react-native';
+import { useEffect, useRef, useState } from 'react';
+import { AppState, Linking, Modal, Platform, Pressable, Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AppSymbol } from '@/src/components/AppSymbol';
 import { Button } from '@/src/components/Button';
@@ -20,8 +21,12 @@ try {
 
 const useCameraPermissionsHook =
   ExpoCameraModule?.useCameraPermissions ??
-  function useFallbackPermissions(): [null, () => Promise<{ granted: false; status: 'denied' }>] {
-    return [null, async () => ({ granted: false, status: 'denied' })];
+  function useFallbackPermissions(): [
+    null,
+    () => Promise<{ granted: false; status: 'denied' }>,
+    undefined,
+  ] {
+    return [null, async () => ({ granted: false, status: 'denied' }), undefined];
   };
 
 export interface BarcodeScannerModalProps {
@@ -45,7 +50,25 @@ function NativeScannerContent({
 }) {
   const theme = useThemeColors();
 
-  const [permission, requestPermission] = useCameraPermissionsHook();
+  const insets = useSafeAreaInsets();
+
+  const [permission, requestPermission, refreshPermission] = useCameraPermissionsHook();
+  const askedRef = useRef(false);
+  // Opening the scanner is the request: ask right away instead of explaining it first.
+  useEffect(() => {
+    if (!permission || permission.granted || askedRef.current) return;
+    // Android can report a dialog that was only dismissed as blocked, and asking corrects that.
+    if (!permission.canAskAgain && Platform.OS !== 'android') return;
+    askedRef.current = true;
+    void requestPermission();
+  }, [permission, requestPermission]);
+  // Back from Settings.
+  useEffect(() => {
+    const subscription = AppState.addEventListener('change', (state) => {
+      if (state === 'active') void refreshPermission?.();
+    });
+    return () => subscription.remove();
+  }, [refreshPermission]);
 
   const [isSearching, setIsSearching] = useState(false);
   const [notFoundBarcode, setNotFoundBarcode] = useState<string | null>(null);
@@ -102,17 +125,21 @@ function NativeScannerContent({
             <AppSymbol sf="camera.fill" size={28} tintColor={theme.brandOnSurface} fallback="📷" />
           </View>
           <Text className="text-center text-xl font-bold text-text-primary">
-            Camera Access Required
+            Camera access is off
           </Text>
           <Text className="mt-2 max-w-xs text-center text-sm leading-5 text-text-muted">
-            Coach Watts uses your camera to scan food package barcodes for instant nutrition
-            logging.
+            Coach Watts needs the camera to scan food package barcodes. You can also search for the
+            food by name.
           </Text>
 
           <View className="mt-8 w-full max-w-xs gap-3">
-            <Button label="Grant Camera Permission" onPress={() => void requestPermission()} />
+            {permission?.canAskAgain === false ? (
+              <Button label="Open Settings" onPress={() => void Linking.openSettings()} />
+            ) : (
+              <Button label="Continue" onPress={() => void requestPermission()} />
+            )}
             <Button
-              label="Cancel"
+              label="Close"
               variant="secondary"
               testID="barcode-scanner-close"
               onPress={onClose}
@@ -131,7 +158,10 @@ function NativeScannerContent({
           }
         >
           {/* Header overlay */}
-          <View className="flex-row items-center justify-between bg-black/50 px-6 pb-4 pt-14">
+          <View
+            className="flex-row items-center justify-between bg-black/50 px-6 pb-4"
+            style={{ paddingTop: insets.top + 12 }}
+          >
             <View className="flex-1 pr-3">
               <Text className="text-lg font-bold" style={{ color: '#ffffff' }}>
                 Scan Barcode
@@ -144,6 +174,7 @@ function NativeScannerContent({
               testID="barcode-scanner-close"
               accessibilityRole="button"
               accessibilityLabel="Close scanner"
+              hitSlop={8}
               onPress={onClose}
               className="h-9 w-9 items-center justify-center rounded-full bg-white/20 active:opacity-70"
             >

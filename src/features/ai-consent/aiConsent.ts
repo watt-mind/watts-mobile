@@ -130,11 +130,23 @@ export async function loadLastIdentity(instanceUrl: string): Promise<string | nu
   }
 }
 
-/** For background work, which runs without the auth context: may the current account's data be sent? */
+/**
+ * May the current account's data be sent? Asks the account first, so a withdrawal on another
+ * device or the web stops an upload that starts before the gate has noticed it. Works without
+ * the auth context, for background work.
+ */
 export async function isCurrentAccountGranted(): Promise<boolean> {
   try {
     const identity = await AsyncStorage.getItem(LAST_IDENTITY_KEY);
-    return identity !== null && (await isGrantStored(identity));
+    if (identity === null || !(await isGrantStored(identity))) return false;
+    const answersBefore = answers;
+    const account = await fetchAccountAiConsent();
+    // Someone else may have signed in, or answered here, while the account was asked.
+    if ((await AsyncStorage.getItem(LAST_IDENTITY_KEY)) !== identity) return false;
+    if (account?.granted === false && answers === answersBefore) {
+      await storeLocally(identity, false);
+    }
+    return await isGrantStored(identity);
   } catch {
     return false;
   }

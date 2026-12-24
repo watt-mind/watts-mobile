@@ -30,6 +30,20 @@ describe('saveTokens', () => {
     resetAuthSessionGenerationForTests();
   });
 
+  it('keeps newer tokens when a refresh of the replaced ones ends late', async () => {
+    await saveTokens({ accessToken: 'a-new', refreshToken: 'r-new', expiresIn: 60 });
+    const kept = await saveTokens(
+      { accessToken: 'a-late', refreshToken: 'r-late', expiresIn: 60 },
+      undefined,
+      'r-old',
+    );
+    expect(kept.accessToken).toBe('a-new');
+    expect(store.get('cw.refreshToken')).toBe('r-new');
+
+    await saveTokens({ accessToken: 'a3', refreshToken: 'r3' }, undefined, 'r-new');
+    expect(store.get('cw.refreshToken')).toBe('r3');
+  });
+
   it('deletes refresh token and expiry when explicitly null', async () => {
     await saveTokens({ accessToken: 'a1', refreshToken: 'r1', expiresIn: 3600 });
     expect(store.get('cw.refreshToken')).toBe('r1');

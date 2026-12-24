@@ -40,7 +40,7 @@ import { mapNutritionPlanDays, weekHasSelectedMeals } from './mapNutritionPlan';
 import { PlanAdjustSheet } from './PlanAdjustSheet';
 import { PlanSessionEditorSheet } from './PlanSessionEditorSheet';
 import { SeasonTimeline, WeekTargetStats } from './SeasonTimeline';
-import type { ActivePlanShell, NutritionPlanApi, PlanWeekShell } from './types';
+import type { ActivePlanShell, NutritionPlanApi, PlanAdaptationType, PlanWeekShell } from './types';
 import {
   useAbandonPlanMutation,
   useAdaptPlanMutation,
@@ -427,7 +427,7 @@ export function PlanTrainingSegment({
   const confirmAdapt = (
     title: string,
     message: string,
-    adaptationType: 'RECALCULATE_WEEK' | 'PUSH_FORWARD',
+    adaptationType: PlanAdaptationType,
     busy: string,
   ) => {
     Alert.alert(title, message, [
@@ -494,17 +494,6 @@ export function PlanTrainingSegment({
           'Upcoming sessions this week may be replaced.',
           'RECALCULATE_WEEK',
           'Recalculating week',
-        ),
-    },
-    {
-      id: 'push',
-      label: 'Push schedule forward 1 day',
-      onPress: () =>
-        confirmAdapt(
-          'Push schedule forward?',
-          'Planned sessions move one day later.',
-          'PUSH_FORWARD',
-          'Pushing schedule',
         ),
     },
   ];

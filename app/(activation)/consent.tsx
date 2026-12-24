@@ -96,7 +96,11 @@ export default function ActivationConsentScreen() {
                 .
               </Text>
             </View>
-            <Switch value={terms} onValueChange={setTerms} />
+            <Switch
+              accessibilityLabel="I accept the Terms and Privacy Policy"
+              value={terms}
+              onValueChange={setTerms}
+            />
           </View>
 
           <View className="rounded-xl border border-border bg-card p-4">
@@ -107,7 +111,11 @@ export default function ActivationConsentScreen() {
                   I consent to processing health and biometric data for coaching.
                 </Text>
               </View>
-              <Switch value={health} onValueChange={setHealth} />
+              <Switch
+                accessibilityLabel="I consent to processing health and biometric data"
+                value={health}
+                onValueChange={setHealth}
+              />
             </View>
 
             <Pressable

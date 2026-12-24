@@ -1,11 +1,10 @@
 /* Hallmark · genre: modern-minimal · design-system: docs/DESIGN.md · designed-as-app */
 import Constants from 'expo-constants';
 import { router, type Href } from 'expo-router';
-import * as Linking from 'expo-linking';
 import type { SFSymbol } from 'expo-symbols';
 import * as WebBrowser from 'expo-web-browser';
 import { useState, type ReactNode } from 'react';
-import { Pressable, RefreshControl, ScrollView, Text, View } from 'react-native';
+import { Alert, Pressable, RefreshControl, ScrollView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-screens/experimental';
 
 import { useAuth } from '@/src/auth/AuthContext';
@@ -23,6 +22,7 @@ import {
 } from '@/src/features/account/paths';
 import { useUnreadNotificationsCount } from '@/src/features/notifications/useNotifications';
 import { canAcquireNativeSubscription } from '@/src/features/subscriptions/gating';
+import { openExternalUrl } from '@/src/features/subscriptions/links';
 import { useSubscriptionSummary } from '@/src/features/subscriptions/useSubscriptions';
 import { useTabScrollPadding } from '@/src/hooks/useTabScrollPadding';
 import { APP_HREFS } from '@/src/linking/appHrefs';
@@ -189,7 +189,8 @@ export default function MoreScreen() {
 
   const openExternal = async (url: string) => {
     if (url.startsWith('mailto:')) {
-      await Linking.openURL(url);
+      const result = await openExternalUrl(url);
+      if (!result.ok) Alert.alert('Contact support', result.message);
       return;
     }
     await WebBrowser.openBrowserAsync(url);

@@ -86,6 +86,7 @@ import { NutritionTargetsCard } from '@/src/features/nutrition/NutritionTargetsC
 import { hapticError, hapticLight, hapticSuccess } from '@/src/lib/haptics';
 import { useKeyboardOverlap } from '@/src/hooks/useKeyboardOverlap';
 import { useReduceMotion } from '@/src/hooks/useReduceMotion';
+import { CAMERA_BLOCKED, PHOTOS_BLOCKED, requestAccess } from '@/src/lib/permissionAccess';
 import { useThemeColors } from '@/src/theme/useThemeColors';
 
 /** Delay past fullScreenModal + system picker presentation so the first open isn't cancelled. */
@@ -177,6 +178,8 @@ function DetectedItemsChips({
               {item.portion ? ` (${item.portion})` : ''}
             </Text>
             <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={`Remove ${item.name}`}
               hitSlop={8}
               onPress={() => onRemoveItem(index)}
               className="ml-0.5 rounded-full p-0.5 active:opacity-60"
@@ -905,8 +908,12 @@ export function LogMealSheet({
     setLibraryNotice(null);
     try {
       const ImagePicker = await import('expo-image-picker');
-      const permission = await ImagePicker.requestCameraPermissionsAsync();
-      if (!permission.granted) {
+      const granted = await requestAccess(
+        () => ImagePicker.getCameraPermissionsAsync(),
+        () => ImagePicker.requestCameraPermissionsAsync(),
+        CAMERA_BLOCKED,
+      );
+      if (!granted) {
         setError('Camera permission is required to analyze meal photos.');
         setMode('compose');
         return;
@@ -938,8 +945,12 @@ export function LogMealSheet({
     setError(null);
     try {
       const ImagePicker = await import('expo-image-picker');
-      const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
-      if (!permission.granted) {
+      const granted = await requestAccess(
+        () => ImagePicker.getMediaLibraryPermissionsAsync(),
+        () => ImagePicker.requestMediaLibraryPermissionsAsync(),
+        PHOTOS_BLOCKED,
+      );
+      if (!granted) {
         setError('Photo library permission is required to select meal photos.');
         setMode('compose');
         return;
@@ -1368,7 +1379,12 @@ export function LogMealSheet({
                         autoCapitalize="none"
                       />
                       {searchQuery ? (
-                        <Pressable onPress={() => setSearchQuery('')} hitSlop={8}>
+                        <Pressable
+                          accessibilityRole="button"
+                          accessibilityLabel="Clear search"
+                          onPress={() => setSearchQuery('')}
+                          hitSlop={8}
+                        >
                           <AppSymbol
                             sf="xmark.circle.fill"
                             size={16}

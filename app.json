@@ -15,7 +15,7 @@
       "associatedDomains": ["applinks:coachwatts.com"],
       "infoPlist": {
         "ITSAppUsesNonExemptEncryption": false,
-        "NSCameraUsageDescription": "Coach Watts uses the camera so you can photograph meals and share them in Coach chat for nutrition logging.",
+        "NSCameraUsageDescription": "Coach Watts uses the camera so you can photograph meals for nutrition logging and Coach chat, and scan food package barcodes.",
         "NSPhotoLibraryUsageDescription": "Coach Watts accesses your photo library so you can attach meal photos in Coach chat for nutrition logging.",
         "NSPhotoLibraryAddUsageDescription": "Coach Watts saves meal photos you capture in the app to your photo library when you turn on Save Photos to Library.",
         "NSMicrophoneUsageDescription": "Coach Watts uses the microphone so you can dictate messages to Coach chat.",
@@ -85,7 +85,7 @@
     },
     "plugins": [
       "expo-router",
-      "expo-secure-store",
+      ["expo-secure-store", { "faceIDPermission": false }],
       "expo-web-browser",
       [
         "@sentry/react-native/expo",
@@ -106,8 +106,8 @@
       [
         "expo-camera",
         {
-          "cameraPermission": "Coach Watts uses the camera to scan food package barcodes for nutrition logging.",
-          "microphonePermission": false,
+          "cameraPermission": "Coach Watts uses the camera so you can photograph meals for nutrition logging and Coach chat, and scan food package barcodes.",
+          "microphonePermission": "Coach Watts uses the microphone so you can dictate messages to Coach chat.",
           "recordAudioAndroid": false
         }
       ],
@@ -115,7 +115,7 @@
         "expo-image-picker",
         {
           "photosPermission": "Coach Watts accesses your photo library so you can attach meal photos in Coach chat for nutrition logging.",
-          "cameraPermission": "Coach Watts uses the camera so you can photograph meals and share them in Coach chat for nutrition logging."
+          "cameraPermission": "Coach Watts uses the camera so you can photograph meals for nutrition logging and Coach chat, and scan food package barcodes."
         }
       ],
       [

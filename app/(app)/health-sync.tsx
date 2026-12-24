@@ -291,7 +291,13 @@ export default function HealthSyncSettingsScreen() {
                 <StatusBadge status={authStatus.status} />
               </View>
 
-              {isIOS && (
+              {isIOS && authStatus.status === 'not_available' && (
+                <Text className="mt-4 text-sm leading-5 text-text-muted">
+                  Apple Health isn’t available on this device. Your check-ins and connected apps
+                  work without it.
+                </Text>
+              )}
+              {isIOS && authStatus.status !== 'not_available' && (
                 <View className="mt-6 gap-3 border-t border-border/80 pt-5">
                   {canPromptHealthKitSheet(authStatus.status) ? (
                     <Button

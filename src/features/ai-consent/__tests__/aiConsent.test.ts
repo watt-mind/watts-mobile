@@ -194,4 +194,15 @@ describe('aiConsent and the account', () => {
     await sync;
     expect(m.getAiConsentState(A)).toBe('granted');
   });
+
+  it('stops background uploads after a withdrawal on another device', async () => {
+    const m = await freshModule();
+    await m.grantAiConsent(A);
+    await m.rememberIdentity(A);
+    expect(await m.isCurrentAccountGranted()).toBe(true);
+
+    account.fetchAccountAiConsent.mockResolvedValue({ granted: false, version: '1' });
+    expect(await m.isCurrentAccountGranted()).toBe(false);
+    expect(m.getAiConsentState(A)).toBe('missing');
+  });
 });

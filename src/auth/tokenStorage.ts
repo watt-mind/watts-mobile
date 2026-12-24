@@ -54,10 +54,16 @@ export async function saveTokens(
     expiresIn?: number | null;
   },
   expectedGeneration = getAuthSessionGeneration(),
+  /** The refresh token these came from. Tokens stored since then are newer and stay. */
+  refreshedFrom?: string,
 ): Promise<StoredTokens> {
   return mutateTokens(async () => {
     if (expectedGeneration !== getAuthSessionGeneration()) {
       throw new Error('Auth session changed before token save');
+    }
+    if (refreshedFrom) {
+      const stored = await loadTokens();
+      if (stored?.refreshToken && stored.refreshToken !== refreshedFrom) return stored;
     }
 
     await setItemAsync(ACCESS_KEY, tokens.accessToken);

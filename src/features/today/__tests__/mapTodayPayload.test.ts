@@ -92,7 +92,7 @@ describe('mapTodayPayload', () => {
         type: 'Ride',
         durationSec: 5400,
         tss: 85,
-        structure: { steps: [{}, {}, {}] },
+        structuredWorkout: { steps: [{}, {}, {}] },
       },
     };
 

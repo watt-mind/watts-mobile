@@ -68,6 +68,7 @@ function PreferenceRow({
         ) : null}
       </View>
       <Switch
+        accessibilityLabel={title}
         trackColor={{ false: theme.border, true: Colors.brand }}
         thumbColor={Platform.OS === 'ios' ? undefined : theme.textPrimary}
         value={value}

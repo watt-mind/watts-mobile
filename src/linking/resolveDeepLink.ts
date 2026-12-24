@@ -1,3 +1,4 @@
+import { safeDecode } from '@/src/lib/safeDecode';
 import { NATIVE_SUBSCRIPTIONS_ENABLED } from '@/src/config/env';
 import {
   APP_HREFS,
@@ -203,7 +204,7 @@ export function resolveDeepLinkPath(pathname: string, query = ''): ResolvedDeepL
 
   const chatMatch = path.match(/^\/chat\/([^/]+)$/);
   if (chatMatch?.[1]) {
-    const roomId = decodeURIComponent(chatMatch[1]);
+    const roomId = safeDecode(chatMatch[1]);
     return {
       kind: 'app',
       href: `${APP_HREFS.coach}?roomId=${encodeURIComponent(roomId)}`,

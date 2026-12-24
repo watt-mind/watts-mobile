@@ -408,13 +408,13 @@ export async function runHealthSyncPass(
     if (!(await ensureAuthenticated())) {
       return emptyResult({ skipped: true, reason: 'not_authenticated' });
     }
+    if (!onlineManager.isOnline()) {
+      return emptyResult({ skipped: true, reason: 'offline' });
+    }
     // Uploaded health data feeds AI coaching. The background task outlives the
     // permission gate, so every pass checks for itself.
     if (!(await isCurrentAccountGranted())) {
       return emptyResult({ skipped: true, reason: 'ai_consent_missing' });
-    }
-    if (!onlineManager.isOnline()) {
-      return emptyResult({ skipped: true, reason: 'offline' });
     }
     if (!isHealthSyncGenerationCurrent(generation)) {
       return emptyResult({ skipped: true, reason: 'signed_out', signedOutMidPass: true });
@@ -611,6 +611,12 @@ async function throwLedgerFailure(id: string): Promise<never> {
   throw new Error(updated?.lastError ?? 'Sync failed');
 }
 
+async function assertAiConsent(): Promise<void> {
+  if (!(await isCurrentAccountGranted())) {
+    throw new Error('Allow AI coaching in Settings first');
+  }
+}
+
 async function assertWorkoutSyncAllowed(): Promise<void> {
   const prefs = await loadHealthSyncPreferences();
   if (!prefs.syncEnabled) {
@@ -625,6 +631,7 @@ async function assertWorkoutSyncAllowed(): Promise<void> {
   if (!onlineManager.isOnline()) {
     throw new Error('No internet connection');
   }
+  await assertAiConsent();
 }
 
 export async function retryLedgerItem(id: string): Promise<void> {
@@ -647,6 +654,7 @@ async function retryLedgerItemImpl(id: string): Promise<void> {
   if (!onlineManager.isOnline()) {
     throw new Error('No internet connection');
   }
+  await assertAiConsent();
 
   const item = await getLedgerItem(id);
   if (!item) throw new Error('Sync item not found');

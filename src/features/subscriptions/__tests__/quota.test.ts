@@ -32,6 +32,14 @@ describe('parseQuotaError', () => {
   });
 
   it('unwraps nested error envelopes', () => {
+    const wrapped = new ApiError('nope', 429, {
+      statusCode: 429,
+      data: { feature: 'coach_chat', limit: 20, used: 20 },
+    });
+    expect(parseQuotaError(wrapped, 'DAILY_CHECKIN')).toMatchObject({
+      feature: 'COACH_CHAT',
+      limit: 20,
+    });
     const err = new ApiError('nope', 429, { error: { feature: 'coach_chat', limit: 20 } });
     const info = parseQuotaError(err, 'UNKNOWN');
     expect(info?.feature).toBe('COACH_CHAT');

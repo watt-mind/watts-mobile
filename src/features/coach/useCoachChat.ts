@@ -24,6 +24,7 @@ import {
   uploadChatImage,
   websocketUrlFromInstance,
 } from './api';
+import { createUndeliveredMessage, hasArrived } from './undeliveredMessage';
 import { captureChatPhoto, pickChatImagesFromLibrary } from './attachments';
 import { CHAT_ROOMS_QUERY_KEY, chatMessagesQueryKey } from './chatQueryKeys';
 import { coachChatFetch, resolveChatMessagesApiUrl } from './coachFetch';
@@ -46,7 +47,7 @@ import {
   type MessageLoadRequest,
 } from './messageLoadCoalesce';
 import { buildCoachSeedContext, buildSessionCoachSeedContext, withSeedPrefix } from './seedContext';
-import { takeSessionDiscuss } from './sessionDiscussStore';
+import { setSessionDiscuss, takeSessionDiscuss } from './sessionDiscussStore';
 import { decideSessionOpen, findRoomById } from './sessionPolicy';
 import { shouldApplyStreamCallback } from './streamGeneration';
 import { classifyApprovalFailure } from './toolApproval';
@@ -148,6 +149,9 @@ export function useCoachChat(options: UseCoachChatOptions = {}): UseCoachChatRes
   const roomIdRef = useRef<string | null>(null);
   const awaitingTurnStartRef = useRef(false);
   const messagesRef = useRef<CoachUIMessage[]>([]);
+  const [undelivered] = useState(() =>
+    createUndeliveredMessage(coachChatFetch as unknown as typeof globalThis.fetch),
+  );
   const activeRef = useRef(true);
   const seedUsedRef = useRef(false);
   const wsRef = useRef<WebSocket | null>(null);
@@ -257,7 +261,7 @@ export function useCoachChat(options: UseCoachChatOptions = {}): UseCoachChatRes
     () =>
       new DefaultChatTransport({
         api: apiUrl || 'http://127.0.0.1/api/chat/messages',
-        fetch: coachChatFetch as unknown as typeof globalThis.fetch,
+        fetch: undelivered.fetch,
         body: () => ({
           roomId,
         }),
@@ -265,7 +269,7 @@ export function useCoachChat(options: UseCoachChatOptions = {}): UseCoachChatRes
           Accept: 'text/event-stream, application/json',
         }),
       }),
-    [apiUrl, roomId],
+    [apiUrl, roomId, undelivered],
   );
 
   const {
@@ -300,6 +304,23 @@ export function useCoachChat(options: UseCoachChatOptions = {}): UseCoachChatRes
       const quota = parseQuotaError(err, 'COACH_CHAT');
       setSendQuota(quota);
       setSendError(quota ? null : friendlyError(err, 'Failed to send message'));
+      const lost = undelivered.take();
+      const room = roomIdRef.current;
+      if (!lost || !room) return;
+      const generation = roomGeneration.current;
+      const failedId = messagesRef.current.findLast((message) => message.role === 'user')?.id;
+      void (async () => {
+        if (!lost.refused && (await hasArrived(failedId, () => fetchChatMessages(room)))) return;
+        if (roomGeneration.current !== generation || !activeRef.current) return;
+        // Back in the composer, so it must not stay in the chat as sent.
+        const kept = messagesRef.current.filter((message) => message.id !== failedId);
+        messagesRef.current = kept;
+        setMessagesRef.current(kept);
+        setInput((current) => current || lost.text);
+        setPendingAttachments((current) => (current.length > 0 ? current : lost.attachments));
+        if (lost.seeded) setSeedUsed(false);
+        if (lost.session) setSessionDiscuss(lost.session);
+      })();
     },
   });
 
@@ -1007,8 +1028,10 @@ export function useCoachChat(options: UseCoachChatOptions = {}): UseCoachChatRes
       }
 
       let outbound = text;
+      let session: ReturnType<typeof takeSessionDiscuss> = null;
+      const seeded = !seedUsedRef.current && messagesRef.current.length === 0;
       if (!seedUsedRef.current && messagesRef.current.length === 0 && text) {
-        const session = takeSessionDiscuss();
+        session = takeSessionDiscuss();
         const sessionSeed = session ? buildSessionCoachSeedContext(session) : null;
         const today = queryClient.getQueryData<TodayViewModel>(todayQueryKey());
         const recoveryWindow =
@@ -1042,6 +1065,12 @@ export function useCoachChat(options: UseCoachChatOptions = {}): UseCoachChatRes
       // onFinish/onError firing after a room switch can recognize itself as
       // stale (see shouldApplyStreamCallback) instead of touching the new room.
       sendGeneration.current = roomGeneration.current;
+      undelivered.hold({
+        text,
+        attachments: uploaded.map((item) => ({ ...item, uploading: false })),
+        seeded,
+        session,
+      });
       restartTurnPolling({ forceForMs: POLL_GRACE_MS });
 
       try {
@@ -1056,6 +1085,8 @@ export function useCoachChat(options: UseCoachChatOptions = {}): UseCoachChatRes
       } catch (err) {
         setAwaitingTurn(false);
         setSendError(friendlyError(err, 'Failed to send message'));
+        undelivered.take();
+        if (session) setSessionDiscuss(session);
         setInput(text);
         setPendingAttachments(uploaded.map((item) => ({ ...item, uploading: false })));
       } finally {
@@ -1073,6 +1104,7 @@ export function useCoachChat(options: UseCoachChatOptions = {}): UseCoachChatRes
       restartTurnPolling,
       sendMessage,
       setAwaitingTurn,
+      undelivered,
     ],
   );
 

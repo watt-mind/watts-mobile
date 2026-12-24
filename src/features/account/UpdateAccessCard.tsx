@@ -5,11 +5,12 @@ import { Pressable, Text, View } from 'react-native';
 import { Spinner } from '@/src/components/Spinner';
 import { friendlyError } from '@/src/api/errors';
 import { useAuth } from '@/src/auth/AuthContext';
+import { isAuthCancellation } from '@/src/auth/authErrors';
 
 /**
  * Quiet inline card for scope drift: the stored token predates a newly required
- * scope (403 on a feature endpoint). Re-runs the PKCE flow IN PLACE — the browser
- * session is usually still valid, so this is one tap and never signs the athlete out.
+ * scope (403 on a feature endpoint). Re-runs the PKCE flow IN PLACE and never signs
+ * the athlete out.
  */
 export function UpdateAccessCard({
   sectionLabel,
@@ -19,7 +20,7 @@ export function UpdateAccessCard({
   sectionLabel: string;
   onOpenWeb?: () => void;
 }) {
-  const { signIn } = useAuth();
+  const { updateAccess } = useAuth();
   const queryClient = useQueryClient();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -28,10 +29,10 @@ export function UpdateAccessCard({
     setBusy(true);
     setError(null);
     try {
-      await signIn();
+      await updateAccess();
       await queryClient.invalidateQueries();
     } catch (err) {
-      setError(friendlyError(err, 'Could not update access'));
+      if (!isAuthCancellation(err)) setError(friendlyError(err, 'Could not update access'));
     } finally {
       setBusy(false);
     }

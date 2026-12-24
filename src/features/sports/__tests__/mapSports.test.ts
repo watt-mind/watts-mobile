@@ -80,6 +80,15 @@ describe('buildSportSettingsUpsertPayload', () => {
     expect(payload[0]?.indoorFtp).toBe(240);
     expect(payload[0]?.powerZones).toEqual([{ zone: 1 }]);
   });
+
+  it('leaves out empty fields the server refuses, but still clears a threshold', () => {
+    const payload = buildSportSettingsUpsertPayload(
+      { ...sample, raw: { ...sample.raw, externalId: null } },
+      { ftp: null, lthr: 166, maxHr: 186 },
+    );
+    expect(payload[0]).not.toHaveProperty('externalId');
+    expect(payload[0]?.ftp).toBeNull();
+  });
 });
 
 describe('toSportThresholdPatch', () => {

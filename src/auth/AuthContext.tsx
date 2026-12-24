@@ -26,6 +26,8 @@ import { loadPendingE2eLogin, setPendingE2eLogin } from '@/src/auth/pendingE2eLo
 import { retryUntilUnmounted } from '@/src/auth/retryUntilUnmounted';
 import { teardownSessionCaches } from '@/src/auth/sessionTeardown';
 import { clearTokens, loadTokens } from '@/src/auth/tokenStorage';
+import { updateAccess as updateAccountAccess } from '@/src/auth/updateAccess';
+import { clearPendingReturnPath } from '@/src/linking/pendingReturnPath';
 import { reportAuthFailure, trackAuthStage } from '@/src/features/auth/analytics';
 import {
   getDefaultInstanceUrl,
@@ -56,6 +58,8 @@ type AuthContextValue = {
   saveInstance: (url: string) => Promise<void>;
   signIn: () => Promise<void>;
   signOut: () => Promise<void>;
+  /** Sign in again as the same account for new permissions, without losing local data. */
+  updateAccess: () => Promise<void>;
   clearError: () => void;
   refreshUser: () => Promise<void>;
 };
@@ -402,6 +406,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     // Unconditional: the data must not survive a sign-out even if a newer transition
     // raced us. The generation guard below still gates the React state updates.
     await teardownAccount();
+    // Not part of the teardown: a sign-in runs that too, and has to return to this page after.
+    await clearPendingReturnPath().catch(() => undefined);
     if (getAuthSessionGeneration() !== generation) {
       // A newer sign-in (or another sign-out) already took effect while this
       // sign-out was still cleaning up — don't clobber it with stale state.
@@ -410,6 +416,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setUser(null);
     setStatus(instanceUrl ? 'needs_login' : 'needs_instance');
   }, [instanceUrl]);
+
+  const updateAccess = useCallback(async () => {
+    if (!instanceUrl) throw new Error('Configure an instance URL first');
+    const current = user ?? (await fetchUserInfo());
+    await updateAccountAccess(instanceUrl, current.sub);
+  }, [instanceUrl, user]);
 
   const refreshUser = useCallback(async () => {
     const generation = getAuthSessionGeneration();
@@ -441,10 +453,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       saveInstance,
       signIn,
       signOut,
+      updateAccess,
       clearError: () => setError(null),
       refreshUser,
     }),
-    [status, instanceUrl, user, error, saveInstance, signIn, signOut, refreshUser],
+    [status, instanceUrl, user, error, saveInstance, signIn, signOut, updateAccess, refreshUser],
   );
 
   return (

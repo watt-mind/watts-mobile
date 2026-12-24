@@ -414,11 +414,15 @@ describe('refreshAccessToken', () => {
         refresh_token: 'old-refresh-token',
       }),
     });
-    expect(tokenStorage.saveTokens).toHaveBeenCalledWith({
-      accessToken: 'mock-access-token',
-      refreshToken: 'rotated-refresh-token',
-      expiresIn: 1800,
-    });
+    expect(tokenStorage.saveTokens).toHaveBeenCalledWith(
+      {
+        accessToken: 'mock-access-token',
+        refreshToken: 'rotated-refresh-token',
+        expiresIn: 1800,
+      },
+      expect.any(Number),
+      'old-refresh-token',
+    );
   });
 
   it('preserves the existing refresh token when the server does not rotate it', async () => {
@@ -431,11 +435,15 @@ describe('refreshAccessToken', () => {
       refreshToken: 'existing-refresh-token',
     });
 
-    expect(tokenStorage.saveTokens).toHaveBeenCalledWith({
-      accessToken: 'mock-access-token',
-      refreshToken: 'existing-refresh-token',
-      expiresIn: 3600,
-    });
+    expect(tokenStorage.saveTokens).toHaveBeenCalledWith(
+      {
+        accessToken: 'mock-access-token',
+        refreshToken: 'existing-refresh-token',
+        expiresIn: 3600,
+      },
+      expect.any(Number),
+      'existing-refresh-token',
+    );
   });
 
   it('preserves the OAuth response and status on refresh rejection', async () => {

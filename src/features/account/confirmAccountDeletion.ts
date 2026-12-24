@@ -4,6 +4,7 @@ import { Alert } from 'react-native';
 import { absoluteInstanceUrl, dangerZoneWebPath } from '@/src/features/profile/mapProfile';
 
 import { openInstanceWebAsCurrentAccount } from './openInstanceWeb';
+import { watchForDeletion } from './watchForDeletion';
 
 type Account = {
   instanceUrl: string | null;
@@ -13,7 +14,10 @@ type Account = {
 async function openDeletionPage(account: Account): Promise<void> {
   const { instanceUrl } = account;
   const who = account.user?.email || account.user?.name || 'the account you want to delete';
-  if (await openInstanceWebAsCurrentAccount(instanceUrl, dangerZoneWebPath())) return;
+  if (await openInstanceWebAsCurrentAccount(instanceUrl, dangerZoneWebPath())) {
+    void watchForDeletion();
+    return;
+  }
   Alert.alert(
     'Could not open account deletion',
     `We could not sign you in to the page where you confirm the deletion. Nothing was deleted. Try again, or open the page yourself and make sure the browser is signed in as ${who}.`,
@@ -27,7 +31,7 @@ async function openDeletionPage(account: Account): Promise<void> {
               onPress: () =>
                 void WebBrowser.openBrowserAsync(
                   absoluteInstanceUrl(instanceUrl, dangerZoneWebPath()),
-                ),
+                ).then(watchForDeletion),
             },
           ]
         : []),

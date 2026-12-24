@@ -4,6 +4,7 @@ import { Text, type TextStyle, View } from 'react-native';
 import Svg, { Line, Polyline, Rect, Text as SvgText } from 'react-native-svg';
 
 import { AnimatedPressable } from '@/src/components/AnimatedPressable';
+import { extent } from '@/src/lib/extent';
 import { hapticLight } from '@/src/lib/haptics';
 import type { ActivityTerrainStreams } from './chartTypes';
 import {
@@ -125,8 +126,9 @@ function TerrainStrip({
   const innerWidth = Math.max(width - TERRAIN_PAD.left - TERRAIN_PAD.right, 1);
   const plotHeight = TERRAIN_HEIGHT - TERRAIN_PAD.top - TERRAIN_PAD.bottom;
   const columns = bucketTerrainProfile(profile, innerWidth);
-  const minAltitude = Math.min(...profile.map((point) => point.smoothedAltitudeM));
-  const maxAltitude = Math.max(...profile.map((point) => point.smoothedAltitudeM));
+  const { min: minAltitude, max: maxAltitude } = extent(
+    profile.map((point) => point.smoothedAltitudeM),
+  );
   const localRange = Math.max(40, maxAltitude - minAltitude);
   const baseline = minAltitude - localRange * 0.1;
   const altitudeSpan = Math.max(maxAltitude - baseline, 1) * 1.06;
