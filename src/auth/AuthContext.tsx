@@ -44,6 +44,7 @@ import {
   removeLegacyPersistedCache,
   shouldDehydratePersistedQuery,
 } from '@/src/query/persist';
+import { setSentryInstance } from '@/src/lib/sentryScrub';
 import { currentLocale, t } from '@/src/i18n';
 
 wireQueryConnectivity();
@@ -104,6 +105,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [instanceUrl, setInstanceUrlState] = useState<string | null>(null);
   const [user, setUser] = useState<UserInfo | null>(null);
   const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => setSentryInstance(instanceUrl), [instanceUrl]);
 
   const bootstrap = useCallback(async () => {
     setStatus('loading');

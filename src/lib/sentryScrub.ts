@@ -5,29 +5,52 @@
  * Free of imports like `sentryFilter.ts`, so it runs in tests without the SDK.
  */
 
+const OTHER_HOST = 'other-host';
+
 type Data = Record<string, unknown>;
 
 type ScrubbableBreadcrumb = { message?: string; data?: Data };
 
 const ABSOLUTE_URL = /\b(https?|wss?):\/\/([^\s"'<>`/?#]+)([^\s"'<>`?#]*)([^\s"'<>`]*)/gi;
-const PATH_WITH_QUERY = /(\/[\w\-.~%/()[\]]*)\?[^\s"'<>`]*/g;
+const PATH_WITH_QUERY = /(\/[\w\-.~%/()[\]:,@!$&*+;=]*)\?[^\s"'<>`]*/g;
+/** Android names the server in network errors: `Unable to resolve host "my.server"`. */
+const HOST_IN_ERROR = /(\bresolve host "|\bconnect to )([^\s"]*[.:/][^\s"]*)/gi;
+/** Longer texts are cut, because the search for paths gets slow on them. */
+const MAX_LENGTH = 5000;
 /** Span attributes that hold only the query, the fragment or the host. */
 const PRIVATE_KEYS =
   /^(http\.(query|fragment|host)|url\.(query|fragment)|(server|net\.peer)\.(address|name)|arguments)$/;
 
-function scrubHost(host: string): string {
+let selfHostedName: string | null = null;
+
+/** The server in use. Its name is removed wherever it appears, not only in URLs. */
+export function setSentryInstance(instanceUrl: string | null): void {
+  const name = instanceUrl?.match(/^[a-z]+:\/\/([^/?#]+)/i)?.[1];
+  const host = name?.replace(/^.*@/, '').replace(/:\d+$/, '') ?? '';
+  selfHostedName = host && scrubHost(host) === OTHER_HOST ? host : null;
+}
+
+export function scrubHost(host: string): string {
   const name = host.replace(/^.*@/, '').replace(/:\d+$/, '').toLowerCase();
-  return name === 'coachwatts.com' || name.endsWith('.coachwatts.com') ? name : 'other-host';
+  return name === 'coachwatts.com' || name.endsWith('.coachwatts.com') ? name : OTHER_HOST;
 }
 
 export function scrubText(text: string): string {
-  return text
+  let result = text.slice(0, MAX_LENGTH);
+  // The whole text is one address, so the rest after the path goes, whatever is in it.
+  if (/^(\w+:\/)?\/\S*$/.test(result)) result = result.replace(/[?#].*$/, '');
+  result = result
     .replace(
       ABSOLUTE_URL,
       (_match, scheme: string, host: string, path: string) =>
         `${scheme}://${scrubHost(host)}${path}`,
     )
-    .replace(PATH_WITH_QUERY, '$1');
+    .replace(PATH_WITH_QUERY, '$1')
+    .replace(
+      HOST_IN_ERROR,
+      (_match, before: string, host: string) => before + scrubHost(host.replace(/\/.*$/, '')),
+    );
+  return selfHostedName ? result.replaceAll(selfHostedName, OTHER_HOST) : result;
 }
 
 function scrubData(data: Data): Data {

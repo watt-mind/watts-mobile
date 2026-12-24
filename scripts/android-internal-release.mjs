@@ -424,6 +424,16 @@ async function main() {
       assertNoE2eFlags(ENV_LOCAL_PATH);
     }
 
+    if (
+      opts.skipPrebuild &&
+      !opts.allowNoPush &&
+      !existsSync(join(ROOT, 'android/app/google-services.json'))
+    ) {
+      throw new Error(
+        'android/ was generated without the Firebase config. Run without --skip-prebuild.',
+      );
+    }
+
     if (opts.dryRun) {
       console.log(
         `\nDry run OK — would set versionCode, prebuild, bundleRelease${

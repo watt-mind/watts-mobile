@@ -187,6 +187,25 @@ describe('refining the recommendation', () => {
     expect(screen.queryByText(SERVER_ERROR)).toBeNull();
   });
 
+  it('empties once the analysis is done, and checks one at a time', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      const check = deferred<{ isRunning: boolean }>();
+      api.fetchRecommendationStatus.mockReturnValue(check.promise);
+      api.generateTodayRecommendation.mockResolvedValue({ jobId: 'j1' });
+      await submitText();
+      await waitFor(() => expect(field()).toBeNull());
+      await act(() => vi.advanceTimersByTimeAsync(8000));
+      expect(api.fetchRecommendationStatus).toHaveBeenCalledOnce();
+
+      await act(async () => check.resolve({ isRunning: false }));
+      press('Refine');
+      expect(field()?.value).toBe('');
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it('drops the text on Cancel', async () => {
     await openSheet('Refine');
     fireEvent.change(field()!, { target: { value: 'Sore calves' } });

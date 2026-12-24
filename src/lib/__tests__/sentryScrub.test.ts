@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest';
 
-import { scrubBreadcrumb, scrubErrorEvent, scrubText, scrubTransaction } from '../sentryScrub';
+import {
+  scrubBreadcrumb,
+  scrubErrorEvent,
+  scrubText,
+  scrubTransaction,
+  setSentryInstance,
+} from '../sentryScrub';
 
 describe('scrubText', () => {
   it.each([
@@ -12,9 +18,37 @@ describe('scrubText', () => {
     ['GET /api/foods?q=banana failed', 'GET /api/foods failed'],
     ['/(app)/activity/[id]?title=Morning', '/(app)/activity/[id]'],
     ['Did it work? Yes', 'Did it work? Yes'],
+    [
+      "https://coachwatts.com/api/foods?q=baker's yeast".replace(' ', '%20'),
+      'https://coachwatts.com/api/foods',
+    ],
+    ['/api/a,b:c?q=secret', '/api/a,b:c'],
+    [
+      'Unable to resolve host "my.server": No address',
+      'Unable to resolve host "other-host": No address',
+    ],
+    ['Failed to connect to my.server/192.168.1.5:3099', 'Failed to connect to other-host'],
+    ['Failed to connect to coachwatts.com/1.2.3.4:443', 'Failed to connect to coachwatts.com'],
   ])('%s', (input, expected) => {
     expect(scrubText(input)).toBe(expected);
   });
+});
+
+it('removes the name of the server in use from any text', () => {
+  setSentryInstance('https://watts.home.example:8443');
+  expect(scrubText('Hostname watts.home.example not verified')).toBe(
+    'Hostname other-host not verified',
+  );
+  setSentryInstance('https://coachwatts.com');
+  expect(scrubText('Hostname coachwatts.com not verified')).toBe(
+    'Hostname coachwatts.com not verified',
+  );
+});
+
+it('stays fast on a long text full of slashes', () => {
+  const start = performance.now();
+  scrubText('/'.repeat(1_000_000) + ' x');
+  expect(performance.now() - start).toBeLessThan(500);
 });
 
 describe('Sentry data', () => {

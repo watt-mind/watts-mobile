@@ -84,6 +84,7 @@ import { WeekGlanceStrip } from '@/src/features/today/week-glance-strip';
 import { hapticError, hapticLight, hapticSuccess } from '@/src/lib/haptics';
 import { humanizeWorkoutType } from '@/src/lib/humanizeWorkoutType';
 import { APP_HREFS } from '@/src/linking/appHrefs';
+import { localDateYmd } from '@/src/lib/date';
 import { useThemeColors } from '@/src/theme/useThemeColors';
 import { dateLocale, t } from '@/src/i18n';
 
@@ -273,7 +274,8 @@ export default function TodayScreen() {
   // survives until then.
   const [refineDraft, setRefineDraft] = useState(0);
   const [adhocDraft, setAdhocDraft] = useState(0);
-  const lastFeedbackRef = useRef<string | undefined>(undefined);
+  /** For "Try again", on the same day only. */
+  const lastFeedbackRef = useRef<{ day: string; text?: string } | null>(null);
   const generateMutation = useGenerateTodayRecommendation();
   const adhocMutation = useGenerateAdHocWorkout();
   const pollRef = useRef<ReturnType<typeof setInterval> | null>(null);
@@ -333,16 +335,20 @@ export default function TodayScreen() {
     setGenError(null);
     try {
       const trimmed = userFeedback?.trim() || undefined;
-      lastFeedbackRef.current = trimmed;
+      lastFeedbackRef.current = { day: localDateYmd(), text: trimmed };
       const res = await generateMutation.mutateAsync(trimmed);
       setRefineOpen(false);
       if (res.jobId) {
         let attempts = 0;
         const maxAttempts = 30;
+        // One check at a time: a late second answer would end the generation twice.
+        let checking = false;
         pollTokenRef.current = myToken;
         pollRef.current = setInterval(() => {
           void (async () => {
             attempts++;
+            if (checking) return;
+            checking = true;
             try {
               const status = await fetchRecommendationStatus(res.jobId);
               // A newer generation may have started while this fetch was in flight
@@ -370,6 +376,8 @@ export default function TodayScreen() {
                 setGenState('error');
                 setGenError(t('Couldn’t check generation status. Try again shortly.'));
               }
+            } finally {
+              checking = false;
             }
           })();
         }, 2500);
@@ -446,10 +454,13 @@ export default function TodayScreen() {
       setAdhocOpen(false);
       let attempts = 0;
       const maxAttempts = 30;
+      let checking = false;
       clearAdhocPoll();
       adhocPollRef.current = setInterval(() => {
         void (async () => {
           attempts++;
+          if (checking) return;
+          checking = true;
           try {
             let stillRunning = true;
             if (res.jobId) {
@@ -488,6 +499,8 @@ export default function TodayScreen() {
               setAdhocState('error');
               setAdhocError(t('Couldn’t check generation status. Try again shortly.'));
             }
+          } finally {
+            checking = false;
           }
         })();
       }, 2500);
@@ -535,7 +548,8 @@ export default function TodayScreen() {
     }
   };
 
-  if (isLoading && !data) {
+  // Not over an open sheet: at midnight the new day loads, and its text would be lost.
+  if (isLoading && !data && !refineOpen && !adhocOpen) {
     return (
       <SafeAreaView
         testID="today-screen"
@@ -753,9 +767,11 @@ export default function TodayScreen() {
             errorMessage={genError ?? t('The analysis didn’t finish. Try again.')}
             quotaInfo={genQuota}
             generatingPending={generateMutation.isPending}
-            onAnalyze={() =>
-              void onGenerate(genState === 'error' ? lastFeedbackRef.current : undefined)
-            }
+            onAnalyze={() => {
+              const last = lastFeedbackRef.current;
+              const retry = genState === 'error' && last?.day === localDateYmd();
+              void onGenerate(retry ? last.text : undefined);
+            }}
             onOpenWeb={() => void openWeb()}
             onDismissQuota={() => {
               generateMutation.reset();

@@ -44,6 +44,7 @@ vi.mock('@/src/features/nutrition/PortionCalculatorModal', () => ({
 vi.mock('@/src/features/nutrition/NutritionTargetsCard', () => ({
   NutritionTargetsCard: Nothing,
 }));
+vi.mock('expo-router/react-navigation', () => ({ usePreventRemove: vi.fn() }));
 vi.mock('@/src/components/Spinner', () => ({ Spinner: Nothing }));
 vi.mock('@/src/features/nutrition/mediaLibraryPort', () => ({
   deviceMediaLibraryPort: {},
@@ -120,6 +121,21 @@ describe('a photo whose analysis fails', () => {
     fireEvent.click(screen.getByText('Choose Photo Source'));
     await analyzeAgain();
   });
+});
+
+it('does not show a failed photo as the photo of another meal', async () => {
+  api.estimatePhotoNutrition.mockRejectedValueOnce(new ApiError('', 503));
+  api.logNutritionItem.mockResolvedValueOnce({});
+  show();
+  await act(async () => new Promise((resolve) => setTimeout(resolve, 10)));
+  fireEvent.click(screen.getByText('Photo Log'));
+  fireEvent.click(screen.getByText('Choose Photo Source'));
+  await screen.findByText(SERVER_ERROR);
+  fireEvent.click(screen.getByText('Quick Log'));
+  fireEvent.change(screen.getByPlaceholderText(/Greek yogurt/), { target: { value: 'Rice bowl' } });
+  fireEvent.click(screen.getByText(/^Save Meal for/));
+  expect(await screen.findByText(/^Rice bowl is now part of/)).toBeTruthy();
+  expect(screen.queryByLabelText(/^Logged meal photo/)).toBeNull();
 });
 
 describe('saving a meal', () => {

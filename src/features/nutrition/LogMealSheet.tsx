@@ -81,6 +81,7 @@ import {
   resolvePhotoSourceLaunch,
 } from '@/src/features/nutrition/photoSourceLaunch';
 import { usePhotoMealSettings } from '@/src/features/nutrition/usePhotoMealSettings';
+import { KeepScreenOpen } from '@/src/features/nutrition/KeepScreenOpen';
 import { NutritionTargetsCard } from '@/src/features/nutrition/NutritionTargetsCard';
 import { hapticError, hapticLight, hapticSuccess } from '@/src/lib/haptics';
 import { SheetKeyboardView } from '@/src/components/SheetKeyboardView';
@@ -795,9 +796,11 @@ export function LogMealSheet({
   };
 
   const enterLogged = async (mealName: string) => {
+    photoRequestRef.current += 1;
     setLoggedMeal({
       name: mealName.trim(),
-      photoUri: capturedPhoto?.uri ?? null,
+      // A photo whose analysis failed is not of this meal.
+      photoUri: mode === 'review' ? (capturedPhoto?.uri ?? null) : null,
       coachInsight: estimateInsight?.trim() || null,
       calories: form.calories,
       protein: form.protein,
@@ -888,6 +891,8 @@ export function LogMealSheet({
       setError(friendlyError(err, t('Could not analyze meal photo')));
       // The photo stays, so that the analysis can run again without a new one.
       setMode('compose');
+      // The form still holds the estimate of the photo that this one replaced.
+      if (mode === 'review') setForm(emptyQuickLogForm());
       setEstimateConfidence(undefined);
       setEstimateInsight(undefined);
       setEstimateItems([]);
@@ -1321,6 +1326,7 @@ export function LogMealSheet({
                 {capturedPhoto ? (
                   <Button
                     label={t('Try again')}
+                    disabled={logMutation.isPending}
                     onPress={() => void analyzeCapturedPhoto(capturedPhoto)}
                   />
                 ) : null}
@@ -1333,6 +1339,7 @@ export function LogMealSheet({
                         ? t('Choose meal photo')
                         : t('Choose photo source')
                   }
+                  disabled={logMutation.isPending}
                   onPress={handleChoosePhotoSource}
                 />
                 <Button label={t('Cancel')} variant="secondary" onPress={handleClose} />
@@ -1612,6 +1619,7 @@ export function LogMealSheet({
                     <Button
                       label={t('Try again')}
                       className="mt-4 w-full"
+                      disabled={logMutation.isPending}
                       onPress={() => void analyzeCapturedPhoto(capturedPhoto)}
                     />
                   ) : null}
@@ -1619,6 +1627,7 @@ export function LogMealSheet({
                     variant={capturedPhoto ? 'secondary' : 'primary'}
                     label={t('Choose Photo Source')}
                     className={`w-full ${capturedPhoto ? 'mt-2.5' : 'mt-4'}`}
+                    disabled={logMutation.isPending}
                     onPress={handleChoosePhotoSource}
                   />
                 </View>
@@ -1730,6 +1739,7 @@ export function LogMealSheet({
     // neither the scanner nor the portion calculator is reachable here.
     return (
       <SafeAreaView className="flex-1 bg-surface" edges={['top', 'bottom']}>
+        <KeepScreenOpen active={logMutation.isPending} />
         <View ref={screenContainerRef} className="flex-1 bg-surface px-6 pt-3">
           {content}
         </View>

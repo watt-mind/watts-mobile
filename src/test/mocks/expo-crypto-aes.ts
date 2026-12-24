@@ -16,8 +16,16 @@ export class AESEncryptionKey {
 
 export class AESSealedData {
   constructor(readonly raw: Buffer) {}
-  static fromCombined(value: string) {
-    return new AESSealedData(Buffer.from(value, 'base64'));
+  /** Android takes no string here, although the types allow it. */
+  static fromCombined(value: string | Uint8Array) {
+    if (typeof value === 'string')
+      throw new TypeError("Cannot convert '[string]' to a Kotlin type");
+    return new AESSealedData(Buffer.from(value));
+  }
+  static fromParts(iv: string, ciphertextWithTag: string) {
+    return new AESSealedData(
+      Buffer.concat([Buffer.from(iv, 'base64'), Buffer.from(ciphertextWithTag, 'base64')]),
+    );
   }
   async combined(encoding: 'base64') {
     return this.raw.toString(encoding);
