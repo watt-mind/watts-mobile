@@ -1,6 +1,6 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { canAcquireNativeSubscription, isOfficialHostedInstance } from '../gating';
+import { isOfficialHostedInstance } from '../gating';
 
 describe('isOfficialHostedInstance', () => {
   it('returns false for null, undefined, or empty instance URL', () => {
@@ -29,11 +29,26 @@ describe('isOfficialHostedInstance', () => {
 });
 
 describe('canAcquireNativeSubscription', () => {
-  it('checks both NATIVE_SUBSCRIPTIONS_ENABLED and isOfficialHostedInstance', () => {
-    // Under default config, NATIVE_SUBSCRIPTIONS_ENABLED is true
-    expect(canAcquireNativeSubscription('https://coachwatts.com')).toBe(true);
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    vi.resetModules();
+  });
 
-    expect(canAcquireNativeSubscription('https://selfhosted.example.com')).toBe(false);
-    expect(canAcquireNativeSubscription(null)).toBe(false);
+  async function gatingWithFlag(value: string) {
+    vi.stubEnv('EXPO_PUBLIC_NATIVE_SUBSCRIPTIONS_ENABLED', value);
+    vi.resetModules();
+    return import('../gating');
+  }
+
+  it('is off unless the build opts in', async () => {
+    const gating = await gatingWithFlag('');
+    expect(gating.canAcquireNativeSubscription('https://coachwatts.com')).toBe(false);
+  });
+
+  it('is on for the hosted instance only once the build opts in', async () => {
+    const gating = await gatingWithFlag('true');
+    expect(gating.canAcquireNativeSubscription('https://coachwatts.com')).toBe(true);
+    expect(gating.canAcquireNativeSubscription('https://selfhosted.example.com')).toBe(false);
+    expect(gating.canAcquireNativeSubscription(null)).toBe(false);
   });
 });

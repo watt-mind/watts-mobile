@@ -8,7 +8,7 @@ Brand voice: coach-wattz `BRANDING.md`.
 
 ## Purpose of the app (short)
 
-Coach Watts is an AI-powered endurance coaching companion. The mobile app helps you activate an account, see today’s recommendation, log wellness and recovery context, chat with your coach, receive coaching notifications, and—on the hosted service—purchase or restore Supporter/Pro through the App Store or Google Play. Deep planning, analytics, and billing administration stay on the web/provider surface.
+Coach Watts is an AI-powered endurance coaching companion. The mobile app helps you activate an account, see today’s recommendation, log wellness and recovery context, chat with your coach, and receive coaching notifications. Deep planning, analytics, and billing administration stay on the web/provider surface.
 
 ## Data types (what to declare)
 
@@ -41,6 +41,12 @@ Coach Watts is an AI-powered endurance coaching companion. The mobile app helps 
 
 > With your permission, Coach Watts can read health data from Apple Health (iOS) or Health Connect (Android). By default this is used only to prefill today’s wellness check-in (for example sleep and weight); those values stay on your device until you save the check-in. If you turn on **Sync to Coach Watts** in Settings → Health Sync, Coach Watts can also upload objective daily metrics (such as sleep, resting heart rate, HRV, weight, steps, distance, exercise minutes, floors, and calories) and, when Sync workouts is on, exercise sessions — including heart-rate and other time-series streams plus GPS route points when available — to your Coach Watts instance automatically. Sync may also run in the background when new health data arrives or on a periodic schedule while the app is not open. Sync is off until you enable it, and turning it off (or signing out) stops background collection and route reads. We do not write health data back to Apple Health or Health Connect, and we do not send health metric values to crash analytics.
 
+### AI provider (Google Gemini)
+
+> Coach Watts uses Google Gemini, an AI service run by Google, to write recommendations, analyses, plans and chat replies. Before any coaching starts, the app names Google Gemini, lists the data it sends (training history, health data, check-ins, nutrition, goals and profile, chat messages, photos and dictation) and asks for permission. People who do not agree can sign out or delete their account. The permission can be withdrawn in Settings → AI data sharing.
+
+Code: `src/features/ai-consent/`. Bump `AI_CONSENT_VERSION` when the provider or the shared data changes, so everyone is asked again.
+
 ### Notifications
 
 > With your permission, Coach Watts can send push notifications about coaching events (for example a new daily recommendation, workout analysis, sync completion, or coach message). You can change system notification permission in your device settings. Richer notification preferences may also be managed on the web app for your instance.
@@ -54,6 +60,8 @@ Coach Watts is an AI-powered endurance coaching companion. The mobile app helps 
 > With your permission, Coach Watts can use the microphone so you can dictate a message in Coach chat. The recording is uploaded to your Coach Watts instance to produce a text transcript for the composer; the audio is not stored as a chat attachment. You can deny permission and continue typing messages.
 
 ### Hosted subscriptions / RevenueCat
+
+Use this only for a build with `EXPO_PUBLIC_NATIVE_SUBSCRIPTIONS_ENABLED=true`. It is off by default.
 
 > On the hosted Coach Watts service, you can purchase or restore Supporter and Pro subscriptions through Apple App Store or Google Play billing. Apple or Google processes your payment method. Coach Watts uses RevenueCat to receive store product, transaction, subscription status, renewal/expiry, and purchase-history events linked to your Coach Watts account ID so access works across your devices and existing web subscriptions are not duplicated. Coach Watts does not receive your full card or store-payment credentials. Subscription management and refunds remain with the provider that charged you.
 

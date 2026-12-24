@@ -12,6 +12,7 @@ import {
   activationHrefForStatus,
   useActivationStatus,
 } from '@/src/features/activation/useActivationStatus';
+import { AiConsentGate } from '@/src/features/ai-consent/AiConsentGate';
 import { APP_HREFS } from '@/src/linking/appHrefs';
 import { useThemeColors } from '@/src/theme/useThemeColors';
 
@@ -84,7 +85,7 @@ export default function ActivationLayout() {
     }
   }
 
-  return (
+  const screens = (
     <View className="flex-1 bg-surface">
       <ActivationConnectivityNotice />
       <Stack
@@ -105,4 +106,8 @@ export default function ActivationLayout() {
       </Stack>
     </View>
   );
+
+  // The consent step asks for the AI permission itself; every later step creates
+  // AI content, so an athlete resuming there without it is asked first.
+  return <AiConsentGate exempt={currentStep === 'consent'}>{screens}</AiConsentGate>;
 }

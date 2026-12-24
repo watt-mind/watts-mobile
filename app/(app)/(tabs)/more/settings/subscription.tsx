@@ -63,8 +63,8 @@ export default function SubscriptionScreen() {
   const scrollRef = useRef<ScrollView>(null);
 
   useEffect(() => {
-    trackPaywallEvent('paywall_viewed', { source: 'settings' });
-  }, []);
+    if (acquisitionEnabled) trackPaywallEvent('paywall_viewed', { source: 'settings' });
+  }, [acquisitionEnabled]);
 
   // The banner lives at the top of the scroll; bring it into view when it changes
   // so a purchase result is never announced off-screen.
@@ -201,8 +201,9 @@ export default function SubscriptionScreen() {
 
                 {!hasSubscriptions && currentTier === 'FREE' ? (
                   <Text className="mt-2 text-sm leading-5 text-text-muted">
-                    Upgrade to Supporter or Pro to unlock personalized workout plans, recovery
-                    tracking, and unlimited AI coaching.
+                    {acquisitionEnabled
+                      ? 'Upgrade to Supporter or Pro to unlock personalized workout plans, recovery tracking, and unlimited AI coaching.'
+                      : 'Your account is on the free plan.'}
                   </Text>
                 ) : null}
               </>
@@ -225,18 +226,6 @@ export default function SubscriptionScreen() {
               <Text className="mt-2 text-sm leading-5 text-text-muted">
                 Store purchases and restores are available only on the official hosted Coach Watts
                 service. This screen shows access reported by your current instance.
-              </Text>
-            </View>
-          ) : null}
-
-          {hosted && !acquisitionEnabled ? (
-            <View className="mt-6 rounded-xl border border-border bg-card p-4">
-              <Text className="font-semibold text-text-primary">
-                Store subscriptions are not available yet
-              </Text>
-              <Text className="mt-2 text-sm leading-5 text-text-muted">
-                Existing access remains active. In-app purchases will appear here once they are
-                enabled for your account.
               </Text>
             </View>
           ) : null}

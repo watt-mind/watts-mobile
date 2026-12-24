@@ -8,7 +8,7 @@ import { Button } from '@/src/components/Button';
 import { APP_HREFS } from '@/src/linking/appHrefs';
 
 import { trackPaywallEvent } from './analytics';
-import { canAcquireNativeSubscription } from './gating';
+import { canAcquireNativeSubscription, isOfficialHostedInstance } from './gating';
 import {
   quotaHeadline,
   quotaResetLine,
@@ -29,12 +29,13 @@ type Props = {
 };
 
 /**
- * The one plan-limit state in the app: what you hit, when it resets, what a
- * paid plan changes, and a route to the in-app paywall — never a dead end.
+ * The one plan-limit state in the app: what you hit and when it resets. Paid
+ * plans are mentioned only when this build can sell them.
  */
 export function QuotaLimitCard({ info, surface, onDismiss, compact = false, className }: Props) {
   const { instanceUrl } = useAuth();
   const canBuyInApp = canAcquireNativeSubscription(instanceUrl);
+  const hosted = isOfficialHostedInstance(instanceUrl);
 
   const usage = quotaUsageLine(info);
   const reset = quotaResetLine(info);
@@ -68,16 +69,18 @@ export function QuotaLimitCard({ info, surface, onDismiss, compact = false, clas
 
       {usage ? <Text className="mt-2 text-sm leading-5 text-text-body">{usage}</Text> : null}
       {reset ? <Text className="mt-1 text-sm text-text-muted">{reset}</Text> : null}
-      <Text className="mt-2 text-sm leading-5 text-text-body">{quotaUpsellLine(info)}</Text>
+      {canBuyInApp ? (
+        <Text className="mt-2 text-sm leading-5 text-text-body">{quotaUpsellLine(info)}</Text>
+      ) : null}
 
-      <View className={compact ? 'mt-4' : 'mt-5'}>
+      <View className={hosted && !canBuyInApp ? '' : compact ? 'mt-4' : 'mt-5'}>
         {canBuyInApp ? (
           <Button label="See plans" onPress={openUpgrade} />
-        ) : (
+        ) : !hosted ? (
           <Text className="text-sm leading-5 text-text-muted">
-            Plan changes are handled by the Coach Watts account this app is connected to.
+            Limits are set by the Coach Watts instance this app is connected to.
           </Text>
-        )}
+        ) : null}
         {onDismiss ? (
           <Pressable
             accessibilityRole="button"
@@ -85,7 +88,9 @@ export function QuotaLimitCard({ info, surface, onDismiss, compact = false, clas
             hitSlop={8}
             onPress={onDismiss}
           >
-            <Text className="text-sm font-semibold text-text-muted">Not now</Text>
+            <Text className="text-sm font-semibold text-text-muted">
+              {canBuyInApp ? 'Not now' : 'OK'}
+            </Text>
           </Pressable>
         ) : null}
       </View>

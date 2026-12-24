@@ -129,10 +129,14 @@ Keep this table honest when you add or remove IDs.
 | `subscription-plan-chooser` | `PlanChooser` container — **store-gated** | (reserved; store-gated) |
 | `subscription-plan-<tier>-<period>` (+ `-cta`) | Per-package card and its buy button, e.g. `subscription-plan-pro-annual` | (reserved; store-gated) |
 | `quota-limit-card` | `QuotaLimitCard` plan-limit state | (reserved; quota-exhausted fixture) |
+| `ai-consent-screen` / `ai-consent-agree` / `ai-consent-sign-out` | One-time permission to share data with the AI provider, shown once per account after a fresh install | `subflows/e2e-login` |
+| `settings-ai-consent` | Settings → Account → AI data sharing (withdraw) | (reserved) |
+| `consent-ai-switch` | AI permission switch in activation | (reserved; incomplete-activation fixture) |
 | `finish-setup-card` | Activation card on Today | (reserved; incomplete-activation fixture) |
 
 **Store-gated IDs.** `RestoreRow`, `PlanChooser` and the paywall's plan section mount only when
-`canAcquireNativeSubscription()` is true, which requires the **official hosted instance**
+`canAcquireNativeSubscription()` is true, which requires a build with
+`EXPO_PUBLIC_NATIVE_SUBSCRIPTIONS_ENABLED=true` (off by default) and the **official hosted instance**
 (`https://coachwatts.com`) — see `src/features/subscriptions/gating.ts`. The e2e harness authenticates
 against `http://<host>:3199`, so these never render in a Maestro run. `more-subscription` therefore
 asserts `subscription-restore` with `optional: true` and gates on `subscription-billing-support`,

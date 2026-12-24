@@ -3,6 +3,7 @@ import { Platform } from 'react-native';
 
 import { useAuth } from '@/src/auth/AuthContext';
 import { ActivationGate } from '@/src/features/activation/ActivationGate';
+import { AiConsentGate } from '@/src/features/ai-consent/AiConsentGate';
 import { PushNotificationsBootstrap } from '@/src/features/notifications/PushNotificationsBootstrap';
 import { HealthSyncRunner } from '@/src/features/health/HealthSyncRunner';
 import { OfflineWellnessFlush } from '@/src/features/log/OfflineWellnessFlush';
@@ -39,94 +40,102 @@ export default function AppLayout() {
 
   return (
     <ActivationGate>
-      <PushNotificationsBootstrap />
-      <OfflineWellnessFlush />
-      <HealthSyncRunner />
-      <ScanMealQuickActionBridge />
-      <Stack
-        screenOptions={{
-          headerShown: false,
-          headerStyle: { backgroundColor: theme.surface },
-          headerTintColor: theme.textPrimary,
-          contentStyle: { backgroundColor: theme.surface },
-          headerBackButtonDisplayMode: 'minimal',
-        }}
-      >
-        <Stack.Screen name="(tabs)" />
-        <Stack.Screen
-          name="daily-checkin"
-          options={{
+      <AiConsentGate>
+        <PushNotificationsBootstrap />
+        <OfflineWellnessFlush />
+        <HealthSyncRunner />
+        <ScanMealQuickActionBridge />
+        <Stack
+          screenOptions={{
             headerShown: false,
-            title: 'Coach check-in',
-            presentation: 'transparentModal',
-            animation: 'slide_from_bottom',
-            contentStyle: { backgroundColor: 'transparent' },
+            headerStyle: { backgroundColor: theme.surface },
+            headerTintColor: theme.textPrimary,
+            contentStyle: { backgroundColor: theme.surface },
+            headerBackButtonDisplayMode: 'minimal',
           }}
-        />
-        <Stack.Screen
-          name="recovery-event"
-          options={{
-            headerShown: true,
-            title: 'Recovery event',
-            presentation: 'modal',
-          }}
-        />
-        <Stack.Screen name="athlete" options={{ headerShown: true, title: 'Athlete' }} />
-        <Stack.Screen name="invite" options={{ headerShown: false, title: 'Invite a friend' }} />
-        <Stack.Screen
-          name="activity/index"
-          options={{ headerShown: true, title: 'Activity history' }}
-        />
-        <Stack.Screen name="activity/[id]" options={{ headerShown: true, title: 'Activity' }} />
-        <Stack.Screen name="planned/[id]" options={{ headerShown: true, title: 'Workout' }} />
-        <Stack.Screen
-          name="upcoming/index"
-          options={{ headerShown: true, title: 'Upcoming workouts' }}
-        />
-        <Stack.Screen name="events/index" options={{ headerShown: true, title: 'Events' }} />
-        <Stack.Screen
-          name="events/new"
-          options={{ headerShown: true, title: 'New event', presentation: 'modal' }}
-        />
-        <Stack.Screen name="events/[id]" options={{ headerShown: true, title: 'Event' }} />
-        <Stack.Screen name="goals/index" options={{ headerShown: true, title: 'Goals' }} />
-        <Stack.Screen
-          name="goals/new"
-          options={{ headerShown: true, title: 'New goal', presentation: 'modal' }}
-        />
-        <Stack.Screen name="goals/[id]" options={{ headerShown: true, title: 'Goal' }} />
-        <Stack.Screen
-          name="plan/create"
-          options={{ headerShown: true, title: 'Create plan', presentation: 'modal' }}
-        />
-        <Stack.Screen name="plan/blocks" options={{ headerShown: true, title: 'Edit blocks' }} />
-        <Stack.Screen name="plan/grocery" options={{ headerShown: true, title: 'Grocery list' }} />
-        <Stack.Screen
-          name="health-sync"
-          options={{ headerShown: true, title: HEALTH_PLATFORM_TITLE }}
-        />
-        <Stack.Screen
-          name="health-history"
-          options={{ headerShown: true, title: 'Sync history' }}
-        />
-        <Stack.Screen
-          name="health-workouts"
-          options={{ headerShown: true, title: 'Recent workouts' }}
-        />
-        <Stack.Screen
-          name="connected-apps"
-          options={{ headerShown: true, title: 'Connected apps' }}
-        />
-        <Stack.Screen
-          name="paywall"
-          options={{ headerShown: true, title: 'Upgrade', presentation: 'modal' }}
-        />
-        <Stack.Screen
-          name="sports/index"
-          options={{ headerShown: true, title: 'Sports & thresholds' }}
-        />
-        <Stack.Screen name="sports/[id]" options={{ headerShown: true, title: 'Sport profile' }} />
-      </Stack>
+        >
+          <Stack.Screen name="(tabs)" />
+          <Stack.Screen
+            name="daily-checkin"
+            options={{
+              headerShown: false,
+              title: 'Coach check-in',
+              presentation: 'transparentModal',
+              animation: 'slide_from_bottom',
+              contentStyle: { backgroundColor: 'transparent' },
+            }}
+          />
+          <Stack.Screen
+            name="recovery-event"
+            options={{
+              headerShown: true,
+              title: 'Recovery event',
+              presentation: 'modal',
+            }}
+          />
+          <Stack.Screen name="athlete" options={{ headerShown: true, title: 'Athlete' }} />
+          <Stack.Screen name="invite" options={{ headerShown: false, title: 'Invite a friend' }} />
+          <Stack.Screen
+            name="activity/index"
+            options={{ headerShown: true, title: 'Activity history' }}
+          />
+          <Stack.Screen name="activity/[id]" options={{ headerShown: true, title: 'Activity' }} />
+          <Stack.Screen name="planned/[id]" options={{ headerShown: true, title: 'Workout' }} />
+          <Stack.Screen
+            name="upcoming/index"
+            options={{ headerShown: true, title: 'Upcoming workouts' }}
+          />
+          <Stack.Screen name="events/index" options={{ headerShown: true, title: 'Events' }} />
+          <Stack.Screen
+            name="events/new"
+            options={{ headerShown: true, title: 'New event', presentation: 'modal' }}
+          />
+          <Stack.Screen name="events/[id]" options={{ headerShown: true, title: 'Event' }} />
+          <Stack.Screen name="goals/index" options={{ headerShown: true, title: 'Goals' }} />
+          <Stack.Screen
+            name="goals/new"
+            options={{ headerShown: true, title: 'New goal', presentation: 'modal' }}
+          />
+          <Stack.Screen name="goals/[id]" options={{ headerShown: true, title: 'Goal' }} />
+          <Stack.Screen
+            name="plan/create"
+            options={{ headerShown: true, title: 'Create plan', presentation: 'modal' }}
+          />
+          <Stack.Screen name="plan/blocks" options={{ headerShown: true, title: 'Edit blocks' }} />
+          <Stack.Screen
+            name="plan/grocery"
+            options={{ headerShown: true, title: 'Grocery list' }}
+          />
+          <Stack.Screen
+            name="health-sync"
+            options={{ headerShown: true, title: HEALTH_PLATFORM_TITLE }}
+          />
+          <Stack.Screen
+            name="health-history"
+            options={{ headerShown: true, title: 'Sync history' }}
+          />
+          <Stack.Screen
+            name="health-workouts"
+            options={{ headerShown: true, title: 'Recent workouts' }}
+          />
+          <Stack.Screen
+            name="connected-apps"
+            options={{ headerShown: true, title: 'Connected apps' }}
+          />
+          <Stack.Screen
+            name="paywall"
+            options={{ headerShown: true, title: 'Upgrade', presentation: 'modal' }}
+          />
+          <Stack.Screen
+            name="sports/index"
+            options={{ headerShown: true, title: 'Sports & thresholds' }}
+          />
+          <Stack.Screen
+            name="sports/[id]"
+            options={{ headerShown: true, title: 'Sport profile' }}
+          />
+        </Stack>
+      </AiConsentGate>
     </ActivationGate>
   );
 }

@@ -8,6 +8,10 @@ import { SafeAreaView } from 'react-native-screens/experimental';
 import { useAuth } from '@/src/auth/AuthContext';
 import { AppSymbol } from '@/src/components/AppSymbol';
 import { subscriptionRowDetail } from '@/src/features/account/menuDetails';
+import { withdrawAiConsent } from '@/src/features/ai-consent/aiConsent';
+import { AI_CONSENT_SUMMARY, AI_PROVIDER_NAME } from '@/src/features/ai-consent/copy';
+import { useAiConsent } from '@/src/features/ai-consent/useAiConsent';
+import { canAcquireNativeSubscription } from '@/src/features/subscriptions/gating';
 import { useSubscriptionSummary } from '@/src/features/subscriptions/useSubscriptions';
 import { getHealthAuthStatus } from '@/src/features/log/healthAuth';
 import { logTabPreferenceLabel } from '@/src/features/log/logTabPreference';
@@ -174,6 +178,7 @@ export default function SettingsScreen() {
   );
 
   const { instanceUrl, signOut } = useAuth();
+  const { identity: aiConsentIdentity } = useAiConsent();
   const { data: athleteProfile } = useAthleteProfileQuery();
   const nutritionEnabled = isNutritionTrackingEnabled(athleteProfile);
   const { preference: logTabPreference } = useLogTabPreference();
@@ -252,6 +257,25 @@ export default function SettingsScreen() {
           onPress: async () => {
             await signOut();
             router.replace('/(auth)/instance');
+          },
+        },
+      ],
+    );
+  };
+
+  const handleAiConsentPress = (identity: string) => {
+    Alert.alert(
+      'AI data sharing',
+      `${AI_CONSENT_SUMMARY}\n\nIf you withdraw your permission, you can’t use Coach Watts on this device until you allow it again.`,
+      [
+        { text: 'Keep allowed', style: 'cancel' },
+        {
+          text: 'Withdraw permission',
+          style: 'destructive',
+          onPress: () => {
+            withdrawAiConsent(identity).catch(() =>
+              Alert.alert('Could not save your choice', 'Please try again.'),
+            );
           },
         },
       ],
@@ -367,10 +391,21 @@ export default function SettingsScreen() {
               detail={subscriptionRowDetail(subscriptionQuery.data, {
                 isLoading: subscriptionQuery.isLoading,
                 isError: subscriptionQuery.isError,
+                canPurchase: canAcquireNativeSubscription(instanceUrl),
               })}
               sf="creditcard"
               onPress={() => router.push(APP_HREFS.settingsSubscription as Href)}
             />
+            {aiConsentIdentity ? (
+              <MenuRow
+                testID="settings-ai-consent"
+                title="AI data sharing"
+                detail={`Allowed · ${AI_PROVIDER_NAME}`}
+                sf="sparkles"
+                onPress={() => handleAiConsentPress(aiConsentIdentity)}
+                isDeviceLocal
+              />
+            ) : null}
             <MenuRow
               title="Server"
               detail={instanceUrl ?? 'Not set'}

@@ -22,6 +22,7 @@ import {
   TERMS_OF_SERVICE_URL,
 } from '@/src/features/account/paths';
 import { useUnreadNotificationsCount } from '@/src/features/notifications/useNotifications';
+import { canAcquireNativeSubscription } from '@/src/features/subscriptions/gating';
 import { useSubscriptionSummary } from '@/src/features/subscriptions/useSubscriptions';
 import { useTabScrollPadding } from '@/src/hooks/useTabScrollPadding';
 import { APP_HREFS } from '@/src/linking/appHrefs';
@@ -318,6 +319,7 @@ export default function MoreScreen() {
             detail={subscriptionRowDetail(subscriptionQuery.data, {
               isLoading: subscriptionQuery.isLoading,
               isError: subscriptionQuery.isError,
+              canPurchase: canAcquireNativeSubscription(instanceUrl),
             })}
             sf="creditcard"
             onPress={() => router.push(APP_HREFS.settingsSubscription as Href)}

@@ -1,6 +1,8 @@
 import { useMemo, useState, type ReactNode } from 'react';
 import { Pressable, ScrollView, Switch, Text, TextInput, View } from 'react-native';
 
+import { useAuth } from '@/src/auth/AuthContext';
+import { canAcquireNativeSubscription } from '@/src/features/subscriptions/gating';
 import { friendlyError } from '@/src/api/errors';
 import { Button } from '@/src/components/Button';
 import { Spinner } from '@/src/components/Spinner';
@@ -221,6 +223,8 @@ function formFromState(state: NutritionSettingsState): NutritionSettingsFormValu
 }
 
 export function NutritionSettingsForm({ initial }: { initial: NutritionSettingsState }) {
+  const { instanceUrl } = useAuth();
+  const paidTierBadge = canAcquireNativeSubscription(instanceUrl) ? 'Pro' : undefined;
   const tabBottomPad = useTabScrollPadding();
   const theme = useThemeColors();
   const saveMutation = useSaveNutritionSettings();
@@ -527,7 +531,7 @@ export function NutritionSettingsForm({ initial }: { initial: NutritionSettingsS
       <SectionCard
         title="Fuel calibration"
         subtitle="Fueling sensitivity and state ranges (g/kg carbs)."
-        badge="Pro"
+        badge={paidTierBadge}
       >
         <NumberField
           label="Fueling sensitivity"
@@ -585,7 +589,7 @@ export function NutritionSettingsForm({ initial }: { initial: NutritionSettingsS
       <SectionCard
         title="Adaptive engine"
         subtitle="Gut training, macros per kg, windows, supplements."
-        badge="Pro"
+        badge={paidTierBadge}
       >
         <ChoiceChips
           label="Training phase preset"

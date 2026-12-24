@@ -1,5 +1,5 @@
 /* Hallmark · genre: modern-minimal · design-system: docs/DESIGN.md · designed-as-app */
-import { Stack, router, useLocalSearchParams } from 'expo-router';
+import { Redirect, Stack, router, useLocalSearchParams, type Href } from 'expo-router';
 import { useEffect, useRef } from 'react';
 import { Pressable, RefreshControl, ScrollView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-screens/experimental';
@@ -8,10 +8,7 @@ import { useAuth } from '@/src/auth/AuthContext';
 import { Skeleton } from '@/src/components/Skeleton';
 import { canShowPlanChooser, summaryQueryState } from '@/src/features/subscriptions/adapters';
 import { trackPaywallEvent } from '@/src/features/subscriptions/analytics';
-import {
-  canAcquireNativeSubscription,
-  isOfficialHostedInstance,
-} from '@/src/features/subscriptions/gating';
+import { canAcquireNativeSubscription } from '@/src/features/subscriptions/gating';
 import { openExternalUrl } from '@/src/features/subscriptions/links';
 import { PlanChooser } from '@/src/features/subscriptions/PlanChooser';
 import {
@@ -30,6 +27,7 @@ import {
 import type { SubscriptionTier } from '@/src/features/subscriptions/types';
 import { useStoreOfferings } from '@/src/features/subscriptions/useSubscriptions';
 import { usePurchaseFlow } from '@/src/features/subscriptions/usePurchaseFlow';
+import { APP_HREFS } from '@/src/linking/appHrefs';
 import { useThemeColors } from '@/src/theme/useThemeColors';
 
 function subline(feature: QuotaFeature): string {
@@ -40,10 +38,20 @@ function subline(feature: QuotaFeature): string {
  * Contextual paywall reached from a plan limit. Lives on the root `(app)` stack
  * so Back returns to whichever tab hit the limit; Settings keeps the fuller
  * billing-management screen.
+ *
+ * Deep links reach this route even when the build cannot sell anything; those
+ * land on the plan status screen instead of an upgrade pitch without a button.
  */
 export default function PaywallScreen() {
-  const theme = useThemeColors();
   const { instanceUrl } = useAuth();
+  if (!canAcquireNativeSubscription(instanceUrl)) {
+    return <Redirect href={APP_HREFS.settingsSubscription as Href} />;
+  }
+  return <Paywall />;
+}
+
+function Paywall() {
+  const theme = useThemeColors();
   const params = useLocalSearchParams<{ source?: string; feature?: string; tier?: string }>();
 
   const feature = parseQuotaFeature(params.feature);
@@ -51,8 +59,6 @@ export default function PaywallScreen() {
   const highlightTier: Exclude<SubscriptionTier, 'FREE'> =
     params.tier === 'SUPPORTER' ? 'SUPPORTER' : 'PRO';
 
-  const hosted = isOfficialHostedInstance(instanceUrl);
-  const acquisitionEnabled = canAcquireNativeSubscription(instanceUrl);
   const rcAvailable = isRevenueCatAvailable();
 
   const {
@@ -68,7 +74,7 @@ export default function PaywallScreen() {
   const summaryState = summaryQueryState(summary);
   const showPlans = canShowPlanChooser({
     summaryState,
-    acquisitionEnabled,
+    acquisitionEnabled: true,
     acquisitionSuppressed: Boolean(summary.data?.acquisitionSuppressed),
   });
   const offerings = useStoreOfferings(showPlans);
@@ -135,7 +141,7 @@ export default function PaywallScreen() {
               />
               <AutoRenewTerms />
             </>
-          ) : acquisitionEnabled && summaryState === 'pending' ? (
+          ) : summaryState === 'pending' ? (
             // Wait on the subscription summary before deciding whether plans
             // (and their purchase CTAs) can even be shown — never show a buy
             // button while we don't yet know what the athlete already holds.
@@ -144,7 +150,7 @@ export default function PaywallScreen() {
               <Skeleton className="h-56 w-full rounded-2xl" />
               <Skeleton className="h-56 w-full rounded-2xl" />
             </View>
-          ) : acquisitionEnabled && summaryState === 'error' ? (
+          ) : summaryState === 'error' ? (
             <View className="mt-6 rounded-2xl border border-border bg-card p-5">
               <Text className="font-semibold text-text-primary">
                 Couldn’t confirm your subscription
@@ -157,23 +163,16 @@ export default function PaywallScreen() {
           ) : (
             <View className="mt-6 rounded-2xl border border-border bg-card p-5">
               <Text className="font-semibold text-text-primary">
-                {summary.data?.acquisitionSuppressed
-                  ? 'Your subscription is managed on the web'
-                  : hosted
-                    ? 'In-app purchases are unavailable in this build'
-                    : 'Managed by this instance'}
+                Your subscription is managed on the web
               </Text>
               <Text className="mt-2 text-sm leading-5 text-text-muted">
-                {summary.data?.acquisitionSuppressed
-                  ? 'Your subscription is billed outside the app, so in-app purchases stay disabled. Sign in to your Coach Watts account in a web browser to change it.'
-                  : hosted
-                    ? 'In-app purchases will appear here once they are enabled for your account.'
-                    : 'Your plan is managed by the instance this app is connected to.'}
+                Your subscription is billed outside the app, so in-app purchases stay disabled. Sign
+                in to your Coach Watts account in a web browser to change it.
               </Text>
             </View>
           )}
 
-          {acquisitionEnabled && rcAvailable ? (
+          {rcAvailable ? (
             <RestoreRow
               restoring={isRestoring}
               disabled={Boolean(operation)}
