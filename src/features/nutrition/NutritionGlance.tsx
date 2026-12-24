@@ -103,13 +103,7 @@ export function NutritionGlance() {
   const theme = useThemeColors();
   const profileQuery = useAthleteProfileQuery();
   const trackingEnabled = isNutritionTrackingEnabled(profileQuery.data);
-  const {
-    data: today,
-    isLoading,
-    isError,
-  } = useTodayNutritionQuery({
-    enabled: trackingEnabled,
-  });
+  const { data: today, isLoading } = useTodayNutritionQuery({ enabled: trackingEnabled });
   const { data: nextWindow } = useNextFuelingWindowQuery({ enabled: trackingEnabled });
   const hydrationAdd = useQuickAddHydration();
   const { data: nutritionSettings } = useNutritionSettingsQuery({ enabled: trackingEnabled });
@@ -125,7 +119,6 @@ export function NutritionGlance() {
   const [explainLabel, setExplainLabel] = useState<MacroExplainLabel | null>(null);
 
   if (!trackingEnabled) return null;
-  if (isError) return null;
 
   const hasGoals = today?.hasGoals ?? false;
 
@@ -158,7 +151,6 @@ export function NutritionGlance() {
           {!today || (today.isEmpty && !hasGoals) ? (
             <Pressable className="active:opacity-70" onPress={openNutritionLog}>
               <Text className="text-sm text-text-muted">
-                {/* Offline, the query waits: no error, no loading and no data. */}
                 {today ? t('No meals logged yet today.') : t('Could not load nutrition')}
               </Text>
             </Pressable>
