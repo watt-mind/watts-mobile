@@ -299,3 +299,17 @@ describe('portionMath', () => {
     expect(foodItemKey({ ...base, brand: 'A' })).not.toBe(foodItemKey({ ...base, brand: 'B' }));
   });
 });
+
+describe('normalizeFoodItemResult with loosely typed server data', () => {
+  it('reads numbers sent as text and codes sent as numbers', () => {
+    expect(
+      normalizeFoodItemResult({ product_name: 'Oats', code: 5901234, serving_size_g: '30' }),
+    ).toMatchObject({ name: 'Oats', barcode: '5901234', serving_size_g: 30 });
+  });
+
+  it('skips values of the wrong type', () => {
+    expect(
+      normalizeFoodItemResult({ name: {}, title: 'Oats', brand: [], serving_size_g: 'one bowl' }),
+    ).toMatchObject({ name: 'Oats', brand: undefined, serving_size_g: undefined });
+  });
+});
