@@ -274,10 +274,10 @@ export default function SettingsScreen() {
           text: 'Withdraw permission',
           style: 'destructive',
           onPress: () => {
-            bumpHealthSyncGeneration();
-            withdrawAiConsent(identity).catch(() =>
-              Alert.alert('Could not save your choice', 'Please try again.'),
-            );
+            withdrawAiConsent(identity)
+              // After the withdrawal is stored: a pass that starts in between is cancelled too.
+              .then(bumpHealthSyncGeneration)
+              .catch(() => Alert.alert('Could not save your choice', 'Please try again.'));
           },
         },
       ],

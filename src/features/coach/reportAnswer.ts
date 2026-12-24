@@ -12,8 +12,6 @@ export async function sendAnswerReport(messageId: string, reason: ReportReason):
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ reason }),
-      // Older instances don't have this endpoint; their refusal must not end the session.
-      softUnauthorized: true,
     });
     return response.ok;
   } catch {

@@ -109,4 +109,14 @@ describe('aiConsent', () => {
     expect(await m.loadLastIdentity('https://coachwatts.com/')).toBe(A);
     expect(await m.loadLastIdentity('https://coachwatts.com.example')).toBeNull();
   });
+
+  it('does not let the next account start on the permission of the one that left', async () => {
+    const m = await freshModule();
+    await m.rememberIdentity(A);
+    await m.grantAiConsent(A);
+    await m.forgetLastIdentity();
+
+    expect(await m.loadLastIdentity('https://coachwatts.com')).toBeNull();
+    expect(await m.isCurrentAccountGranted()).toBe(false);
+  });
 });
