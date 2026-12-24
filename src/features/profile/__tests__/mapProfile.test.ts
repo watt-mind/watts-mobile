@@ -49,6 +49,8 @@ describe('mapProfile', () => {
       profile: {
         name: 'Ada',
         email: 'ada@example.com',
+        dob: null,
+        aiContext: null,
         weight: 72.2,
         weightUnits: 'Kilograms',
         ftp: 250,
