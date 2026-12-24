@@ -457,12 +457,14 @@ export default function LogScreen() {
           )}
 
           {/* Secondary Summary Cards */}
-          <Text
-            accessibilityRole="header"
-            className="mb-2.5 mt-8 text-xs font-semibold uppercase tracking-widest text-text-muted"
-          >
-            {t('Nutrition & Metrics Summary')}
-          </Text>
+          {(nutritionEnabled && todayNutrition) || measurementsData ? (
+            <Text
+              accessibilityRole="header"
+              className="mb-2.5 mt-8 text-xs font-semibold uppercase tracking-widest text-text-muted"
+            >
+              {t('Nutrition & Metrics Summary')}
+            </Text>
+          ) : null}
 
           {/* Nutrition Summary Card */}
           {nutritionEnabled && todayNutrition ? (

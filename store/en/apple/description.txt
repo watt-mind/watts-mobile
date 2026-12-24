@@ -1,0 +1,15 @@
+Coach Watts is your AI-powered endurance coaching companion for athletes training with power, heart rate, and pace. Set your goal, get a lightweight training plan tailored to you, and see your first insight in minutes — all synced to the Coach Watts platform you already know.
+
+Once you're set up, the daily field loop keeps you moving:
+
+• Today — your recommended session plus what's already planned, at a glance
+• Log — quick wellness, recovery, and nutrition check-ins
+• Coach — chat with your AI coach for real-time guidance
+• Connect — sync your Coach Watts account and, optionally, Apple Health and your favorite fitness apps
+• Notifications — timely reminders that keep your plan on track
+
+Coach Watts uses Google Gemini for its AI answers. The app asks for your permission before it shares data, and you can withdraw it at any time.
+
+Coach Watts mobile is a companion to the full Coach Watts web platform at coachwatts.com, where deeper plan editing, analytics, and coaching tools live. Sign in securely using your existing Coach Watts account (or create one) via browser-based sign-in — no passwords are stored in the app.
+
+Coach Watts is not a medical device and does not provide medical advice, diagnosis, or treatment. Always consult a qualified professional for medical concerns.

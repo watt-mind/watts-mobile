@@ -44,6 +44,8 @@ export default function TabsLayout() {
       tintColor={theme.brandOnSurface}
       backgroundColor={theme.card}
       iconColor={{ default: theme.textMuted, selected: theme.brandOnSurface }}
+      // Android's pill behind the open tab; without a color it takes Material's lilac.
+      indicatorColor={theme.tintSuccess}
       labelStyle={{
         default: { color: theme.textMuted },
         selected: { color: theme.brandOnSurface },

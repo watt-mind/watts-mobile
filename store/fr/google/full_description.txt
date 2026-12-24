@@ -1,0 +1,30 @@
+Coach Watts est votre compagnon d’entraînement propulsé par l’IA pour le cyclisme, la course à pied, le triathlon et tous les sports d’endurance.
+
+Activez votre profil d’athlète, consultez votre recommandation d’entraînement quotidienne, notez votre bien-être et votre récupération, suivez votre ravitaillement et échangez directement avec votre coach IA, le tout depuis votre téléphone.
+
+FONCTIONS PRINCIPALES
+
+• LA RECOMMANDATION DU JOUR
+Découvrez la séance recommandée aujourd’hui, adaptée à votre fatigue, à la qualité de votre sommeil, à la charge de vos dernières séances et à votre récupération.
+
+• UN PLAN D’ENTRAÎNEMENT ADAPTATIF
+Consultez votre bloc d’entraînement en cours, vos séances planifiées et vos prochains événements cibles. Adaptez ou replanifiez vos séances où que vous soyez.
+
+• CHECK-IN BIEN-ÊTRE ET RÉCUPÉRATION
+Notez chaque jour la qualité de votre sommeil, votre disponibilité, vos sensations, votre fatigue et ce qui influence votre récupération (maladie, stress, sommeil perturbé) pour donner à votre coach IA tout le contexte utile.
+
+• SYNCHRONISATION AVEC SANTÉ CONNECT (HEALTH CONNECT)
+Si vous le souhaitez, synchronisez vos données quotidiennes de bien-être (sommeil, fréquence cardiaque au repos, HRV, poids, pas, calories actives) et vos séances (courbes de fréquence cardiaque, de puissance, de cadence et de vitesse, et parcours GPS) depuis Santé Connect directement vers votre compte Coach Watts.
+
+• DISCUSSION AVEC LE COACH IA
+Demandez à votre coach comment réaliser une séance, gérer votre allure, planifier votre nutrition ou ajuster votre récupération.
+
+• JOURNAL DE NUTRITION ET DE RAVITAILLEMENT
+Estimez rapidement vos apports en glucides et en énergie pour vos séances clés et au quotidien.
+
+Coach Watts utilise Google Gemini pour ses réponses IA. L’application vous demande votre autorisation avant de partager des données, et vous pouvez la retirer à tout moment.
+
+Périmètre de l’application : les analyses approfondies, les modèles de plan personnalisés et la gestion d’équipe se trouvent sur le web, sur coachwatts.com.
+
+AVERTISSEMENT
+Coach Watts est un compagnon d’entraînement d’endurance, pas un dispositif médical. L’application ne permet pas de diagnostiquer, de traiter, de prévenir ni de guérir une maladie ou un problème de santé.

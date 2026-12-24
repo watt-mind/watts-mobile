@@ -10,7 +10,7 @@ export function Wordmark({ width = 260 }: { width?: number }) {
 
   return (
     <View accessible accessibilityRole="header" accessibilityLabel="Coach Watts">
-      <Svg width={width} height={(width * 55) / 688} viewBox="307 71 688 55">
+      <Svg width={width} height={(width * 55) / 686.8} viewBox="308.2 71 686.8 55">
         <Path d={WORDMARK_PATHS.coach} fill={theme.textPrimary} fillRule="evenodd" />
         <Path d={WORDMARK_PATHS.watts} fill={theme.logoGreen} fillRule="evenodd" />
       </Svg>
