@@ -35,6 +35,21 @@ describe('friendlyError', () => {
     );
   });
 
+  it('drops the upgrade pitch from a quota message', () => {
+    expect(
+      friendlyError(
+        new ApiError(
+          'Quota exceeded for weekly plan generation. Upgrade your plan for higher limits.',
+          429,
+        ),
+        'fallback',
+      ),
+    ).toBe('Quota exceeded for weekly plan generation.');
+    expect(friendlyError(new ApiError('Upgrade your plan.', 429), 'fallback')).toBe(
+      'Limit reached — try again later',
+    );
+  });
+
   it('maps 5xx with status hint', () => {
     expect(friendlyError(new ApiError('Boom', 502), 'fallback')).toBe(
       'Server error (502) — try again shortly',

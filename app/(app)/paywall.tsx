@@ -45,7 +45,7 @@ function subline(feature: QuotaFeature): string {
 export default function PaywallScreen() {
   const { instanceUrl } = useAuth();
   if (!canAcquireNativeSubscription(instanceUrl)) {
-    return <Redirect href={APP_HREFS.settingsSubscription as Href} />;
+    return <Redirect href={APP_HREFS.settingsSubscription as Href} withAnchor />;
   }
   return <Paywall />;
 }

@@ -98,6 +98,41 @@ function AiConsentScreen({ identity }: { identity: string }) {
   );
 }
 
+/** Offline start without a known, permitted account. AuthContext keeps retrying meanwhile. */
+function AccountUnreachable() {
+  const { refreshUser, signOut } = useAuth();
+  const [busy, setBusy] = useState(false);
+
+  const retry = async () => {
+    setBusy(true);
+    try {
+      await refreshUser();
+    } catch {
+      // Still unreachable: the screen stays and the athlete can try again.
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <SafeAreaView
+      testID="ai-consent-unreachable"
+      className="flex-1 items-center justify-center bg-surface px-6"
+    >
+      <Text className="text-center text-2xl font-semibold text-text-primary">
+        Can’t reach Coach Watts
+      </Text>
+      <Text className="mt-3 text-center text-base leading-6 text-text-muted">
+        Check your internet connection. We’ll open your account as soon as we can reach it.
+      </Text>
+      <View className="mt-6 w-full gap-3">
+        <Button label="Try again" loading={busy} onPress={() => void retry()} />
+        <Button variant="secondary" label="Sign out" onPress={() => void signOut()} />
+      </View>
+    </SafeAreaView>
+  );
+}
+
 type Props = {
   children: ReactNode;
   /** For a screen that asks for the permission itself. */
@@ -106,15 +141,16 @@ type Props = {
 
 /**
  * Blocks everything that can send personal data to the AI provider until this
- * account has given permission. Without an account identity (offline start)
- * there is nobody to ask yet, so children render and the gate closes once the
- * account is known.
+ * account has given permission. When the app starts offline, the permission of
+ * the account last used on this device counts; without one the app waits until
+ * it can find out who is signed in.
  */
 export function AiConsentGate({ children, exempt = false }: Props) {
   const { identity, state } = useAiConsent();
 
-  if (exempt || !identity || state === 'granted') return <>{children}</>;
-  if (state === 'missing') return <AiConsentScreen identity={identity} />;
+  if (exempt || state === 'granted') return <>{children}</>;
+  if (state === 'missing' && identity) return <AiConsentScreen identity={identity} />;
+  if (state !== 'unknown') return <AccountUnreachable />;
   return (
     <View className="flex-1 items-center justify-center bg-surface">
       <Spinner />

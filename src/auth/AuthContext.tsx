@@ -22,6 +22,7 @@ import { parseE2eLoginDeepLink } from '@/src/auth/e2eLoginDeepLink';
 import { AuthFlowError } from '@/src/auth/authErrors';
 import { loginWithPkce, revokeRefreshToken } from '@/src/auth/oauth';
 import { loadPendingE2eLogin, setPendingE2eLogin } from '@/src/auth/pendingE2eLogin';
+import { retryUntilUnmounted } from '@/src/auth/retryUntilUnmounted';
 import { teardownSessionCaches } from '@/src/auth/sessionTeardown';
 import { clearTokens, loadTokens } from '@/src/auth/tokenStorage';
 import { reportAuthFailure, trackAuthStage } from '@/src/features/auth/analytics';
@@ -444,9 +445,24 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [instanceUrl]);
 
   const refreshUser = useCallback(async () => {
+    const generation = getAuthSessionGeneration();
     const info = await fetchUserInfo();
+    if (getAuthSessionGeneration() !== generation) return;
     setUser(info);
+    setError(null);
   }, []);
+
+  // A start without a connection keeps the session but doesn't know the account.
+  // Keep asking until it does: activation and the AI permission depend on it.
+  const accountUnknown = status === 'authenticated' && !user;
+  useEffect(() => {
+    if (!accountUnknown) return;
+    return retryUntilUnmounted(() => {
+      refreshUser().catch(() => {
+        /* the next attempt follows */
+      });
+    });
+  }, [accountUnknown, refreshUser]);
 
   const value = useMemo<AuthContextValue>(
     () => ({

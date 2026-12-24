@@ -10,6 +10,8 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 export const AI_CONSENT_VERSION = 1;
 
 const STORAGE_PREFIX = 'watts.aiConsent.';
+/** The account last seen on this device, for starts and background work that can't ask the server. */
+const LAST_IDENTITY_KEY = 'watts.aiConsent.lastIdentity';
 
 export type AiConsentState = 'unknown' | 'granted' | 'missing';
 
@@ -18,6 +20,15 @@ const listeners = new Set<() => void>();
 
 function storageKey(identity: string): string {
   return `${STORAGE_PREFIX}${encodeURIComponent(identity)}`;
+}
+
+async function isGrantStored(identity: string): Promise<boolean> {
+  try {
+    return (await AsyncStorage.getItem(storageKey(identity))) === String(AI_CONSENT_VERSION);
+  } catch {
+    // Unreadable storage counts as no permission: ask again rather than assume it.
+    return false;
+  }
 }
 
 function setState(identity: string, state: AiConsentState): void {
@@ -38,12 +49,7 @@ export function getAiConsentState(identity: string | null): AiConsentState {
 
 export async function loadAiConsent(identity: string): Promise<void> {
   if (getAiConsentState(identity) !== 'unknown') return;
-  let granted = false;
-  try {
-    granted = (await AsyncStorage.getItem(storageKey(identity))) === String(AI_CONSENT_VERSION);
-  } catch {
-    // Unreadable storage counts as no permission: ask again rather than assume it.
-  }
+  const granted = await isGrantStored(identity);
   // An answer given while the read was in flight wins over the stored value.
   if (getAiConsentState(identity) !== 'unknown') return;
   setState(identity, granted ? 'granted' : 'missing');
@@ -57,4 +63,28 @@ export async function grantAiConsent(identity: string): Promise<void> {
 export async function withdrawAiConsent(identity: string): Promise<void> {
   await AsyncStorage.removeItem(storageKey(identity));
   setState(identity, 'missing');
+}
+
+export async function rememberIdentity(identity: string): Promise<void> {
+  await AsyncStorage.setItem(LAST_IDENTITY_KEY, identity);
+}
+
+/** The account last seen on this instance, or null when there is none. */
+export async function loadLastIdentity(instanceUrl: string): Promise<string | null> {
+  try {
+    const identity = await AsyncStorage.getItem(LAST_IDENTITY_KEY);
+    return identity?.startsWith(`${instanceUrl.replace(/\/$/, '')}|`) ? identity : null;
+  } catch {
+    return null;
+  }
+}
+
+/** For background work, which runs without the auth context: may the current account's data be sent? */
+export async function isCurrentAccountGranted(): Promise<boolean> {
+  try {
+    const identity = await AsyncStorage.getItem(LAST_IDENTITY_KEY);
+    return identity !== null && (await isGrantStored(identity));
+  } catch {
+    return false;
+  }
 }

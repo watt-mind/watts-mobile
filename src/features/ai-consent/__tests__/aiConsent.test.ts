@@ -86,4 +86,27 @@ describe('aiConsent', () => {
     await expect(m.grantAiConsent(A)).rejects.toThrow('disk full');
     expect(m.getAiConsentState(A)).toBe('missing');
   });
+
+  it('answers for background work from the account last seen', async () => {
+    const m = await freshModule();
+    expect(await m.isCurrentAccountGranted()).toBe(false);
+
+    await m.grantAiConsent(A);
+    await m.rememberIdentity(A);
+    expect(await m.isCurrentAccountGranted()).toBe(true);
+
+    await m.rememberIdentity(B);
+    expect(await m.isCurrentAccountGranted()).toBe(false);
+
+    await m.rememberIdentity(A);
+    await m.withdrawAiConsent(A);
+    expect(await m.isCurrentAccountGranted()).toBe(false);
+  });
+
+  it('knows the last account only on its own instance', async () => {
+    const m = await freshModule();
+    await m.rememberIdentity(A);
+    expect(await m.loadLastIdentity('https://coachwatts.com/')).toBe(A);
+    expect(await m.loadLastIdentity('https://coachwatts.com.example')).toBeNull();
+  });
 });

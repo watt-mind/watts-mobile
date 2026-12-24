@@ -1,18 +1,51 @@
-import { useEffect, useSyncExternalStore } from 'react';
+import { useEffect, useState, useSyncExternalStore } from 'react';
 
 import { useAuth } from '@/src/auth/AuthContext';
 import { activationIdentity } from '@/src/features/activation/connectLater';
 
-import { getAiConsentState, loadAiConsent, subscribeAiConsent } from './aiConsent';
+import {
+  getAiConsentState,
+  loadAiConsent,
+  loadLastIdentity,
+  rememberIdentity,
+  subscribeAiConsent,
+  type AiConsentState,
+} from './aiConsent';
 
-export function useAiConsent() {
+type AiConsent = {
+  /** The signed-in account, or null while the server could not be asked who it is. */
+  identity: string | null;
+  /** `unreachable`: nobody is known to be signed in here, so there is no one to ask. */
+  state: AiConsentState | 'unreachable';
+};
+
+export function useAiConsent(): AiConsent {
   const { instanceUrl, user } = useAuth();
   const identity = activationIdentity(instanceUrl, user);
-  const state = useSyncExternalStore(subscribeAiConsent, () => getAiConsentState(identity));
+  // `undefined` until storage answers.
+  const [lastIdentity, setLastIdentity] = useState<string | null | undefined>(undefined);
+  const known = identity ?? lastIdentity ?? null;
+  const state = useSyncExternalStore(subscribeAiConsent, () => getAiConsentState(known));
 
   useEffect(() => {
-    if (identity) void loadAiConsent(identity);
-  }, [identity]);
+    if (identity || !instanceUrl) return;
+    let active = true;
+    void loadLastIdentity(instanceUrl).then((last) => {
+      if (active) setLastIdentity(last);
+    });
+    return () => {
+      active = false;
+    };
+  }, [identity, instanceUrl]);
 
-  return { identity, state };
+  useEffect(() => {
+    if (!known) return;
+    void (async () => {
+      // Background sync looks the account up here, so record it before the gate can open.
+      if (identity) await rememberIdentity(identity).catch(() => undefined);
+      await loadAiConsent(known);
+    })();
+  }, [identity, known]);
+
+  return { identity, state: !known && lastIdentity === null ? 'unreachable' : state };
 }

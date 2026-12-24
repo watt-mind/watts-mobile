@@ -6,6 +6,10 @@ vi.mock('@tanstack/react-query', () => ({
   onlineManager: { isOnline: () => true },
 }));
 
+vi.mock('@/src/features/ai-consent/aiConsent', () => ({
+  isCurrentAccountGranted: vi.fn(async () => true),
+}));
+
 vi.mock('@/src/auth/tokenStorage', () => ({
   loadTokens: vi.fn(async () => ({ accessToken: 'token-123' })),
 }));
@@ -50,7 +54,9 @@ vi.mock('../watermarks', async (importOriginal) => {
 });
 
 import { _resetWatermarksForTests } from '../watermarks';
+import { isCurrentAccountGranted } from '@/src/features/ai-consent/aiConsent';
 import { runHealthSyncPass } from '../orchestrator';
+import { uploadWellnessPayload } from '../uploadWellness';
 
 function wellnessSample(date: string, hasMetrics: boolean) {
   return {
@@ -59,6 +65,15 @@ function wellnessSample(date: string, hasMetrics: boolean) {
     ...(hasMetrics ? { steps: 4200 } : {}),
   };
 }
+
+describe('runHealthSyncPass AI permission', () => {
+  it('uploads nothing without the permission', async () => {
+    vi.mocked(isCurrentAccountGranted).mockResolvedValueOnce(false);
+    const result = await runHealthSyncPass({ force: true });
+    expect(result).toMatchObject({ skipped: true, reason: 'ai_consent_missing' });
+    expect(uploadWellnessPayload).not.toHaveBeenCalled();
+  });
+});
 
 describe('runHealthSyncPass watermark advancement', () => {
   beforeEach(async () => {

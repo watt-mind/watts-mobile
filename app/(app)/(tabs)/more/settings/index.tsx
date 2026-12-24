@@ -13,6 +13,7 @@ import { AI_CONSENT_SUMMARY, AI_PROVIDER_NAME } from '@/src/features/ai-consent/
 import { useAiConsent } from '@/src/features/ai-consent/useAiConsent';
 import { canAcquireNativeSubscription } from '@/src/features/subscriptions/gating';
 import { useSubscriptionSummary } from '@/src/features/subscriptions/useSubscriptions';
+import { bumpHealthSyncGeneration } from '@/src/features/health/orchestrator';
 import { getHealthAuthStatus } from '@/src/features/log/healthAuth';
 import { logTabPreferenceLabel } from '@/src/features/log/logTabPreference';
 import { useLogTabPreference } from '@/src/features/log/useLogTabPreference';
@@ -266,13 +267,14 @@ export default function SettingsScreen() {
   const handleAiConsentPress = (identity: string) => {
     Alert.alert(
       'AI data sharing',
-      `${AI_CONSENT_SUMMARY}\n\nIf you withdraw your permission, you can’t use Coach Watts on this device until you allow it again.`,
+      `${AI_CONSENT_SUMMARY}\n\nIf you withdraw your permission, you can’t use Coach Watts on this device until you allow it again, and Health Sync stops. Data already in your account, or arriving from connected apps, can still be used for coaching. To stop that too, delete your account.`,
       [
         { text: 'Keep allowed', style: 'cancel' },
         {
           text: 'Withdraw permission',
           style: 'destructive',
           onPress: () => {
+            bumpHealthSyncGeneration();
             withdrawAiConsent(identity).catch(() =>
               Alert.alert('Could not save your choice', 'Please try again.'),
             );

@@ -43,7 +43,7 @@ Coach Watts is an AI-powered endurance coaching companion. The mobile app helps 
 
 ### AI provider (Google Gemini)
 
-> Coach Watts uses Google Gemini, an AI service run by Google, to write recommendations, analyses, plans and chat replies. Before any coaching starts, the app names Google Gemini, lists the data it sends (training history, health data, check-ins, nutrition, goals and profile, chat messages, photos and dictation) and asks for permission. People who do not agree can sign out or delete their account. The permission can be withdrawn in Settings → AI data sharing.
+> Coach Watts uses Google Gemini, an AI service run by Google, to write recommendations, analyses, plans and chat replies. Before any coaching starts, the app names Google Gemini, lists the data it sends (training history, health data, check-ins, nutrition, goals and profile, chat messages, photos and dictation) and asks for permission. People who do not agree can sign out or delete their account. The permission can be withdrawn on the device in Settings → AI data sharing, which locks the app and stops Health Sync until it is given again. Data already in the account, or arriving from connected apps, can still be used for coaching until the account is deleted.
 
 Code: `src/features/ai-consent/`. Bump `AI_CONSENT_VERSION` when the provider or the shared data changes, so everyone is asked again.
 

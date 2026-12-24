@@ -61,6 +61,18 @@ function isUserFacingError(err: unknown): boolean {
 }
 
 /**
+ * The server ends quota messages with "Upgrade your plan for higher limits."
+ * Upgrades are offered only by the quota card, and only when this build sells them.
+ */
+function withoutUpgradePitch(message: string): string {
+  return message
+    .split(/(?<=[.!?])\s+/)
+    .filter((sentence) => !/\bupgrad/i.test(sentence))
+    .join(' ')
+    .trim();
+}
+
+/**
  * Map a thrown error to human copy for UI. Keeps raw errors intact for Sentry.
  */
 export function friendlyError(err: unknown, fallback: string): string {
@@ -77,10 +89,10 @@ export function friendlyError(err: unknown, fallback: string): string {
       return 'Not found on your Coach Watts instance';
     }
     if (status === 429) {
-      if (err instanceof Error && err.message.trim()) {
-        return err.message;
-      }
-      return 'Limit reached — try again later';
+      return (
+        (err instanceof Error && withoutUpgradePitch(err.message)) ||
+        'Limit reached — try again later'
+      );
     }
     if (status >= 500) {
       return `Server error (${status}) — try again shortly`;
