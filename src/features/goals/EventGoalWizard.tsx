@@ -1,7 +1,7 @@
 /* Hallmark · genre: modern-minimal · design-system: docs/DESIGN.md · designed-as-app
  * Web EventGoalWizard parity: type → events (EVENT) → configure → POST /api/goals
  */
-import { useAnnounce } from '@/src/hooks/useAnnounce';
+import { announceIfRepeated, useAnnounce } from '@/src/hooks/useAnnounce';
 import { router, type Href } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
 import { Text, TextInput, View } from 'react-native';
@@ -147,6 +147,7 @@ export function EventGoalWizard({ testID = 'event-goal-wizard', onCreated, onCre
     const validation = validateEventGoalWizardForm(form, { allowEventDataStub });
     if (validation) {
       hapticError();
+      announceIfRepeated(validation, error);
       setError(validation);
       return;
     }

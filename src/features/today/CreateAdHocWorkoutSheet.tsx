@@ -55,7 +55,7 @@ function ChipRow<T extends string>({
             key={option}
             onPress={() => onChange(option)}
             accessibilityRole="radio"
-            accessibilityState={{ selected: value === option, checked: value === option }}
+            accessibilityState={{ checked: value === option }}
             className={`rounded-full px-3 py-1.5 ${
               selected ? 'bg-brand-action' : 'border border-border-strong bg-card'
             }`}
@@ -93,6 +93,7 @@ export function CreateAdHocWorkoutSheet({
   const [formError, setFormError] = useState<string | null>(null);
 
   useAnnounce(error);
+  useAnnounce(formError);
   // Closing drops the form, except while a request can still fail or after it did.
   const close = () => {
     if (!submitting && !error) {
@@ -233,7 +234,11 @@ export function CreateAdHocWorkoutSheet({
               placeholderTextColor={theme.textMuted}
             />
 
-            {formError ? <Text className="mt-3 text-sm text-danger">{formError}</Text> : null}
+            {formError ? (
+              <Text accessibilityLiveRegion="polite" className="mt-3 text-sm text-danger">
+                {formError}
+              </Text>
+            ) : null}
           </ScrollView>
 
           <View className="gap-3 border-t border-border px-5 py-4">

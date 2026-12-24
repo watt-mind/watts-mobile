@@ -68,7 +68,7 @@ an unlabelled pill with no way forward. */}
         <Spinner tone={variant === 'danger' ? 'danger' : 'brand'} />
       ) : null}
       <Text
-        className={`shrink text-base font-semibold ${labelByVariant[variant]}`}
+        className={`shrink text-center text-base font-semibold ${labelByVariant[variant]}`}
         numberOfLines={2}
       >
         {label}

@@ -67,7 +67,7 @@ function PeriodToggle({
           <Pressable
             key={option}
             accessibilityRole="radio"
-            accessibilityState={{ selected: selected, checked: selected }}
+            accessibilityState={{ checked: selected }}
             accessibilityLabel={
               option === 'ANNUAL' && annualSaving
                 ? t('Annual billing, save {annualSaving} percent', { annualSaving })

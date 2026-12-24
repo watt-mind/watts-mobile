@@ -753,7 +753,7 @@ export function NutritionSection({ entriesMode = 'full' }: NutritionSectionProps
                 key={option.value}
                 accessibilityRole="radio"
                 accessibilityLabel={option.label}
-                accessibilityState={{ selected: selected, checked: selected }}
+                accessibilityState={{ checked: selected }}
                 className={`flex-1 items-center justify-center rounded-xl border py-2.5 ${
                   selected ? 'border-brand bg-brand/10' : 'border-border bg-surface'
                 }`}
@@ -761,7 +761,7 @@ export function NutritionSection({ entriesMode = 'full' }: NutritionSectionProps
               >
                 <Text className="text-base">{meta.icon}</Text>
                 <Text
-                  className={`mt-1 text-[11px] font-semibold ${
+                  className={`mt-1 text-center text-[11px] font-semibold ${
                     selected ? 'text-brand' : 'text-text-muted'
                   }`}
                   numberOfLines={2}

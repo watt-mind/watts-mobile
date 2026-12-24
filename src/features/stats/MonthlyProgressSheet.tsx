@@ -101,7 +101,7 @@ export function MonthlyProgressSheet({
                   key={key}
                   onPress={() => void setMetric(key)}
                   accessibilityRole="radio"
-                  accessibilityState={{ selected: metric === key, checked: metric === key }}
+                  accessibilityState={{ checked: metric === key }}
                   className={`rounded-full px-3 py-1.5 ${
                     selected ? 'bg-brand-action' : 'border border-border-strong bg-card'
                   }`}
@@ -132,7 +132,7 @@ export function MonthlyProgressSheet({
                     key={value}
                     onPress={() => setSport(value)}
                     accessibilityRole="radio"
-                    accessibilityState={{ selected: sport === value, checked: sport === value }}
+                    accessibilityState={{ checked: sport === value }}
                     className={`rounded-full px-3 py-1.5 ${
                       selected ? 'bg-brand-action' : 'border border-border-strong bg-card'
                     }`}
@@ -169,7 +169,7 @@ export function MonthlyProgressSheet({
                   key={key}
                   onPress={() => setViewMode(key)}
                   accessibilityRole="radio"
-                  accessibilityState={{ selected: viewMode === key, checked: viewMode === key }}
+                  accessibilityState={{ checked: viewMode === key }}
                   className={`rounded-full px-3 py-1.5 ${
                     selected ? 'bg-brand-action' : 'border border-border-strong bg-card'
                   }`}

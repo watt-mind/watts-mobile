@@ -154,7 +154,7 @@ function ChoiceChips<T extends string>({
             <Pressable
               key={option.value}
               accessibilityRole="radio"
-              accessibilityState={{ selected: selected, checked: selected }}
+              accessibilityState={{ checked: selected }}
               className={`rounded-lg px-3 py-2 ${
                 selected ? 'bg-brand-action' : 'border border-border-strong bg-surface'
               } active:opacity-80`}

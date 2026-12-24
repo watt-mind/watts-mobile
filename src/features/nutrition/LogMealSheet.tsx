@@ -1,5 +1,5 @@
 /* Hallmark · genre: modern-minimal · design-system: docs/DESIGN.md · designed-as-app */
-import { useAnnounce } from '@/src/hooks/useAnnounce';
+import { announceIfRepeated, useAnnounce } from '@/src/hooks/useAnnounce';
 import { useEffect, useRef, useState } from 'react';
 import {
   Alert,
@@ -328,7 +328,7 @@ function MealSlotPicker({
             key={option.value}
             accessibilityRole="radio"
             accessibilityLabel={option.label}
-            accessibilityState={{ selected: selected, checked: selected }}
+            accessibilityState={{ checked: selected }}
             className={`flex-1 items-center justify-center rounded-xl border py-2.5 ${
               selected ? 'border-brand bg-brand/10' : 'border-border bg-card'
             }`}
@@ -336,7 +336,7 @@ function MealSlotPicker({
           >
             <Text className="text-lg">{meta.icon}</Text>
             <Text
-              className={`mt-1 text-[11px] font-semibold ${
+              className={`mt-1 text-center text-[11px] font-semibold ${
                 selected ? 'text-brand' : 'text-text-muted'
               }`}
               numberOfLines={2}
@@ -837,7 +837,9 @@ export function LogMealSheet({
     if (savingRef.current) return;
     if (!quickLogHasContent(form)) {
       hapticError();
-      setError(t('Enter a meal name or select a history item.'));
+      const message = t('Enter a meal name or select a history item.');
+      announceIfRepeated(message, error);
+      setError(message);
       return;
     }
     // Same rules as the edit sheet (CW-349): unparseable or negative macros are
@@ -845,6 +847,7 @@ export function LogMealSheet({
     const validationError = quickLogValidationError(form);
     if (validationError) {
       hapticError();
+      announceIfRepeated(validationError, error);
       setError(validationError);
       return;
     }

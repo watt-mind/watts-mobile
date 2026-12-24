@@ -149,7 +149,7 @@ export function PortionCalculatorModal({
                       key={preset}
                       onPress={() => handlePresetGrams(preset)}
                       accessibilityRole="radio"
-                      accessibilityState={{ selected: grams === preset, checked: grams === preset }}
+                      accessibilityState={{ checked: grams === preset }}
                       className={`rounded-full border px-3 py-1 ${
                         isSelected ? 'border-brand bg-tint-success' : 'border-border bg-surface'
                       }`}

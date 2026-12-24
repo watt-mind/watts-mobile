@@ -13,3 +13,11 @@ export function useAnnounce(message: string | null | undefined, { android = fals
     AccessibilityInfo.announceForAccessibility(message);
   }, [message, android]);
 }
+
+/**
+ * For a form that is sent again with the same mistake: the error on the screen doesn't change,
+ * so neither `useAnnounce` nor a live region says it a second time.
+ */
+export function announceIfRepeated(message: string, shown: string | null) {
+  if (message === shown) AccessibilityInfo.announceForAccessibility(message);
+}

@@ -59,6 +59,7 @@ function NotificationRow({
   return (
     <Pressable
       accessibilityRole="button"
+      accessibilityLabel={[item.title, item.body, formattedTime].filter(Boolean).join(', ')}
       accessibilityValue={item.read ? undefined : { text: t('Unread') }}
       className={`mb-3 rounded-xl border px-4 py-3.5 active:opacity-80 ${
         item.read || item.isRepeat ? 'border-border bg-card' : 'border-border-strong bg-card'

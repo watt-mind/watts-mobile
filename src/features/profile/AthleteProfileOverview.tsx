@@ -235,7 +235,10 @@ export function AthleteProfileOverview({
               {completedReport.executiveSummary}
             </Text>
             {completedReport.scores.length > 0 ? (
-              <View className="mt-3 flex-row flex-wrap gap-2">
+              <View
+                importantForAccessibility="no-hide-descendants"
+                className="mt-3 flex-row flex-wrap gap-2"
+              >
                 {completedReport.scores.map((chip) => (
                   <ScoreChip key={chip.key} label={chip.label} score={chip.score} />
                 ))}

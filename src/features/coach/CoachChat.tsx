@@ -450,7 +450,13 @@ export function CoachChat({
       if (last && messageCompletedAction(last)) hapticSuccess();
       // A live region would read every token, so both platforms announce the finished answer once.
       const answer = last?.role === 'assistant' ? displayMessageText(last).trim() : '';
-      if (answer) AccessibilityInfo.announceForAccessibility(answer);
+      const questions = last
+        ? extractPendingApprovals(last).map((approval) =>
+            t('Approve {toolName}?', { toolName: humanizeToolName(approval.toolName) }),
+          )
+        : [];
+      const spoken = [answer, ...questions].filter(Boolean).join(' ');
+      if (spoken) AccessibilityInfo.announceForAccessibility(spoken);
     }
     wasStreaming.current = chat.streaming;
     // Latest message is read only on the streaming edge, not tracked as a dep.
@@ -537,7 +543,9 @@ export function CoachChat({
   if (chat.error && chat.displayMessages.length === 0) {
     return (
       <View className="flex-1 items-center justify-center bg-surface px-6">
-        <Text className="text-center text-base text-text-primary">{chat.error}</Text>
+        <Text accessibilityLiveRegion="polite" className="text-center text-base text-text-primary">
+          {chat.error}
+        </Text>
         <Button
           className="mt-4 self-stretch"
           label={t('Try again')}

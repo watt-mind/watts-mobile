@@ -65,7 +65,7 @@ export function TrainingLoadSheet({ visible, onClose }: { visible: boolean; onCl
                   key={period}
                   onPress={() => setDays(period)}
                   accessibilityRole="radio"
-                  accessibilityState={{ selected: days === period, checked: days === period }}
+                  accessibilityState={{ checked: days === period }}
                   className={`rounded-full px-3 py-1.5 ${
                     selected ? 'bg-brand-action' : 'border border-border-strong bg-card'
                   }`}

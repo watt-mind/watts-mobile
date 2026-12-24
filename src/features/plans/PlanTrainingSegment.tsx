@@ -654,12 +654,21 @@ export function PlanTrainingSegment({
           />
         ) : null}
         {busyMsg ? (
-          <Text accessibilityLiveRegion="polite" className="text-sm text-brand" testID="plan-busy">
-            {busyMsg}
-            {busyElapsedDisplay >= 8
-              ? ` · ${t('still working ({seconds}s)', { seconds: busyElapsedDisplay })}`
-              : '…'}
-          </Text>
+          <View className="flex-row flex-wrap">
+            <Text
+              accessibilityLiveRegion="polite"
+              className="text-sm text-brand"
+              testID="plan-busy"
+            >
+              {busyMsg}
+            </Text>
+            {/* Outside the live region, which would read out every second. */}
+            <Text className="text-sm text-brand">
+              {busyElapsedDisplay >= 8
+                ? ` · ${t('still working ({seconds}s)', { seconds: busyElapsedDisplay })}`
+                : '…'}
+            </Text>
+          </View>
         ) : null}
       </View>
 

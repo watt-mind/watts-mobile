@@ -1,7 +1,7 @@
 /* Hallmark · genre: modern-minimal · macrostructure: Workbench · design-system: docs/DESIGN.md · designed-as-app
  * Events lite create — title + date + lite optionals.
  */
-import { useAnnounce } from '@/src/hooks/useAnnounce';
+import { announceIfRepeated, useAnnounce } from '@/src/hooks/useAnnounce';
 import { router, Stack, type Href } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { ScrollView, Text, TextInput, View } from 'react-native';
@@ -50,6 +50,7 @@ export default function NewEventScreen() {
     const validation = validateEventCreateForm(values);
     if (validation) {
       hapticError();
+      announceIfRepeated(validation, error);
       setError(validation);
       return;
     }

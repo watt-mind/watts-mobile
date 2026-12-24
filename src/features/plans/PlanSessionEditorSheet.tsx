@@ -1,7 +1,7 @@
 /* Hallmark · genre: modern-minimal · design-system: docs/DESIGN.md · designed-as-app
  * pre-emit critique: P4 H4 E5 S4 R5 V4 — sheet form, chip rows, shared create/edit
  */
-import { useAnnounce } from '@/src/hooks/useAnnounce';
+import { announceIfRepeated, useAnnounce } from '@/src/hooks/useAnnounce';
 import { useState } from 'react';
 import { Text, TextInput, View } from 'react-native';
 
@@ -95,6 +95,9 @@ function Field({
   );
 }
 
+const sentence = (errors: Record<string, string | undefined>) =>
+  Object.values(errors).filter(Boolean).join(' ') || null;
+
 function EditorBody({ context, onClose }: { context: CreateMode | EditMode; onClose: () => void }) {
   const createMutation = useCreatePlannedWorkoutMutation();
   const patchMutation = usePatchPlannedWorkoutMutation();
@@ -110,6 +113,8 @@ function EditorBody({ context, onClose }: { context: CreateMode | EditMode; onCl
   >({});
   const [error, setError] = useState<string | null>(null);
   useAnnounce(error);
+  const fieldErrorText = sentence(fieldErrors);
+  useAnnounce(fieldErrorText);
 
   const weekDays =
     context.mode === 'create'
@@ -128,6 +133,7 @@ function EditorBody({ context, onClose }: { context: CreateMode | EditMode; onCl
     // to invent one (and don't block a title fix) just to save (CW-487).
     const result = validateSessionEditorForm(form, { requireType: context.mode === 'create' });
     if (!result.ok) {
+      announceIfRepeated(sentence(result.fieldErrors) ?? '', fieldErrorText);
       setFieldErrors(result.fieldErrors);
       return;
     }
@@ -181,7 +187,7 @@ function EditorBody({ context, onClose }: { context: CreateMode | EditMode; onCl
                   key={day}
                   hitSlop={8}
                   accessibilityRole="radio"
-                  accessibilityState={{ selected: selected, checked: selected }}
+                  accessibilityState={{ checked: selected }}
                   accessibilityLabel={formatDayChipLabel(day)}
                   className={`rounded-xl border px-3 py-2 ${
                     selected ? 'border-brand bg-brand/10' : 'border-border bg-card'
@@ -203,7 +209,9 @@ function EditorBody({ context, onClose }: { context: CreateMode | EditMode; onCl
             })}
           </View>
           {fieldErrors.dateKey ? (
-            <Text className="mt-1 text-xs text-danger">{fieldErrors.dateKey}</Text>
+            <Text accessibilityLiveRegion="polite" className="mt-1 text-xs text-danger">
+              {fieldErrors.dateKey}
+            </Text>
           ) : null}
         </View>
       ) : null}
@@ -229,7 +237,7 @@ function EditorBody({ context, onClose }: { context: CreateMode | EditMode; onCl
               key={option.value}
               hitSlop={8}
               accessibilityRole="radio"
-              accessibilityState={{ selected: selected, checked: selected }}
+              accessibilityState={{ checked: selected }}
               accessibilityLabel={option.label}
               className={`rounded-xl border px-3 py-2 ${
                 selected ? 'border-brand bg-brand/10' : 'border-border bg-card'
@@ -253,7 +261,9 @@ function EditorBody({ context, onClose }: { context: CreateMode | EditMode; onCl
         </Text>
       ) : null}
       {fieldErrors.type ? (
-        <Text className="mb-2 text-xs text-danger">{fieldErrors.type}</Text>
+        <Text accessibilityLiveRegion="polite" className="mb-2 text-xs text-danger">
+          {fieldErrors.type}
+        </Text>
       ) : null}
 
       <View className="flex-row gap-2">

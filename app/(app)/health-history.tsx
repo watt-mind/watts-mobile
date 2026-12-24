@@ -67,7 +67,8 @@ function FilterChip({
   return (
     <Pressable
       hitSlop={{ top: 6, bottom: 6 }}
-      accessibilityRole="button"
+      accessibilityRole="radio"
+      accessibilityState={{ checked: active }}
       onPress={onPress}
       className={`mr-2 rounded-full border px-3 py-1.5 ${
         active ? 'border-brand/40 bg-brand/15' : 'border-border bg-transparent'

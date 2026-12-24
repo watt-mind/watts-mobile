@@ -1,5 +1,5 @@
 /* Hallmark · genre: modern-minimal · design-system: docs/DESIGN.md · designed-as-app */
-import { useAnnounce } from '@/src/hooks/useAnnounce';
+import { announceIfRepeated, useAnnounce } from '@/src/hooks/useAnnounce';
 import { useState } from 'react';
 import { Pressable, Text, TextInput, View } from 'react-native';
 
@@ -87,6 +87,7 @@ function EditForm({
     const parsed = parseEditNutritionItemForm({ name, calories, protein, carbs, fat });
     if (!parsed.ok) {
       hapticError();
+      announceIfRepeated(parsed.error, error);
       setError(parsed.error);
       return;
     }
@@ -140,7 +141,7 @@ function EditForm({
               key={option.value}
               accessibilityRole="radio"
               accessibilityLabel={option.label}
-              accessibilityState={{ selected: selected, checked: selected }}
+              accessibilityState={{ checked: selected }}
               className={`rounded-xl border px-3 py-2 ${
                 selected ? 'border-brand bg-brand/10' : 'border-border bg-card'
               }`}
