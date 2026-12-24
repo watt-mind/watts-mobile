@@ -9,6 +9,7 @@ vi.mock('react-native-safe-area-context', async () => {
   const { View } = await import('react-native');
   return {
     SafeAreaView: View,
+    initialWindowMetrics: null,
     useSafeAreaInsets: () => ({ top: 0, right: 0, bottom: 0, left: 0 }),
   };
 });

@@ -19,6 +19,7 @@ import {
 import type { EventPriority } from '@/src/features/events/types';
 import { useCreateEventMutation } from '@/src/features/events/useEvents';
 import { useKeyboardOverlap } from '@/src/hooks/useKeyboardOverlap';
+import { useScrollToFocusedField } from '@/src/hooks/useScrollToFocusedField';
 import { hapticError, hapticLight, hapticSuccess } from '@/src/lib/haptics';
 import { APP_HREFS } from '@/src/linking/appHrefs';
 import { useThemeColors } from '@/src/theme/useThemeColors';
@@ -28,6 +29,7 @@ export default function NewEventScreen() {
   const theme = useThemeColors();
   const createEvent = useCreateEventMutation();
   const { containerRef, overlap } = useKeyboardOverlap();
+  const { scrollRef, contentRef, scrollToFocused } = useScrollToFocusedField(overlap);
   const [title, setTitle] = useState('');
   const [date, setDate] = useState(() => defaultEventDateYmd());
   const [type, setType] = useState('Ride');
@@ -65,160 +67,166 @@ export default function NewEventScreen() {
       <Stack.Screen options={{ title: t('New event'), headerShown: true }} />
       <View ref={containerRef} testID="event-create-screen" className="flex-1 bg-surface">
         <ScrollView
+          ref={scrollRef}
           className="flex-1"
           contentContainerClassName="px-6 pt-4"
           contentContainerStyle={{ paddingBottom: 40 + overlap }}
           keyboardShouldPersistTaps="handled"
         >
-          <Text className="text-sm text-text-muted">
-            {t('Add a race or life event. Edit and delete stay on Coach Watts web.')}
-          </Text>
+          <View ref={contentRef} collapsable={false}>
+            <Text className="text-sm text-text-muted">
+              {t('Add a race or life event. Edit and delete stay on Coach Watts web.')}
+            </Text>
 
-          <Text className="mt-6 text-sm font-medium text-text-muted">{t('Title')}</Text>
-          <TextInput
-            testID="event-create-title"
-            className="mt-2 rounded-xl border border-border-strong bg-card px-4 py-3 text-base text-text-primary"
-            placeholder={t('e.g. Autumn gran fondo')}
-            placeholderTextColor={theme.textMuted}
-            value={title}
-            onChangeText={setTitle}
-          />
+            <Text className="mt-6 text-sm font-medium text-text-muted">{t('Title')}</Text>
+            <TextInput
+              testID="event-create-title"
+              className="mt-2 rounded-xl border border-border-strong bg-card px-4 py-3 text-base text-text-primary"
+              placeholder={t('e.g. Autumn gran fondo')}
+              placeholderTextColor={theme.textMuted}
+              value={title}
+              onChangeText={setTitle}
+            />
 
-          <View className="mt-4">
-            <DateYmdField
-              label={t('Date')}
-              value={date}
-              onChange={setDate}
-              testID="event-create-date"
+            <View className="mt-4">
+              <DateYmdField
+                label={t('Date')}
+                value={date}
+                onChange={setDate}
+                testID="event-create-date"
+              />
+            </View>
+
+            <Text className="mt-4 text-sm font-medium text-text-muted">{t('Type')}</Text>
+            <View className="mt-2 flex-row flex-wrap gap-2">
+              {EVENT_TYPE_OPTIONS.map((item) => {
+                const selected = type === item.id;
+                return (
+                  <AnimatedPressable
+                    key={item.id}
+                    testID={`event-create-type-${item.id}`}
+                    accessibilityRole="button"
+                    accessibilityState={{ selected }}
+                    hitSlop={8}
+                    onPress={() => {
+                      hapticLight();
+                      setType(item.id);
+                    }}
+                    className={`rounded-xl border px-3 py-2 ${
+                      selected ? 'border-brand bg-brand/15' : 'border-border bg-card'
+                    }`}
+                  >
+                    <Text
+                      className={`text-sm font-semibold ${
+                        selected ? 'text-brand' : 'text-text-primary'
+                      }`}
+                    >
+                      {item.label}
+                    </Text>
+                  </AnimatedPressable>
+                );
+              })}
+            </View>
+
+            <Text className="mt-4 text-sm font-medium text-text-muted">{t('Priority')}</Text>
+            <View className="mt-2 flex-row flex-wrap gap-2">
+              {EVENT_PRIORITY_OPTIONS.map((item) => {
+                const selected = priority === item.id;
+                return (
+                  <AnimatedPressable
+                    key={item.id || 'none'}
+                    testID={`event-create-priority-${item.id || 'none'}`}
+                    accessibilityRole="button"
+                    accessibilityState={{ selected }}
+                    hitSlop={8}
+                    onPress={() => {
+                      hapticLight();
+                      setPriority(item.id);
+                    }}
+                    className={`rounded-xl border px-3 py-2 ${
+                      selected ? 'border-brand bg-brand/15' : 'border-border bg-card'
+                    }`}
+                  >
+                    <Text
+                      className={`text-sm font-semibold ${
+                        selected ? 'text-brand' : 'text-text-primary'
+                      }`}
+                    >
+                      {item.label}
+                    </Text>
+                  </AnimatedPressable>
+                );
+              })}
+            </View>
+
+            <Text className="mt-4 text-sm font-medium text-text-muted">
+              {t('Location (optional)')}
+            </Text>
+            <TextInput
+              testID="event-create-location"
+              className="mt-2 rounded-xl border border-border-strong bg-card px-4 py-3 text-base text-text-primary"
+              placeholder={t('City or venue')}
+              placeholderTextColor={theme.textMuted}
+              value={location}
+              onChangeText={setLocation}
+            />
+
+            <Text className="mt-4 text-sm font-medium text-text-muted">
+              {t('Start time (optional)')}
+            </Text>
+            <TextInput
+              testID="event-create-start-time"
+              className="mt-2 rounded-xl border border-border-strong bg-card px-4 py-3 text-base text-text-primary"
+              placeholder="09:00"
+              placeholderTextColor={theme.textMuted}
+              value={startTime}
+              onChangeText={setStartTime}
+              autoCapitalize="none"
+            />
+
+            <Text className="mt-4 text-sm font-medium text-text-muted">
+              {t('Notes (optional)')}
+            </Text>
+            <TextInput
+              testID="event-create-notes"
+              className="mt-2 min-h-[88px] rounded-xl border border-border-strong bg-card px-4 py-3 text-base text-text-primary"
+              placeholder={t('Course notes, travel, etc.')}
+              placeholderTextColor={theme.textMuted}
+              value={description}
+              onChangeText={setDescription}
+              onFocus={scrollToFocused}
+              multiline
+              textAlignVertical="top"
+            />
+
+            {error ? (
+              <View className="mt-4 rounded-xl border border-danger/40 bg-tint-error p-3">
+                <Text className="text-sm text-danger">{error}</Text>
+                <AnimatedPressable
+                  hitSlop={8}
+                  onPress={() => {
+                    hapticLight();
+                    void onSubmit();
+                  }}
+                  accessibilityRole="button"
+                  accessibilityLabel={t('Retry')}
+                  className="mt-2 self-start"
+                  testID="event-create-retry"
+                >
+                  <Text className="text-sm font-semibold text-brand">{t('Retry')}</Text>
+                </AnimatedPressable>
+              </View>
+            ) : null}
+
+            <Button
+              className="mt-8"
+              label={t('Create event')}
+              testID="event-create-submit"
+              disabled={createEvent.isPending}
+              loading={createEvent.isPending}
+              onPress={() => void onSubmit()}
             />
           </View>
-
-          <Text className="mt-4 text-sm font-medium text-text-muted">{t('Type')}</Text>
-          <View className="mt-2 flex-row flex-wrap gap-2">
-            {EVENT_TYPE_OPTIONS.map((item) => {
-              const selected = type === item.id;
-              return (
-                <AnimatedPressable
-                  key={item.id}
-                  testID={`event-create-type-${item.id}`}
-                  accessibilityRole="button"
-                  accessibilityState={{ selected }}
-                  hitSlop={8}
-                  onPress={() => {
-                    hapticLight();
-                    setType(item.id);
-                  }}
-                  className={`rounded-xl border px-3 py-2 ${
-                    selected ? 'border-brand bg-brand/15' : 'border-border bg-card'
-                  }`}
-                >
-                  <Text
-                    className={`text-sm font-semibold ${
-                      selected ? 'text-brand' : 'text-text-primary'
-                    }`}
-                  >
-                    {item.label}
-                  </Text>
-                </AnimatedPressable>
-              );
-            })}
-          </View>
-
-          <Text className="mt-4 text-sm font-medium text-text-muted">{t('Priority')}</Text>
-          <View className="mt-2 flex-row flex-wrap gap-2">
-            {EVENT_PRIORITY_OPTIONS.map((item) => {
-              const selected = priority === item.id;
-              return (
-                <AnimatedPressable
-                  key={item.id || 'none'}
-                  testID={`event-create-priority-${item.id || 'none'}`}
-                  accessibilityRole="button"
-                  accessibilityState={{ selected }}
-                  hitSlop={8}
-                  onPress={() => {
-                    hapticLight();
-                    setPriority(item.id);
-                  }}
-                  className={`rounded-xl border px-3 py-2 ${
-                    selected ? 'border-brand bg-brand/15' : 'border-border bg-card'
-                  }`}
-                >
-                  <Text
-                    className={`text-sm font-semibold ${
-                      selected ? 'text-brand' : 'text-text-primary'
-                    }`}
-                  >
-                    {item.label}
-                  </Text>
-                </AnimatedPressable>
-              );
-            })}
-          </View>
-
-          <Text className="mt-4 text-sm font-medium text-text-muted">
-            {t('Location (optional)')}
-          </Text>
-          <TextInput
-            testID="event-create-location"
-            className="mt-2 rounded-xl border border-border-strong bg-card px-4 py-3 text-base text-text-primary"
-            placeholder={t('City or venue')}
-            placeholderTextColor={theme.textMuted}
-            value={location}
-            onChangeText={setLocation}
-          />
-
-          <Text className="mt-4 text-sm font-medium text-text-muted">
-            {t('Start time (optional)')}
-          </Text>
-          <TextInput
-            testID="event-create-start-time"
-            className="mt-2 rounded-xl border border-border-strong bg-card px-4 py-3 text-base text-text-primary"
-            placeholder="09:00"
-            placeholderTextColor={theme.textMuted}
-            value={startTime}
-            onChangeText={setStartTime}
-            autoCapitalize="none"
-          />
-
-          <Text className="mt-4 text-sm font-medium text-text-muted">{t('Notes (optional)')}</Text>
-          <TextInput
-            testID="event-create-notes"
-            className="mt-2 min-h-[88px] rounded-xl border border-border-strong bg-card px-4 py-3 text-base text-text-primary"
-            placeholder={t('Course notes, travel, etc.')}
-            placeholderTextColor={theme.textMuted}
-            value={description}
-            onChangeText={setDescription}
-            multiline
-            textAlignVertical="top"
-          />
-
-          {error ? (
-            <View className="mt-4 rounded-xl border border-danger/40 bg-tint-error p-3">
-              <Text className="text-sm text-danger">{error}</Text>
-              <AnimatedPressable
-                hitSlop={8}
-                onPress={() => {
-                  hapticLight();
-                  void onSubmit();
-                }}
-                accessibilityRole="button"
-                accessibilityLabel={t('Retry')}
-                className="mt-2 self-start"
-                testID="event-create-retry"
-              >
-                <Text className="text-sm font-semibold text-brand">{t('Retry')}</Text>
-              </AnimatedPressable>
-            </View>
-          ) : null}
-
-          <Button
-            className="mt-8"
-            label={t('Create event')}
-            testID="event-create-submit"
-            disabled={createEvent.isPending}
-            loading={createEvent.isPending}
-            onPress={() => void onSubmit()}
-          />
         </ScrollView>
       </View>
     </>

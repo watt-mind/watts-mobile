@@ -44,7 +44,7 @@ import {
   type NutritionLoggedItem,
   type NutritionQuickLogForm,
 } from './types';
-import { t, tn } from '@/src/i18n';
+import { t, tn, tTerm } from '@/src/i18n';
 
 const COLLAPSED_ENTRIES = 3;
 
@@ -157,7 +157,7 @@ function MacroTile({
     <>
       <View className="flex-row items-center justify-between">
         <Text className="text-[10px] font-bold uppercase tracking-wider text-text-muted">
-          {label}
+          {tTerm(label)}
         </Text>
         {pct != null ? (
           <Text className="text-[10px] font-semibold text-text-muted">{pct}%</Text>
@@ -180,7 +180,7 @@ function MacroTile({
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={t('{label} analysis', { label })}
+      accessibilityLabel={t('{label} analysis', { label: tTerm(label) })}
       className="flex-1 rounded-xl border border-border bg-card p-3 active:opacity-80"
       onPress={() => {
         hapticLight();
@@ -439,7 +439,8 @@ export function NutritionSection({ entriesMode = 'full' }: NutritionSectionProps
 
       {isLoading && !today ? <Spinner className="mt-4" /> : null}
 
-      {isError ? (
+      {/* Offline, the query waits: no error, no loading and no data. */}
+      {isError || (!today && !isLoading) ? (
         <View className="mt-3 rounded-xl border border-danger/40 bg-tint-error p-3">
           <Text className="text-sm text-danger">
             {friendlyError(error, t('Could not load nutrition'))}
