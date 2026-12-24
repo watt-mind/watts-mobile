@@ -14,12 +14,7 @@ import {
 } from '@/src/features/profile/mapProfile';
 import { deviceTimeZone, filterTimeZones, listTimeZones } from '@/src/features/profile/timezones';
 import { useAthleteProfileQuery, usePatchUnitsLocale } from '@/src/features/profile/useProfile';
-import type {
-  AthleteProfile,
-  DistanceUnits,
-  TemperatureUnits,
-  WeightUnits,
-} from '@/src/features/profile/types';
+import type { DistanceUnits, TemperatureUnits, WeightUnits } from '@/src/features/profile/types';
 import { hapticError, hapticLight, hapticSuccess } from '@/src/lib/haptics';
 import { useThemeColors } from '@/src/theme/useThemeColors';
 import { useTabScrollPadding } from '@/src/hooks/useTabScrollPadding';
@@ -85,7 +80,7 @@ export default function UnitsLocaleScreen() {
   const [timezonePickerOpen, setTimezonePickerOpen] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
-  const [previousData, setPreviousData] = useState<AthleteProfile | undefined>();
+  const [previousChoices, setPreviousChoices] = useState<string | undefined>();
 
   const allZones = useMemo(() => listTimeZones(), []);
   const filteredZones = useMemo(
@@ -94,8 +89,12 @@ export default function UnitsLocaleScreen() {
   );
 
   // Guarded render-time sync from query data (React derived-state pattern).
-  if (data && data !== previousData) {
-    setPreviousData(data);
+  // Compared by value: a refetch that changes other fields must not discard unsaved choices.
+  const loadedChoices = data
+    ? [data.distanceUnits, data.weightUnits, data.temperatureUnits, data.timezone].join('|')
+    : undefined;
+  if (data && loadedChoices !== previousChoices) {
+    setPreviousChoices(loadedChoices);
     setDistanceUnits(data.distanceUnits);
     setWeightUnits(data.weightUnits);
     setTemperatureUnits(data.temperatureUnits);

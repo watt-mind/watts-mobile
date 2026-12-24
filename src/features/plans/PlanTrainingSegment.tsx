@@ -315,6 +315,11 @@ export function PlanTrainingSegment({
     );
   };
 
+  const volumeTarget = parseNonNegativeDecimal(volumeMins);
+  const tssTarget = parseNonNegativeDecimal(tss);
+  const weekTargetsInvalid =
+    (volumeMins.trim() !== '' && volumeTarget == null) || (tss.trim() !== '' && tssTarget == null);
+
   const openWeekTune = () => {
     if (!weekMeta) return;
     setVolumeMins(weekMeta.volumeTargetMinutes != null ? String(weekMeta.volumeTargetMinutes) : '');
@@ -898,9 +903,14 @@ export function PlanTrainingSegment({
           </View>
           <Text className="text-sm text-text-primary">Recovery week</Text>
         </AnimatedPressable>
+        {weekTargetsInvalid ? (
+          <Text accessibilityRole="alert" className="mb-3 text-sm text-danger">
+            Enter valid numbers for volume and TSS.
+          </Text>
+        ) : null}
         <Button
           label="Save"
-          disabled={Boolean(busyMsg)}
+          disabled={Boolean(busyMsg) || weekTargetsInvalid}
           onPress={() => {
             if (!weekMeta) return;
             void runBusy('Saving week', async () => {
@@ -908,8 +918,8 @@ export function PlanTrainingSegment({
                 weekId: weekMeta.id,
                 input: {
                   focusLabel: focusLabel.trim() || undefined,
-                  volumeTargetMinutes: parseNonNegativeDecimal(volumeMins) ?? undefined,
-                  tssTarget: parseNonNegativeDecimal(tss) ?? undefined,
+                  volumeTargetMinutes: volumeTarget != null ? Math.round(volumeTarget) : undefined,
+                  tssTarget: tssTarget != null ? Math.round(tssTarget) : undefined,
                   isRecovery,
                 },
               });

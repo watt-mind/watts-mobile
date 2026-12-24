@@ -20,7 +20,11 @@ import { useBodyMeasurementsQuery } from '@/src/features/measurements/useMeasure
 import { HydrationQuickAddSheet } from '@/src/features/nutrition/HydrationQuickAddSheet';
 import { LogMealSheet } from '@/src/features/nutrition/LogMealSheet';
 import { NutritionDetailSheet } from '@/src/features/nutrition/NutritionDetailSheet';
-import { formatMacroGrams, goalProgressPct } from '@/src/features/nutrition/mapNutrition';
+import {
+  formatFluid,
+  formatMacroGrams,
+  goalProgressPct,
+} from '@/src/features/nutrition/mapNutrition';
 import { useTodayNutritionQuery } from '@/src/features/nutrition/useNutrition';
 import { isNutritionTrackingEnabled, weightUnit } from '@/src/features/profile/mapProfile';
 import { useAthleteProfileQuery } from '@/src/features/profile/useProfile';
@@ -195,7 +199,7 @@ export default function LogScreen() {
         id: 'hydration-today',
         time: 'Today',
         title: 'Water Hydration',
-        sub: `${todayNutrition.waterMl} ml logged`,
+        sub: `${formatFluid(todayNutrition.waterMl)} logged`,
         type: 'hydration',
         actionLabel: 'Add More',
         onAction: () => setHydrationSheetOpen(true),

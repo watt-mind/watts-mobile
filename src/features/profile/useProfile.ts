@@ -9,7 +9,9 @@ import {
   patchCoachIdentityProfile,
   patchUnitsLocale,
 } from './api';
+import { mergeSavedProfile } from './mapProfile';
 import type {
+  AthleteProfile,
   AiSettingsLitePatch,
   AthleteMetricsPatch,
   CoachIdentityProfilePatch,
@@ -32,7 +34,9 @@ export function usePatchAthleteMetrics() {
   return useMutation({
     mutationFn: (patch: AthleteMetricsPatch) => patchAthleteMetrics(patch),
     onSuccess: async (profile) => {
-      queryClient.setQueryData(ATHLETE_PROFILE_KEY, profile);
+      queryClient.setQueryData<AthleteProfile>(ATHLETE_PROFILE_KEY, (cached) =>
+        mergeSavedProfile(cached, profile),
+      );
       await queryClient.invalidateQueries({ queryKey: ATHLETE_PROFILE_KEY });
     },
   });
@@ -43,7 +47,9 @@ export function usePatchUnitsLocale() {
   return useMutation({
     mutationFn: (patch: UnitsLocalePatch) => patchUnitsLocale(patch),
     onSuccess: async (profile) => {
-      queryClient.setQueryData(ATHLETE_PROFILE_KEY, profile);
+      queryClient.setQueryData<AthleteProfile>(ATHLETE_PROFILE_KEY, (cached) =>
+        mergeSavedProfile(cached, profile),
+      );
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: ATHLETE_PROFILE_KEY }),
         queryClient.invalidateQueries({ queryKey: ['activity'] }),
@@ -85,8 +91,10 @@ export function usePatchCoachIdentity() {
       }
       return { profile, ai };
     },
-    onSuccess: async ({ profile, ai }) => {
-      queryClient.setQueryData(ATHLETE_PROFILE_KEY, profile);
+    onSuccess: async ({ profile, ai }, input) => {
+      queryClient.setQueryData<AthleteProfile>(ATHLETE_PROFILE_KEY, (cached) =>
+        mergeSavedProfile(cached, profile, input.profile),
+      );
       if (ai) {
         queryClient.setQueryData(AI_SETTINGS_LITE_KEY, ai);
       }

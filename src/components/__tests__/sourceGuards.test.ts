@@ -13,6 +13,10 @@ function sourceFiles(dir: string): string[] {
   });
 }
 
+function withoutComments(source: string): string {
+  return source.replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, '');
+}
+
 const files = ['app', 'src'].flatMap(sourceFiles).map((file) => ({
   name: file.split(sep).join('/'),
   source: readFileSync(file, 'utf8'),
@@ -24,7 +28,7 @@ const files = ['app', 'src'].flatMap(sourceFiles).map((file) => ({
  * a field of a form object anywhere.
  */
 function rawNumberCalls(name: string, source: string): string[] {
-  const code = source.replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, '');
+  const code = withoutComments(source);
   const formField = /\bNumber\(\s*(?:form|values|draft|input|state)\.\w+\s*\)/g;
   const bareVariable = /\bNumber\(\s*[a-zA-Z_]\w*\s*\)/g;
   return [
@@ -67,7 +71,9 @@ describe('modules loaded with require()', () => {
       dependencies: Record<string, string>;
     };
     const required = files
-      .flatMap(({ source }) => [...source.matchAll(/\brequire\(\s*'([^'./][^']*)'\s*\)/g)])
+      .flatMap(({ source }) => [
+        ...withoutComments(source).matchAll(/\brequire\(\s*'([^'./][^']*)'\s*\)/g),
+      ])
       .map(([, specifier]) => specifier)
       .filter((specifier) => !specifier.startsWith('@/'))
       .map(packageOf);

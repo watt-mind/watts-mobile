@@ -52,11 +52,13 @@ export default function AthleteMetricsScreen() {
   const [formError, setFormError] = useState<string | null>(null);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
   const [metricsOpen, setMetricsOpen] = useState(false);
-  const [previousData, setPreviousData] = useState<AthleteProfile | undefined>();
+  const [previousForm, setPreviousForm] = useState<string | undefined>();
 
   // Guarded render-time sync from query data (React derived-state pattern).
-  if (data && data !== previousData) {
-    setPreviousData(data);
+  // Compared by value: a refetch that changes other fields must not discard typed numbers.
+  const loadedForm = data ? JSON.stringify(formFromAthleteProfile(data)) : undefined;
+  if (data && loadedForm !== previousForm) {
+    setPreviousForm(loadedForm);
     setValues(formFromAthleteProfile(data));
   }
 

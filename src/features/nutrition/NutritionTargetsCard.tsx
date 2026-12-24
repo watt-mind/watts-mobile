@@ -13,6 +13,7 @@ import { NutritionMacroExplainSheet } from './NutritionMacroExplainSheet';
 import { localDateYmd } from '@/src/lib/date';
 import {
   canExplainMetric,
+  formatFluid,
   formatMacroGrams,
   fuelStateLabel,
   goalProgressPct,
@@ -303,9 +304,9 @@ export function NutritionTargetsCard({
                 fallback="ml"
               />
               <Text className="text-xs font-bold text-text-primary">
-                {day.waterMl}
+                {formatFluid(day.waterMl)}
                 <Text className="text-xs font-normal text-text-muted">
-                  {day.fluidGoalMl != null ? ` / ${day.fluidGoalMl} ml` : ' ml'}
+                  {day.fluidGoalMl != null ? ` / ${formatFluid(day.fluidGoalMl)}` : ''}
                 </Text>
               </Text>
               <View className="flex-1">
