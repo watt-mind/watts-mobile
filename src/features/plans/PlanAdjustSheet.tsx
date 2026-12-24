@@ -8,6 +8,7 @@ import { Text, View } from 'react-native';
 import { AnimatedPressable } from '@/src/components/AnimatedPressable';
 import { BottomSheet } from '@/src/components/BottomSheet';
 import { hapticLight } from '@/src/lib/haptics';
+import { t } from '@/src/i18n';
 
 export type PlanAdjustAction = {
   id: string;
@@ -59,7 +60,9 @@ function Section({
           <Text className="text-xs font-semibold uppercase tracking-widest text-text-muted">
             {title}
           </Text>
-          <Text className="text-sm font-semibold text-brand">{expanded ? 'Hide' : 'Show'}</Text>
+          <Text className="text-sm font-semibold text-brand">
+            {expanded ? t('Hide') : t('Show')}
+          </Text>
         </AnimatedPressable>
       ) : (
         <Text className="mb-2 text-xs font-semibold uppercase tracking-widest text-text-muted">
@@ -101,7 +104,7 @@ function Section({
         </View>
       ) : (
         <Text className="text-sm text-text-muted">
-          Edit blocks, replan, or abandon — expand when you need season changes.
+          {t('Edit blocks, replan, or abandon — expand when you need season changes.')}
         </Text>
       )}
     </View>
@@ -121,14 +124,14 @@ export function PlanAdjustSheet({ visible, onClose, thisWeek, season }: Props) {
 
   return (
     <BottomSheet visible={visible} onClose={onClose} testID="plan-adjust-sheet">
-      <Text className="mb-1 text-lg font-semibold text-text-primary">Adjust plan</Text>
+      <Text className="mb-1 text-lg font-semibold text-text-primary">{t('Adjust plan')}</Text>
       <Text className="mb-5 text-sm text-text-muted">
-        Change this week’s load, or reshape the season.
+        {t('Change this week’s load, or reshape the season.')}
       </Text>
 
-      <Section title="This week" actions={thisWeek} onClose={onClose} />
+      <Section title={t('This week')} actions={thisWeek} onClose={onClose} />
       <Section
-        title="Season"
+        title={t('Season')}
         actions={season}
         onClose={onClose}
         collapsible
@@ -140,10 +143,10 @@ export function PlanAdjustSheet({ visible, onClose, thisWeek, season }: Props) {
         hitSlop={8}
         onPress={onClose}
         accessibilityRole="button"
-        accessibilityLabel="Cancel"
+        accessibilityLabel={t('Cancel')}
         className="items-center py-3"
       >
-        <Text className="text-base font-semibold text-text-muted">Cancel</Text>
+        <Text className="text-base font-semibold text-text-muted">{t('Cancel')}</Text>
       </AnimatedPressable>
     </BottomSheet>
   );

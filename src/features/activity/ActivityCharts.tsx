@@ -7,6 +7,7 @@ import { Colors } from '@/src/theme/colors';
 import { BarSeriesChart, powerCurveToItems, zoneBarsToItems } from './charts/BarSeriesChart';
 import { LineSeriesChart } from './charts/LineSeriesChart';
 import { useActivityPowerCurveQuery, useActivityStreamsQuery } from './useActivity';
+import { t } from '@/src/i18n';
 
 type Props = {
   workoutId: string;
@@ -15,7 +16,7 @@ type Props = {
 /** Title from series actually present (not a hard-coded "Power & heart rate"). */
 export function streamSeriesTitle(labels: string[]): string {
   const cleaned = labels.map((l) => l.replace(/\s*\(.*?\)\s*/g, '').trim()).filter(Boolean);
-  if (cleaned.length === 0) return 'Streams';
+  if (cleaned.length === 0) return t('Streams');
   if (cleaned.length === 1) return cleaned[0]!;
   if (cleaned.length === 2) return `${cleaned[0]} & ${cleaned[1]}`;
   return cleaned.join(' · ');
@@ -37,7 +38,7 @@ export function ActivityCharts({ workoutId }: Props) {
     return (
       <View className="mt-6 items-center py-4">
         <Spinner />
-        <Text className="mt-2 text-sm text-text-muted">Loading charts…</Text>
+        <Text className="mt-2 text-sm text-text-muted">{t('Loading charts…')}</Text>
       </View>
     );
   }
@@ -45,8 +46,10 @@ export function ActivityCharts({ workoutId }: Props) {
   if (streams.isError && curve.isError) {
     return (
       <View className="mt-6">
-        <Text className="text-xs uppercase tracking-wide text-text-muted">Charts</Text>
-        <Text className="mt-2 text-sm text-text-muted">Charts unavailable for this workout.</Text>
+        <Text className="text-xs uppercase tracking-wide text-text-muted">{t('Charts')}</Text>
+        <Text className="mt-2 text-sm text-text-muted">
+          {t('Charts unavailable for this workout.')}
+        </Text>
       </View>
     );
   }
@@ -57,7 +60,7 @@ export function ActivityCharts({ workoutId }: Props) {
 
   return (
     <View className="mt-6">
-      <Text className="text-xs uppercase tracking-wide text-text-muted">Charts</Text>
+      <Text className="text-xs uppercase tracking-wide text-text-muted">{t('Charts')}</Text>
 
       {streamData && streamData.series.length > 0 ? (
         <View className="mt-4">
@@ -79,10 +82,10 @@ export function ActivityCharts({ workoutId }: Props) {
 
       {curveData && curveData.points.length > 0 ? (
         <View className="mt-6">
-          <Text className="mb-1 text-sm font-medium text-text-body">Power curve</Text>
+          <Text className="mb-1 text-sm font-medium text-text-body">{t('Power curve')}</Text>
           {curveData.peak20min != null ? (
             <Text className="mb-2 text-xs text-text-muted">
-              Peak 20 min · {curveData.peak20min} W
+              {t('Peak 20 min · {peak20min} W', { peak20min: curveData.peak20min })}
             </Text>
           ) : null}
           <BarSeriesChart items={powerCurveToItems(curveData.points)} accent={Colors.brandDeep} />

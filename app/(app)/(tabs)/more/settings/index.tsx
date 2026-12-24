@@ -34,6 +34,8 @@ import { connectedAppsHubDetail } from '@/src/features/integrations/mapCatalog';
 import { useIntegrationStatus } from '@/src/features/integrations/useIntegrationStatus';
 import { useTabScrollPadding } from '@/src/hooks/useTabScrollPadding';
 import { APP_HREFS } from '@/src/linking/appHrefs';
+import { currentLocale, t } from '@/src/i18n';
+import { LOCALE_NAMES } from '@/src/i18n/locales';
 
 function RowIcon({ sf, isDestructive = false }: { sf: SFSymbol; isDestructive?: boolean }) {
   const theme = useThemeColors();
@@ -80,7 +82,7 @@ function goBackToMore() {
 function DeviceTag() {
   return (
     <Text className="ml-2 shrink-0 text-[10px] font-semibold uppercase tracking-wider text-text-muted">
-      This device
+      {t('This device')}
     </Text>
   );
 }
@@ -131,7 +133,7 @@ function MenuRow({
           {title}
         </Text>
         {detail ? (
-          <Text className="mt-0.5 text-sm text-text-muted" numberOfLines={1}>
+          <Text className="mt-0.5 text-sm text-text-muted" numberOfLines={2}>
             {detail}
           </Text>
         ) : null}
@@ -165,7 +167,7 @@ export default function SettingsScreen() {
   const renderHeaderLeft = () => (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel="Back"
+      accessibilityLabel={t('Back')}
       hitSlop={12}
       onPress={goBackToMore}
       style={{
@@ -197,7 +199,7 @@ export default function SettingsScreen() {
   });
   const subscriptionQuery = useSubscriptionSummary();
   const tabBottomPad = useTabScrollPadding();
-  const [healthStatus, setHealthStatus] = useState<string>('Checking…');
+  const [healthStatus, setHealthStatus] = useState<string>(t('Checking…'));
   // Name the platform the athlete actually recognises rather than our pipe name.
   const healthPlatformLabel = Platform.OS === 'ios' ? 'Apple Health' : 'Health Connect';
 
@@ -209,17 +211,17 @@ export default function SettingsScreen() {
         const result = await getHealthAuthStatus();
         if (!active) return;
         if (result.status === 'connected' || result.status === 'unnecessary') {
-          setHealthStatus('Connected');
+          setHealthStatus(t('Connected'));
         } else if (result.status === 'partially_connected') {
-          setHealthStatus('Partially connected');
+          setHealthStatus(t('Partially connected'));
         } else if (result.status === 'should_request' || result.status === 'not_connected') {
-          setHealthStatus('Not connected');
+          setHealthStatus(t('Not connected'));
         } else {
-          setHealthStatus('Not available');
+          setHealthStatus(t('Not available'));
         }
       } catch {
         if (active) {
-          setHealthStatus('Not available');
+          setHealthStatus(t('Not available'));
         }
       }
     };
@@ -242,26 +244,31 @@ export default function SettingsScreen() {
     const opened = await openInstanceWeb(instanceUrl, path);
     if (!opened) {
       Alert.alert(
-        'Unable to open browser',
-        'We could not open your Coach Watts account page because no server is currently connected. Please sign in again and try once more.',
+        t('Unable to open browser'),
+        t(
+          'We could not open your Coach Watts account page because no server is currently connected. Please sign in again and try once more.',
+        ),
       );
     }
   };
 
   const handleInstancePress = () => {
     Alert.alert(
-      'Instance settings',
-      `You are currently connected to:\n${instanceUrl}\n\nTo connect to a self-hosted instance, you must sign out first.`,
+      t('Instance settings'),
+      t(
+        'You are currently connected to:\n{instanceUrl}\n\nTo connect to a self-hosted instance, you must sign out first.',
+        { instanceUrl },
+      ),
       [
-        { text: 'Cancel', style: 'cancel' },
+        { text: t('Cancel'), style: 'cancel' },
         {
-          text: 'Sign out & change',
+          text: t('Sign out & change'),
           style: 'destructive',
           onPress: () => {
             signOut()
               .then(() => router.replace('/(auth)/instance'))
               .catch((err: unknown) =>
-                Alert.alert('Could not sign out', friendlyError(err, 'Please try again.')),
+                Alert.alert(t('Could not sign out'), friendlyError(err, t('Please try again.'))),
               );
           },
         },
@@ -271,18 +278,21 @@ export default function SettingsScreen() {
 
   const handleAiConsentPress = (identity: string) => {
     Alert.alert(
-      'AI data sharing',
-      `${AI_CONSENT_SUMMARY}\n\nIf you withdraw your permission, AI coaching stops for your account, you can’t use this app until you allow it again, and Health Sync stops. Your data stays in your account until you delete it.`,
+      t('AI data sharing'),
+      t(
+        '{summary}\n\nIf you withdraw your permission, AI coaching stops for your account, you can’t use this app until you allow it again, and Health Sync stops. Your data stays in your account until you delete it.',
+        { summary: AI_CONSENT_SUMMARY },
+      ),
       [
-        { text: 'Keep allowed', style: 'cancel' },
+        { text: t('Keep allowed'), style: 'cancel' },
         {
-          text: 'Withdraw permission',
+          text: t('Withdraw permission'),
           style: 'destructive',
           onPress: () => {
             withdrawAiConsent(identity)
               // After the withdrawal is stored: a pass that starts in between is cancelled too.
               .then(bumpHealthSyncGeneration)
-              .catch(() => Alert.alert('Could not save your choice', 'Please try again.'));
+              .catch(() => Alert.alert(t('Could not save your choice'), t('Please try again.')));
           },
         },
       ],
@@ -293,7 +303,7 @@ export default function SettingsScreen() {
     <>
       <Stack.Screen
         options={{
-          title: 'Settings',
+          title: t('Settings'),
           headerShown: true,
           headerLeft: renderHeaderLeft,
         }}
@@ -305,10 +315,10 @@ export default function SettingsScreen() {
           contentContainerStyle={{ paddingBottom: tabBottomPad }}
         >
           <Text className="text-sm text-text-muted">
-            Preferences follow your account unless marked “This device”.
+            {t('Preferences follow your account unless marked “This device”.')}
           </Text>
 
-          <Section title="Data sources">
+          <Section title={t('Data sources')}>
             <MenuRow
               testID="more-health-sync"
               title={healthPlatformLabel}
@@ -317,7 +327,7 @@ export default function SettingsScreen() {
               onPress={() => router.push(APP_HREFS.settingsHealth as Href)}
             />
             <MenuRow
-              title="Connected apps"
+              title={t('Connected apps')}
               detail={connectedAppsDetail}
               sf="link.circle"
               onPress={() => router.push(APP_HREFS.settingsConnectedApps as Href)}
@@ -325,61 +335,68 @@ export default function SettingsScreen() {
             />
           </Section>
 
-          <Section title="Preferences">
+          <Section title={t('Preferences')}>
             <MenuRow
-              title="Appearance"
+              title={t('Appearance')}
               detail={themePreferenceLabel(themePreference)}
               sf="circle.lefthalf.filled"
               onPress={() => router.push('/(app)/(tabs)/more/settings/appearance' as Href)}
               isDeviceLocal
             />
             <MenuRow
-              title="Units & locale"
+              testID="settings-language"
+              title={t('Language')}
+              detail={LOCALE_NAMES[currentLocale()]}
+              sf="globe"
+              onPress={() => router.push('/(app)/(tabs)/more/settings/language' as Href)}
+            />
+            <MenuRow
+              title={t('Units & locale')}
               sf="ruler"
               onPress={() => router.push('/(app)/(tabs)/more/settings/units' as Href)}
             />
             <MenuRow
-              title="Notifications"
-              detail="Push & email alerts"
+              title={t('Notifications')}
+              detail={t('Push & email alerts')}
               sf="bell"
               onPress={() => router.push('/(app)/(tabs)/more/settings/notifications' as Href)}
             />
             <MenuRow
-              title="Default log view"
+              title={t('Default log view')}
               detail={logTabPreferenceLabel(logTabPreference, nutritionEnabled)}
               sf="list.bullet.rectangle"
               onPress={() => router.push(APP_HREFS.settingsLog as Href)}
               isDeviceLocal
             />
             <MenuRow
-              title="Nutrition tracking"
-              detail={nutritionEnabled ? 'On' : 'Off'}
+              title={t('Nutrition tracking')}
+              detail={nutritionEnabled ? t('On') : t('Off')}
               sf="leaf"
               onPress={() => router.push(APP_HREFS.settingsNutrition as Href)}
               isLast
             />
           </Section>
 
-          <Section title="Coaching">
+          <Section title={t('Coaching')}>
             <MenuRow
-              title="Coach persona"
-              detail="Nickname, tone, About me"
+              title={t('Coach persona')}
+              detail={t('Nickname, tone, About me')}
               sf="bubble.left.and.bubble.right"
               onPress={() => router.push('/(app)/(tabs)/more/settings/coach' as Href)}
             />
             <MenuRow
               testID="settings-sports"
-              title="Sports & thresholds"
-              detail="Per-sport FTP, LTHR, Max HR"
+              title={t('Sports & thresholds')}
+              detail={t('Per-sport FTP, LTHR, Max HR')}
               sf="figure.run"
               onPress={() => router.push(APP_HREFS.settingsSports as Href)}
               isLast
             />
           </Section>
 
-          <Section title="Account">
+          <Section title={t('Account')}>
             <MenuRow
-              title="Subscription"
+              title={t('Subscription')}
               detail={subscriptionRowDetail(subscriptionQuery.data, {
                 isLoading: subscriptionQuery.isLoading,
                 isError: subscriptionQuery.isError,
@@ -391,33 +408,33 @@ export default function SettingsScreen() {
             {aiConsentIdentity ? (
               <MenuRow
                 testID="settings-ai-consent"
-                title="AI data sharing"
-                detail={`Allowed · ${AI_PROVIDER_NAME}`}
+                title={t('AI data sharing')}
+                detail={t('Allowed · {provider}', { provider: AI_PROVIDER_NAME })}
                 sf="sparkles"
                 onPress={() => handleAiConsentPress(aiConsentIdentity)}
                 isDeviceLocal
               />
             ) : null}
             <MenuRow
-              title="Server"
-              detail={instanceUrl ?? 'Not set'}
+              title={t('Server')}
+              detail={instanceUrl ?? t('Not set')}
               sf="link"
               onPress={() => handleInstancePress()}
             />
             <MenuRow
-              title="Manage account on the web"
+              title={t('Manage account on the web')}
               sf="globe"
               onPress={() => void openWebPath(profileSettingsWebPath())}
               isExternal
             />
             <MenuRow
-              title="Export my data"
+              title={t('Export my data')}
               sf="square.and.arrow.up"
               onPress={() => void openWebPath(dangerZoneWebPath())}
               isExternal
             />
             <MenuRow
-              title="Delete account"
+              title={t('Delete account')}
               sf="trash"
               onPress={() => confirmAccountDeletion({ instanceUrl, user })}
               isDestructive

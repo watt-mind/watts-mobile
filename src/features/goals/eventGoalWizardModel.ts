@@ -4,6 +4,7 @@ import { parseDecimal } from '@/src/lib/parseDecimal';
 import { ymdToWireDate } from '@/src/lib/wireDate';
 
 import type { CreateGoalInput, GoalType } from './types';
+import { t } from '@/src/i18n';
 
 export type GoalPriority = 'LOW' | 'MEDIUM' | 'HIGH';
 
@@ -30,23 +31,23 @@ export const GOAL_TYPE_OPTIONS: {
 }[] = [
   {
     id: 'EVENT',
-    label: 'Event Preparation',
-    description: 'Prepare for a specific race or event.',
+    label: t('Event Preparation'),
+    description: t('Prepare for a specific race or event.'),
   },
   {
     id: 'BODY_COMPOSITION',
-    label: 'Body Composition',
-    description: 'Lose weight, gain muscle, or maintain.',
+    label: t('Body Composition'),
+    description: t('Lose weight, gain muscle, or maintain.'),
   },
   {
     id: 'PERFORMANCE',
-    label: 'Performance',
-    description: 'Improve FTP, VO2 Max, or pace.',
+    label: t('Performance'),
+    description: t('Improve FTP, VO2 Max, or pace.'),
   },
   {
     id: 'CONSISTENCY',
-    label: 'Consistency',
-    description: 'Build habits like weekly hours or frequency.',
+    label: t('Consistency'),
+    description: t('Build habits like weekly hours or frequency.'),
   },
 ];
 
@@ -83,9 +84,9 @@ export const EVENT_SUBTYPES = [
 ] as const;
 
 export const PRIORITY_OPTIONS: { id: GoalPriority; label: string }[] = [
-  { id: 'HIGH', label: 'High' },
-  { id: 'MEDIUM', label: 'Medium' },
-  { id: 'LOW', label: 'Low' },
+  { id: 'HIGH', label: t('High') },
+  { id: 'MEDIUM', label: t('Medium') },
+  { id: 'LOW', label: t('Low') },
 ];
 
 /**
@@ -171,7 +172,7 @@ export function mapApiEventForWizard(raw: {
   if (!raw.id) return null;
   return {
     id: raw.id,
-    title: raw.title?.trim() || 'Untitled event',
+    title: raw.title?.trim() || t('Untitled event'),
     dateKey: localDateKey(raw.date),
     description: raw.description,
     subType: raw.subType,
@@ -196,7 +197,8 @@ export function applyPrimaryEventToForm(
   const primary = events.find((e) => e.id === primaryId);
   if (!primary) return { ...form, eventIds };
 
-  const title = eventIds.length === 1 ? primary.title : `${primary.title} and others`;
+  const title =
+    eventIds.length === 1 ? primary.title : t('{title} and others', { title: primary.title });
 
   const next: EventGoalWizardForm = {
     ...form,
@@ -236,17 +238,17 @@ export function validateEventGoalWizardForm(
   options: EventGoalWizardValidateOptions = {},
 ): string | null {
   if (form.title.trim().length < 2) {
-    return 'Enter a goal title (at least 2 characters).';
+    return t('Enter a goal title (at least 2 characters).');
   }
   if (form.type === 'EVENT' && form.eventIds.length === 0 && !options.allowEventDataStub) {
-    return 'Select at least one upcoming event for an event goal.';
+    return t('Select at least one upcoming event for an event goal.');
   }
   if (form.targetDate.trim()) {
     if (!isValidCalendarYmd(form.targetDate.trim())) {
-      return 'Enter a valid target date as YYYY-MM-DD.';
+      return t('Enter a valid target date as YYYY-MM-DD.');
     }
   } else if (form.type !== 'EVENT' || (form.type === 'EVENT' && form.eventIds.length === 0)) {
-    return 'Enter a target date for this goal.';
+    return t('Enter a target date for this goal.');
   }
   if (
     form.type === 'PERFORMANCE' ||
@@ -254,10 +256,10 @@ export function validateEventGoalWizardForm(
     form.type === 'CONSISTENCY'
   ) {
     if (form.targetValue.trim() && parseOptionalNumber(form.targetValue) === undefined) {
-      return 'Target value must be a number.';
+      return t('Target value must be a number.');
     }
     if (form.startValue.trim() && parseOptionalNumber(form.startValue) === undefined) {
-      return 'Start value must be a number.';
+      return t('Start value must be a number.');
     }
   }
   return null;

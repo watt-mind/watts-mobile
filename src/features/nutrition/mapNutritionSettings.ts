@@ -10,6 +10,7 @@ import {
   type NutritionSettingsPayload,
   type NutritionSettingsState,
 } from './nutritionSettingsTypes';
+import { t } from '@/src/i18n';
 
 function asNumber(value: unknown, fallback: number): number {
   const n = typeof value === 'number' ? value : Number(value);
@@ -37,8 +38,9 @@ function asMealPattern(value: unknown): MealPatternItem[] {
  * User-facing message shown when the three quick-add volumes are not distinct.
  * Exported so the settings form and the test suite share one string (CW-542).
  */
-export const QUICK_ADD_DUPLICATE_VOLUMES_ERROR =
-  'Quick-add volumes must be three different values.';
+export const QUICK_ADD_DUPLICATE_VOLUMES_ERROR = t(
+  'Quick-add volumes must be three different values.',
+);
 
 /**
  * Pure validator for the quick-add volume fields. Returns a user-facing message

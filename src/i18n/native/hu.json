@@ -1,0 +1,12 @@
+{
+  "ios": {
+    "NSCameraUsageDescription": "A Coach Watts a kamerát arra használja, hogy lefotózhasd az ételeidet a táplálkozás rögzítéséhez és az edzői csevegéshez, valamint beolvashasd az élelmiszer-csomagolások vonalkódját.",
+    "NSPhotoLibraryUsageDescription": "A Coach Watts azért fér hozzá a fotótáradhoz, hogy ételfotókat csatolhass az edzői csevegésben a táplálkozás rögzítéséhez.",
+    "NSPhotoLibraryAddUsageDescription": "A Coach Watts az appban készített ételfotókat a fotótáradba menti, ha bekapcsolod a Fotók mentése a fotótárba lehetőséget.",
+    "NSMicrophoneUsageDescription": "A Coach Watts a mikrofont arra használja, hogy üzeneteket diktálhass az edzői csevegésben.",
+    "NSHealthShareUsageDescription": "A Coach Watts beolvassa az Apple Health alvás-, pulzus- (beleértve az edzés közbeni pulzus-, teljesítmény-, pedálfordulat- és sebességadatsorokat), HRV-, testmérési, lépés-, távolság-, edzésperc-, emelet-, GPS-útvonal- és edzésadatait, hogy előre kitöltse a check-ineket, és ha bekapcsolod a Health Syncet, feltöltse őket a Coach Watts-példányodra.",
+    "NSHealthUpdateUsageDescription": "A Coach Watts nem ír egészségügyi adatokat az Apple Healthbe.",
+    "\"Scan Meal\"": "Étel beolvasása",
+    "\"Estimate macros from photo\"": "Makrók becslése fotóból"
+  }
+}

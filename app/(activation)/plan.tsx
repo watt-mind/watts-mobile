@@ -15,6 +15,7 @@ import { usePrimaryGoalQuery } from '@/src/features/goals/useGoals';
 import { PlanGeneratorPanel } from '@/src/features/plans/PlanGeneratorPanel';
 import { useKeyboardOverlap } from '@/src/hooks/useKeyboardOverlap';
 import { APP_HREFS } from '@/src/linking/appHrefs';
+import { t } from '@/src/i18n';
 
 export default function ActivationPlanScreen() {
   const router = useRouter();
@@ -34,10 +35,13 @@ export default function ActivationPlanScreen() {
           contentContainerStyle={{ paddingBottom: 40 + overlap }}
           keyboardShouldPersistTaps="handled"
         >
-          <Text className="text-2xl font-semibold text-text-primary">Build a starter plan</Text>
+          <Text className="text-2xl font-semibold text-text-primary">
+            {t('Build a starter plan')}
+          </Text>
           <Text className="mb-6 mt-2 text-base text-text-muted">
-            Build a plan you can activate. We’ll preview the first week — keep refining anytime on
-            the Plan tab.
+            {t(
+              'Build a plan you can activate. We’ll preview the first week — keep refining anytime on the Plan tab.',
+            )}
           </Text>
           <PlanGeneratorPanel
             preferredGoalId={preferredGoalId}

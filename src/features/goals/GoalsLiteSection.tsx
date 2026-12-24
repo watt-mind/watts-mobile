@@ -14,6 +14,7 @@ import { goalsWebPath } from '@/src/features/goals/mapGoals';
 import { usePrimaryGoalQuery } from '@/src/features/goals/useGoals';
 import { hapticLight } from '@/src/lib/haptics';
 import { APP_HREFS } from '@/src/linking/appHrefs';
+import { t } from '@/src/i18n';
 
 /** Compact Athlete teaser → Goals hub / primary detail (no inline rename). */
 export function GoalsLiteSection() {
@@ -41,7 +42,7 @@ export function GoalsLiteSection() {
 
   return (
     <View className="mt-8 border-t border-border/80 pt-6">
-      <SectionHeader title="Goal" />
+      <SectionHeader title={t('Goal')} />
 
       {isLoading ? (
         <View className="mt-3 gap-2">
@@ -51,28 +52,30 @@ export function GoalsLiteSection() {
       ) : isError ? (
         <View className="mt-3 rounded-xl border border-danger/40 bg-tint-error px-4 py-3.5">
           <Text className="text-sm text-danger">
-            {friendlyError(error, 'Could not load goals')}
+            {friendlyError(error, t('Could not load goals'))}
           </Text>
         </View>
       ) : !primary ? (
         <View className="mt-3">
-          <Text className="text-sm text-text-muted">No goal yet. Set one during activation.</Text>
+          <Text className="text-sm text-text-muted">
+            {t('No goal yet. Set one during activation.')}
+          </Text>
           <View className="mt-3 flex-row flex-wrap items-center gap-x-4 gap-y-2">
             <AnimatedPressable
               accessibilityRole="button"
-              accessibilityLabel="Open Goals"
+              accessibilityLabel={t('Open Goals')}
               hitSlop={8}
               onPress={openGoalsHub}
             >
-              <Text className="text-sm font-semibold text-brand">View Goals</Text>
+              <Text className="text-sm font-semibold text-brand">{t('View Goals')}</Text>
             </AnimatedPressable>
             <AnimatedPressable
               accessibilityRole="button"
-              accessibilityLabel="Manage goals on web"
+              accessibilityLabel={t('Manage goals on web')}
               hitSlop={8}
               onPress={openWebGoals}
             >
-              <Text className="text-sm font-semibold text-brand">Manage on web</Text>
+              <Text className="text-sm font-semibold text-brand">{t('Manage on web')}</Text>
             </AnimatedPressable>
           </View>
         </View>
@@ -80,7 +83,7 @@ export function GoalsLiteSection() {
         <View className="mt-2">
           <AnimatedPressable
             accessibilityRole="button"
-            accessibilityLabel={`Open goal ${primary.title}`}
+            accessibilityLabel={t('Open goal {title}', { title: primary.title })}
             onPress={openPrimaryDetail}
           >
             <Text className="text-lg font-semibold text-text-primary">{primary.title}</Text>
@@ -93,11 +96,11 @@ export function GoalsLiteSection() {
           <AnimatedPressable
             className="mt-3 self-start"
             accessibilityRole="button"
-            accessibilityLabel="Open Goals list"
+            accessibilityLabel={t('Open Goals list')}
             hitSlop={8}
             onPress={openGoalsHub}
           >
-            <Text className="text-sm font-semibold text-brand">All goals</Text>
+            <Text className="text-sm font-semibold text-brand">{t('All goals')}</Text>
           </AnimatedPressable>
         </View>
       )}

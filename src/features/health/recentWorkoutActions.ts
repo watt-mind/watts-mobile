@@ -1,3 +1,5 @@
+import { t } from '@/src/i18n';
+
 /**
  * What an upload control on the Recent workouts screen should actually do
  * (CW-573).
@@ -42,16 +44,16 @@ export function resolveRecentWorkoutAction(prefs: RecentWorkoutUploadPrefs): Rec
   if (!prefs.syncEnabled) {
     return {
       kind: 'enable-sync',
-      label: 'Turn on sync to upload',
-      reason: 'Sync to Coach Watts is off, so nothing can upload from this list.',
+      label: t('Turn on sync to upload'),
+      reason: t('Sync to Coach Watts is off, so nothing can upload from this list.'),
     };
   }
 
   if (!prefs.syncWorkouts) {
     return {
       kind: 'enable-sync',
-      label: 'Turn on workout sync',
-      reason: 'Sync workouts is off, so workouts stay on this phone.',
+      label: t('Turn on workout sync'),
+      reason: t('Sync workouts is off, so workouts stay on this phone.'),
     };
   }
 

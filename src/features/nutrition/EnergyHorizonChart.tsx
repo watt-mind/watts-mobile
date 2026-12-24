@@ -6,6 +6,7 @@ import Svg, { Line, Path } from 'react-native-svg';
 import { useThemeColors } from '@/src/theme/useThemeColors';
 
 import { isHorizonLegible, type EnergyWavePoint } from './mapNutritionStrategy';
+import { t } from '@/src/i18n';
 
 type Props = {
   points: EnergyWavePoint[];
@@ -50,9 +51,17 @@ export function EnergyHorizonChart({ points, height = 96 }: Props) {
       className="w-full"
       onLayout={(e) => setWidth(e.nativeEvent.layout.width)}
       accessibilityRole="image"
-      accessibilityLabel={`Energy horizon, glycogen from ${Math.round(min)} to ${Math.round(max)}${
-        isMostlyAssumed ? ', assumed from your plan rather than logged food' : ''
-      }`}
+      accessibilityLabel={
+        isMostlyAssumed
+          ? t(
+              'Energy horizon, glycogen from {min} to {max}, assumed from your plan rather than logged food',
+              { min: Math.round(min), max: Math.round(max) },
+            )
+          : t('Energy horizon, glycogen from {min} to {max}', {
+              min: Math.round(min),
+              max: Math.round(max),
+            })
+      }
     >
       <View style={{ height }}>
         {width > 0 ? (
@@ -80,16 +89,20 @@ export function EnergyHorizonChart({ points, height = 96 }: Props) {
         ) : null}
       </View>
       <View className="mt-1.5 flex-row items-center justify-between">
-        <Text className="text-xs text-text-muted">Yesterday</Text>
-        <Text className="text-xs font-medium text-text-muted">Now</Text>
-        <Text className="text-xs text-text-muted">+3 days</Text>
+        <Text className="text-xs text-text-muted">{t('Yesterday')}</Text>
+        <Text className="text-xs font-medium text-text-muted">{t('Now')}</Text>
+        <Text className="text-xs text-text-muted">{t('+3 days')}</Text>
       </View>
       <View className="mt-0.5 flex-row items-center justify-between">
-        <Text className="text-xs text-text-muted">Low {Math.round(min)}</Text>
+        <Text className="text-xs text-text-muted">
+          {t('Low {value}', { value: Math.round(min) })}
+        </Text>
         {isMostlyAssumed ? (
-          <Text className="text-xs text-text-muted">Assumed from plan</Text>
+          <Text className="text-xs text-text-muted">{t('Assumed from plan')}</Text>
         ) : null}
-        <Text className="text-xs text-text-muted">High {Math.round(max)}</Text>
+        <Text className="text-xs text-text-muted">
+          {t('High {value}', { value: Math.round(max) })}
+        </Text>
       </View>
     </View>
   );

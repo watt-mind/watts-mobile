@@ -22,6 +22,7 @@ import {
 } from './athleteReport';
 import { ageFromDob, countryFlag } from './mapProfile';
 import type { AthleteProfile } from './types';
+import { t } from '@/src/i18n';
 
 export const ATHLETE_PROFILE_REPORT_KEY = ['reports', 'athlete-profile', 'latest'] as const;
 
@@ -53,7 +54,7 @@ export function AthleteProfileOverview({
 
   const flag = countryFlag(profile.country);
   const age = ageFromDob(profile.dob);
-  const displayName = profile.name || profile.nickname || profile.email || 'Athlete';
+  const displayName = profile.name || profile.nickname || profile.email || t('Athlete');
   const reportForbidden =
     reportQuery.isError &&
     ((reportQuery.error as { status?: number } | null)?.status === 401 ||
@@ -75,9 +76,9 @@ export function AthleteProfileOverview({
       queryClient.setQueryData(ATHLETE_PROFILE_REPORT_KEY, report);
       if (report?.status === 'FAILED') {
         hapticError();
-        setSyncError('Profile generation failed. Try again or open Coach Watts.');
+        setSyncError(t('Profile generation failed. Try again or open Coach Watts.'));
       } else if (report?.status !== 'COMPLETED') {
-        setSyncError('Still generating. Pull to refresh, or open Coach Watts in a minute.');
+        setSyncError(t('Still generating. Pull to refresh, or open Coach Watts in a minute.'));
       } else {
         hapticSuccess();
       }
@@ -91,10 +92,12 @@ export function AthleteProfileOverview({
       const status = (err as { status?: number } | null)?.status;
       if (status === 401 || status === 403) {
         setSyncError(
-          'This session cannot generate AI reports. Sign out and sign in again to refresh permissions.',
+          t(
+            'This session cannot generate AI reports. Sign out and sign in again to refresh permissions.',
+          ),
         );
       } else {
-        setSyncError(friendlyError(err, 'Could not sync athlete profile'));
+        setSyncError(friendlyError(err, t('Could not sync athlete profile')));
       }
     } finally {
       setSyncing(false);
@@ -111,12 +114,14 @@ export function AthleteProfileOverview({
               {displayName}
             </Text>
           </View>
-          {age != null ? <Text className="mt-1 text-sm text-text-muted">{age} yrs</Text> : null}
+          {age != null ? (
+            <Text className="mt-1 text-sm text-text-muted">{t('{age} yrs', { age })}</Text>
+          ) : null}
         </View>
         {!reportForbidden ? (
           <AnimatedPressable
             accessibilityRole="button"
-            accessibilityLabel="Sync athlete profile"
+            accessibilityLabel={t('Sync athlete profile')}
             disabled={syncing}
             hitSlop={8}
             onPress={() => void onSync()}
@@ -125,7 +130,7 @@ export function AthleteProfileOverview({
             {syncing ? (
               <Spinner size="small" />
             ) : (
-              <Text className="text-xs font-semibold text-brand">Sync</Text>
+              <Text className="text-xs font-semibold text-brand">{t('Sync')}</Text>
             )}
           </AnimatedPressable>
         ) : null}
@@ -146,7 +151,9 @@ export function AthleteProfileOverview({
         ) : reportForbidden ? (
           <View className="rounded-xl border border-border-strong bg-card/60 px-4 py-3.5">
             <Text className="text-sm text-text-muted">
-              New permissions are available for AI reports — a quick access update unlocks them.
+              {t(
+                'New permissions are available for AI reports — a quick access update unlocks them.',
+              )}
             </Text>
             <AnimatedPressable
               className="mt-3 self-start"
@@ -156,7 +163,7 @@ export function AthleteProfileOverview({
                 onReauth();
               }}
             >
-              <Text className="text-sm font-semibold text-brand">Update access</Text>
+              <Text className="text-sm font-semibold text-brand">{t('Update access')}</Text>
             </AnimatedPressable>
             <AnimatedPressable
               className="mt-3 self-start"
@@ -166,13 +173,15 @@ export function AthleteProfileOverview({
                 onOpenWebReport();
               }}
             >
-              <Text className="text-sm font-semibold text-text-body">Open Athlete Profile</Text>
+              <Text className="text-sm font-semibold text-text-body">
+                {t('Open Athlete Profile')}
+              </Text>
             </AnimatedPressable>
           </View>
         ) : reportQuery.isError ? (
           <View className="rounded-xl border border-danger/40 bg-tint-error px-4 py-3.5">
             <Text className="text-sm text-danger">
-              {friendlyError(reportQuery.error, 'Could not load AI profile')}
+              {friendlyError(reportQuery.error, t('Could not load AI profile'))}
             </Text>
             <AnimatedPressable
               className="mt-3 self-start"
@@ -182,15 +191,15 @@ export function AthleteProfileOverview({
                 void reportQuery.refetch();
               }}
             >
-              <Text className="text-sm font-semibold text-brand">Retry</Text>
+              <Text className="text-sm font-semibold text-brand">{t('Retry')}</Text>
             </AnimatedPressable>
           </View>
         ) : reportQuery.data?.status === 'PENDING' || reportQuery.data?.status === 'PROCESSING' ? (
-          <Text className="text-sm text-text-muted">Generating your athlete profile…</Text>
+          <Text className="text-sm text-text-muted">{t('Generating your athlete profile…')}</Text>
         ) : completedReport?.executiveSummary ? (
           <AnimatedPressable
             accessibilityRole="button"
-            accessibilityLabel="View AI athlete profile report"
+            accessibilityLabel={t('View AI athlete profile report')}
             disabled={!canOpenLiteSheet}
             onPress={() => {
               hapticLight();
@@ -202,7 +211,7 @@ export function AthleteProfileOverview({
                 <AthleteStatusBadge badge={completedReport.fitnessStatusBadge} />
               </View>
             ) : (
-              <Text className="mb-2 text-xs font-semibold text-text-muted">Latest sync</Text>
+              <Text className="mb-2 text-xs font-semibold text-text-muted">{t('Latest sync')}</Text>
             )}
             <Text className="text-sm leading-5 text-text-body">
               {completedReport.executiveSummary}
@@ -220,12 +229,12 @@ export function AthleteProfileOverview({
               </Text>
             ) : null}
             {canOpenLiteSheet ? (
-              <Text className="mt-3 text-sm font-semibold text-brand">View report</Text>
+              <Text className="mt-3 text-sm font-semibold text-brand">{t('View report')}</Text>
             ) : null}
           </AnimatedPressable>
         ) : (
           <Text className="text-sm text-text-muted">
-            No AI athlete profile yet. Sync to generate one, or open the full report.
+            {t('No AI athlete profile yet. Sync to generate one, or open the full report.')}
           </Text>
         )}
 
@@ -253,7 +262,7 @@ export function AthleteProfileOverview({
             onOpenWebReport();
           }}
         >
-          <Text className="text-sm font-semibold text-brand">Open full report</Text>
+          <Text className="text-sm font-semibold text-brand">{t('Open full report')}</Text>
         </AnimatedPressable>
       </View>
 
@@ -283,16 +292,16 @@ function HrMetrics({
   return (
     <View className="mt-5 flex-row items-end gap-5 border-b border-border/80 pb-4">
       <View className="min-w-0 flex-[1.35]">
-        <Text className="text-xs uppercase tracking-wide text-text-muted">Max HR</Text>
+        <Text className="text-xs uppercase tracking-wide text-text-muted">{t('Max HR')}</Text>
         <View className="mt-1 flex-row items-baseline gap-1.5">
           <Text className="text-3xl font-semibold text-text-primary">
             {maxHr != null ? Math.round(maxHr) : '—'}
           </Text>
-          {maxHr != null ? <Text className="text-sm text-text-muted">bpm</Text> : null}
+          {maxHr != null ? <Text className="text-sm text-text-muted">{t('bpm')}</Text> : null}
         </View>
       </View>
       <View className="min-w-0 flex-1 gap-2.5">
-        <HrSecondary label="Resting" value={restingHr} />
+        <HrSecondary label={t('Resting')} value={restingHr} />
         <HrSecondary label="LTHR" value={lthr} />
       </View>
     </View>
@@ -304,7 +313,7 @@ function HrSecondary({ label, value }: { label: string; value: number | null }) 
     <View className="flex-row items-baseline justify-between gap-2">
       <Text className="text-xs text-text-muted">{label}</Text>
       <Text className="text-base font-semibold text-text-primary">
-        {value != null ? `${Math.round(value)} bpm` : '—'}
+        {value != null ? t('{value} bpm', { value: Math.round(value) }) : '—'}
       </Text>
     </View>
   );

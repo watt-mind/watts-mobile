@@ -7,6 +7,7 @@ import { useActivationStatus } from '@/src/features/activation/useActivationStat
 import { hapticLight } from '@/src/lib/haptics';
 import { APP_HREFS } from '@/src/linking/appHrefs';
 import { useThemeColors } from '@/src/theme/useThemeColors';
+import { t } from '@/src/i18n';
 
 export type FirstRunActivationCompanionProps = {
   /** Optional custom title header */
@@ -34,8 +35,10 @@ export type FirstRunActivationCompanionProps = {
  * Guides new or zero-data users to connect wearables, setup goals, or log their first activity.
  */
 export function FirstRunActivationCompanion({
-  title = 'Welcome to Coach Watts! 👋',
-  subtitle = 'Your personalized AI endurance coach is ready. Connect your health data or log an activity to unlock real-time recovery, strain, and workout guidance.',
+  title = t('Welcome to Coach Watts! 👋'),
+  subtitle = t(
+    'Your personalized AI endurance coach is ready. Connect your health data or log an activity to unlock real-time recovery, strain, and workout guidance.',
+  ),
   variant = 'card',
   onConnectHealth,
   onLogActivity,
@@ -115,7 +118,7 @@ export function FirstRunActivationCompanion({
         <View className="flex-row items-center gap-2.5">
           <AppSymbol sf="heart.fill" size={16} tintColor={theme.dangerOnSurface} fallback="❤️" />
           <Text className="flex-1 text-xs font-medium text-text-primary">
-            1. Sync Health data (Apple Health / Garmin / Strava)
+            {t('1. Sync Health data (Apple Health / Garmin / Strava)')}
           </Text>
         </View>
         <View className="flex-row items-center gap-2.5">
@@ -126,7 +129,7 @@ export function FirstRunActivationCompanion({
             fallback="🏃"
           />
           <Text className="flex-1 text-xs font-medium text-text-primary">
-            2. Log your first workout or daily check-in
+            {t('2. Log your first workout or daily check-in')}
           </Text>
         </View>
         <View className="flex-row items-center gap-2.5">
@@ -137,7 +140,7 @@ export function FirstRunActivationCompanion({
             fallback="💬"
           />
           <Text className="flex-1 text-xs font-medium text-text-primary">
-            3. Chat with Coach Watts for personalized training targets
+            {t('3. Chat with Coach Watts for personalized training targets')}
           </Text>
         </View>
       </View>
@@ -145,7 +148,7 @@ export function FirstRunActivationCompanion({
       {/* Actions */}
       <View className="gap-2">
         <Button
-          label="Connect Health Sync"
+          label={t('Connect Health Sync')}
           onPress={handleConnectHealth}
           testID="companion-connect-health-btn"
         />
@@ -153,7 +156,7 @@ export function FirstRunActivationCompanion({
           <View className="flex-1">
             <Button
               variant="secondary"
-              label="Log Activity"
+              label={t('Log Activity')}
               onPress={handleLogActivity}
               testID="companion-log-activity-btn"
             />
@@ -161,7 +164,7 @@ export function FirstRunActivationCompanion({
           <View className="flex-1">
             <Button
               variant="secondary"
-              label="Ask Coach"
+              label={t('Ask Coach')}
               onPress={handleAskCoach}
               testID="companion-ask-coach-btn"
             />

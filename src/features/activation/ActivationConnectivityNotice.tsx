@@ -2,6 +2,7 @@ import { Text } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { useIsOnline } from '@/src/hooks/useOfflineCached';
+import { t } from '@/src/i18n';
 
 /**
  * Onboarding has no escape hatch before the connect step, so a connectivity
@@ -20,7 +21,7 @@ export function ActivationConnectivityNotice() {
       className="border-b border-modify/40 bg-modify/10"
     >
       <Text className="px-6 py-2 text-sm text-modify">
-        You’re offline — setup steps may fail until you reconnect.
+        {t('You’re offline — setup steps may fail until you reconnect.')}
       </Text>
     </SafeAreaView>
   );

@@ -1,6 +1,7 @@
 import { localDateKey } from '@/src/lib/date';
 
 import type { ActivityListItem, PlannedListItem } from './types';
+import { t } from '@/src/i18n';
 
 export type ComplianceMark = 'done' | 'modified' | 'missed' | 'none';
 
@@ -18,19 +19,19 @@ const BADGE: Record<ComplianceMark, ComplianceBadge> = {
   done: {
     mark: 'done',
     glyph: '✓',
-    label: 'Done as planned',
+    label: t('Done as planned'),
     colorClass: 'text-green-400',
   },
   modified: {
     mark: 'modified',
     glyph: '~',
-    label: 'Modified vs plan',
+    label: t('Modified vs plan'),
     colorClass: 'text-modify',
   },
   missed: {
     mark: 'missed',
     glyph: '–',
-    label: 'Missed planned session',
+    label: t('Missed planned session'),
     colorClass: 'text-text-muted',
   },
   none: {

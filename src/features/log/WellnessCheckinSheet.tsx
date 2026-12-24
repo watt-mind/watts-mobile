@@ -32,6 +32,7 @@ import { useKeyboardSheetInset } from '@/src/hooks/useKeyboardSheetInset';
 import { useThemeColors } from '@/src/theme/useThemeColors';
 
 import type { WeightUnits } from '@/src/features/profile/types';
+import { t } from '@/src/i18n';
 
 type SubjectiveKey = 'mood' | 'stress' | 'fatigue' | 'soreness';
 
@@ -55,7 +56,7 @@ export function WellnessCheckinSheet({
   onClose,
   initialValues,
   weightUnits = 'Kilograms',
-  weightUnitLabel = 'kg',
+  weightUnitLabel = t('kg'),
 }: WellnessCheckinSheetProps) {
   const theme = useThemeColors();
   const keyboardInset = useKeyboardSheetInset();
@@ -128,14 +129,14 @@ export function WellnessCheckinSheet({
     try {
       const prefill = await fetchHealthPrefill();
       if (!prefill) {
-        setHealthHint('No sleep or weight found in Health.');
+        setHealthHint(t('No sleep or weight found in Health.'));
         return;
       }
       let sleepFilled = false;
       let weightFilled = false;
       setValues((prev) => {
         const next = applyHealthPrefill(prev, prefill, {
-          weightUnit: weightUnitLabel === 'lbs' ? 'lb' : 'kg',
+          weightUnit: weightUnitLabel === t('lbs') ? 'lb' : 'kg',
         });
         sleepFilled = !prev.sleepHours.trim() && Boolean(next.sleepHours);
         weightFilled = !prev.weight.trim() && Boolean(next.weight);
@@ -144,10 +145,10 @@ export function WellnessCheckinSheet({
       if (sleepFilled) setSleepAutoSynced(true);
       if (weightFilled) setWeightAutoSynced(true);
       hapticSuccess();
-      setHealthHint('Prefilled from Health');
+      setHealthHint(t('Prefilled from Health'));
     } catch (err) {
       hapticError();
-      setError(friendlyError(err, 'Could not read Health data'));
+      setError(friendlyError(err, t('Could not read Health data')));
     } finally {
       setHealthBusy(false);
     }
@@ -156,13 +157,17 @@ export function WellnessCheckinSheet({
   const onSave = async () => {
     if (!formHasContent(values)) {
       hapticError();
-      setError('Select at least one metric before saving.');
+      setError(t('Select at least one metric before saving.'));
       return;
     }
     const invalid = logFormInvalidFields(values);
     if (invalid.length > 0) {
       hapticError();
-      setError(`Enter a number for ${invalid.map((field) => FIELD_LABELS[field]).join(' and ')}.`);
+      setError(
+        t('Enter a number for: {fields}.', {
+          fields: invalid.map((field) => FIELD_LABELS[field]).join(', '),
+        }),
+      );
       return;
     }
     const edited = editedLogFields(values, draft.opened);
@@ -178,7 +183,7 @@ export function WellnessCheckinSheet({
       );
       hapticSuccess();
       if (result.queuedOffline) {
-        setSaveNotice('Saved offline — will sync when you’re back online.');
+        setSaveNotice(t('Saved offline — will sync when you’re back online.'));
         if (offlineCloseTimer.current) clearTimeout(offlineCloseTimer.current);
         offlineCloseTimer.current = setTimeout(() => {
           offlineCloseTimer.current = null;
@@ -189,7 +194,7 @@ export function WellnessCheckinSheet({
       onClose();
     } catch (err) {
       hapticError();
-      setError(friendlyError(err, 'Save failed'));
+      setError(friendlyError(err, t('Save failed')));
     }
   };
 
@@ -203,7 +208,7 @@ export function WellnessCheckinSheet({
           className="flex-1"
           onPress={onClose}
           accessibilityRole="button"
-          accessibilityLabel="Dismiss"
+          accessibilityLabel={t('Dismiss')}
         />
         <View
           testID="wellness-checkin-sheet"
@@ -214,12 +219,14 @@ export function WellnessCheckinSheet({
 
           <View className="mb-2 flex-row items-center justify-between">
             <View>
-              <Text className="text-xl font-bold text-text-primary">Daily Wellness Check-in</Text>
-              <Text className="text-xs text-text-muted">Target completion &lt; 20 seconds</Text>
+              <Text className="text-xl font-bold text-text-primary">
+                {t('Daily Wellness Check-in')}
+              </Text>
+              <Text className="text-xs text-text-muted">{t('Target completion < 20 seconds')}</Text>
             </View>
 
             <Pressable hitSlop={8} onPress={onClose} className="p-1 active:opacity-70">
-              <Text className="text-base font-semibold text-text-muted">Cancel</Text>
+              <Text className="text-base font-semibold text-text-muted">{t('Cancel')}</Text>
             </Pressable>
           </View>
 
@@ -227,40 +234,40 @@ export function WellnessCheckinSheet({
             {/* Health Sync Trigger */}
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel="Prefill from Health"
+              accessibilityLabel={t('Prefill from Health')}
               className="mb-1 mt-2 self-start rounded-full border border-border bg-card px-3 py-1.5 active:opacity-70"
               disabled={healthBusy}
               onPress={() => void onPrefillFromHealth()}
             >
               <Text className="text-xs font-semibold text-brand">
-                {healthBusy ? 'Reading Health…' : '⚡ Prefill from Health Sync'}
+                {healthBusy ? t('Reading Health…') : t('⚡ Prefill from Health Sync')}
               </Text>
             </Pressable>
             {healthHint ? <Text className="mb-2 text-xs text-text-muted">{healthHint}</Text> : null}
 
             <WellnessScoreCard
-              label="Mood"
+              label={t('Mood')}
               help={getMoodLabel(values.mood ?? 5)}
               value={values.mood}
               tintColor={theme.brandOnSurface}
               onChange={updateSubjective('mood')}
             />
             <WellnessScoreCard
-              label="Stress"
+              label={t('Stress')}
               help={getStressLabel(values.stress ?? 5)}
               value={values.stress}
               tintColor={theme.modifyOnSurface}
               onChange={updateSubjective('stress')}
             />
             <WellnessScoreCard
-              label="Fatigue"
+              label={t('Fatigue')}
               help={getFatigueHelp(values.fatigue ?? 5)}
               value={values.fatigue}
               tintColor={theme.textMuted}
               onChange={updateSubjective('fatigue')}
             />
             <WellnessScoreCard
-              label="Soreness"
+              label={t('Soreness')}
               help={getSorenessHelp(values.soreness ?? 5)}
               value={values.soreness}
               tintColor={theme.dangerOnSurface}
@@ -292,7 +299,7 @@ export function WellnessCheckinSheet({
           <Button
             testID="wellness-checkin-save"
             className="mt-4"
-            label="Save Check-in"
+            label={t('Save Check-in')}
             onPress={() => void onSave()}
             loading={saveMutation.isPending}
             disabled={!formHasContent(values) || saveNotice != null}

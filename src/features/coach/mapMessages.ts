@@ -17,6 +17,7 @@ import {
   type ToolOutcomeStatus,
   type ToolOutcomeSummary,
 } from './types';
+import { t, tTerm } from '@/src/i18n';
 
 export function isActiveTurnStatus(status: string | null | undefined): boolean {
   return ACTIVE_TURN_STATUSES.includes(status as (typeof ACTIVE_TURN_STATUSES)[number]);
@@ -273,10 +274,12 @@ export function extractPendingApprovals(message: CoachUIMessage): PendingChatApp
 }
 
 export function humanizeToolName(toolName: string): string {
-  return toolName
-    .replace(/^tool-/, '')
-    .replace(/_/g, ' ')
-    .replace(/\b\w/g, (char) => char.toUpperCase());
+  return tTerm(
+    toolName
+      .replace(/^tool-/, '')
+      .replace(/_/g, ' ')
+      .replace(/\b\w/g, (char) => char.toUpperCase()),
+  );
 }
 
 export function resolveToolDomain(toolName: string): ToolDomain {
@@ -386,44 +389,44 @@ function resolveToolPartStatus(part: {
 }
 
 function curatedSuccessCopy(toolName: string): string | null {
-  if (toolName === 'log_nutrition_meal') return 'Meal logged to your nutrition diary.';
-  if (toolName === 'log_hydration_intake') return 'Hydration updated.';
-  if (toolName === 'get_nutrition_log') return 'Checked your nutrition log.';
-  if (toolName === 'get_daily_fueling_status') return 'Checked your fueling status.';
-  if (NUTRITION_TOOL_NAMES.has(toolName)) return 'Nutrition log updated.';
-  if (toolName === 'record_wellness_event') return 'Recovery event logged.';
-  if (toolName === 'update_wellness_event') return 'Recovery event updated.';
-  if (toolName === 'delete_wellness_event') return 'Recovery event removed.';
-  if (RECOVERY_TOOL_NAMES.has(toolName)) return 'Recovery context updated.';
-  if (toolName === 'get_wellness_metrics') return 'Checked your recovery metrics.';
-  if (toolName === 'get_wellness_events') return 'Checked your recovery events.';
-  if (WELLNESS_TOOL_NAMES.has(toolName)) return 'Wellness check saved.';
-  if (toolName === 'recommend_workout') return 'Workout recommendation ready.';
-  if (toolName === 'get_recommendation_details') return 'Checked recommendation details.';
-  if (toolName === 'list_pending_recommendations') return 'Checked pending recommendations.';
-  if (RECOMMENDATION_TOOL_NAMES.has(toolName)) return 'Recommendation updated.';
-  if (toolName === 'create_planned_workout') return 'Planned session created.';
-  if (toolName === 'update_planned_workout') return 'Planned session updated.';
-  if (toolName === 'reschedule_planned_workout') return 'Planned session moved.';
-  if (toolName === 'get_planned_workouts') return 'Checked your planned sessions.';
-  if (toolName === 'get_planned_workout_details') return 'Checked planned session details.';
-  if (PLANNED_TOOL_NAMES.has(toolName)) return 'Training plan updated.';
-  if (toolName === 'get_recent_workouts') return 'Checked your recent workouts.';
-  if (toolName === 'search_workouts') return 'Searched your workouts.';
-  if (toolName === 'get_workout_details') return 'Checked workout details.';
-  if (ACTIVITY_TOOL_NAMES.has(toolName)) return 'Workout history updated.';
+  if (toolName === 'log_nutrition_meal') return t('Meal logged to your nutrition diary.');
+  if (toolName === 'log_hydration_intake') return t('Hydration updated.');
+  if (toolName === 'get_nutrition_log') return t('Checked your nutrition log.');
+  if (toolName === 'get_daily_fueling_status') return t('Checked your fueling status.');
+  if (NUTRITION_TOOL_NAMES.has(toolName)) return t('Nutrition log updated.');
+  if (toolName === 'record_wellness_event') return t('Recovery event logged.');
+  if (toolName === 'update_wellness_event') return t('Recovery event updated.');
+  if (toolName === 'delete_wellness_event') return t('Recovery event removed.');
+  if (RECOVERY_TOOL_NAMES.has(toolName)) return t('Recovery context updated.');
+  if (toolName === 'get_wellness_metrics') return t('Checked your recovery metrics.');
+  if (toolName === 'get_wellness_events') return t('Checked your recovery events.');
+  if (WELLNESS_TOOL_NAMES.has(toolName)) return t('Wellness check saved.');
+  if (toolName === 'recommend_workout') return t('Workout recommendation ready.');
+  if (toolName === 'get_recommendation_details') return t('Checked recommendation details.');
+  if (toolName === 'list_pending_recommendations') return t('Checked pending recommendations.');
+  if (RECOMMENDATION_TOOL_NAMES.has(toolName)) return t('Recommendation updated.');
+  if (toolName === 'create_planned_workout') return t('Planned session created.');
+  if (toolName === 'update_planned_workout') return t('Planned session updated.');
+  if (toolName === 'reschedule_planned_workout') return t('Planned session moved.');
+  if (toolName === 'get_planned_workouts') return t('Checked your planned sessions.');
+  if (toolName === 'get_planned_workout_details') return t('Checked planned session details.');
+  if (PLANNED_TOOL_NAMES.has(toolName)) return t('Training plan updated.');
+  if (toolName === 'get_recent_workouts') return t('Checked your recent workouts.');
+  if (toolName === 'search_workouts') return t('Searched your workouts.');
+  if (toolName === 'get_workout_details') return t('Checked workout details.');
+  if (ACTIVITY_TOOL_NAMES.has(toolName)) return t('Workout history updated.');
   return null;
 }
 
 function outcomeMessage(toolName: string, status: ToolOutcomeStatus): string {
   const label = humanizeToolName(toolName);
   if (status === 'denied') {
-    return `${label} was not applied.`;
+    return t('{label} was not applied.', { label });
   }
   if (status === 'failure') {
-    return `Couldn't complete ${label}. Try again in chat or use Log.`;
+    return t("Couldn't complete {label}. Try again in chat or use Log.", { label });
   }
-  return curatedSuccessCopy(toolName) || `Coach updated ${label}.`;
+  return curatedSuccessCopy(toolName) || t('Coach updated {label}.', { label });
 }
 
 /**

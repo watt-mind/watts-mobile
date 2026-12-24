@@ -12,6 +12,7 @@
  */
 
 import { parseDecimal } from './parseDecimal';
+import { t } from '@/src/i18n';
 
 /** Reference distance a mm:ss pace is measured over. */
 export type PaceUnit = 'per-km' | 'per-mile' | 'per-100m';
@@ -51,11 +52,11 @@ export function paceUnitLabel(unit: PaceUnit): string {
 export function paceUnitDistanceName(unit: PaceUnit): string {
   switch (unit) {
     case 'per-mile':
-      return 'mile';
+      return t('mile');
     case 'per-100m':
       return '100 m';
     default:
-      return 'km';
+      return t('km');
   }
 }
 

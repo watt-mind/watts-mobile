@@ -54,6 +54,7 @@ import {
   usePlanWeekSessionsQuery,
   useReplanStructureMutation,
 } from './usePlans';
+import { t, tn } from '@/src/i18n';
 
 type SessionEditorContext =
   | {
@@ -300,15 +301,15 @@ export function PlanTrainingSegment({
   const confirmDeleteSession = (item: PlannedListItem) => {
     if (busyMsg) return;
     Alert.alert(
-      'Delete session?',
-      `"${item.title}" will be removed from your plan. This cannot be undone.`,
+      t('Delete session?'),
+      t('"{title}" will be removed from your plan. This cannot be undone.', { title: item.title }),
       [
-        { text: 'Cancel', style: 'cancel' },
+        { text: t('Cancel'), style: 'cancel' },
         {
-          text: 'Delete',
+          text: t('Delete'),
           style: 'destructive',
           onPress: () => {
-            void runBusy('Deleting session', () => deletePlanned.mutateAsync(item.id));
+            void runBusy(t('Deleting session'), () => deletePlanned.mutateAsync(item.id));
           },
         },
       ],
@@ -348,7 +349,7 @@ export function PlanTrainingSegment({
     } catch (err) {
       if (controller.signal.aborted) return;
       hapticError();
-      setActionError(friendlyError(err, 'Something went wrong'));
+      setActionError(friendlyError(err, t('Something went wrong')));
     } finally {
       if (busyAbortRef.current === controller) {
         busyAbortRef.current = null;
@@ -359,11 +360,11 @@ export function PlanTrainingSegment({
 
   const generateMissingStructures = () => {
     if (needsStructureIds.length === 0) return;
-    void runBusy('Generating structures', (signal) =>
+    void runBusy(t('Generating structures'), (signal) =>
       genWeekStructures.mutateAsync({
         ids: needsStructureIds,
         onProgress: (done, total) => {
-          setBusyMsg(`Generating structures (${done}/${total})`);
+          setBusyMsg(t('Generating structures ({done}/{total})', { done, total }));
         },
         signal,
       }),
@@ -386,10 +387,10 @@ export function PlanTrainingSegment({
       <View className="gap-3 px-6 pt-4">
         <View className="rounded-xl border border-danger/40 bg-tint-error p-4">
           <Text className="text-base text-danger">
-            {friendlyError(error, 'Failed to load plan')}
+            {friendlyError(error, t('Failed to load plan'))}
           </Text>
           <Pressable className="mt-3" hitSlop={8} onPress={onRetry}>
-            <Text className="text-sm font-semibold text-brand">Retry</Text>
+            <Text className="text-sm font-semibold text-brand">{t('Retry')}</Text>
           </Pressable>
         </View>
       </View>
@@ -399,13 +400,14 @@ export function PlanTrainingSegment({
   if (!shell) {
     return (
       <View testID="plan-training-empty" className="gap-4 px-6 pt-6">
-        <Text className="text-2xl font-semibold text-text-primary">No active plan</Text>
+        <Text className="text-2xl font-semibold text-text-primary">{t('No active plan')}</Text>
         <Text className="text-sm text-text-muted">
-          Create a training plan to see your season, this week’s sessions, and adjust when life
-          blows up.
+          {t(
+            'Create a training plan to see your season, this week’s sessions, and adjust when life blows up.',
+          )}
         </Text>
         <Button
-          label="Create plan"
+          label={t('Create plan')}
           onPress={() => router.push(APP_HREFS.planCreate as Href)}
           testID="plan-create-cta"
         />
@@ -431,9 +433,9 @@ export function PlanTrainingSegment({
     busy: string,
   ) => {
     Alert.alert(title, message, [
-      { text: 'Cancel', style: 'cancel' },
+      { text: t('Cancel'), style: 'cancel' },
       {
-        text: title.includes('Push') ? 'Push forward' : 'Recalculate',
+        text: t('Recalculate'),
         onPress: () =>
           void runBusy(busy, (signal) =>
             adapt.mutateAsync({ planId: shell.id, adaptationType, signal }),
@@ -451,49 +453,49 @@ export function PlanTrainingSegment({
   const thisWeekActions = [
     {
       id: 'tune',
-      label: 'Tune this week',
-      hint: 'Focus, volume, TSS, recovery',
+      label: t('Tune this week'),
+      hint: t('Focus, volume, TSS, recovery'),
       onPress: openWeekTune,
     },
     {
       id: 'gen-week',
-      label: 'Generate week',
-      hint: 'Optional instructions for AI workouts',
+      label: t('Generate week'),
+      hint: t('Optional instructions for AI workouts'),
       onPress: () => setAiWeekOpen(true),
     },
     {
       id: 'gen-structures',
-      label: 'Generate structures for week',
+      label: t('Generate structures for week'),
       hint:
         needsStructureIds.length > 0
-          ? `${needsStructureIds.length} without intervals`
-          : 'All sessions already have structure',
+          ? tn(needsStructureIds.length, '{count} without intervals', '{count} without intervals')
+          : t('All sessions already have structure'),
       disabled: needsStructureIds.length === 0,
       onPress: generateMissingStructures,
     },
     {
       id: 'gen-phase',
-      label: 'Generate phase workouts',
-      hint: 'Fill the current block',
+      label: t('Generate phase workouts'),
+      hint: t('Fill the current block'),
       disabled: !weekMeta?.blockId,
       onPress: () => {
         const blockId = weekMeta?.blockId;
         if (!blockId) return;
-        void runBusy('Generating phase workouts', (signal) =>
+        void runBusy(t('Generating phase workouts'), (signal) =>
           genBlock.mutateAsync({ blockId, signal }),
         );
       },
     },
     {
       id: 'recalc',
-      label: 'Recalculate remaining week',
-      hint: 'May replace upcoming sessions',
+      label: t('Recalculate remaining week'),
+      hint: t('May replace upcoming sessions'),
       onPress: () =>
         confirmAdapt(
-          'Recalculate remaining week?',
-          'Upcoming sessions this week may be replaced.',
+          t('Recalculate remaining week?'),
+          t('Upcoming sessions this week may be replaced.'),
           'RECALCULATE_WEEK',
-          'Recalculating week',
+          t('Recalculating week'),
         ),
     },
   ];
@@ -501,21 +503,21 @@ export function PlanTrainingSegment({
   const seasonActions = [
     {
       id: 'edit-blocks',
-      label: 'Edit blocks',
-      hint: 'Reorder phases and durations',
+      label: t('Edit blocks'),
+      hint: t('Reorder phases and durations'),
       onPress: () => router.push(APP_HREFS.planBlocks as Href),
     },
     {
       id: 'replan',
-      label: 'Replan structure',
+      label: t('Replan structure'),
       onPress: () => {
         Alert.alert(
-          'Replan structure?',
-          'Phase structure will be sent to the server as currently listed.',
+          t('Replan structure?'),
+          t('Phase structure will be sent to the server as currently listed.'),
           [
-            { text: 'Cancel', style: 'cancel' },
+            { text: t('Cancel'), style: 'cancel' },
             {
-              text: 'Replan',
+              text: t('Replan'),
               onPress: () => {
                 const blocks = shell.blocks.map((b, i) => ({
                   id: b.id,
@@ -525,7 +527,7 @@ export function PlanTrainingSegment({
                   durationWeeks: b.durationWeeks,
                   order: b.order ?? i,
                 }));
-                void runBusy('Replanning structure', () =>
+                void runBusy(t('Replanning structure'), () =>
                   replan.mutateAsync({ planId: shell.id, blocks }),
                 );
               },
@@ -536,35 +538,39 @@ export function PlanTrainingSegment({
     },
     {
       id: 'start-new',
-      label: 'Start new plan',
-      hint: 'Abandon current plan, then create',
+      label: t('Start new plan'),
+      hint: t('Abandon current plan, then create'),
       destructive: true,
       onPress: () => {
-        Alert.alert('Start new plan?', 'This abandons the current plan and opens the generator.', [
-          { text: 'Cancel', style: 'cancel' },
-          {
-            text: 'Abandon & create',
-            style: 'destructive',
-            onPress: () =>
-              void runBusy('Abandoning plan', async () => {
-                await abandon.mutateAsync(shell.id);
-                router.push(APP_HREFS.planCreate as Href);
-              }),
-          },
-        ]);
+        Alert.alert(
+          t('Start new plan?'),
+          t('This abandons the current plan and opens the generator.'),
+          [
+            { text: t('Cancel'), style: 'cancel' },
+            {
+              text: t('Abandon & create'),
+              style: 'destructive',
+              onPress: () =>
+                void runBusy(t('Abandoning plan'), async () => {
+                  await abandon.mutateAsync(shell.id);
+                  router.push(APP_HREFS.planCreate as Href);
+                }),
+            },
+          ],
+        );
       },
     },
     {
       id: 'abandon',
-      label: 'Abandon plan',
+      label: t('Abandon plan'),
       destructive: true,
       onPress: () => {
-        Alert.alert('Abandon plan?', 'Future AI workouts will be cleared.', [
-          { text: 'Cancel', style: 'cancel' },
+        Alert.alert(t('Abandon plan?'), t('Future AI workouts will be cleared.'), [
+          { text: t('Cancel'), style: 'cancel' },
           {
-            text: 'Abandon',
+            text: t('Abandon'),
             style: 'destructive',
-            onPress: () => void runBusy('Abandoning plan', () => abandon.mutateAsync(shell.id)),
+            onPress: () => void runBusy(t('Abandoning plan'), () => abandon.mutateAsync(shell.id)),
           },
         ]);
       },
@@ -586,12 +592,12 @@ export function PlanTrainingSegment({
         {strategyLabel ? <Text className="text-sm text-text-muted">{strategyLabel}</Text> : null}
         {shell.provisionalHint || hasUsableData === false ? (
           <Text className="mt-1 text-sm text-modify">
-            Provisional — coaching improves after Health Sync or a connected app.
+            {t('Provisional — coaching improves after Health Sync or a connected app.')}
           </Text>
         ) : null}
         {weekIsPast ? (
           <Text className="mt-1 text-sm text-modify">
-            Showing a past plan week — browse weeks or start a new plan when you’re ready.
+            {t('Showing a past plan week — browse weeks or start a new plan when you’re ready.')}
           </Text>
         ) : null}
       </View>
@@ -599,7 +605,7 @@ export function PlanTrainingSegment({
       {shell.coachNotes ? (
         <View className="rounded-xl border border-border bg-card/60 p-3">
           <Text className="text-xs font-semibold uppercase tracking-widest text-text-muted">
-            Coach note
+            {t('Coach note')}
           </Text>
           <Text className="mt-1 text-sm text-text-body">{shell.coachNotes}</Text>
         </View>
@@ -616,7 +622,7 @@ export function PlanTrainingSegment({
 
       <View className="gap-2">
         <Button
-          label="Adjust plan"
+          label={t('Adjust plan')}
           variant="secondary"
           onPress={showAdjustMenu}
           disabled={Boolean(busyMsg)}
@@ -624,7 +630,7 @@ export function PlanTrainingSegment({
         />
         {weekIsPast && weekIndex >= Math.max(0, weeks.length - 1) ? (
           <Button
-            label="Create plan"
+            label={t('Create plan')}
             onPress={() => router.push(APP_HREFS.planCreate as Href)}
             testID="plan-create-from-past"
           />
@@ -632,7 +638,9 @@ export function PlanTrainingSegment({
         {busyMsg ? (
           <Text className="text-sm text-brand" testID="plan-busy">
             {busyMsg}
-            {busyElapsedDisplay >= 8 ? ` · still working (${busyElapsedDisplay}s)` : '…'}
+            {busyElapsedDisplay >= 8
+              ? ` · ${t('still working ({seconds}s)', { seconds: busyElapsedDisplay })}`
+              : '…'}
           </Text>
         ) : null}
       </View>
@@ -640,7 +648,7 @@ export function PlanTrainingSegment({
       {moveUndo ? (
         <View className="flex-row items-center justify-between rounded-xl border border-border bg-card/70 px-3 py-2.5">
           <Text className="mr-3 min-w-0 flex-1 text-sm text-text-muted" numberOfLines={2}>
-            Moved {moveUndo.title}
+            {t('Moved {title}', { title: moveUndo.title })}
           </Text>
           <AnimatedPressable
             hitSlop={8}
@@ -648,29 +656,31 @@ export function PlanTrainingSegment({
             onPress={() => {
               const undo = moveUndo;
               setMoveUndo(null);
-              void runBusy('Undoing move', () =>
+              void runBusy(t('Undoing move'), () =>
                 movePlanned.mutateAsync({ id: undo.id, date: undo.previousDate }),
               );
             }}
             accessibilityRole="button"
-            accessibilityLabel="Undo move"
+            accessibilityLabel={t('Undo move')}
           >
-            <Text className="text-sm font-semibold text-brand">Undo</Text>
+            <Text className="text-sm font-semibold text-brand">{t('Undo')}</Text>
           </AnimatedPressable>
         </View>
       ) : null}
 
       {nutritionEmpty ? (
         <View className="rounded-xl border border-border bg-card/60 p-3">
-          <Text className="text-sm text-text-muted">No meals planned for this week yet.</Text>
+          <Text className="text-sm text-text-muted">
+            {t('No meals planned for this week yet.')}
+          </Text>
           <AnimatedPressable
             hitSlop={8}
             className="mt-2 self-start"
             onPress={() => onOpenNutrition?.()}
             accessibilityRole="button"
-            accessibilityLabel="Open Nutrition plan"
+            accessibilityLabel={t('Open Nutrition plan')}
           >
-            <Text className="text-sm font-semibold text-brand">Fuel this week</Text>
+            <Text className="text-sm font-semibold text-brand">{t('Fuel this week')}</Text>
           </AnimatedPressable>
         </View>
       ) : null}
@@ -695,27 +705,29 @@ export function PlanTrainingSegment({
                 setWeekIndex((i) => Math.max(0, i - 1));
               }}
               accessibilityRole="button"
-              accessibilityLabel="Previous plan week"
+              accessibilityLabel={t('Previous plan week')}
             >
               <Text
                 className={`text-sm font-semibold ${
                   weekIndex <= 0 ? 'text-text-muted' : 'text-brand'
                 }`}
               >
-                Previous
+                {t('Previous')}
               </Text>
             </AnimatedPressable>
             <View className="items-center px-2">
-              <Text className="text-sm font-semibold text-text-primary">{weekRange ?? 'Week'}</Text>
+              <Text className="text-sm font-semibold text-text-primary">
+                {weekRange ?? t('Week')}
+              </Text>
               {browsingAway ? (
                 <AnimatedPressable
                   hitSlop={8}
                   onPress={jumpToCurrentWeek}
                   accessibilityRole="button"
-                  accessibilityLabel="Jump to this week"
+                  accessibilityLabel={t('Jump to this week')}
                   className="mt-1"
                 >
-                  <Text className="text-xs font-semibold text-brand">This week</Text>
+                  <Text className="text-xs font-semibold text-brand">{t('This week')}</Text>
                 </AnimatedPressable>
               ) : null}
             </View>
@@ -727,21 +739,21 @@ export function PlanTrainingSegment({
                 setWeekIndex((i) => Math.min(weeks.length - 1, i + 1));
               }}
               accessibilityRole="button"
-              accessibilityLabel="Next plan week"
+              accessibilityLabel={t('Next plan week')}
             >
               <Text
                 className={`text-sm font-semibold ${
                   weekIndex >= weeks.length - 1 ? 'text-text-muted' : 'text-brand'
                 }`}
               >
-                Next
+                {t('Next')}
               </Text>
             </AnimatedPressable>
           </View>
         ) : null}
 
         <Text className="mb-2 text-xs font-semibold uppercase tracking-widest text-text-muted">
-          {weekContainsToday ? 'This week' : 'Plan week'}
+          {weekContainsToday ? t('This week') : t('Plan week')}
           {weekRange && weeks.length <= 1 ? ` · ${weekRange}` : ''}
         </Text>
 
@@ -762,17 +774,18 @@ export function PlanTrainingSegment({
         ) : weekSessions.length === 0 ? (
           <View className="gap-3" testID="plan-week-empty">
             <Text className="text-sm text-text-muted">
-              No sessions in this week yet. Generate a week of workouts, add one, or browse
-              Upcoming.
+              {t(
+                'No sessions in this week yet. Generate a week of workouts, add one, or browse Upcoming.',
+              )}
             </Text>
             <Button
-              label="Generate week"
+              label={t('Generate week')}
               disabled={Boolean(busyMsg) || !weekMeta}
               onPress={() => setAiWeekOpen(true)}
               testID="plan-generate-week-cta"
             />
             <Button
-              label="Add session"
+              label={t('Add session')}
               variant="secondary"
               disabled={Boolean(busyMsg) || !weekMeta}
               onPress={openAddSession}
@@ -782,9 +795,9 @@ export function PlanTrainingSegment({
               hitSlop={8}
               onPress={() => router.push(APP_HREFS.upcoming as Href)}
               accessibilityRole="button"
-              accessibilityLabel="Open Upcoming"
+              accessibilityLabel={t('Open Upcoming')}
             >
-              <Text className="text-sm font-semibold text-brand">Open Upcoming</Text>
+              <Text className="text-sm font-semibold text-brand">{t('Open Upcoming')}</Text>
             </AnimatedPressable>
           </View>
         ) : (
@@ -795,11 +808,11 @@ export function PlanTrainingSegment({
                 disabled={Boolean(busyMsg) || !weekMeta}
                 onPress={openAddSession}
                 accessibilityRole="button"
-                accessibilityLabel="Add session"
+                accessibilityLabel={t('Add session')}
                 className="self-start py-1"
                 testID="plan-add-session"
               >
-                <Text className="text-sm font-semibold text-brand">Add session</Text>
+                <Text className="text-sm font-semibold text-brand">{t('Add session')}</Text>
               </AnimatedPressable>
               {needsStructureIds.length > 0 ? (
                 <AnimatedPressable
@@ -807,11 +820,11 @@ export function PlanTrainingSegment({
                   disabled={Boolean(busyMsg)}
                   onPress={generateMissingStructures}
                   accessibilityRole="button"
-                  accessibilityLabel="Generate structures for week"
+                  accessibilityLabel={t('Generate structures for week')}
                   className="self-start py-1"
                 >
                   <Text className="text-sm font-semibold text-brand">
-                    Generate structures ({needsStructureIds.length})
+                    {t('Generate structures ({count})', { count: needsStructureIds.length })}
                   </Text>
                 </AnimatedPressable>
               ) : null}
@@ -837,7 +850,7 @@ export function PlanTrainingSegment({
                 onGenerateStructure={
                   !item.structureChartBlocks || item.structureChartBlocks.length < 2
                     ? () =>
-                        void runBusy('Generating structure', (signal) =>
+                        void runBusy(t('Generating structure'), (signal) =>
                           genStructure.mutateAsync({ plannedWorkoutId: item.id, signal }),
                         )
                     : undefined
@@ -861,15 +874,20 @@ export function PlanTrainingSegment({
         keyboard
         testID="plan-tune-week-sheet"
       >
-        <Text className="mb-3 text-lg font-semibold text-text-primary">Tune week</Text>
-        <Field label="Focus" value={focusLabel} onChangeText={setFocusLabel} />
+        <Text className="mb-3 text-lg font-semibold text-text-primary">{t('Tune week')}</Text>
+        <Field label={t('Focus')} value={focusLabel} onChangeText={setFocusLabel} />
         <Field
-          label="Volume (minutes)"
+          label={t('Volume (minutes)')}
           value={volumeMins}
           onChangeText={setVolumeMins}
           keyboardType="number-pad"
         />
-        <Field label="TSS target" value={tss} onChangeText={setTss} keyboardType="number-pad" />
+        <Field
+          label={t('TSS target')}
+          value={tss}
+          onChangeText={setTss}
+          keyboardType="number-pad"
+        />
         <AnimatedPressable
           className="mb-4 flex-row items-center gap-2"
           hitSlop={8}
@@ -879,7 +897,7 @@ export function PlanTrainingSegment({
           }}
           accessibilityRole="checkbox"
           accessibilityState={{ checked: isRecovery }}
-          accessibilityLabel="Recovery week"
+          accessibilityLabel={t('Recovery week')}
         >
           <View
             className={`h-5 w-5 items-center justify-center rounded border ${
@@ -890,19 +908,19 @@ export function PlanTrainingSegment({
               <AppSymbol sf="checkmark" size={12} tintColor={theme.ink} fallback="" />
             ) : null}
           </View>
-          <Text className="text-sm text-text-primary">Recovery week</Text>
+          <Text className="text-sm text-text-primary">{t('Recovery week')}</Text>
         </AnimatedPressable>
         {weekTargetsInvalid ? (
           <Text accessibilityRole="alert" className="mb-3 text-sm text-danger">
-            Enter valid numbers for volume and TSS.
+            {t('Enter valid numbers for volume and TSS.')}
           </Text>
         ) : null}
         <Button
-          label="Save"
+          label={t('Save')}
           disabled={Boolean(busyMsg) || weekTargetsInvalid}
           onPress={() => {
             if (!weekMeta) return;
-            void runBusy('Saving week', async () => {
+            void runBusy(t('Saving week'), async () => {
               await patchWeek.mutateAsync({
                 weekId: weekMeta.id,
                 input: {
@@ -917,7 +935,7 @@ export function PlanTrainingSegment({
           }}
         />
         <View className="mt-3">
-          <Button label="Cancel" variant="secondary" onPress={() => setWeekTuneOpen(false)} />
+          <Button label={t('Cancel')} variant="secondary" onPress={() => setWeekTuneOpen(false)} />
         </View>
       </BottomSheet>
 
@@ -927,24 +945,24 @@ export function PlanTrainingSegment({
         keyboard
         testID="plan-generate-week-sheet"
       >
-        <Text className="mb-3 text-lg font-semibold text-text-primary">Generate week</Text>
+        <Text className="mb-3 text-lg font-semibold text-text-primary">{t('Generate week')}</Text>
         <Text className="mb-2 text-sm text-text-muted">
-          Optional instructions for this week’s workouts.
+          {t('Optional instructions for this week’s workouts.')}
         </Text>
         <TextInput
           className="mb-4 min-h-[80px] rounded-xl border border-border-strong bg-card px-3 py-2 text-text-primary"
           multiline
           value={aiInstructions}
           onChangeText={setAiInstructions}
-          placeholder="e.g. Keep Tuesday easy, race Saturday"
+          placeholder={t('e.g. Keep Tuesday easy, race Saturday')}
           placeholderTextColor={theme.textMuted}
         />
         <Button
-          label="Generate"
+          label={t('Generate')}
           disabled={Boolean(busyMsg)}
           onPress={() => {
             if (!weekMeta) return;
-            void runBusy('Generating week', async (signal) => {
+            void runBusy(t('Generating week'), async (signal) => {
               await genWeek.mutateAsync({
                 blockId: weekMeta.blockId,
                 weekId: weekMeta.id,
@@ -957,7 +975,7 @@ export function PlanTrainingSegment({
           }}
         />
         <View className="mt-3">
-          <Button label="Cancel" variant="secondary" onPress={() => setAiWeekOpen(false)} />
+          <Button label={t('Cancel')} variant="secondary" onPress={() => setAiWeekOpen(false)} />
         </View>
       </BottomSheet>
 
@@ -972,9 +990,9 @@ export function PlanTrainingSegment({
         onClose={() => setMoveTarget(null)}
         testID="plan-move-workout-sheet"
       >
-        <Text className="mb-3 text-lg font-semibold text-text-primary">Move workout</Text>
+        <Text className="mb-3 text-lg font-semibold text-text-primary">{t('Move workout')}</Text>
         <Text className="mb-3 text-sm text-text-muted">{moveTarget?.title}</Text>
-        <Text className="mb-2 text-sm font-medium text-text-muted">New day</Text>
+        <Text className="mb-2 text-sm font-medium text-text-muted">{t('New day')}</Text>
         <View className="mb-4 flex-row flex-wrap gap-2">
           {moveDayKeys.map((key) => {
             const selected = moveDate === key;
@@ -1002,18 +1020,18 @@ export function PlanTrainingSegment({
           })}
         </View>
         <Button
-          label="Move"
+          label={t('Move')}
           disabled={Boolean(busyMsg)}
           onPress={() => {
             if (!moveTarget || !moveDate) {
-              setActionError('Pick a day');
+              setActionError(t('Pick a day'));
               hapticError();
               return;
             }
             const previousDate = localDateKey(moveTarget.date);
             const target = moveTarget;
             const nextDate = moveDate;
-            void runBusy('Moving workout', async () => {
+            void runBusy(t('Moving workout'), async () => {
               await movePlanned.mutateAsync({ id: target.id, date: nextDate });
               setMoveTarget(null);
               if (previousDate && previousDate !== nextDate) {
@@ -1027,7 +1045,7 @@ export function PlanTrainingSegment({
           }}
         />
         <View className="mt-3">
-          <Button label="Cancel" variant="secondary" onPress={() => setMoveTarget(null)} />
+          <Button label={t('Cancel')} variant="secondary" onPress={() => setMoveTarget(null)} />
         </View>
       </BottomSheet>
     </View>
@@ -1099,10 +1117,10 @@ function SessionRow({
   const isToday = Boolean(dayKey && dayKey === todayKey);
   const meta = [
     dayKey ? formatDayChipLabel(dayKey) : null,
-    isToday ? 'Today' : null,
+    isToday ? t('Today') : null,
     humanizeWorkoutType(item.type),
     formatDuration(item.durationSec),
-    item.tss != null ? `TSS ${Math.round(item.tss)}` : null,
+    item.tss != null ? t('TSS {tss}', { tss: Math.round(item.tss) }) : null,
   ]
     .filter(Boolean)
     .join(' · ');
@@ -1114,13 +1132,13 @@ function SessionRow({
     showActionSheet({
       title: item.title,
       options: [
-        { label: 'Edit', onPress: onEdit },
-        { label: 'Move', onPress: onMove },
+        { label: t('Edit'), onPress: onEdit },
+        { label: t('Move'), onPress: onMove },
         ...(onGenerateStructure
-          ? [{ label: 'Generate structure', onPress: onGenerateStructure }]
+          ? [{ label: t('Generate structure'), onPress: onGenerateStructure }]
           : []),
-        { label: 'Delete', style: 'destructive' as const, onPress: onDelete },
-        { label: 'Cancel', style: 'cancel' as const },
+        { label: t('Delete'), style: 'destructive' as const, onPress: onDelete },
+        { label: t('Cancel'), style: 'cancel' as const },
       ],
     });
   };
@@ -1136,7 +1154,7 @@ function SessionRow({
           className="min-w-0 flex-1 flex-row items-center gap-3"
           accessibilityRole="button"
           accessibilityLabel={item.title}
-          accessibilityHint="Long press for session actions"
+          accessibilityHint={t('Long press for session actions')}
         >
           <SportIcon type={item.type} size={14} />
           <View className="min-w-0 flex-1">
@@ -1157,7 +1175,7 @@ function SessionRow({
           onPress={showMore}
           disabled={busy}
           accessibilityRole="button"
-          accessibilityLabel="Session actions"
+          accessibilityLabel={t('Session actions')}
           className="px-1 py-1"
         >
           <Text className="text-lg font-semibold leading-5 text-brand">···</Text>

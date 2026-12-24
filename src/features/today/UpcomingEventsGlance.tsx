@@ -6,6 +6,7 @@ import { SectionHeader } from '@/src/components/SectionHeader';
 import type { CalendarEventGlance } from '@/src/features/events/types';
 import { useUpcomingEventsQuery } from '@/src/features/events/useEvents';
 import { APP_HREFS } from '@/src/linking/appHrefs';
+import { t } from '@/src/i18n';
 
 const GLANCE_LIMIT = 3;
 
@@ -20,7 +21,7 @@ export function UpcomingEventsGlance() {
     <View className="mt-8">
       <View className="flex-row items-baseline justify-between">
         <View className="flex-row items-baseline gap-2">
-          <SectionHeader title="Upcoming Events" />
+          <SectionHeader title={t('Upcoming Events')} />
           <Text className="text-xs font-semibold text-text-muted">{data.length}</Text>
         </View>
         <Pressable
@@ -28,7 +29,7 @@ export function UpcomingEventsGlance() {
           hitSlop={8}
           onPress={() => router.push(APP_HREFS.eventsList as Href)}
         >
-          <Text className="text-sm font-semibold text-brand">See all</Text>
+          <Text className="text-sm font-semibold text-brand">{t('See all')}</Text>
         </Pressable>
       </View>
 

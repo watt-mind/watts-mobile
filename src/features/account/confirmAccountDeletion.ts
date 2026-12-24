@@ -5,6 +5,7 @@ import { absoluteInstanceUrl, dangerZoneWebPath } from '@/src/features/profile/m
 
 import { openInstanceWebAsCurrentAccount } from './openInstanceWeb';
 import { watchForDeletion } from './watchForDeletion';
+import { t } from '@/src/i18n';
 
 type Account = {
   instanceUrl: string | null;
@@ -13,21 +14,24 @@ type Account = {
 
 async function openDeletionPage(account: Account): Promise<void> {
   const { instanceUrl } = account;
-  const who = account.user?.email || account.user?.name || 'the account you want to delete';
+  const who = account.user?.email || account.user?.name || t('the account you want to delete');
   if (await openInstanceWebAsCurrentAccount(instanceUrl, dangerZoneWebPath())) {
     void watchForDeletion();
     return;
   }
   Alert.alert(
-    'Could not open account deletion',
-    `We could not sign you in to the page where you confirm the deletion. Nothing was deleted. Try again, or open the page yourself and make sure the browser is signed in as ${who}.`,
+    t('Could not open account deletion'),
+    t(
+      'We could not sign you in to the page where you confirm the deletion. Nothing was deleted. Try again, or open the page yourself and make sure the browser is signed in as {who}.',
+      { who },
+    ),
     [
-      { text: 'Cancel', style: 'cancel' },
-      { text: 'Try again', onPress: () => void openDeletionPage(account) },
+      { text: t('Cancel'), style: 'cancel' },
+      { text: t('Try again'), onPress: () => void openDeletionPage(account) },
       ...(instanceUrl
         ? [
             {
-              text: 'Open in browser',
+              text: t('Open in browser'),
               onPress: () =>
                 void WebBrowser.openBrowserAsync(
                   absoluteInstanceUrl(instanceUrl, dangerZoneWebPath()),
@@ -43,12 +47,15 @@ async function openDeletionPage(account: Account): Promise<void> {
 export function confirmAccountDeletion(account: Account): void {
   const who = account.user?.email || account.user?.name;
   Alert.alert(
-    'Delete Coach Watts account?',
-    `${who ? `You’re signed in as ${who}.\n\n` : ''}This permanently deletes your profile, workout history, coaching recommendations and connected apps. The next page asks you to confirm.`,
+    t('Delete Coach Watts account?'),
+    t(
+      '{who}This permanently deletes your profile, workout history, coaching recommendations and connected apps. The next page asks you to confirm.',
+      { who: who ? t('You’re signed in as {who}.\n\n', { who }) : '' },
+    ),
     [
-      { text: 'Cancel', style: 'cancel' },
+      { text: t('Cancel'), style: 'cancel' },
       {
-        text: 'Continue to deletion',
+        text: t('Continue to deletion'),
         style: 'destructive',
         onPress: () => void openDeletionPage(account),
       },

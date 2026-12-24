@@ -7,6 +7,7 @@ import type {
   EventGoalApi,
   EventGoalGlance,
 } from './types';
+import { dateLocale, t, tn, tTerm } from '@/src/i18n';
 
 function startOfLocalDay(d: Date): Date {
   return new Date(d.getFullYear(), d.getMonth(), d.getDate());
@@ -26,9 +27,9 @@ export function daysUntilLocal(
 }
 
 export function countdownLabel(daysUntil: number): string {
-  if (daysUntil === 0) return 'Today';
-  if (daysUntil === 1) return '1 day';
-  return `${daysUntil} days`;
+  if (daysUntil === 0) return t('Today');
+  if (daysUntil === 1) return t('1 day');
+  return tn(daysUntil, '{count} day', '{count} days');
 }
 
 /** Prefer city, country; fall back to freeform location (web calendar parity). */
@@ -43,7 +44,7 @@ export function formatEventLocation(
 
 /** Web AthleteProfileCard `formatEventMeta`: type · location. */
 export function formatEventMeta(raw: EventApi): string {
-  const type = raw.subType?.trim() || raw.type?.trim() || 'Event';
+  const type = tTerm(raw.subType?.trim() || raw.type?.trim() || t('Event'));
   const location = formatEventLocation(raw);
   if (location) return `${type} · ${location}`;
   return type;
@@ -57,7 +58,7 @@ function monthDayLabels(eventDate: string | Date | null | undefined): {
   if (!key) return { monthLabel: null, dayLabel: null };
   const date = localDateFromYmd(key);
   return {
-    monthLabel: date.toLocaleString(undefined, { month: 'short' }),
+    monthLabel: date.toLocaleString(dateLocale(), { month: 'short' }),
     dayLabel: String(date.getDate()),
   };
 }
@@ -66,7 +67,7 @@ function formatEventDateLabel(eventDate: string | Date | null | undefined): stri
   const key = localDateKey(eventDate);
   if (!key) return null;
   const date = localDateFromYmd(key);
-  return date.toLocaleDateString(undefined, {
+  return date.toLocaleDateString(dateLocale(), {
     weekday: 'long',
     month: 'long',
     day: 'numeric',
@@ -80,7 +81,7 @@ function mapGoalGlance(raw: EventGoalApi): EventGoalGlance | null {
   const targetKey = localDateKey(raw.targetDate);
   let targetDateLabel: string | null = null;
   if (targetKey) {
-    targetDateLabel = localDateFromYmd(targetKey).toLocaleDateString(undefined, {
+    targetDateLabel = localDateFromYmd(targetKey).toLocaleDateString(dateLocale(), {
       month: 'short',
       day: 'numeric',
       year: 'numeric',

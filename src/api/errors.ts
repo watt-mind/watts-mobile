@@ -1,3 +1,5 @@
+import { t } from '@/src/i18n';
+
 /**
  * HTTP failure with status/body preserved for callers and Sentry.
  * Prefer throwing this from API helpers; map to user copy via {@link friendlyError}.
@@ -85,28 +87,28 @@ export function friendlyError(err: unknown, fallback: string): string {
   const status = httpStatus(err);
   if (status !== undefined) {
     if (status === 401 || status === 403) {
-      return 'Session expired — sign in again';
+      return t('Session expired — sign in again');
     }
     if (status === 404) {
-      return 'Not found on your Coach Watts instance';
+      return t('Not found on your Coach Watts instance');
     }
     if (status === 429) {
       return (
         (err instanceof Error && withoutUpgradePitch(err.message)) ||
-        'Limit reached — try again later'
+        t('Limit reached — try again later')
       );
     }
     if (status >= 500) {
-      return `Server error (${status}) — try again shortly`;
+      return t('Server error ({status}) — try again shortly', { status });
     }
   }
 
   if (isConnectivityError(err)) {
-    return "Can't reach your Coach Watts instance — check your connection";
+    return t("Can't reach your Coach Watts instance — check your connection");
   }
 
   if (isTimeoutError(err)) {
-    return 'Request timed out — try again';
+    return t('Request timed out — try again');
   }
 
   return fallback;

@@ -1,5 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Appearance } from 'react-native';
+import { t } from '@/src/i18n';
 
 /** Device preference for app appearance. Default follows the OS. */
 export type ThemePreference = 'system' | 'light' | 'dark';
@@ -77,9 +78,9 @@ export function subscribeThemePreference(listener: () => void): () => void {
 }
 
 export function themePreferenceLabel(preference: ThemePreference): string {
-  if (preference === 'light') return 'Light';
-  if (preference === 'dark') return 'Dark';
-  return 'System';
+  if (preference === 'light') return t('Light');
+  if (preference === 'dark') return t('Dark');
+  return t('System');
 }
 
 /** Test helper */

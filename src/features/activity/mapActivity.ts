@@ -37,6 +37,7 @@ import {
   type ZoneProfileSnapshot,
 } from './structureIntensity';
 import { mpsToPaceLabel } from '@/src/lib/pace';
+import { dateLocale, t, tTerm, tn } from '@/src/i18n';
 
 export type { ChartTargetRefs, StructureChartBlock };
 export {
@@ -58,10 +59,10 @@ const ADHERENCE_SUMMARY_MAX = 280;
 export function formatDuration(durationSec: number | null | undefined): string | null {
   if (durationSec == null || durationSec <= 0) return null;
   const minutes = Math.round(durationSec / 60);
-  if (minutes < 60) return `${minutes} min`;
+  if (minutes < 60) return t('{minutes} min', { minutes });
   const h = Math.floor(minutes / 60);
   const m = minutes % 60;
-  return m ? `${h}h ${m}m` : `${h}h`;
+  return m ? t('{h}h {m}m', { h, m }) : t('{h}h', { h });
 }
 
 export type StepIntensity = {
@@ -146,7 +147,7 @@ export function zoneIndexFromBandName(name: string, fallbackIndex: number): numb
 export function formatIntensityFactor(value: unknown): string | null {
   if (typeof value !== 'number' || !Number.isFinite(value)) return null;
   if (value < 0.1 || value > 2) return null;
-  return `IF ${value.toFixed(2)}`;
+  return t('IF {value}', { value: value.toFixed(2) });
 }
 
 export type DistanceDisplayUnits = 'Kilometers' | 'Miles';
@@ -163,11 +164,11 @@ export function formatDistanceMeters(
   if (typeof meters !== 'number' || !Number.isFinite(meters) || meters <= 0) return null;
   if (units === 'Miles') {
     const miles = meters / METERS_PER_MILE;
-    if (miles >= 0.1) return `${miles.toFixed(1)} mi`;
-    return `${Math.round(meters * FEET_PER_METER)} ft`;
+    if (miles >= 0.1) return t('{miles} mi', { miles: miles.toFixed(1) });
+    return t('{feet} ft', { feet: Math.round(meters * FEET_PER_METER) });
   }
-  if (meters >= 1000) return `${(meters / 1000).toFixed(1)} km`;
-  return `${Math.round(meters)} m`;
+  if (meters >= 1000) return t('{km} km', { km: (meters / 1000).toFixed(1) });
+  return t('{meters} m', { meters: Math.round(meters) });
 }
 
 /** Kilometres in the athlete's chosen unit (source data is always metric). */
@@ -183,7 +184,7 @@ export function metersToDisplayElevation(meters: number, units: DistanceDisplayU
 }
 
 export function elevationUnitLabel(units: DistanceDisplayUnits): string {
-  return units === 'Miles' ? 'ft' : 'm';
+  return units === 'Miles' ? t('ft') : t('m');
 }
 
 export function celsiusToDisplayTemperature(
@@ -199,7 +200,7 @@ export function formatElevationMeters(
   units: DistanceDisplayUnits = 'Kilometers',
 ): string | null {
   if (typeof meters !== 'number' || !Number.isFinite(meters) || meters <= 0) return null;
-  return `${Math.round(metersToDisplayElevation(meters, units)).toLocaleString()} ${elevationUnitLabel(units)}`;
+  return `${Math.round(metersToDisplayElevation(meters, units)).toLocaleString(dateLocale())} ${elevationUnitLabel(units)}`;
 }
 
 /**
@@ -233,7 +234,7 @@ export function formatClimbDistanceKm(km: number, units: DistanceDisplayUnits): 
 
 /** "412 m" / "1,352 ft". */
 export function formatClimbElevationM(meters: number, units: DistanceDisplayUnits): string {
-  return `${Math.round(metersToDisplayElevation(meters, units)).toLocaleString()} ${elevationUnitLabel(units)}`;
+  return `${Math.round(metersToDisplayElevation(meters, units)).toLocaleString(dateLocale())} ${elevationUnitLabel(units)}`;
 }
 
 /** Axis tick with unit, at a caller-chosen precision ("12.4 km" / "7 mi"). */
@@ -247,7 +248,7 @@ export function formatAxisDistanceKm(
 
 /** Bare axis number in the display unit, no unit suffix ("1352"). */
 export function formatAltitudeAxisM(meters: number, units: DistanceDisplayUnits): string {
-  return Math.round(metersToDisplayElevation(meters, units)).toLocaleString();
+  return Math.round(metersToDisplayElevation(meters, units)).toLocaleString(dateLocale());
 }
 
 /** "18.5°C" / "65.3°F". */
@@ -257,40 +258,42 @@ export function formatTemperatureC(celsius: number, units: TemperatureDisplayUni
 
 /** Screen-reader form: "18.5 degrees Celsius" / "65.3 degrees Fahrenheit". */
 export function spokenTemperatureC(celsius: number, units: TemperatureDisplayUnits): string {
-  const scale = units === 'Fahrenheit' ? 'Fahrenheit' : 'Celsius';
-  return `${celsiusToDisplayTemperature(celsius, units).toFixed(1)} degrees ${scale}`;
+  const degrees = celsiusToDisplayTemperature(celsius, units).toFixed(1);
+  return units === 'Fahrenheit'
+    ? t('{degrees} degrees Fahrenheit', { degrees })
+    : t('{degrees} degrees Celsius', { degrees });
 }
 
 /** Screen-reader form: "3.2 kilometres" / "2.0 miles". */
 export function spokenDistanceKm(km: number, units: DistanceDisplayUnits): string {
   const value = kmToDisplayDistance(km, units).toFixed(1);
-  return `${value} ${units === 'Miles' ? 'miles' : 'kilometres'}`;
+  return units === 'Miles' ? t('{value} miles', { value }) : t('{value} kilometres', { value });
 }
 
 /** Screen-reader form: "412 metres gained" / "1,352 feet gained". */
 export function spokenElevationM(meters: number, units: DistanceDisplayUnits): string {
-  const value = Math.round(metersToDisplayElevation(meters, units)).toLocaleString();
-  return `${value} ${units === 'Miles' ? 'feet' : 'metres'}`;
+  const value = Math.round(metersToDisplayElevation(meters, units)).toLocaleString(dateLocale());
+  return units === 'Miles' ? t('{value} feet', { value }) : t('{value} metres', { value });
 }
 
 function formatWatts(watts: unknown): string | null {
   if (typeof watts !== 'number' || !Number.isFinite(watts) || watts <= 0) return null;
-  return `${Math.round(watts)} W`;
+  return t('{watts} W', { watts: Math.round(watts) });
 }
 
 function formatHr(bpm: unknown): string | null {
   if (typeof bpm !== 'number' || !Number.isFinite(bpm) || bpm <= 0) return null;
-  return `${Math.round(bpm)} bpm`;
+  return t('{bpm} bpm', { bpm: Math.round(bpm) });
 }
 
 function formatCadence(rpm: unknown): string | null {
   if (typeof rpm !== 'number' || !Number.isFinite(rpm) || rpm <= 0) return null;
-  return `${Math.round(rpm)} rpm`;
+  return t('{rpm} rpm', { rpm: Math.round(rpm) });
 }
 
 function formatCalories(kcal: unknown): string | null {
   if (typeof kcal !== 'number' || !Number.isFinite(kcal) || kcal <= 0) return null;
-  return `${Math.round(kcal)} kcal`;
+  return t('{kcal} kcal', { kcal: Math.round(kcal) });
 }
 
 function formatRatio(value: unknown, digits = 2): string | null {
@@ -306,7 +309,7 @@ function truncateDisplay(text: string, max: number): string {
 
 function titleCaseToken(raw: string): string {
   const lower = raw.toLowerCase().replace(/_/g, ' ');
-  return lower.replace(/\b\w/g, (c) => c.toUpperCase());
+  return tTerm(lower.replace(/\b\w/g, (c) => c.toUpperCase()));
 }
 
 export function mapCompletionLabel(status: string | null | undefined): string | null {
@@ -314,13 +317,13 @@ export function mapCompletionLabel(status: string | null | undefined): string | 
   const upper = status.trim().toUpperCase();
   switch (upper) {
     case 'PENDING':
-      return 'Not started';
+      return t('Not started');
     case 'COMPLETED':
-      return 'Completed';
+      return t('Completed');
     case 'SKIPPED':
-      return 'Skipped';
+      return t('Skipped');
     case 'PARTIAL':
-      return 'Partial';
+      return t('Partial');
     default:
       return titleCaseToken(status.trim());
   }
@@ -334,10 +337,10 @@ export function mapSyncLabel(status: string | null | undefined): string | null {
       // Already on device — omit jargon from the athlete-facing status line.
       return null;
     case 'PENDING':
-      return 'Awaiting sync to device';
+      return t('Awaiting sync to device');
     case 'ERROR':
     case 'FAILED':
-      return 'Sync failed';
+      return t('Sync failed');
     default:
       return titleCaseToken(status.trim());
   }
@@ -349,34 +352,34 @@ export function mapWorkoutSummaryMetrics(
 ): SummaryMetric[] {
   const metrics: SummaryMetric[] = [];
   const distance = formatDistanceMeters(raw.distanceMeters, distanceUnits);
-  if (distance) metrics.push({ key: 'distance', label: 'Distance', value: distance });
+  if (distance) metrics.push({ key: 'distance', label: t('Distance'), value: distance });
 
   const avgPower = formatWatts(raw.averageWatts);
-  if (avgPower) metrics.push({ key: 'avgPower', label: 'Avg power', value: avgPower });
+  if (avgPower) metrics.push({ key: 'avgPower', label: t('Avg power'), value: avgPower });
 
   const np = formatWatts(raw.normalizedPower);
   if (np) metrics.push({ key: 'np', label: 'NP', value: np });
 
   const hr = formatHr(raw.averageHr);
-  if (hr) metrics.push({ key: 'avgHr', label: 'Avg HR', value: hr });
+  if (hr) metrics.push({ key: 'avgHr', label: t('Avg HR'), value: hr });
 
   const elev = formatElevationMeters(raw.elevationGain, distanceUnits);
-  if (elev) metrics.push({ key: 'elevation', label: 'Elevation', value: elev });
+  if (elev) metrics.push({ key: 'elevation', label: t('Elevation'), value: elev });
 
   const intensity = formatIntensityFactor(raw.intensity);
-  if (intensity) metrics.push({ key: 'intensity', label: 'Intensity', value: intensity });
+  if (intensity) metrics.push({ key: 'intensity', label: t('Intensity'), value: intensity });
 
   const cadence = formatCadence(raw.averageCadence);
-  if (cadence) metrics.push({ key: 'cadence', label: 'Cadence', value: cadence });
+  if (cadence) metrics.push({ key: 'cadence', label: t('Cadence'), value: cadence });
 
   const calories = formatCalories(raw.calories);
   if (calories) metrics.push({ key: 'calories', label: 'Calories', value: calories });
 
   const maxHr = formatHr(raw.maxHr);
-  if (maxHr) metrics.push({ key: 'maxHr', label: 'Max HR', value: maxHr });
+  if (maxHr) metrics.push({ key: 'maxHr', label: t('Max HR'), value: maxHr });
 
   const maxPower = formatWatts(raw.maxWatts);
-  if (maxPower) metrics.push({ key: 'maxPower', label: 'Max power', value: maxPower });
+  if (maxPower) metrics.push({ key: 'maxPower', label: t('Max power'), value: maxPower });
 
   const vi = formatRatio(raw.variabilityIndex);
   if (vi) metrics.push({ key: 'vi', label: 'VI', value: vi });
@@ -415,10 +418,10 @@ export function mapPlanAdherence(raw: WorkoutSummaryApi): PlanAdherenceGlance | 
     phase = 'ready';
   } else if (status === 'PENDING' || status === 'PROCESSING' || status === 'NOT_STARTED') {
     phase = 'pending';
-    statusLabel = 'Adherence analyzing…';
+    statusLabel = t('Adherence analyzing…');
   } else if (status === 'FAILED' || status === 'ERROR') {
     phase = 'failed';
-    statusLabel = 'Adherence unavailable';
+    statusLabel = t('Adherence unavailable');
   }
 
   if (phase === 'ready' && overallScore == null && !summary) {
@@ -445,11 +448,15 @@ function mapExercisePrescription(exercise: WorkoutExerciseApi): string | null {
   const sets = Array.isArray(exercise.sets) ? exercise.sets : [];
   if (sets.length === 0) return null;
 
-  const bits: string[] = [`${sets.length} set${sets.length === 1 ? '' : 's'}`];
+  const bits: string[] = [tn(sets.length, '{count} set', '{count} sets')];
   const reps = sets.map((s) => s.reps).filter((r): r is number => typeof r === 'number' && r > 0);
   if (reps.length > 0) {
     const same = reps.every((r) => r === reps[0]);
-    bits.push(same ? `${reps[0]} reps` : `${Math.min(...reps)}–${Math.max(...reps)} reps`);
+    bits.push(
+      same
+        ? tn(reps[0] ?? 0, '{count} rep', '{count} reps')
+        : t('{min}–{max} reps', { min: Math.min(...reps), max: Math.max(...reps) }),
+    );
   }
   const weights = sets
     .map((s) => s.weight)
@@ -467,7 +474,7 @@ function mapExercisePrescription(exercise: WorkoutExerciseApi): string | null {
   const rpes = sets.map((s) => s.rpe).filter((r): r is number => typeof r === 'number' && r > 0);
   if (rpes.length > 0) {
     const avg = rpes.reduce((a, b) => a + b, 0) / rpes.length;
-    bits.push(`RPE ${avg.toFixed(1)}`);
+    bits.push(t('RPE {avg}', { avg: avg.toFixed(1) }));
   }
   return bits.join(' · ');
 }
@@ -492,9 +499,9 @@ export function mapCompletedExercises(raw: WorkoutSummaryApi): CompletedExercise
 }
 
 const FUEL_STATE_LABELS: Record<number, string> = {
-  1: 'Easy fuel day',
-  2: 'Moderate fuel day',
-  3: 'High fuel day',
+  1: t('Easy fuel day'),
+  2: t('Moderate fuel day'),
+  3: t('High fuel day'),
 };
 
 export function mapFuelingPrepGlance(
@@ -508,15 +515,16 @@ export function mapFuelingPrepGlance(
 
   const carbs =
     typeof totals.carbs === 'number' && Number.isFinite(totals.carbs) && totals.carbs > 0
-      ? `${Math.round(totals.carbs)} g carbs`
+      ? t('{carbs} g carbs', { carbs: Math.round(totals.carbs) })
       : null;
   const calories =
     typeof totals.calories === 'number' && Number.isFinite(totals.calories) && totals.calories > 0
-      ? `${Math.round(totals.calories)} kcal`
+      ? t('{calories} kcal', { calories: Math.round(totals.calories) })
       : null;
   const fuelState =
     typeof totals.fuelState === 'number' && Number.isFinite(totals.fuelState)
-      ? FUEL_STATE_LABELS[totals.fuelState] || `Fuel state ${totals.fuelState}`
+      ? FUEL_STATE_LABELS[totals.fuelState] ||
+        t('Fuel state {fuelState}', { fuelState: totals.fuelState })
       : null;
   const strategyLabel =
     typeof strategy === 'string' && strategy.trim() && strategy.trim().toUpperCase() !== 'STANDARD'
@@ -582,14 +590,14 @@ export function mapZoneSummary(structuredWorkout: unknown): PlannedZoneSummary |
     pace?: { ranges?: unknown };
   };
 
-  const powerBands = mapZoneBands(s.power?.ranges, (n) => `${Math.round(n)} W`);
-  if (powerBands.length > 0) return { channelLabel: 'Power', bands: powerBands };
+  const powerBands = mapZoneBands(s.power?.ranges, (n) => t('{n} W', { n: Math.round(n) }));
+  if (powerBands.length > 0) return { channelLabel: t('Power'), bands: powerBands };
 
-  const hrBands = mapZoneBands(s.heartRate?.ranges, (n) => `${Math.round(n)} bpm`);
-  if (hrBands.length > 0) return { channelLabel: 'Heart rate', bands: hrBands };
+  const hrBands = mapZoneBands(s.heartRate?.ranges, (n) => t('{n} bpm', { n: Math.round(n) }));
+  if (hrBands.length > 0) return { channelLabel: t('Heart rate'), bands: hrBands };
 
   const paceBands = mapZoneBands(s.pace?.ranges, formatPaceMps);
-  if (paceBands.length > 0) return { channelLabel: 'Pace', bands: paceBands };
+  if (paceBands.length > 0) return { channelLabel: t('Pace'), bands: paceBands };
 
   return null;
 }
@@ -611,7 +619,7 @@ export function formatActivityDate(date: string | Date | null | undefined): stri
     d = date;
   }
   if (Number.isNaN(d.getTime())) return String(date);
-  return d.toLocaleDateString(undefined, {
+  return d.toLocaleDateString(dateLocale(), {
     weekday: 'short',
     month: 'short',
     day: 'numeric',
@@ -630,29 +638,29 @@ export function mapWorkoutStatus(raw: {
 
   switch (status) {
     case 'COMPLETED':
-      return { kind: 'ready', label: 'Ready' };
+      return { kind: 'ready', label: t('Ready') };
     case 'PROCESSING':
     case 'PENDING':
-      return { kind: 'processing', label: 'Processing…' };
+      return { kind: 'processing', label: t('Processing…') };
     case 'FAILED':
-      return { kind: 'failed', label: 'Analysis failed' };
+      return { kind: 'failed', label: t('Analysis failed') };
     case 'NOT_STARTED':
-      return { kind: 'uploaded', label: 'Uploaded' };
+      return { kind: 'uploaded', label: t('Uploaded') };
     default:
       if (raw.streams?.id) {
-        return { kind: 'uploaded', label: 'Uploaded' };
+        return { kind: 'uploaded', label: t('Uploaded') };
       }
       if (!raw.aiAnalysisStatus) {
-        return { kind: 'unknown', label: 'Uploaded' };
+        return { kind: 'unknown', label: t('Uploaded') };
       }
-      return { kind: 'unknown', label: 'Uploaded' };
+      return { kind: 'unknown', label: t('Uploaded') };
   }
 }
 
 function loadLabel(tss: number | null, trainingLoad: number | null): string | null {
-  if (tss != null && Number.isFinite(tss)) return `TSS ${Math.round(tss)}`;
+  if (tss != null && Number.isFinite(tss)) return t('TSS {tss}', { tss: Math.round(tss) });
   if (trainingLoad != null && Number.isFinite(trainingLoad)) {
-    return `Load ${Math.round(trainingLoad)}`;
+    return t('Load {trainingLoad}', { trainingLoad: Math.round(trainingLoad) });
   }
   return null;
 }
@@ -662,7 +670,7 @@ export function mapWorkoutListItem(raw: WorkoutListItemApi): ActivityListItem {
   const trainingLoad = typeof raw.trainingLoad === 'number' ? raw.trainingLoad : null;
   return {
     id: raw.id,
-    title: raw.title?.trim() || 'Workout',
+    title: raw.title?.trim() || t('Workout'),
     date: raw.date ? String(raw.date) : null,
     type: raw.type ?? null,
     durationSec: typeof raw.durationSec === 'number' ? raw.durationSec : null,
@@ -703,17 +711,17 @@ function mapAnalysisPhase(status: string | null | undefined): AnalysisPhase {
 function analysisStatusLabel(phase: AnalysisPhase): string {
   switch (phase) {
     case 'ready':
-      return 'Analysis ready';
+      return t('Analysis ready');
     case 'analyzing':
-      return 'Analyzing…';
+      return t('Analyzing…');
     case 'failed':
-      return 'Analysis failed';
+      return t('Analysis failed');
     case 'quota':
-      return 'Analysis quota exceeded';
+      return t('Analysis quota exceeded');
     case 'not_started':
-      return 'Not analyzed yet';
+      return t('Not analyzed yet');
     default:
-      return 'Analysis status unknown';
+      return t('Analysis status unknown');
   }
 }
 
@@ -732,11 +740,11 @@ export function mapActivityAnalysis(raw: WorkoutSummaryApi): ActivityAnalysis {
   const phase = mapAnalysisPhase(raw.aiAnalysisStatus);
   const scores: AnalysisScore[] = [];
   for (const entry of [
-    scoreEntry('overall', 'Overall', raw.overallScore),
-    scoreEntry('technical', 'Technical', raw.technicalScore),
-    scoreEntry('effort', 'Effort', raw.effortScore),
-    scoreEntry('pacing', 'Pacing', raw.pacingScore),
-    scoreEntry('execution', 'Execution', raw.executionScore),
+    scoreEntry('overall', t('Overall'), raw.overallScore),
+    scoreEntry('technical', t('Technical'), raw.technicalScore),
+    scoreEntry('effort', t('Effort'), raw.effortScore),
+    scoreEntry('pacing', t('Pacing'), raw.pacingScore),
+    scoreEntry('execution', t('Execution'), raw.executionScore),
   ]) {
     if (entry) scores.push(entry);
   }
@@ -780,7 +788,7 @@ export function mapActivityAnalysis(raw: WorkoutSummaryApi): ActivityAnalysis {
         const description = typeof r.description === 'string' ? r.description.trim() : '';
         if (!title && !description) continue;
         recommendations.push({
-          title: title || 'Recommendation',
+          title: title || t('Recommendation'),
           description,
           priority: typeof r.priority === 'string' ? r.priority : null,
         });
@@ -795,11 +803,11 @@ export function mapActivityAnalysis(raw: WorkoutSummaryApi): ActivityAnalysis {
     if (scores.length === 0 && body.scores && typeof body.scores === 'object') {
       const nested = body.scores as Record<string, unknown>;
       for (const entry of [
-        scoreEntry('overall', 'Overall', nested.overall),
-        scoreEntry('technical', 'Technical', nested.technical),
-        scoreEntry('effort', 'Effort', nested.effort),
-        scoreEntry('pacing', 'Pacing', nested.pacing),
-        scoreEntry('execution', 'Execution', nested.execution),
+        scoreEntry('overall', t('Overall'), nested.overall),
+        scoreEntry('technical', t('Technical'), nested.technical),
+        scoreEntry('effort', t('Effort'), nested.effort),
+        scoreEntry('pacing', t('Pacing'), nested.pacing),
+        scoreEntry('execution', t('Execution'), nested.execution),
       ]) {
         if (entry) scores.push(entry);
       }
@@ -879,7 +887,7 @@ export function mapPlannedListItem(
 
   return {
     id: raw.id,
-    title: raw.title?.trim() || 'Planned workout',
+    title: raw.title?.trim() || t('Planned workout'),
     date: raw.date ? String(raw.date) : null,
     type: raw.type ?? null,
     durationSec: typeof raw.durationSec === 'number' ? raw.durationSec : null,
@@ -966,7 +974,7 @@ function intensityFromZoneTarget(
 
 function formatPercentFtpLabel(raw: number): string {
   const pct = raw > 0 && raw <= 3 ? Math.round(raw * 100) : Math.round(raw);
-  return `${pct}% FTP`;
+  return t('{pct}% FTP', { pct });
 }
 
 function intensityFromStep(
@@ -974,7 +982,7 @@ function intensityFromStep(
   bands?: PlannedZoneBand[] | null,
 ): string | null {
   const rpe = step.rpe;
-  if (typeof rpe === 'number') return `RPE ${rpe}`;
+  if (typeof rpe === 'number') return t('RPE {rpe}', { rpe });
 
   const power = step.power as StepTarget | undefined;
   if (power) {
@@ -998,12 +1006,12 @@ function intensityFromStep(
     ) {
       return formatPercentFtpLabel(power.value);
     }
-    if (typeof power.value === 'number') return `${Math.round(power.value)} W`;
+    if (typeof power.value === 'number') return t('{value} W', { value: Math.round(power.value) });
     const { min, max } = targetRangeBounds(power.range);
     if (min != null || max != null) {
       const lo = min != null ? Math.round(min) : '?';
       const hi = max != null ? Math.round(max) : '?';
-      return `${lo}–${hi} W`;
+      return t('{lo}–{hi} W', { lo, hi });
     }
   }
 
@@ -1011,12 +1019,12 @@ function intensityFromStep(
   if (hr) {
     const zoneLabel = intensityFromZoneTarget(hr, bands);
     if (zoneLabel) return zoneLabel;
-    if (typeof hr.value === 'number') return `${Math.round(hr.value)} bpm`;
+    if (typeof hr.value === 'number') return t('{value} bpm', { value: Math.round(hr.value) });
     const { min, max } = targetRangeBounds(hr.range);
     if (min != null || max != null) {
       const lo = min != null ? Math.round(min) : '?';
       const hi = max != null ? Math.round(max) : '?';
-      return `${lo}–${hi} bpm`;
+      return t('{lo}–{hi} bpm', { lo, hi });
     }
   }
 
@@ -1024,7 +1032,7 @@ function intensityFromStep(
   if (pace) {
     const zoneLabel = intensityFromZoneTarget(pace, bands);
     if (zoneLabel) return zoneLabel;
-    if (typeof pace.value === 'number') return `Pace ${pace.value}`;
+    if (typeof pace.value === 'number') return t('Pace {value}', { value: pace.value });
   }
 
   const pct = step.intensity ?? step.percentFtp ?? step.ftpPercent;
@@ -1042,7 +1050,9 @@ function cadenceFromStep(step: Record<string, unknown>): string | null {
   const cadence = step.cadence as StepTarget | number | undefined;
   if (cadence == null) return null;
   if (typeof cadence === 'number') {
-    return Number.isFinite(cadence) && cadence > 0 ? `${Math.round(cadence)} rpm` : null;
+    return Number.isFinite(cadence) && cadence > 0
+      ? t('{cadence} rpm', { cadence: Math.round(cadence) })
+      : null;
   }
   if (typeof cadence !== 'object') return null;
   const rawUnits = typeof cadence.units === 'string' ? cadence.units.toLowerCase().trim() : '';
@@ -1072,7 +1082,7 @@ function stepDurationSec(step: Record<string, unknown>): number | null {
 function stepName(step: Record<string, unknown>, index: number): string {
   const name = step.name ?? step.title ?? step.type ?? step.intent;
   if (typeof name === 'string' && name.trim()) return name.trim();
-  return `Step ${index + 1}`;
+  return t('Step {index}', { index: index + 1 });
 }
 
 function flattenSteps(
@@ -1148,7 +1158,7 @@ function summarizeSetRowField(
 function formatRestLabel(rest: string): string {
   const trimmed = rest.trim();
   if (!trimmed) return '';
-  return /rest/i.test(trimmed) ? trimmed : `${trimmed} rest`;
+  return /rest/i.test(trimmed) ? trimmed : t('{duration} rest', { duration: trimmed });
 }
 
 /**
@@ -1197,7 +1207,9 @@ export function strengthPrescriptionLabel(exercise: Record<string, unknown>): st
   const parts: string[] = [];
 
   if (prescriptionMode === 'duration' && valueSummary) {
-    const durationLabel = /^\d+$/.test(valueSummary) ? `${valueSummary}s` : valueSummary;
+    const durationLabel = /^\d+$/.test(valueSummary)
+      ? t('{seconds}s', { seconds: valueSummary })
+      : valueSummary;
     parts.push(sets > 0 ? `${sets}×${durationLabel}` : durationLabel);
   } else if (valueSummary) {
     const reps =
@@ -1206,7 +1218,7 @@ export function strengthPrescriptionLabel(exercise: Record<string, unknown>): st
         : valueSummary;
     parts.push(sets > 0 ? `${sets}×${reps}` : reps);
   } else if (sets > 0) {
-    parts.push(`${sets} sets`);
+    parts.push(tn(sets, '{count} set', '{count} sets'));
   }
 
   if (loadSummary) parts.push(loadSummary);
@@ -1242,8 +1254,8 @@ function strengthDurationSec(exercise: Record<string, unknown>): number | null {
 function strengthBlockTitle(block: Record<string, unknown>): string | null {
   if (typeof block.title === 'string' && block.title.trim()) return block.title.trim();
   const type = typeof block.type === 'string' ? block.type : null;
-  if (type === 'warmup') return 'Warm-up';
-  if (type === 'cooldown') return 'Cool-down';
+  if (type === 'warmup') return t('Warm-up');
+  if (type === 'cooldown') return t('Cool-down');
   return null;
 }
 
@@ -1337,7 +1349,7 @@ function mapLinkedCompleted(raw: PlannedDetailApi): PlannedDetail['linkedComplet
   if (!first) return null;
   return {
     id: first.id,
-    title: first.title?.trim() || 'Completed activity',
+    title: first.title?.trim() || t('Completed activity'),
     date: first.date ? String(first.date) : null,
     type: first.type ?? null,
   };

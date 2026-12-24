@@ -12,11 +12,12 @@ import { wellnessDayWebPath } from './mapWellnessOverview';
 import type { WellnessBarSeries, WellnessOverviewMetric } from './types';
 import { useWellnessOverviewQuery } from './useWellnessOverview';
 import { openInstanceWeb } from '@/src/features/account/openInstanceWeb';
+import { dateLocale, t } from '@/src/i18n';
 
 function formatOverviewDate(dateKey: string): string {
   try {
     const d = new Date(`${dateKey}T12:00:00`);
-    return d.toLocaleDateString(undefined, {
+    return d.toLocaleDateString(dateLocale(), {
       weekday: 'short',
       month: 'short',
       day: 'numeric',
@@ -74,7 +75,9 @@ function TrendBars({ series }: { series: WellnessBarSeries }) {
     <View className="mt-4">
       <View className="flex-row items-center gap-1.5">
         <View className="h-2 w-2 rounded-full" style={{ backgroundColor: color }} />
-        <Text className="text-xs font-semibold text-text-body">{series.label} · 7 days</Text>
+        <Text className="text-xs font-semibold text-text-body">
+          {t('{label} · 7 days', { label: series.label })}
+        </Text>
       </View>
       <View className="mt-2 h-16 flex-row items-end gap-1.5">
         {series.points.map((point) => {
@@ -129,16 +132,18 @@ export function WellnessOverviewSheet({
       <SafeAreaView className="flex-1 bg-surface" edges={['top', 'bottom']}>
         <View className="flex-row items-start justify-between border-b border-border px-5 py-4">
           <View className="min-w-0 flex-1 pr-3">
-            <Text className="text-xl font-semibold text-text-primary">Wellness Overview</Text>
+            <Text className="text-xl font-semibold text-text-primary">
+              {t('Wellness Overview')}
+            </Text>
             {date ? (
               <Text className="mt-1 text-sm text-text-muted">{formatOverviewDate(date)}</Text>
             ) : null}
             {query.data?.isStale ? (
-              <Text className="mt-1 text-xs font-semibold text-modify">Not from today</Text>
+              <Text className="mt-1 text-xs font-semibold text-modify">{t('Not from today')}</Text>
             ) : null}
           </View>
           <Pressable onPress={onClose} className="active:opacity-70" hitSlop={8}>
-            <Text className="text-sm font-semibold text-brand">Done</Text>
+            <Text className="text-sm font-semibold text-brand">{t('Done')}</Text>
           </Pressable>
         </View>
 
@@ -153,23 +158,23 @@ export function WellnessOverviewSheet({
         ) : query.isError ? (
           <View className="flex-1 px-5 pt-8">
             <Text className="text-danger">
-              {friendlyError(query.error, 'Failed to load wellness overview')}
+              {friendlyError(query.error, t('Failed to load wellness overview'))}
             </Text>
             <Pressable
               className="mt-4 items-center rounded-xl border border-border-strong py-3.5 active:opacity-80"
               onPress={() => void query.refetch()}
             >
-              <Text className="text-base font-semibold text-text-primary">Retry</Text>
+              <Text className="text-base font-semibold text-text-primary">{t('Retry')}</Text>
             </Pressable>
           </View>
         ) : !query.data ? (
           <View className="flex-1 px-5 pt-8">
-            <Text className="text-base text-text-muted">No wellness data for this day.</Text>
+            <Text className="text-base text-text-muted">{t('No wellness data for this day.')}</Text>
             <Pressable
               className="mt-6 items-center rounded-xl bg-brand py-3.5 active:opacity-80"
               onPress={onCheckIn}
             >
-              <Text className="text-base font-semibold text-ink">Check in</Text>
+              <Text className="text-base font-semibold text-ink">{t('Check in')}</Text>
             </Pressable>
           </View>
         ) : (
@@ -187,7 +192,7 @@ export function WellnessOverviewSheet({
             {query.data.barSeries.length > 0 ? (
               <View className="mt-8">
                 <Text className="text-xs uppercase tracking-wide text-text-muted">
-                  7-day trends
+                  {t('7-day trends')}
                 </Text>
                 {query.data.barSeries.map((series) => (
                   <TrendBars key={series.key} series={series} />
@@ -197,7 +202,9 @@ export function WellnessOverviewSheet({
 
             {query.data.coachNote ? (
               <View className="mt-8 rounded-xl border border-border bg-card/80 px-4 py-4">
-                <Text className="text-xs uppercase tracking-wide text-text-muted">Coach note</Text>
+                <Text className="text-xs uppercase tracking-wide text-text-muted">
+                  {t('Coach note')}
+                </Text>
                 <Text className="mt-2 text-sm leading-5 text-text-body">
                   {query.data.coachNote}
                 </Text>
@@ -208,13 +215,15 @@ export function WellnessOverviewSheet({
               className="mt-8 items-center rounded-xl bg-brand py-3.5 active:opacity-80"
               onPress={onCheckIn}
             >
-              <Text className="text-base font-semibold text-ink">Check in</Text>
+              <Text className="text-base font-semibold text-ink">{t('Check in')}</Text>
             </Pressable>
             <Pressable
               className="mt-3 items-center rounded-xl border border-border-strong py-3.5 active:opacity-80"
               onPress={() => void openWeb()}
             >
-              <Text className="text-base font-semibold text-text-primary">Open Coach Watts</Text>
+              <Text className="text-base font-semibold text-text-primary">
+                {t('Open Coach Watts')}
+              </Text>
             </Pressable>
           </ScrollView>
         )}

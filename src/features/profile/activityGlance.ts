@@ -1,5 +1,6 @@
 import type { ActivityListItem, PlannedListItem } from '@/src/features/activity/types';
 import { localDateKey, weekRangeContaining } from '@/src/lib/date';
+import { t } from '@/src/i18n';
 
 /** Weeks including the current week that look backward from “now”. */
 export const ACTIVITY_GLANCE_PAST_WEEKS = 10;
@@ -180,7 +181,10 @@ export function computeActivityGlance(
     return { weekStartKey, days };
   });
 
-  const summaryLine = `${doneDayCount} done · ${plannedDayCount} planned`;
+  const summaryLine = t('{doneDayCount} done · {plannedDayCount} planned', {
+    doneDayCount,
+    plannedDayCount,
+  });
 
   return {
     weeks,
@@ -228,7 +232,7 @@ export function computeNutritionGlance(
     pageOffset: offset,
     loggedDayCount,
     gapDayCount,
-    summaryLine: `${loggedDayCount} logged · ${gapDayCount} gaps`,
+    summaryLine: t('{loggedDayCount} logged · {gapDayCount} gaps', { loggedDayCount, gapDayCount }),
   };
 }
 

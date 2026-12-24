@@ -14,6 +14,7 @@ import {
 } from '@/src/features/today/mapRecommendationDrivers';
 import { heroToneForAction, type HeroTone } from '@/src/features/today/mapTodayPayload';
 import type { RecommendationDetailViewModel } from '@/src/features/today/types';
+import { t } from '@/src/i18n';
 
 const BADGE_CLASSES: Record<HeroTone, string> = {
   train: 'bg-brand/20 border-brand/40',
@@ -52,8 +53,8 @@ function PlanCard({
   tintClass?: string;
 }) {
   const meta = [
-    durationMin != null ? `${durationMin} min` : null,
-    tss != null ? `${Math.round(tss)} TSS` : null,
+    durationMin != null ? t('{durationMin} min', { durationMin }) : null,
+    tss != null ? t('{tss} TSS', { tss: Math.round(tss) }) : null,
   ]
     .filter(Boolean)
     .join(' • ');
@@ -118,21 +119,24 @@ export function RecommendationDetailSheet({
         <View className="flex-row items-start justify-between border-b border-border px-5 py-4">
           <View className="min-w-0 flex-1 pr-3">
             <Text className="text-xl font-semibold text-text-primary">
-              Today’s Training Recommendation
+              {t('Today’s Training Recommendation')}
             </Text>
             <Text className="mt-1 text-sm leading-5 text-text-muted">
-              In-depth breakdown of your daily training recommendation. Suggested changes are only
-              applied if you explicitly accept them.
+              {t(
+                'In-depth breakdown of your daily training recommendation. Suggested changes are only applied if you explicitly accept them.',
+              )}
             </Text>
           </View>
           <Pressable onPress={onClose} className="active:opacity-70" hitSlop={8}>
-            <Text className="text-sm font-semibold text-brand">Close</Text>
+            <Text className="text-sm font-semibold text-brand">{t('Close')}</Text>
           </Pressable>
         </View>
 
         <ScrollView className="flex-1" contentContainerClassName="px-5 pb-10 pt-5">
           {!detail ? (
-            <Text className="text-sm text-text-muted">No recommendation details available.</Text>
+            <Text className="text-sm text-text-muted">
+              {t('No recommendation details available.')}
+            </Text>
           ) : (
             <View className="gap-5">
               <View className="items-center">
@@ -146,14 +150,18 @@ export function RecommendationDetailSheet({
                 </View>
                 {detail.confidencePercent != null ? (
                   <Text className="mt-2 text-sm text-text-muted">
-                    Confidence: {detail.confidencePercent}%
+                    {t('Confidence: {confidencePercent}%', {
+                      confidencePercent: detail.confidencePercent,
+                    })}
                   </Text>
                 ) : null}
               </View>
 
               {detail.reasoning ? (
                 <View>
-                  <Text className="mb-2 text-base font-semibold text-text-primary">Why?</Text>
+                  <Text className="mb-2 text-base font-semibold text-text-primary">
+                    {t('Why?')}
+                  </Text>
                   <Text className="text-sm leading-5 text-text-body">{detail.reasoning}</Text>
                 </View>
               ) : null}
@@ -161,7 +169,7 @@ export function RecommendationDetailSheet({
               {recovery.length > 0 ? (
                 <View>
                   <Text className="mb-2 text-base font-semibold text-text-primary">
-                    Recovery Context
+                    {t('Recovery Context')}
                   </Text>
                   <View className="gap-2">
                     {recovery.map((item) => (
@@ -180,7 +188,7 @@ export function RecommendationDetailSheet({
                           </View>
                         </View>
                         <Text className="mt-1 text-sm text-text-muted">
-                          {item.description || 'Logged in today’s recovery.'}
+                          {item.description || t('Logged in today’s recovery.')}
                         </Text>
                       </View>
                     ))}
@@ -191,10 +199,12 @@ export function RecommendationDetailSheet({
               {showDriversSection ? (
                 <View>
                   <Text className="mb-1 text-base font-semibold text-text-primary">
-                    What drove this
+                    {t('What drove this')}
                   </Text>
                   <Text className="mb-2 text-xs leading-4 text-text-muted">
-                    Inputs Coach Watts used for this recommendation — not live device readings.
+                    {t(
+                      'Inputs Coach Watts used for this recommendation — not live device readings.',
+                    )}
                   </Text>
                   {drivers.length > 0 ? (
                     <View className="gap-1.5">
@@ -209,7 +219,7 @@ export function RecommendationDetailSheet({
                     </View>
                   ) : (
                     <Text className="text-sm leading-5 text-text-muted">
-                      Limited inputs for this recommendation.
+                      {t('Limited inputs for this recommendation.')}
                     </Text>
                   )}
                 </View>
@@ -218,7 +228,7 @@ export function RecommendationDetailSheet({
               {detail.originalPlan ? (
                 <View>
                   <Text className="mb-2 text-base font-semibold text-text-primary">
-                    Original Plan
+                    {t('Original Plan')}
                   </Text>
                   <PlanCard
                     title={detail.originalPlan.title}
@@ -231,10 +241,10 @@ export function RecommendationDetailSheet({
               {detail.suggestedChanges ? (
                 <View>
                   <Text className="mb-2 text-base font-semibold text-text-primary">
-                    Suggested Changes
+                    {t('Suggested Changes')}
                   </Text>
                   <PlanCard
-                    title={detail.suggestedChanges.title || 'Suggested change'}
+                    title={detail.suggestedChanges.title || t('Suggested change')}
                     durationMin={detail.suggestedChanges.durationMin}
                     tss={detail.suggestedChanges.tss}
                     description={detail.suggestedChanges.description}
@@ -248,9 +258,9 @@ export function RecommendationDetailSheet({
 
         <View className="gap-3 border-t border-border px-5 py-4">
           {detail?.canAccept ? (
-            <Button label="Accept Changes" onPress={onAccept} loading={accepting} />
+            <Button label={t('Accept Changes')} onPress={onAccept} loading={accepting} />
           ) : null}
-          <Button variant="secondary" label="Close" onPress={onClose} />
+          <Button variant="secondary" label={t('Close')} onPress={onClose} />
         </View>
       </SafeAreaView>
     </Modal>

@@ -3,6 +3,7 @@ import type { ImagePickerAsset } from 'expo-image-picker';
 import { CAMERA_BLOCKED, PHOTOS_BLOCKED, requestAccess } from '@/src/lib/permissionAccess';
 
 import { MAX_CHAT_ATTACHMENTS, type PendingAttachment } from './types';
+import { t } from '@/src/i18n';
 
 type ImagePickerModule = typeof import('expo-image-picker');
 
@@ -50,8 +51,9 @@ export type AttachResult =
 const UNAVAILABLE_RESULT: AttachResult = {
   ok: false,
   reason: 'unavailable',
-  message:
+  message: t(
     'Photo attach needs a rebuilt native app. Run npx expo run:ios (or android) after adding expo-image-picker.',
+  ),
 };
 
 export async function pickChatImagesFromLibrary(currentCount: number): Promise<AttachResult> {
@@ -63,7 +65,9 @@ export async function pickChatImagesFromLibrary(currentCount: number): Promise<A
     return {
       ok: false,
       reason: 'limit',
-      message: `You can attach up to ${MAX_CHAT_ATTACHMENTS} photos per message.`,
+      message: t('You can attach up to {max} photos per message.', {
+        max: MAX_CHAT_ATTACHMENTS,
+      }),
     };
   }
 
@@ -76,7 +80,7 @@ export async function pickChatImagesFromLibrary(currentCount: number): Promise<A
     return {
       ok: false,
       reason: 'permission',
-      message: 'Photo library access is needed to attach meal photos for Coach.',
+      message: t('Photo library access is needed to attach meal photos for Coach.'),
     };
   }
 
@@ -89,7 +93,7 @@ export async function pickChatImagesFromLibrary(currentCount: number): Promise<A
   });
 
   if (result.canceled) {
-    return { ok: false, reason: 'cancelled', message: 'Cancelled' };
+    return { ok: false, reason: 'cancelled', message: t('Cancelled') };
   }
 
   return {
@@ -106,7 +110,9 @@ export async function captureChatPhoto(currentCount: number): Promise<AttachResu
     return {
       ok: false,
       reason: 'limit',
-      message: `You can attach up to ${MAX_CHAT_ATTACHMENTS} photos per message.`,
+      message: t('You can attach up to {max} photos per message.', {
+        max: MAX_CHAT_ATTACHMENTS,
+      }),
     };
   }
 
@@ -119,7 +125,7 @@ export async function captureChatPhoto(currentCount: number): Promise<AttachResu
     return {
       ok: false,
       reason: 'permission',
-      message: 'Camera access is needed to photograph meals for Coach.',
+      message: t('Camera access is needed to photograph meals for Coach.'),
     };
   }
 
@@ -130,7 +136,7 @@ export async function captureChatPhoto(currentCount: number): Promise<AttachResu
   });
 
   if (result.canceled || !result.assets[0]) {
-    return { ok: false, reason: 'cancelled', message: 'Cancelled' };
+    return { ok: false, reason: 'cancelled', message: t('Cancelled') };
   }
 
   return { ok: true, attachments: [assetToPending(result.assets[0])] };

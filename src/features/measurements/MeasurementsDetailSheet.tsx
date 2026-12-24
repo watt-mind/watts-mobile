@@ -2,6 +2,7 @@
 import { Modal, Pressable, ScrollView, Text, View } from 'react-native';
 
 import { MeasurementsSection } from '@/src/features/measurements/MeasurementsSection';
+import { t } from '@/src/i18n';
 
 interface MeasurementsDetailSheetProps {
   visible: boolean;
@@ -18,7 +19,7 @@ export function MeasurementsDetailSheet({ visible, onClose }: MeasurementsDetail
           className="flex-1"
           onPress={onClose}
           accessibilityRole="button"
-          accessibilityLabel="Dismiss"
+          accessibilityLabel={t('Dismiss')}
         />
         {/* 85% cap (not 90) keeps a tappable scrim band below the status bar, which
             swallows taps in the top ~50dp of the edge-to-edge window (CW-622). */}
@@ -29,11 +30,11 @@ export function MeasurementsDetailSheet({ visible, onClose }: MeasurementsDetail
           {/* Header */}
           <View className="mb-2 flex-row items-center justify-between">
             <View>
-              <Text className="text-xl font-bold text-text-primary">Body Measurements</Text>
-              <Text className="text-xs text-text-muted">Recorded metrics & history</Text>
+              <Text className="text-xl font-bold text-text-primary">{t('Body Measurements')}</Text>
+              <Text className="text-xs text-text-muted">{t('Recorded metrics & history')}</Text>
             </View>
             <Pressable hitSlop={8} onPress={onClose} className="p-1 active:opacity-70">
-              <Text className="text-base font-semibold text-text-muted">Close</Text>
+              <Text className="text-base font-semibold text-text-muted">{t('Close')}</Text>
             </Pressable>
           </View>
 

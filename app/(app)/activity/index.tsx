@@ -22,6 +22,7 @@ import { useOfflineCached } from '@/src/hooks/useOfflineCached';
 import { humanizeWorkoutType } from '@/src/lib/humanizeWorkoutType';
 import { APP_HREFS } from '@/src/linking/appHrefs';
 import { useThemeColors } from '@/src/theme/useThemeColors';
+import { t } from '@/src/i18n';
 
 /** Root-stack lists opened from tabs/deep links often omit the native back chevron. */
 function goBackFromActivityList() {
@@ -118,12 +119,12 @@ export default function RecentActivityScreen() {
     <>
       <Stack.Screen
         options={{
-          title: 'Activity history',
+          title: t('Activity history'),
           headerShown: true,
           headerLeft: () => (
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel="Back"
+              accessibilityLabel={t('Back')}
               hitSlop={12}
               onPress={goBackFromActivityList}
               style={{
@@ -145,10 +146,10 @@ export default function RecentActivityScreen() {
         <View className="flex-1 bg-surface px-6 pt-6">
           <View className="rounded-xl border border-danger/40 bg-tint-error p-4">
             <Text className="text-base text-danger">
-              {friendlyError(error, 'Failed to load recent activity')}
+              {friendlyError(error, t('Failed to load recent activity'))}
             </Text>
             <Pressable className="mt-3" hitSlop={8} onPress={() => void refetch()}>
-              <Text className="text-sm font-semibold text-brand">Retry</Text>
+              <Text className="text-sm font-semibold text-brand">{t('Retry')}</Text>
             </Pressable>
           </View>
         </View>
@@ -171,7 +172,7 @@ export default function RecentActivityScreen() {
           ListEmptyComponent={
             <View className="pt-8">
               <Text className="text-base text-text-muted">
-                No recent workouts yet. Completed activities will show up here.
+                {t('No recent workouts yet. Completed activities will show up here.')}
               </Text>
             </View>
           }

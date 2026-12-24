@@ -29,6 +29,7 @@ import {
 import { useAthleteProfileQuery } from '@/src/features/profile/useProfile';
 import { gradientColor, gradientColors } from '@/src/theme/gradientScale';
 import { useThemeColors } from '@/src/theme/useThemeColors';
+import { t, tTerm, tn } from '@/src/i18n';
 
 const TERRAIN_HEIGHT = 132;
 const TERRAIN_PAD = { left: 32, right: 12, top: 23, bottom: 18 } as const;
@@ -72,28 +73,40 @@ function accessibleClimbSummary(
   units: TerrainUnits,
 ): string {
   const summary = [
-    `Climb ${climb.index + 1}`,
-    climb.category ? `category ${climb.category}` : null,
+    t('Climb {index}', { index: climb.index + 1 }),
+    climb.category ? t('category {category}', { category: tTerm(climb.category) }) : null,
     spokenDistanceKm(climb.lengthM / 1_000, units.distanceUnits),
-    `${spokenElevationM(climb.gainM, units.distanceUnits)} gained`,
-    `${climb.averageGradePct.toFixed(1)} percent average grade`,
+    t('{elevationM} gained', { elevationM: spokenElevationM(climb.gainM, units.distanceUnits) }),
+    t('{averageGradePct} percent average grade', {
+      averageGradePct: climb.averageGradePct.toFixed(1),
+    }),
     accessibleDuration(climb.durationSec),
-    `${Math.round(climb.vam)} VAM`,
-    climb.averageWatts == null ? null : `${Math.round(climb.averageWatts)} watts average`,
+    t('{vam} VAM', { vam: Math.round(climb.vam) }),
+    climb.averageWatts == null
+      ? null
+      : t('{averageWatts} watts average', { averageWatts: Math.round(climb.averageWatts) }),
     climb.averageCadence == null
       ? null
-      : `${Math.round(climb.averageCadence)} revolutions per minute average`,
+      : t('{averageCadence} revolutions per minute average', {
+          averageCadence: Math.round(climb.averageCadence),
+        }),
   ];
   if (expanded) {
     summary.push(
-      `starts at ${spokenDistanceKm(climb.startKm, units.distanceUnits)}`,
-      `${climb.maxGradePct.toFixed(1)} percent maximum grade`,
+      t('starts at {distanceKm}', {
+        distanceKm: spokenDistanceKm(climb.startKm, units.distanceUnits),
+      }),
+      t('{maxGradePct} percent maximum grade', { maxGradePct: climb.maxGradePct.toFixed(1) }),
       climb.averageHeartrate == null
         ? null
-        : `${Math.round(climb.averageHeartrate)} beats per minute average`,
+        : t('{averageHeartrate} beats per minute average', {
+            averageHeartrate: Math.round(climb.averageHeartrate),
+          }),
       climb.averageTempC == null
         ? null
-        : `${spokenTemperatureC(climb.averageTempC, units.temperatureUnits)} average`,
+        : t('{temperature} average', {
+            temperature: spokenTemperatureC(climb.averageTempC, units.temperatureUnits),
+          }),
     );
   }
   return summary.filter(Boolean).join(', ');
@@ -141,7 +154,15 @@ function TerrainStrip({
   const endKm = last.distanceM / 1_000;
   const midKm = (startKm + endKm) / 2;
   const kmDigits = endKm - startKm < 25 ? 1 : 0;
-  const accessibilityLabel = `Terrain profile from ${spokenDistanceKm(startKm, units.distanceUnits)} to ${spokenDistanceKm(endKm, units.distanceUnits)} with ${analysis.climbs.length} climbs`;
+  const accessibilityLabel = tn(
+    analysis.climbs.length,
+    'Terrain profile from {start} to {end} with {count} climb',
+    'Terrain profile from {start} to {end} with {count} climbs',
+    {
+      start: spokenDistanceKm(startKm, units.distanceUnits),
+      end: spokenDistanceKm(endKm, units.distanceUnits),
+    },
+  );
   const contourPoints = columns
     .map(
       (column) =>
@@ -151,7 +172,7 @@ function TerrainStrip({
 
   return (
     <View className="mt-6">
-      <Text className="mb-3 text-xs uppercase tracking-wide text-text-body">Terrain</Text>
+      <Text className="mb-3 text-xs uppercase tracking-wide text-text-body">{t('Terrain')}</Text>
       <View className="pb-2 pt-1" onLayout={(event) => setWidth(event.nativeEvent.layout.width)}>
         <View
           accessible
@@ -259,7 +280,7 @@ function TerrainStrip({
             style={{ backgroundColor: theme.textBody }}
           />
           <Text className="text-xs text-text-body">
-            Elevation ({elevationUnitLabel(units.distanceUnits)})
+            {t('Elevation ({unit})', { unit: elevationUnitLabel(units.distanceUnits) })}
           </Text>
         </View>
         <View
@@ -275,9 +296,9 @@ function TerrainStrip({
           className="mt-1 flex-row justify-between"
           style={{ marginLeft: TERRAIN_PAD.left, marginRight: TERRAIN_PAD.right }}
         >
-          <Text className="text-[9px] text-text-body">−10% descent</Text>
-          <Text className="text-[9px] text-text-body">flat</Text>
-          <Text className="text-[9px] text-text-body">+10% climb</Text>
+          <Text className="text-[9px] text-text-body">{t('−10% descent')}</Text>
+          <Text className="text-[9px] text-text-body">{t('flat')}</Text>
+          <Text className="text-[9px] text-text-body">{t('+10% climb')}</Text>
         </View>
       </View>
     </View>
@@ -298,8 +319,8 @@ function ClimbLedger({
   if (climbs.length === 0) {
     return (
       <View className="mt-6">
-        <Text className="text-xs uppercase tracking-wide text-text-body">Climbs</Text>
-        <Text className="mt-2 text-sm text-text-body">No sustained climbs detected.</Text>
+        <Text className="text-xs uppercase tracking-wide text-text-body">{t('Climbs')}</Text>
+        <Text className="mt-2 text-sm text-text-body">{t('No sustained climbs detected.')}</Text>
       </View>
     );
   }
@@ -309,8 +330,10 @@ function ClimbLedger({
   return (
     <View className="mt-6">
       <View className="mb-2 flex-row items-baseline justify-between">
-        <Text className="text-xs uppercase tracking-wide text-text-body">Climbs</Text>
-        <Text className="text-xs text-text-body">{climbs.length} total</Text>
+        <Text className="text-xs uppercase tracking-wide text-text-body">{t('Climbs')}</Text>
+        <Text className="text-xs text-text-body">
+          {t('{count} total', { count: climbs.length })}
+        </Text>
       </View>
       <View>
         {shown.map((climb, rowIndex) => {
@@ -321,7 +344,11 @@ function ClimbLedger({
               accessibilityRole="button"
               accessibilityState={{ expanded }}
               accessibilityLabel={accessibleClimbSummary(climb, expanded, units)}
-              accessibilityHint={`Double tap to ${expanded ? 'collapse' : 'expand'} climb details`}
+              accessibilityHint={
+                expanded
+                  ? t('Double tap to collapse climb details')
+                  : t('Double tap to expand climb details')
+              }
               hitSlop={8}
               className={`min-h-11 px-4 py-3 ${
                 rowIndex < shown.length - 1 ? 'border-b border-border/80' : ''
@@ -334,12 +361,12 @@ function ClimbLedger({
               <View className="flex-row items-start justify-between gap-3">
                 <View className="min-w-0 flex-1 flex-row items-center gap-2">
                   <Text className="text-sm font-semibold text-text-primary">
-                    Climb {climb.index + 1}
+                    {t('Climb {index}', { index: climb.index + 1 })}
                   </Text>
                   {climb.category ? (
                     <View className="rounded-full border border-border-strong px-2 py-0.5">
                       <Text className="text-[10px] font-semibold text-text-body">
-                        {climb.category}
+                        {tTerm(climb.category)}
                       </Text>
                     </View>
                   ) : null}
@@ -351,8 +378,11 @@ function ClimbLedger({
               </View>
               <View className="mt-1 flex-row justify-between gap-3">
                 <Text className="text-xs text-text-body" style={TABULAR_NUMBERS}>
-                  {climb.averageGradePct.toFixed(1)}% · {formatDuration(climb.durationSec)} ·{' '}
-                  {Math.round(climb.vam)} VAM
+                  {t('{averageGradePct}% · {duration} · {vam} VAM', {
+                    averageGradePct: climb.averageGradePct.toFixed(1),
+                    duration: formatDuration(climb.durationSec),
+                    vam: Math.round(climb.vam),
+                  })}
                 </Text>
                 <Text className="text-xs text-text-body" style={TABULAR_NUMBERS}>
                   {metric(climb.averageWatts, 'W')} · {metric(climb.averageCadence, 'rpm')}
@@ -360,11 +390,23 @@ function ClimbLedger({
               </View>
               {expanded ? (
                 <Text className="mt-2 text-xs leading-5 text-text-body" style={TABULAR_NUMBERS}>
-                  Starts at {formatClimbDistanceKm(climb.startKm, units.distanceUnits)} · max{' '}
-                  {climb.maxGradePct.toFixed(1)}% · {metric(climb.averageHeartrate, 'bpm')}
-                  {climb.averageTempC == null
-                    ? ''
-                    : ` · ${formatTemperatureC(climb.averageTempC, units.temperatureUnits)} average`}
+                  {[
+                    t('Starts at {distance}', {
+                      distance: formatClimbDistanceKm(climb.startKm, units.distanceUnits),
+                    }),
+                    t('max {percent}%', { percent: climb.maxGradePct.toFixed(1) }),
+                    metric(climb.averageHeartrate, 'bpm'),
+                    climb.averageTempC == null
+                      ? null
+                      : t('{temperature} average', {
+                          temperature: formatTemperatureC(
+                            climb.averageTempC,
+                            units.temperatureUnits,
+                          ),
+                        }),
+                  ]
+                    .filter(Boolean)
+                    .join(' · ')}
                 </Text>
               ) : null}
             </AnimatedPressable>
@@ -373,7 +415,8 @@ function ClimbLedger({
       </View>
       {hiddenCount > 0 ? (
         <Text className="mt-2 text-xs text-text-body">
-          Showing the six biggest climbs by gain · {hiddenCount} smaller climbs omitted
+          {t('Showing the six biggest climbs by gain')} ·{' '}
+          {tn(hiddenCount, '{count} smaller climb omitted', '{count} smaller climbs omitted')}
         </Text>
       ) : null}
     </View>

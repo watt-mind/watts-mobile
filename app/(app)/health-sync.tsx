@@ -23,17 +23,18 @@ import { hapticError, hapticLight, hapticSuccess } from '@/src/lib/haptics';
 import { APP_HREFS } from '@/src/linking/appHrefs';
 import { Colors } from '@/src/theme/colors';
 import { useThemeColors } from '@/src/theme/useThemeColors';
+import { dateLocale, t } from '@/src/i18n';
 
 function StatusBadge({ status }: { status: string }) {
   let bg = 'bg-border-strong/80 border border-border-strong/50';
   let text = 'text-text-muted';
-  let label = 'Not connected';
+  let label = t('Not connected');
   let dotBg = 'bg-text-muted';
 
   if (status === 'connected') {
     bg = 'bg-success/10 border border-success/25';
     text = 'text-success';
-    label = 'Connected';
+    label = t('Connected');
     dotBg = 'bg-success';
   } else if (status === 'unnecessary') {
     // Access was requested, but HealthKit will not say whether reads were
@@ -41,17 +42,17 @@ function StatusBadge({ status }: { status: string }) {
     // green badge to athletes who had denied everything (CW-571).
     bg = 'bg-modify/10 border border-modify/40';
     text = 'text-modify';
-    label = 'No data readable';
+    label = t('No data readable');
     dotBg = 'bg-modify';
   } else if (status === 'partially_connected') {
     bg = 'bg-modify/10 border border-modify/40';
     text = 'text-modify';
-    label = 'Partially connected';
+    label = t('Partially connected');
     dotBg = 'bg-modify';
   } else if (status === 'not_available') {
     bg = 'bg-danger/10 border border-danger/25';
     text = 'text-danger';
-    label = 'Not available';
+    label = t('Not available');
     dotBg = 'bg-danger';
   }
 
@@ -80,7 +81,7 @@ function PermissionRow({ title, granted }: { title: string; granted: boolean }) 
           )}
         </View>
         <Text className={`text-sm font-medium ${granted ? 'text-success' : 'text-text-muted'}`}>
-          {granted ? 'Granted' : 'Denied'}
+          {granted ? t('Granted') : t('Denied')}
         </Text>
       </View>
     </View>
@@ -88,10 +89,10 @@ function PermissionRow({ title, granted }: { title: string; granted: boolean }) 
 }
 
 function formatLastSync(iso?: string): string {
-  if (!iso) return 'Never';
+  if (!iso) return t('Never');
   const d = new Date(iso);
-  if (!Number.isFinite(d.getTime())) return 'Never';
-  return d.toLocaleString(undefined, {
+  if (!Number.isFinite(d.getTime())) return t('Never');
+  return d.toLocaleString(dateLocale(), {
     month: 'short',
     day: 'numeric',
     hour: 'numeric',
@@ -198,7 +199,7 @@ export default function HealthSyncSettingsScreen() {
       setNoDataHint(resolveEnableSyncOutcome(syncPass, Platform.OS).hint);
       hapticSuccess();
     } catch (err) {
-      setSyncError(err instanceof Error ? err.message : 'Could not update health sync');
+      setSyncError(err instanceof Error ? err.message : t('Could not update health sync'));
       hapticError();
     } finally {
       setBusy(false);
@@ -215,7 +216,7 @@ export default function HealthSyncSettingsScreen() {
       setNoDataHint(resolveEnableSyncOutcome(syncPass, Platform.OS).hint);
       hapticSuccess();
     } catch (err) {
-      setSyncError(err instanceof Error ? err.message : 'Could not update workout sync');
+      setSyncError(err instanceof Error ? err.message : t('Could not update workout sync'));
       hapticError();
     } finally {
       setBusy(false);
@@ -235,13 +236,13 @@ export default function HealthSyncSettingsScreen() {
         result.wellnessPassError ||
         result.workoutPassError;
       if (failed) {
-        setSyncError('Some health data could not be synced. Check Sync history to retry.');
+        setSyncError(t('Some health data could not be synced. Check Sync history to retry.'));
         hapticError();
       } else {
         hapticSuccess();
       }
     } catch (err) {
-      setSyncError(err instanceof Error ? err.message : 'Health sync failed');
+      setSyncError(err instanceof Error ? err.message : t('Health sync failed'));
       hapticError();
     } finally {
       setSyncing(false);
@@ -264,13 +265,15 @@ export default function HealthSyncSettingsScreen() {
         ) : (
           <ScrollView className="flex-1 bg-surface" contentContainerClassName="px-6 pb-12 pt-4">
             <Text className="text-sm leading-5 text-text-muted">
-              Connect {isIOS ? 'Apple Health' : 'Health Connect'} to prefill check-ins and
-              optionally sync wellness metrics and workouts to your Coach Watts instance.
+              {t(
+                'Connect {store} to prefill check-ins and optionally sync wellness metrics and workouts to your Coach Watts instance.',
+                { store: isIOS ? 'Apple Health' : 'Health Connect' },
+              )}
             </Text>
 
             <View className="mt-6 rounded-xl border border-border bg-card/60 p-5">
-              <View className="flex-row items-center justify-between">
-                <View className="flex-row items-center">
+              <View className="flex-row items-center justify-between gap-3">
+                <View className="flex-1 flex-row items-center">
                   <View className="mr-3 h-5 w-5 items-center justify-center">
                     <AppSymbol
                       sf="heart.text.square.fill"
@@ -279,12 +282,12 @@ export default function HealthSyncSettingsScreen() {
                       fallback=""
                     />
                   </View>
-                  <View>
+                  <View className="flex-1">
                     <Text className="text-base font-semibold text-text-primary">
                       {isIOS ? 'Apple Health' : 'Health Connect'}
                     </Text>
                     <Text className="text-xs text-text-muted">
-                      {isIOS ? 'HealthKit Integration' : 'Android Health Hub'}
+                      {isIOS ? t('HealthKit Integration') : t('Android Health Hub')}
                     </Text>
                   </View>
                 </View>
@@ -293,15 +296,16 @@ export default function HealthSyncSettingsScreen() {
 
               {isIOS && authStatus.status === 'not_available' && (
                 <Text className="mt-4 text-sm leading-5 text-text-muted">
-                  Apple Health isn’t available on this device. Your check-ins and connected apps
-                  work without it.
+                  {t(
+                    'Apple Health isn’t available on this device. Your check-ins and connected apps work without it.',
+                  )}
                 </Text>
               )}
               {isIOS && authStatus.status !== 'not_available' && (
                 <View className="mt-6 gap-3 border-t border-border/80 pt-5">
                   {canPromptHealthKitSheet(authStatus.status) ? (
                     <Button
-                      label="Connect Apple Health"
+                      label={t('Connect Apple Health')}
                       onPress={() => void handleConnect()}
                       loading={busy}
                     />
@@ -310,32 +314,28 @@ export default function HealthSyncSettingsScreen() {
                       {authStatus.status === 'unnecessary' ? (
                         <View className="rounded-lg border border-modify/40 bg-modify/10 p-4">
                           <Text className="mb-2 text-xs font-semibold uppercase tracking-wider text-modify">
-                            Nothing readable yet
+                            {t('Nothing readable yet')}
                           </Text>
                           <Text className="leading-4.5 text-xs text-text-muted">
-                            Coach Watts has asked for access, but no Health data can be read. Either
-                            this device has no data yet, or read access was declined. iOS shows the
-                            consent sheet only once, so asking again does nothing.
-                            {'\n\n'}
-                            Open Apple Health below and check Profile → Apps → Coach Watts. If Coach
-                            Watts is not listed there, delete and reinstall the app — that resets
-                            Apple Health access and brings the consent sheet back.
+                            {t(
+                              'Coach Watts has asked for access, but no Health data can be read. Either this device has no data yet, or read access was declined. iOS shows the consent sheet only once, so asking again does nothing.\n\nOpen Apple Health below and check Profile → Apps → Coach Watts. If Coach Watts is not listed there, delete and reinstall the app — that resets Apple Health access and brings the consent sheet back.',
+                            )}
                           </Text>
                         </View>
                       ) : (
                         <View className="rounded-lg border border-border/50 bg-surface/40 p-4">
                           <Text className="mb-2 text-xs font-semibold uppercase tracking-wider text-brand">
-                            Permissions Info
+                            {t('Permissions Info')}
                           </Text>
                           <Text className="leading-4.5 text-xs text-text-muted">
-                            iOS shows the consent sheet only once, so Coach Watts cannot re-ask for
-                            access. To change what it can read, open Apple Health below and go to
-                            Profile → Apps → Coach Watts.
+                            {t(
+                              'iOS shows the consent sheet only once, so Coach Watts cannot re-ask for access. To change what it can read, open Apple Health below and go to Profile → Apps → Coach Watts.',
+                            )}
                           </Text>
                         </View>
                       )}
                       <Button
-                        label="Open Apple Health"
+                        label={t('Open Apple Health')}
                         variant="secondary"
                         onPress={() => void handleManageSettings()}
                       />
@@ -349,43 +349,55 @@ export default function HealthSyncSettingsScreen() {
                   {authStatus.status === 'not_available' ? (
                     <View className="mt-2 border-t border-border/80 pt-4">
                       <Text className="mb-4 text-sm leading-5 text-danger">
-                        Health Connect is required but currently unavailable or not installed.
+                        {t(
+                          'Health Connect is required but currently unavailable or not installed.',
+                        )}
                       </Text>
                       <Button
-                        label="Install Health Connect"
+                        label={t('Install Health Connect')}
                         onPress={() => void handleInstallHealthConnect()}
                       />
                     </View>
                   ) : (
                     <View className="mt-2">
-                      <PermissionRow title="Sleep" granted={!!authStatus.details?.sleepGranted} />
-                      <PermissionRow title="Weight" granted={!!authStatus.details?.weightGranted} />
                       <PermissionRow
-                        title="Workouts"
+                        title={t('Sleep')}
+                        granted={!!authStatus.details?.sleepGranted}
+                      />
+                      <PermissionRow
+                        title={t('Weight')}
+                        granted={!!authStatus.details?.weightGranted}
+                      />
+                      <PermissionRow
+                        title={t('Workouts')}
                         granted={!!authStatus.details?.workoutsGranted}
                       />
                       <PermissionRow
-                        title="Heart rate"
+                        title={t('Heart rate')}
                         granted={!!authStatus.details?.heartGranted}
                       />
                       <PermissionRow
                         title="Calories"
                         granted={!!authStatus.details?.caloriesGranted}
                       />
-                      <PermissionRow title="Steps" granted={!!authStatus.details?.stepsGranted} />
+                      <PermissionRow
+                        title={t('Steps')}
+                        granted={!!authStatus.details?.stepsGranted}
+                      />
 
                       {authStatus.details?.workoutsGranted ? (
                         <Text className="leading-4.5 mt-3 text-xs text-text-muted">
-                          GPS routes for your workouts can only be turned on inside Health Connect —
-                          open it below and allow “Exercise routes”. Everything else syncs without
-                          it.
+                          {t(
+                            'GPS routes for your workouts can only be turned on inside Health Connect — open it below and allow “Exercise routes”. Everything else syncs without it.',
+                          )}
                         </Text>
                       ) : null}
 
                       {authStatus.status === 'partially_connected' ? (
                         <Text className="leading-4.5 mt-3 text-xs text-modify">
-                          Some required permissions are missing. Grant them again below, or manage
-                          access in Health Connect.
+                          {t(
+                            'Some required permissions are missing. Grant them again below, or manage access in Health Connect.',
+                          )}
                         </Text>
                       ) : null}
 
@@ -394,8 +406,8 @@ export default function HealthSyncSettingsScreen() {
                           <Button
                             label={
                               authStatus.status === 'partially_connected'
-                                ? 'Grant missing permissions'
-                                : 'Connect Health Connect'
+                                ? t('Grant missing permissions')
+                                : t('Connect Health Connect')
                             }
                             onPress={() => void handleConnect()}
                             loading={busy}
@@ -404,14 +416,14 @@ export default function HealthSyncSettingsScreen() {
 
                         <Button
                           variant="secondary"
-                          label="Manage in Health Connect"
+                          label={t('Manage in Health Connect')}
                           onPress={() => void handleManageSettings()}
                         />
 
                         {authStatus.status !== 'not_connected' ? (
                           <Button
                             variant="danger"
-                            label="Disconnect"
+                            label={t('Disconnect')}
                             onPress={() => void handleDisconnect()}
                             loading={busy}
                           />
@@ -427,11 +439,12 @@ export default function HealthSyncSettingsScreen() {
               <View className="flex-row items-center justify-between px-4 py-4">
                 <View className="mr-4 flex-1">
                   <Text className="text-base font-semibold text-text-primary">
-                    Sync to Coach Watts
+                    {t('Sync to Coach Watts')}
                   </Text>
                   <Text className="mt-1 text-sm leading-5 text-text-muted">
-                    Automatically upload daily wellness metrics (sleep, RHR, HRV, weight, and more)
-                    to your instance. Off by default.
+                    {t(
+                      'Automatically upload daily wellness metrics (sleep, RHR, HRV, weight, and more) to your instance. Off by default.',
+                    )}
                   </Text>
                 </View>
                 <Switch
@@ -446,10 +459,13 @@ export default function HealthSyncSettingsScreen() {
               {preferences.syncEnabled && (
                 <View className="flex-row items-center justify-between border-t border-border/80 px-4 py-4">
                   <View className="mr-4 flex-1">
-                    <Text className="text-base font-semibold text-text-primary">Sync workouts</Text>
+                    <Text className="text-base font-semibold text-text-primary">
+                      {t('Sync workouts')}
+                    </Text>
                     <Text className="mt-1 text-sm leading-5 text-text-muted">
-                      Upload exercise sessions not already in Coach Watts. Turn off to keep wellness
-                      sync only.
+                      {t(
+                        'Upload exercise sessions not already in Coach Watts. Turn off to keep wellness sync only.',
+                      )}
                     </Text>
                   </View>
                   <Switch
@@ -464,7 +480,9 @@ export default function HealthSyncSettingsScreen() {
 
               <View className="border-t border-border/80 px-4 py-3">
                 <Text className="text-xs text-text-muted">
-                  Last successful sync: {formatLastSync(preferences.lastSuccessAt)}
+                  {t('Last successful sync: {lastSync}', {
+                    lastSync: formatLastSync(preferences.lastSuccessAt),
+                  })}
                 </Text>
                 {syncError && (
                   <Text className="leading-4.5 mt-2 text-xs text-danger">{syncError}</Text>
@@ -476,7 +494,7 @@ export default function HealthSyncSettingsScreen() {
               {preferences.syncEnabled ? (
                 <>
                   <Button
-                    label="Sync now"
+                    label={t('Sync now')}
                     onPress={() => void handleSyncNow()}
                     loading={syncing}
                     variant="secondary"
@@ -494,10 +512,12 @@ export default function HealthSyncSettingsScreen() {
                 }}
                 className="flex-row items-center justify-between rounded-xl border border-border bg-card/60 px-4 py-4"
               >
-                <View>
-                  <Text className="text-base font-semibold text-text-primary">Recent workouts</Text>
+                <View className="flex-1 pr-3">
+                  <Text className="text-base font-semibold text-text-primary">
+                    {t('Recent workouts')}
+                  </Text>
                   <Text className="mt-1 text-sm text-text-muted">
-                    On this phone vs synced to Coach Watts
+                    {t('On this phone vs synced to Coach Watts')}
                   </Text>
                 </View>
                 <Text className="text-lg text-text-muted">›</Text>
@@ -512,9 +532,11 @@ export default function HealthSyncSettingsScreen() {
                   className="flex-row items-center justify-between rounded-xl border border-border bg-card/60 px-4 py-4"
                 >
                   <View>
-                    <Text className="text-base font-semibold text-text-primary">Sync history</Text>
+                    <Text className="text-base font-semibold text-text-primary">
+                      {t('Sync history')}
+                    </Text>
                     <Text className="mt-1 text-sm text-text-muted">
-                      See what was sent, retry failures
+                      {t('See what was sent, retry failures')}
                     </Text>
                   </View>
                   <Text className="text-lg text-text-muted">›</Text>
@@ -523,14 +545,17 @@ export default function HealthSyncSettingsScreen() {
             </View>
 
             <View className="mt-6 rounded-xl border border-border bg-surface/20 p-5">
-              <Text className="text-sm font-semibold text-text-primary">Privacy</Text>
+              <Text className="text-sm font-semibold text-text-primary">{t('Privacy')}</Text>
               <Text className="leading-4.5 mt-2 text-xs text-text-muted">
-                When Sync to Coach Watts is off, health readings stay on your device until you save
-                a check-in. When sync is on, Coach Watts uploads objective health metrics
-                {preferences.syncWorkouts ? ' and workouts' : ''} to your Coach Watts instance in
-                the background. We do not write data back to{' '}
-                {isIOS ? 'Apple Health' : 'Health Connect'}, and we do not include health metric
-                values in crash logs.
+                {preferences.syncWorkouts
+                  ? t(
+                      'When Sync to Coach Watts is off, health readings stay on your device until you save a check-in. When sync is on, Coach Watts uploads objective health metrics and workouts to your Coach Watts instance in the background. We do not write data back to {store}, and we do not include health metric values in crash logs.',
+                      { store: isIOS ? 'Apple Health' : 'Health Connect' },
+                    )
+                  : t(
+                      'When Sync to Coach Watts is off, health readings stay on your device until you save a check-in. When sync is on, Coach Watts uploads objective health metrics to your Coach Watts instance in the background. We do not write data back to {store}, and we do not include health metric values in crash logs.',
+                      { store: isIOS ? 'Apple Health' : 'Health Connect' },
+                    )}
               </Text>
             </View>
           </ScrollView>

@@ -1,3 +1,5 @@
+import { tTerm } from '@/src/i18n';
+
 const ACRONYMS = new Set(['ftp', 'hr', 'hrv', 'rpe', 'tss', 'if', 'vo2', 'mtb', 'xc', 'tt']);
 
 /**
@@ -22,5 +24,5 @@ export function humanizeWorkoutType(type: string | null | undefined): string | n
     return lower;
   });
 
-  return words.join(' ');
+  return tTerm(words.join(' '));
 }

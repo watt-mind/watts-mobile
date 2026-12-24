@@ -14,6 +14,7 @@ import { monthlyMetricLabel } from './monthlyProgressPreference';
 import { MonthlyProgressSheet } from './MonthlyProgressSheet';
 import { useMonthlyComparisonQuery } from './useMonthlyProgress';
 import { useMonthlyProgressMetric } from './useMonthlyProgressPreference';
+import { t } from '@/src/i18n';
 
 export function MonthlyProgressGlance() {
   const query = useMonthlyComparisonQuery('all');
@@ -48,10 +49,12 @@ export function MonthlyProgressGlance() {
 
   return (
     <View key="content" className="mt-6">
-      <Text className="text-xs uppercase tracking-wide text-text-muted">Monthly Progress</Text>
+      <Text className="text-xs uppercase tracking-wide text-text-muted">
+        {t('Monthly Progress')}
+      </Text>
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel="Open monthly progress"
+        accessibilityLabel={t('Open monthly progress')}
         onPress={() => setOpen(true)}
         className="mt-3 active:opacity-90"
       >
@@ -66,7 +69,7 @@ export function MonthlyProgressGlance() {
           </View>
           <View className="items-end">
             <Text className="text-[10px] font-bold uppercase tracking-wide text-text-muted">
-              vs {query.data.lastMonthName}
+              {t('vs {month}', { month: query.data.lastMonthName })}
             </Text>
             <Text className={`mt-1 text-lg font-semibold ${deltaClass}`}>
               {formatDeltaPercent(summary.percentDiff)}
@@ -88,7 +91,9 @@ export function MonthlyProgressGlance() {
           </View>
         ) : null}
         <Text className="mt-2 text-[11px] text-text-muted">
-          Month-to-date through day {query.data.todayDay} · tap for details & filters
+          {t('Month-to-date through day {todayDay} · tap for details & filters', {
+            todayDay: query.data.todayDay,
+          })}
         </Text>
       </Pressable>
 

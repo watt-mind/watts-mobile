@@ -5,6 +5,7 @@ import Svg, { Polygon, Rect } from 'react-native-svg';
 
 import { heightFractionFromIntensity, type StructureChartBlock } from '../structureIntensity';
 import { Colors, zoneColor } from '@/src/theme/colors';
+import { t } from '@/src/i18n';
 
 const PROFILE_HEIGHT = 56;
 const MIN_BLOCK_WIDTH = 2;
@@ -94,7 +95,7 @@ export function StructureProfile({ blocks, height, compact = false }: Props) {
   return (
     <View
       accessibilityRole="image"
-      accessibilityLabel="Workout intensity profile"
+      accessibilityLabel={t('Workout intensity profile')}
       className={compact ? 'mt-1.5' : 'mt-3'}
       onLayout={(e) => setWidth(e.nativeEvent.layout.width)}
       style={{ width: '100%', height: chartHeight, opacity: compact ? 0.75 : 1 }}

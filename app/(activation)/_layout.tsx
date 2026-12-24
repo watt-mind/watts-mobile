@@ -16,6 +16,7 @@ import {
 import { AiConsentGate } from '@/src/features/ai-consent/AiConsentGate';
 import { APP_HREFS } from '@/src/linking/appHrefs';
 import { useThemeColors } from '@/src/theme/useThemeColors';
+import { t } from '@/src/i18n';
 
 export default function ActivationLayout() {
   const { status } = useAuth();
@@ -100,11 +101,11 @@ export default function ActivationLayout() {
         }}
       >
         <Stack.Screen name="index" options={{ headerShown: false }} />
-        <Stack.Screen name="consent" options={{ title: 'Welcome' }} />
-        <Stack.Screen name="goal" options={{ title: 'Your goal' }} />
-        <Stack.Screen name="plan" options={{ title: 'Training plan' }} />
-        <Stack.Screen name="insight" options={{ title: 'Your week' }} />
-        <Stack.Screen name="connect" options={{ title: 'Connect data' }} />
+        <Stack.Screen name="consent" options={{ title: t('Welcome') }} />
+        <Stack.Screen name="goal" options={{ title: t('Your goal') }} />
+        <Stack.Screen name="plan" options={{ title: t('Training plan') }} />
+        <Stack.Screen name="insight" options={{ title: t('Your week') }} />
+        <Stack.Screen name="connect" options={{ title: t('Connect data') }} />
       </Stack>
     </View>
   );

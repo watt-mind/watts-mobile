@@ -12,11 +12,12 @@ import { localDateFromYmd, localDateYmd } from '@/src/lib/date';
 import { addLocalMonthsYmd, isValidCalendarYmd } from '@/src/features/log/mapLogForm';
 import { hapticLight } from '@/src/lib/haptics';
 import { useThemeColors } from '@/src/theme/useThemeColors';
+import { dateLocale, t } from '@/src/i18n';
 
 const PRESETS = [
-  { months: 1, label: '+1 mo' },
-  { months: 3, label: '+3 mo' },
-  { months: 6, label: '+6 mo' },
+  { months: 1, label: t('+1 mo') },
+  { months: 3, label: t('+3 mo') },
+  { months: 6, label: t('+6 mo') },
 ] as const;
 
 type Props = {
@@ -36,8 +37,8 @@ function ymdToLocalDate(ymd: string): Date | null {
 
 function formatYmdLabel(ymd: string): string {
   const date = ymdToLocalDate(ymd);
-  if (!date) return 'Pick a date';
-  return date.toLocaleDateString(undefined, {
+  if (!date) return t('Pick a date');
+  return date.toLocaleDateString(dateLocale(), {
     weekday: 'short',
     month: 'short',
     day: 'numeric',
@@ -48,7 +49,7 @@ function formatYmdLabel(ymd: string): string {
 export function DateYmdField({
   value,
   onChange,
-  label = 'Target date',
+  label = t('Target date'),
   minimumDate,
   testID,
   disabled = false,
@@ -103,7 +104,7 @@ export function DateYmdField({
       >
         <Text className="text-base font-medium text-text-primary">{formatYmdLabel(value)}</Text>
         <Text className="mt-0.5 text-xs text-text-muted">
-          {isValidCalendarYmd(value) ? value : 'Tap to choose'}
+          {isValidCalendarYmd(value) ? value : t('Tap to choose')}
         </Text>
       </AnimatedPressable>
 
@@ -170,7 +171,7 @@ export function DateYmdField({
           />
           <Button
             className="mt-4"
-            label="Done"
+            label={t('Done')}
             onPress={confirmDraft}
             testID={testID ? `${testID}-done` : undefined}
           />

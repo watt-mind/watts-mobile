@@ -15,6 +15,7 @@ import {
 } from '@/src/features/activation/useActivationStatus';
 import { APP_HREFS, migrateLegacyAppHref } from '@/src/linking/appHrefs';
 import { consumePendingReturnPath } from '@/src/linking/pendingReturnPath';
+import { t } from '@/src/i18n';
 
 /** Resolve where to land after the wizard finishes: a preserved deep-link return path, else Today. */
 async function resolvePostActivationHref(): Promise<Href> {
@@ -50,7 +51,7 @@ export default function ActivationConnectScreen() {
       await advance({ softActivated: true, mobileActivationStep: 'connect' });
       router.replace(await resolvePostActivationHref());
     } catch (err) {
-      setError(friendlyError(err, 'Could not continue'));
+      setError(friendlyError(err, t('Could not continue')));
     } finally {
       setBusy(false);
     }
@@ -69,7 +70,7 @@ export default function ActivationConnectScreen() {
       }
       router.replace(await resolvePostActivationHref());
     } catch (err) {
-      setError(friendlyError(err, 'Could not finish connection setup'));
+      setError(friendlyError(err, t('Could not finish connection setup')));
     } finally {
       setBusy(false);
     }
@@ -78,15 +79,16 @@ export default function ActivationConnectScreen() {
   return (
     <SafeAreaView className="flex-1 bg-surface" edges={['bottom']}>
       <ScrollView contentContainerClassName="px-6 pb-10 pt-2">
-        <Text className="text-2xl font-semibold text-text-primary">Connect your data</Text>
+        <Text className="text-2xl font-semibold text-text-primary">{t('Connect your data')}</Text>
         <Text className="mt-2 text-base text-text-muted">
-          Optional — skip if you’re not ready. Health Sync uses this phone (no Strava password).
-          Wearables can connect via Connected Apps.
+          {t(
+            'Optional — skip if you’re not ready. Health Sync uses this phone (no Strava password). Wearables can connect via Connected Apps.',
+          )}
         </Text>
 
         <View className="mt-8 gap-3">
           <Button
-            label="Set up Health Sync"
+            label={t('Set up Health Sync')}
             onPress={() => {
               setConnectionAttempted(true);
               router.push(APP_HREFS.settingsHealth as Href);
@@ -94,7 +96,7 @@ export default function ActivationConnectScreen() {
           />
           <Button
             variant="secondary"
-            label="Connected Apps"
+            label={t('Connected Apps')}
             onPress={() => {
               setConnectionAttempted(true);
               router.push(APP_HREFS.settingsConnectedApps as Href);
@@ -103,14 +105,14 @@ export default function ActivationConnectScreen() {
           {connectionAttempted ? (
             <Button
               variant="secondary"
-              label="Continue to Today"
+              label={t('Continue to Today')}
               loading={busy}
               onPress={() => void finishConnection()}
             />
           ) : null}
           <Button
             variant="secondary"
-            label="Skip for now"
+            label={t('Skip for now')}
             loading={busy}
             onPress={() => void finishSkip()}
           />
@@ -119,7 +121,7 @@ export default function ActivationConnectScreen() {
         {error ? <Text className="mt-4 text-sm text-danger">{error}</Text> : null}
 
         <Text className="mt-8 text-sm text-text-muted">
-          You can finish setup anytime from Today. Your plan already works without a device.
+          {t('You can finish setup anytime from Today. Your plan already works without a device.')}
         </Text>
       </ScrollView>
     </SafeAreaView>

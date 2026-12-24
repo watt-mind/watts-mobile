@@ -1,6 +1,7 @@
 import { ApiError } from '@/src/api/errors';
 
 import type { SubscriptionTier } from './types';
+import { dateLocale, t, tn } from '@/src/i18n';
 
 /**
  * Metered capabilities the server can exhaust. Keep in sync with the API's
@@ -51,44 +52,44 @@ type FeatureCopy = {
 
 const FEATURE_COPY: Record<QuotaFeature, FeatureCopy> = {
   READINESS_RECOMMENDATION: {
-    title: 'Daily recommendation limit reached',
-    unit: 'daily recommendations',
-    upsell: 'Pro gives you a fresh readiness call every day, plus priority processing.',
+    title: t('Daily recommendation limit reached'),
+    unit: t('daily recommendations'),
+    upsell: t('{plan} gives you a fresh readiness call every day, plus priority processing.'),
   },
   WORKOUT_GENERATION: {
-    title: 'Workout generation limit reached',
-    unit: 'generated workouts',
-    upsell: 'Pro generates unlimited ad-hoc sessions and adapts them to your week.',
+    title: t('Workout generation limit reached'),
+    unit: t('generated workouts'),
+    upsell: t('{plan} generates unlimited ad-hoc sessions and adapts them to your week.'),
   },
   ACTIVITY_ANALYSIS: {
-    title: 'Workout analysis limit reached',
-    unit: 'workout analyses',
-    upsell: 'Pro analyses every session you log, with scores and coaching takeaways.',
+    title: t('Workout analysis limit reached'),
+    unit: t('workout analyses'),
+    upsell: t('{plan} analyses every session you log, with scores and coaching takeaways.'),
   },
   MEAL_RECOMMENDATION: {
-    title: 'Meal suggestion limit reached',
-    unit: 'meal suggestions',
-    upsell: 'Supporter unlocks meal suggestions for every fuelling window.',
+    title: t('Meal suggestion limit reached'),
+    unit: t('meal suggestions'),
+    upsell: t('Supporter unlocks meal suggestions for every fuelling window.'),
   },
   DAILY_CHECKIN: {
-    title: 'Daily check-in limit reached',
-    unit: 'check-ins',
-    upsell: 'Supporter keeps daily check-ins and recovery guidance always on.',
+    title: t('Daily check-in limit reached'),
+    unit: t('check-ins'),
+    upsell: t('Supporter keeps daily check-ins and recovery guidance always on.'),
   },
   ATHLETE_REPORT: {
-    title: 'Athlete report limit reached',
-    unit: 'athlete reports',
-    upsell: 'Pro regenerates your athlete profile whenever your training changes.',
+    title: t('Athlete report limit reached'),
+    unit: t('athlete reports'),
+    upsell: t('{plan} regenerates your athlete profile whenever your training changes.'),
   },
   COACH_CHAT: {
-    title: 'Coach chat limit reached',
-    unit: 'coach messages',
-    upsell: 'Pro includes unlimited Coach AI chat and workout discussion.',
+    title: t('Coach chat limit reached'),
+    unit: t('coach messages'),
+    upsell: t('{plan} includes unlimited Coach AI chat and workout discussion.'),
   },
   UNKNOWN: {
-    title: 'Plan limit reached',
-    unit: 'requests',
-    upsell: 'Upgrading raises the limits on AI coaching features.',
+    title: t('Plan limit reached'),
+    unit: t('requests'),
+    upsell: t('Upgrading raises the limits on AI coaching features.'),
   },
 };
 
@@ -200,19 +201,19 @@ export function quotaUsageLine(info: QuotaInfo): string | null {
   const unit = FEATURE_COPY[feature].unit;
   if (limit === undefined) return null;
   if (used !== undefined && used < limit) {
-    return `You've used ${used} of ${limit} ${unit} on your plan.`;
+    return t("You've used {used} of {limit} {unit} on your plan.", { used, limit, unit });
   }
-  return `All ${limit} ${unit} on your plan are used.`;
+  return t('All {limit} {unit} on your plan are used.', { limit, unit });
 }
 
 function formatDuration(seconds: number): string {
-  if (seconds < 90) return 'in under a minute';
+  if (seconds < 90) return t('in under a minute');
   const minutes = Math.round(seconds / 60);
-  if (minutes < 60) return `in about ${minutes} minutes`;
+  if (minutes < 60) return tn(minutes, 'in about {count} minute', 'in about {count} minutes');
   const hours = Math.round(minutes / 60);
-  if (hours < 24) return `in about ${hours} hour${hours === 1 ? '' : 's'}`;
+  if (hours < 24) return tn(hours, 'in about {count} hour', 'in about {count} hours');
   const days = Math.round(hours / 24);
-  return `in about ${days} day${days === 1 ? '' : 's'}`;
+  return tn(days, 'in about {count} day', 'in about {count} days');
 }
 
 /** "Resets Monday, Mar 4" / "Resets in about 2 hours" — never a bare "try later". */
@@ -221,52 +222,57 @@ export function quotaResetLine(info: QuotaInfo, now: Date = new Date()): string 
     const reset = new Date(info.resetAt);
     if (!Number.isNaN(reset.getTime())) {
       const deltaMs = reset.getTime() - now.getTime();
-      if (deltaMs <= 0) return 'Resets shortly';
+      if (deltaMs <= 0) return t('Resets shortly');
       if (deltaMs < 24 * 60 * 60 * 1000) {
-        return `Resets ${formatDuration(deltaMs / 1000)} (${reset.toLocaleTimeString(undefined, {
-          hour: 'numeric',
-          minute: '2-digit',
-        })})`;
+        return t('Resets {duration} ({time})', {
+          duration: formatDuration(deltaMs / 1000),
+          time: reset.toLocaleTimeString(dateLocale(), {
+            hour: 'numeric',
+            minute: '2-digit',
+          }),
+        });
       }
-      return `Resets ${reset.toLocaleDateString(undefined, {
-        weekday: 'long',
-        month: 'short',
-        day: 'numeric',
-      })}`;
+      return t('Resets {date}', {
+        date: reset.toLocaleDateString(dateLocale(), {
+          weekday: 'long',
+          month: 'short',
+          day: 'numeric',
+        }),
+      });
     }
   }
   if (info.retryAfterSeconds !== undefined && info.retryAfterSeconds > 0) {
-    return `Resets ${formatDuration(info.retryAfterSeconds)}`;
+    return t('Resets {duration}', { duration: formatDuration(info.retryAfterSeconds) });
   }
   return null;
 }
 
 export function quotaUpsellLine(info: QuotaInfo): string {
   if (info.requiredTier === 'SUPPORTER') {
-    return FEATURE_COPY[info.feature].upsell.replace(/^Pro\b/, 'Supporter');
+    return FEATURE_COPY[info.feature].upsell.replace('{plan}', 'Supporter');
   }
-  return FEATURE_COPY[info.feature].upsell;
+  return FEATURE_COPY[info.feature].upsell.replace('{plan}', 'Pro');
 }
 
 /** Contextual paywall header for the feature the athlete was blocked on. */
 export function quotaPaywallHeadline(feature: QuotaFeature): string {
   switch (feature) {
     case 'ACTIVITY_ANALYSIS':
-      return 'Unlock unlimited workout analysis';
+      return t('Unlock unlimited workout analysis');
     case 'WORKOUT_GENERATION':
-      return 'Unlock unlimited workout generation';
+      return t('Unlock unlimited workout generation');
     case 'READINESS_RECOMMENDATION':
-      return 'Unlock daily readiness coaching';
+      return t('Unlock daily readiness coaching');
     case 'MEAL_RECOMMENDATION':
-      return 'Unlock meal suggestions';
+      return t('Unlock meal suggestions');
     case 'DAILY_CHECKIN':
-      return 'Unlock daily check-ins';
+      return t('Unlock daily check-ins');
     case 'ATHLETE_REPORT':
-      return 'Unlock athlete reports';
+      return t('Unlock athlete reports');
     case 'COACH_CHAT':
-      return 'Unlock unlimited Coach AI chat';
+      return t('Unlock unlimited Coach AI chat');
     default:
-      return 'Unlock the full Coach Watts';
+      return t('Unlock the full Coach Watts');
   }
 }
 

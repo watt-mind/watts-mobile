@@ -7,6 +7,7 @@ import { hapticLight } from '@/src/lib/haptics';
 
 import { fuelStateLabel } from './mapNutrition';
 import { useTodayNutritionQuery } from './useNutrition';
+import { t } from '@/src/i18n';
 
 /**
  * Compact Today decision-band fuel state.
@@ -29,14 +30,14 @@ export function FuelStateDecisionLink() {
     <View className="mt-3">
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={`Fueling, ${label}. Open nutrition log`}
+        accessibilityLabel={t('Fueling, {label}. Open nutrition log', { label })}
         className="flex-row items-center self-start rounded-full border border-border bg-card/60 px-3 py-1.5 active:opacity-70"
         onPress={() => {
           hapticLight();
           router.push('/(app)/(tabs)/log?section=nutrition' as Href);
         }}
       >
-        <Text className="text-xs font-semibold text-text-muted">Fueling</Text>
+        <Text className="text-xs font-semibold text-text-muted">{t('Fueling')}</Text>
         <Text className="ml-1.5 text-xs font-semibold text-text-primary">· {label}</Text>
       </Pressable>
     </View>

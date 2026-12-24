@@ -1,6 +1,7 @@
 import { Stack } from 'expo-router';
 
 import { useThemeColors } from '@/src/theme/useThemeColors';
+import { t } from '@/src/i18n';
 
 export default function PlanTabLayout() {
   const theme = useThemeColors();
@@ -14,7 +15,7 @@ export default function PlanTabLayout() {
         headerBackButtonDisplayMode: 'minimal',
       }}
     >
-      <Stack.Screen name="index" options={{ title: 'Plan' }} />
+      <Stack.Screen name="index" options={{ title: t('Plan') }} />
     </Stack>
   );
 }

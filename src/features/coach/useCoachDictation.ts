@@ -6,6 +6,7 @@ import { MICROPHONE_BLOCKED, requestAccess } from '@/src/lib/permissionAccess';
 
 import { deleteRecording, transcribeChatAudio } from './api';
 import { appendTranscript } from './dictation';
+import { t } from '@/src/i18n';
 
 type ExpoAudioModule = typeof import('expo-audio');
 
@@ -27,8 +28,9 @@ type UseCoachDictationResult = {
   toggleRecording: () => Promise<void>;
 };
 
-const UNAVAILABLE_MESSAGE =
-  'Dictation needs a rebuilt native app. Run pnpm ios (or pnpm android) after adding expo-audio.';
+const UNAVAILABLE_MESSAGE = t(
+  'Dictation needs a rebuilt native app. Run pnpm ios (or pnpm android) after adding expo-audio.',
+);
 
 function getExpoAudio(): ExpoAudioModule | null {
   try {
@@ -130,7 +132,7 @@ function useCoachDictationNative(options: UseCoachDictationOptions): UseCoachDic
     );
     if (roomIdRef.current !== startedInRoom) return;
     if (!granted) {
-      setError('Allow microphone access to use dictation.');
+      setError(t('Allow microphone access to use dictation.'));
       return;
     }
 
@@ -168,7 +170,7 @@ function useCoachDictationNative(options: UseCoachDictationOptions): UseCoachDic
     if (roomIdRef.current !== recordedInRoom) return;
     const uri = recorder.uri;
     if (!uri) {
-      setError('Could not capture your voice note.');
+      setError(t('Could not capture your voice note.'));
       return;
     }
 
@@ -183,7 +185,7 @@ function useCoachDictationNative(options: UseCoachDictationOptions): UseCoachDic
       setInput(appendTranscript(inputRef.current, transcript));
     } catch (err) {
       if (roomIdRef.current !== recordedInRoom) return;
-      setError(friendlyError(err, 'Could not transcribe your voice note.'));
+      setError(friendlyError(err, t('Could not transcribe your voice note.')));
     } finally {
       deleteRecording(uri);
       setIsTranscribing(false);
@@ -201,16 +203,16 @@ function useCoachDictationNative(options: UseCoachDictationOptions): UseCoachDic
         await startRecording();
       }
     } catch (err) {
-      setError(friendlyError(err, 'Could not start microphone recording.'));
+      setError(friendlyError(err, t('Could not start microphone recording.')));
     } finally {
       busyRef.current = false;
     }
   }, [canStart, isTranscribing, recorderState.isRecording, startRecording, stopAndTranscribe]);
 
   const statusLine = recorderState.isRecording
-    ? 'Recording voice note…'
+    ? t('Recording voice note…')
     : isTranscribing
-      ? 'Transcribing your voice note…'
+      ? t('Transcribing your voice note…')
       : null;
 
   return {

@@ -7,13 +7,14 @@ import { ScrollView, Text, View } from 'react-native';
 import { EventGoalWizard } from '@/src/features/goals/EventGoalWizard';
 import { useKeyboardOverlap } from '@/src/hooks/useKeyboardOverlap';
 import { APP_HREFS } from '@/src/linking/appHrefs';
+import { t } from '@/src/i18n';
 
 export default function NewGoalScreen() {
   const { containerRef, overlap } = useKeyboardOverlap();
 
   return (
     <>
-      <Stack.Screen options={{ title: 'Create goal', headerShown: true }} />
+      <Stack.Screen options={{ title: t('Create goal'), headerShown: true }} />
       <View ref={containerRef} testID="goal-create-screen" className="flex-1 bg-surface">
         <ScrollView
           className="flex-1"
@@ -22,8 +23,9 @@ export default function NewGoalScreen() {
           keyboardShouldPersistTaps="handled"
         >
           <Text className="mb-4 text-sm text-text-muted">
-            Define a new training goal to focus your plan. AI suggest/review stay on Coach Watts
-            web.
+            {t(
+              'Define a new training goal to focus your plan. AI suggest/review stay on Coach Watts web.',
+            )}
           </Text>
           <EventGoalWizard
             onCreateEvent={() => router.push(APP_HREFS.eventsNew as Href)}

@@ -4,6 +4,7 @@ import type { ErrorBoundaryProps } from 'expo-router';
 
 import { Button } from '@/src/components/Button';
 import { useThemeColors } from '@/src/theme/useThemeColors';
+import { t } from '@/src/i18n';
 
 function captureOnce(error: Error) {
   try {
@@ -30,12 +31,15 @@ export function ErrorFallback({ error, retry }: ErrorBoundaryProps) {
     <View className="flex-1 bg-surface px-6" style={{ backgroundColor: theme.surface }}>
       <View className="flex-1 justify-center">
         <Text className="text-sm font-semibold uppercase tracking-widest text-brand">
-          Coach Watts
+          {t('Coach Watts')}
         </Text>
-        <Text className="mt-3 text-2xl font-semibold text-text-primary">Something went wrong</Text>
+        <Text className="mt-3 text-2xl font-semibold text-text-primary">
+          {t('Something went wrong')}
+        </Text>
         <Text className="mt-3 text-base leading-6 text-text-muted">
-          We hit an unexpected error. Your data is safe — try again, or reopen the app if it keeps
-          happening.
+          {t(
+            'We hit an unexpected error. Your data is safe — try again, or reopen the app if it keeps happening.',
+          )}
         </Text>
 
         {__DEV__ ? (
@@ -47,7 +51,7 @@ export function ErrorFallback({ error, retry }: ErrorBoundaryProps) {
           </ScrollView>
         ) : null}
 
-        <Button className="mt-8" label="Try again" onPress={() => void retry()} />
+        <Button className="mt-8" label={t('Try again')} onPress={() => void retry()} />
       </View>
     </View>
   );

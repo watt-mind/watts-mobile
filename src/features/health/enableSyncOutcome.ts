@@ -1,4 +1,5 @@
 import type { SyncPassResult } from './orchestrator';
+import { t } from '@/src/i18n';
 
 /**
  * What the athlete is told after a sync pass that was triggered by flipping a
@@ -27,11 +28,13 @@ export type EnableSyncOutcome = {
   hint: string | null;
 };
 
-export const NO_DATA_HINT_IOS =
-  'No Health data was found on this device. Open Health → Profile → Apps → Coach Watts and check that read access is on. If Coach Watts is not listed there, delete and reinstall the app — iOS only shows the consent sheet once, and reinstalling brings it back.';
+export const NO_DATA_HINT_IOS = t(
+  'No Health data was found on this device. Open Health → Profile → Apps → Coach Watts and check that read access is on. If Coach Watts is not listed there, delete and reinstall the app — iOS only shows the consent sheet once, and reinstalling brings it back.',
+);
 
-export const NO_DATA_HINT_ANDROID =
-  'No Health Connect data was found on this device. Check that your fitness apps write to Health Connect and that Coach Watts has read access.';
+export const NO_DATA_HINT_ANDROID = t(
+  'No Health Connect data was found on this device. Check that your fitness apps write to Health Connect and that Coach Watts has read access.',
+);
 
 /**
  * Map a finished sync pass to the hint the athlete should see.

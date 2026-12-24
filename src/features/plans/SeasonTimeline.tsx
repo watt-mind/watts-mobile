@@ -9,6 +9,7 @@ import { blockTypeColor } from '@/src/theme/colors';
 
 import { formatVolumeHours, humanizeBlockType, timelineBlockLabels } from './formatPlanCopy';
 import type { PlanBlockShell, PlanWeekShell } from './types';
+import { t, tn, tTerm } from '@/src/i18n';
 
 const MIN_PHASE_WIDTH = 48;
 
@@ -39,15 +40,15 @@ export function SeasonTimeline({
     <View
       testID="plan-season-timeline"
       className="gap-2"
-      accessibilityLabel={`Season, ${totalWeeks} week${totalWeeks === 1 ? '' : 's'}`}
+      accessibilityLabel={`${t('Season')}, ${tn(totalWeeks, '{count} week', '{count} weeks')}`}
     >
       <View className="flex-row items-baseline justify-between">
         <Text className="text-xs font-semibold uppercase tracking-widest text-text-muted">
-          Season
+          {t('Season')}
         </Text>
         <Text className="text-xs text-text-muted">
-          {totalWeeks} week{totalWeeks === 1 ? '' : 's'}
-          {showToday ? ' · Today' : ''}
+          {tn(totalWeeks, '{count} week', '{count} weeks')}
+          {showToday ? ` · ${t('Today')}` : ''}
         </Text>
       </View>
 
@@ -62,7 +63,7 @@ export function SeasonTimeline({
               <PhaseSegment
                 key={block.id}
                 block={block}
-                label={labels.get(block.id) ?? block.name}
+                label={tTerm(labels.get(block.id) ?? block.name)}
                 selected={block.id === selectedBlockId}
                 width={Math.max(MIN_PHASE_WIDTH, Math.max(1, block.durationWeeks) * 36)}
                 onPress={() => onSelectBlock(block.id)}
@@ -75,7 +76,7 @@ export function SeasonTimeline({
               <PhaseSegment
                 key={block.id}
                 block={block}
-                label={labels.get(block.id) ?? block.name}
+                label={tTerm(labels.get(block.id) ?? block.name)}
                 selected={block.id === selectedBlockId}
                 flex={Math.max(1, block.durationWeeks)}
                 onPress={() => onSelectBlock(block.id)}
@@ -120,7 +121,7 @@ function PhaseSegment({
       testID={`plan-timeline-block-${block.id}`}
       accessibilityRole="button"
       accessibilityState={{ selected }}
-      accessibilityLabel={`${block.name}, ${humanizeBlockType(block.type) ?? block.type}, ${weeks} weeks`}
+      accessibilityLabel={`${tTerm(block.name)}, ${humanizeBlockType(block.type) ?? block.type}, ${tn(weeks, '{count} week', '{count} weeks')}`}
       hitSlop={8}
       onPress={() => {
         hapticLight();
@@ -141,7 +142,7 @@ function PhaseSegment({
         >
           {label}
         </Text>
-        <Text className="text-xs text-text-muted">{weeks}w</Text>
+        <Text className="text-xs text-text-muted">{t('{weeks}w', { weeks })}</Text>
       </View>
       <View
         className="mt-1 rounded-full"
@@ -166,9 +167,10 @@ export function WeekTargetStats({ week, block }: WeekStatsProps) {
 
   const focus = week.focusLabel?.trim() || block?.primaryFocus?.trim() || null;
   const volume = formatVolumeHours(week.volumeTargetMinutes);
-  const tss = week.tssTarget != null ? `TSS ${Math.round(week.tssTarget)}` : null;
-  const typeLabel = week.isRecovery ? 'Recovery' : 'Training';
-  const parts = [focus, volume, tss, typeLabel].filter(Boolean);
+  const tss =
+    week.tssTarget != null ? t('TSS {tssTarget}', { tssTarget: Math.round(week.tssTarget) }) : null;
+  const typeLabel = week.isRecovery ? t('Recovery') : t('Training');
+  const parts = [focus && tTerm(focus), volume, tss, typeLabel].filter(Boolean);
 
   if (parts.length === 0) return null;
 

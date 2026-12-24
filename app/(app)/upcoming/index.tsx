@@ -23,6 +23,7 @@ import { useOfflineCached } from '@/src/hooks/useOfflineCached';
 import { humanizeWorkoutType } from '@/src/lib/humanizeWorkoutType';
 import { APP_HREFS } from '@/src/linking/appHrefs';
 import { useThemeColors } from '@/src/theme/useThemeColors';
+import { t } from '@/src/i18n';
 
 /** Root-stack lists opened from tabs/deep links often omit the native back chevron. */
 function goBackFromUpcomingList() {
@@ -38,7 +39,7 @@ function PlannedRow({ item, mark }: { item: PlannedListItem; mark: ComplianceMar
   const meta = [
     humanizeWorkoutType(item.type),
     formatDuration(item.durationSec),
-    item.tss != null ? `TSS ${Math.round(item.tss)}` : null,
+    item.tss != null ? t('TSS {tss}', { tss: Math.round(item.tss) }) : null,
   ]
     .filter(Boolean)
     .join(' · ');
@@ -105,12 +106,12 @@ export default function UpcomingPlannedScreen() {
     <>
       <Stack.Screen
         options={{
-          title: 'Upcoming workouts',
+          title: t('Upcoming workouts'),
           headerShown: true,
           headerLeft: () => (
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel="Back"
+              accessibilityLabel={t('Back')}
               hitSlop={12}
               onPress={goBackFromUpcomingList}
               style={{
@@ -132,10 +133,10 @@ export default function UpcomingPlannedScreen() {
         <View className="flex-1 bg-surface px-6 pt-6">
           <View className="rounded-xl border border-danger/40 bg-tint-error p-4">
             <Text className="text-base text-danger">
-              {friendlyError(error, 'Failed to load upcoming workouts')}
+              {friendlyError(error, t('Failed to load upcoming workouts'))}
             </Text>
             <Pressable className="mt-3" hitSlop={8} onPress={() => void refetch()}>
-              <Text className="text-sm font-semibold text-brand">Retry</Text>
+              <Text className="text-sm font-semibold text-brand">{t('Retry')}</Text>
             </Pressable>
           </View>
         </View>
@@ -157,30 +158,30 @@ export default function UpcomingPlannedScreen() {
             <View>
               <OfflineBanner visible={showCachedOffline} lastUpdatedLabel={lastUpdatedLabel} />
               <Text className="mb-2 text-sm text-text-muted">
-                Next two weeks. Full season and adjust live on Plan.
+                {t('Next two weeks. Full season and adjust live on Plan.')}
               </Text>
               <Pressable
                 hitSlop={8}
                 accessibilityRole="button"
-                accessibilityLabel="Open Plan tab"
+                accessibilityLabel={t('Open Plan tab')}
                 onPress={() => router.push(APP_HREFS.plan as Href)}
                 className="mb-2 self-start py-1"
               >
-                <Text className="text-sm font-semibold text-brand">Open Plan</Text>
+                <Text className="text-sm font-semibold text-brand">{t('Open Plan')}</Text>
               </Pressable>
             </View>
           }
           ListEmptyComponent={
             <View className="pt-8">
               <Text className="text-base text-text-muted">
-                No upcoming planned workouts in the next two weeks.
+                {t('No upcoming planned workouts in the next two weeks.')}
               </Text>
               <Pressable
                 className="mt-3"
                 hitSlop={8}
                 onPress={() => router.push(APP_HREFS.plan as Href)}
               >
-                <Text className="text-sm font-semibold text-brand">Open Plan</Text>
+                <Text className="text-sm font-semibold text-brand">{t('Open Plan')}</Text>
               </Pressable>
             </View>
           }

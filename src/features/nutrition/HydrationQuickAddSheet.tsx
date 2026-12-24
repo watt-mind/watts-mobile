@@ -13,6 +13,7 @@ import { useQuickAddHydration } from '@/src/features/nutrition/useNutrition';
 import { useNutritionSettingsQuery } from '@/src/features/nutrition/useNutritionSettings';
 import { hapticError, hapticLight, hapticSuccess } from '@/src/lib/haptics';
 import { NutritionAccents } from '@/src/theme/nutritionAccents';
+import { t } from '@/src/i18n';
 
 interface HydrationQuickAddSheetProps {
   visible: boolean;
@@ -35,7 +36,7 @@ export function HydrationQuickAddSheet({
     return volumes.map((ml) => ({
       ml,
       label: formatFluid(ml),
-      sub: `Add ${formatFluid(ml)}`,
+      sub: t('Add {fluid}', { fluid: formatFluid(ml) }),
     }));
   }, [settings?.quickAddVolumes]);
 
@@ -55,7 +56,7 @@ export function HydrationQuickAddSheet({
       }, 1200);
     } catch (err) {
       hapticError();
-      setError(friendlyError(err, 'Hydration failed'));
+      setError(friendlyError(err, t('Hydration failed')));
     }
   };
 
@@ -73,20 +74,23 @@ export function HydrationQuickAddSheet({
                 tintColor={NutritionAccents.hydration}
                 fallback="ml"
               />
-              <Text className="text-lg font-semibold text-text-primary">Add water</Text>
+              <Text className="text-lg font-semibold text-text-primary">{t('Add water')}</Text>
             </View>
             <Pressable hitSlop={8} onPress={onClose} className="p-1 active:opacity-70">
-              <Text className="text-base font-semibold text-text-muted">Close</Text>
+              <Text className="text-base font-semibold text-text-muted">{t('Close')}</Text>
             </Pressable>
           </View>
 
           {targetWaterMl != null ? (
             <Text className="mb-4 text-xs text-text-muted">
-              Current: {formatFluid(currentWaterMl)} / {formatFluid(targetWaterMl)} goal
+              {t('Current: {current} / {goal} goal', {
+                current: formatFluid(currentWaterMl),
+                goal: formatFluid(targetWaterMl),
+              })}
             </Text>
           ) : (
             <Text className="mb-4 text-xs text-text-muted">
-              {"Select volume to add to today's hydration total"}
+              {t("Select volume to add to today's hydration total")}
             </Text>
           )}
 
@@ -95,7 +99,7 @@ export function HydrationQuickAddSheet({
               <Pressable
                 key={`${p.ml}-${index}`}
                 accessibilityRole="button"
-                accessibilityLabel={`Add ${p.label}`}
+                accessibilityLabel={t('Add {label}', { label: p.label })}
                 className="flex-row items-center justify-between rounded-xl border border-border bg-card px-4 py-3.5 active:opacity-80"
                 onPress={() => void handleAdd(p.ml)}
                 disabled={hydrationMutation.isPending}
@@ -104,7 +108,7 @@ export function HydrationQuickAddSheet({
                   <Text className="text-base font-medium text-text-primary">+{p.label}</Text>
                   <Text className="text-xs text-text-muted">{p.sub}</Text>
                 </View>
-                <Text className="text-sm font-semibold text-hydration">Add</Text>
+                <Text className="text-sm font-semibold text-hydration">{t('Add')}</Text>
               </Pressable>
             ))}
           </View>
@@ -114,7 +118,7 @@ export function HydrationQuickAddSheet({
           {lastAddedMl ? (
             <View className="mt-4 rounded-xl border border-success/40 bg-tint-success p-3">
               <Text className="text-center text-xs font-bold text-success">
-                {`✓ Added ${formatFluid(lastAddedMl)} to today's total`}
+                {t("✓ Added {fluid} to today's total", { fluid: formatFluid(lastAddedMl) })}
               </Text>
             </View>
           ) : null}

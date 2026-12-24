@@ -10,6 +10,7 @@ import type {
   CreateBodyMeasurementPayload,
   MeasurementFormValues,
 } from './types';
+import { dateLocale, t } from '@/src/i18n';
 
 const CM_PER_INCH = 2.54;
 
@@ -114,7 +115,7 @@ export function displayUnitLabel(
   opts: { weightUnits: WeightUnits; distanceUnits: DistanceUnits },
 ): string {
   const category = metricCategoryFor(metricKey, canonicalUnit);
-  if (category === 'mass') return prefersImperialMass(opts.weightUnits) ? 'lbs' : 'kg';
+  if (category === 'mass') return prefersImperialMass(opts.weightUnits) ? t('lbs') : t('kg');
   if (category === 'percent') return '%';
   if (category === 'height' || category === 'length') {
     return prefersImperialLength(opts.distanceUnits) ? 'in' : 'cm';
@@ -169,17 +170,17 @@ export function formatMetricName(entry: BodyMeasurementEntry): string {
 }
 
 export function formatSource(source: string): string {
-  if (source === 'manual_measurement') return 'Manual';
-  if (source === 'profile_manual' || source === 'profile') return 'Profile';
-  if (source.startsWith('oauth:') || source === 'oauth') return 'Connected';
-  if (source.includes('wellness')) return 'Wellness';
+  if (source === 'manual_measurement') return t('Manual');
+  if (source === 'profile_manual' || source === 'profile') return t('Profile');
+  if (source.startsWith('oauth:') || source === 'oauth') return t('Connected');
+  if (source.includes('wellness')) return t('Wellness');
   return source.replace(/_/g, ' ');
 }
 
 export function formatRecordedAt(iso: string): string {
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return iso;
-  return d.toLocaleString(undefined, {
+  return d.toLocaleString(dateLocale(), {
     month: 'short',
     day: 'numeric',
     hour: 'numeric',

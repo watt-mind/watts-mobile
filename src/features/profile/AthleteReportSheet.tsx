@@ -10,6 +10,7 @@ import { useThemeColors } from '@/src/theme/useThemeColors';
 
 import { AthleteStatusBadge } from './AthleteStatusBadge';
 import type { AthleteProfileReport, AthleteReportSection } from './mapAthleteReport';
+import { t } from '@/src/i18n';
 
 function BulletRow({ text, tint }: { text: string; tint: string }) {
   return (
@@ -106,13 +107,13 @@ function SecondarySection({ section }: { section: AthleteReportSection }) {
       (section.strengths.length > 0 || section.development.length > 0) ? (
         <View className="mt-3 gap-4">
           <LabeledList
-            title="Strengths"
+            title={t('Strengths')}
             titleClass="text-success"
             items={section.strengths}
             tint={theme.successOnSurface}
           />
           <LabeledList
-            title="Areas for development"
+            title={t('Areas for development')}
             titleClass="text-recovery"
             items={section.development}
             tint={theme.recoveryOnSurface}
@@ -155,37 +156,41 @@ export function AthleteReportSheet({
       <SafeAreaView className="flex-1 bg-surface" edges={['top', 'bottom']}>
         <View className="flex-row items-start justify-between border-b border-border px-6 py-4">
           <View className="min-w-0 flex-1 pr-3">
-            <Text className="text-xl font-semibold text-text-primary">AI Athlete Profile</Text>
-            <Text className="mt-1 text-sm text-text-muted">Summary from your latest sync.</Text>
+            <Text className="text-xl font-semibold text-text-primary">
+              {t('AI Athlete Profile')}
+            </Text>
+            <Text className="mt-1 text-sm text-text-muted">
+              {t('Summary from your latest sync.')}
+            </Text>
           </View>
           <AnimatedPressable
             accessibilityRole="button"
-            accessibilityLabel="Done"
+            accessibilityLabel={t('Done')}
             onPress={() => {
               hapticLight();
               onClose();
             }}
             hitSlop={8}
           >
-            <Text className="text-sm font-semibold text-brand">Done</Text>
+            <Text className="text-sm font-semibold text-brand">{t('Done')}</Text>
           </AnimatedPressable>
         </View>
 
         <ScrollView className="flex-1" contentContainerClassName="px-6 pb-10 pt-5">
           {!report ? (
-            <Text className="text-sm text-text-muted">No report loaded.</Text>
+            <Text className="text-sm text-text-muted">{t('No report loaded.')}</Text>
           ) : (
             <>
               <View>
                 <Text className="text-xs font-semibold uppercase tracking-widest text-text-muted">
-                  Profile overview
+                  {t('Profile overview')}
                 </Text>
                 {report.executiveSummary ? (
                   <Text className="mt-2 text-base leading-6 text-text-body">
                     {report.executiveSummary}
                   </Text>
                 ) : (
-                  <Text className="mt-2 text-sm text-text-muted">No executive summary.</Text>
+                  <Text className="mt-2 text-sm text-text-muted">{t('No executive summary.')}</Text>
                 )}
                 {report.scores.length > 0 ? (
                   <View className="mt-4 flex-row flex-wrap gap-2">
@@ -210,7 +215,7 @@ export function AthleteReportSheet({
                   onOpenWeb();
                 }}
               >
-                <Text className="text-sm font-semibold text-brand">Open full report</Text>
+                <Text className="text-sm font-semibold text-brand">{t('Open full report')}</Text>
               </AnimatedPressable>
             </>
           )}

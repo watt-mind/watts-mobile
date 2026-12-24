@@ -3,6 +3,7 @@ import { AuthFlowError } from '@/src/auth/authErrors';
 import { getAuthSessionGeneration } from '@/src/auth/authSessionGeneration';
 import { authorizeWithPkce, revokeRefreshToken } from '@/src/auth/oauth';
 import { loadTokens, saveTokens } from '@/src/auth/tokenStorage';
+import { t } from '@/src/i18n';
 
 /** Already written for the athlete, see `friendlyError`. */
 class OtherAccountError extends Error {
@@ -26,7 +27,9 @@ export async function updateAccess(
       refreshToken: tokens.refreshToken,
     }).catch(() => undefined);
     throw new OtherAccountError(
-      'You signed in with a different account. Use the one you are signed in with here, or sign out first.',
+      t(
+        'You signed in with a different account. Use the one you are signed in with here, or sign out first.',
+      ),
     );
   }
   if (getAuthSessionGeneration() !== generation) {

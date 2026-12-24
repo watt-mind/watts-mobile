@@ -1,3 +1,5 @@
+import { t } from '@/src/i18n';
+
 /**
  * Transport policy for self-hosted instance URLs (CW-347).
  *
@@ -30,10 +32,11 @@ export type InstanceTransportIssue = 'insecure-public' | 'invalid-url';
  */
 export const PLAINTEXT_ALLOWED_HOSTS: readonly string[] = ['localhost', '127.0.0.1', '10.0.2.2'];
 
-export const INSECURE_PUBLIC_INSTANCE_MESSAGE =
-  'This server must use https:// — a plain http:// instance would send your login token in clear text. Change the instance URL to https://.';
+export const INSECURE_PUBLIC_INSTANCE_MESSAGE = t(
+  'This server must use https:// — a plain http:// instance would send your login token in clear text. Change the instance URL to https://.',
+);
 
-export const INVALID_INSTANCE_URL_MESSAGE = 'Enter a valid instance URL';
+export const INVALID_INSTANCE_URL_MESSAGE = t('Enter a valid instance URL');
 
 /**
  * An instance URL the user has to fix, carrying copy that is already end-user

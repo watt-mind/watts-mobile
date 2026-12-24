@@ -19,6 +19,7 @@ import {
 } from '@/src/features/notifications/useNotifications';
 import { useTabScrollPadding } from '@/src/hooks/useTabScrollPadding';
 import { useThemeColors } from '@/src/theme/useThemeColors';
+import { t } from '@/src/i18n';
 
 function goBackToMore() {
   if (router.canGoBack()) {
@@ -109,12 +110,12 @@ export default function NotificationsScreen() {
     <>
       <Stack.Screen
         options={{
-          title: 'Notifications',
+          title: t('Notifications'),
           headerShown: true,
           headerLeft: () => (
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel="Back"
+              accessibilityLabel={t('Back')}
               hitSlop={12}
               onPress={goBackToMore}
               style={{
@@ -132,12 +133,12 @@ export default function NotificationsScreen() {
             unreadCount > 0 ? (
               <Pressable
                 accessibilityRole="button"
-                accessibilityLabel="Mark all as read"
+                accessibilityLabel={t('Mark all as read')}
                 hitSlop={8}
                 disabled={markAll.isPending}
                 onPress={() => markAll.mutate()}
               >
-                <Text className="text-sm font-medium text-brand">Mark all read</Text>
+                <Text className="text-sm font-medium text-brand">{t('Mark all read')}</Text>
               </Pressable>
             ) : null,
         }}
@@ -148,10 +149,10 @@ export default function NotificationsScreen() {
         <View className="flex-1 bg-surface px-6 pt-6">
           <View className="rounded-2xl border border-danger/40 bg-tint-error p-4">
             <Text className="text-base text-danger">
-              {friendlyError(error, 'Failed to load notifications')}
+              {friendlyError(error, t('Failed to load notifications'))}
             </Text>
             <Pressable className="mt-3" hitSlop={8} onPress={() => void refetch()}>
-              <Text className="text-sm font-semibold text-brand">Retry</Text>
+              <Text className="text-sm font-semibold text-brand">{t('Retry')}</Text>
             </Pressable>
           </View>
         </View>
@@ -175,11 +176,12 @@ export default function NotificationsScreen() {
                 <AppSymbol sf="bell.slash" size={24} tintColor={theme.textMuted} fallback="🔔" />
               </View>
               <Text className="text-center text-base font-semibold text-text-primary">
-                No notifications yet
+                {t('No notifications yet')}
               </Text>
               <Text className="mt-1.5 max-w-xs text-center text-sm leading-5 text-text-muted">
-                When a daily recommendation, workout analysis, or coach message is ready, it will
-                show up here.
+                {t(
+                  'When a daily recommendation, workout analysis, or coach message is ready, it will show up here.',
+                )}
               </Text>
             </View>
           }

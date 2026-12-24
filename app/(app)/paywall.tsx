@@ -29,6 +29,7 @@ import { useStoreOfferings } from '@/src/features/subscriptions/useSubscriptions
 import { usePurchaseFlow } from '@/src/features/subscriptions/usePurchaseFlow';
 import { APP_HREFS } from '@/src/linking/appHrefs';
 import { useThemeColors } from '@/src/theme/useThemeColors';
+import { t } from '@/src/i18n';
 
 function subline(feature: QuotaFeature): string {
   return quotaUpsellLine({ feature });
@@ -95,7 +96,7 @@ function Paywall() {
 
   return (
     <>
-      <Stack.Screen options={{ title: 'Upgrade' }} />
+      <Stack.Screen options={{ title: t('Upgrade') }} />
       <SafeAreaView
         testID="paywall-screen"
         edges={{ bottom: true }}
@@ -153,21 +154,23 @@ function Paywall() {
           ) : summaryState === 'error' ? (
             <View className="mt-6 rounded-2xl border border-border bg-card p-5">
               <Text className="font-semibold text-text-primary">
-                Couldn’t confirm your subscription
+                {t('Couldn’t confirm your subscription')}
               </Text>
               <Text className="mt-2 text-sm leading-5 text-text-muted">
-                We couldn’t load your current subscription status, so purchases stay disabled for
-                now. Pull down to refresh and try again.
+                {t(
+                  'We couldn’t load your current subscription status, so purchases stay disabled for now. Pull down to refresh and try again.',
+                )}
               </Text>
             </View>
           ) : (
             <View className="mt-6 rounded-2xl border border-border bg-card p-5">
               <Text className="font-semibold text-text-primary">
-                Your subscription is managed on the web
+                {t('Your subscription is managed on the web')}
               </Text>
               <Text className="mt-2 text-sm leading-5 text-text-muted">
-                Your subscription is billed outside the app, so in-app purchases stay disabled. Sign
-                in to your Coach Watts account in a web browser to change it.
+                {t(
+                  'Your subscription is billed outside the app, so in-app purchases stay disabled. Sign in to your Coach Watts account in a web browser to change it.',
+                )}
               </Text>
             </View>
           )}
@@ -187,7 +190,7 @@ function Paywall() {
           <View className="mt-6 items-center">
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel="Manage subscription in settings"
+              accessibilityLabel={t('Manage subscription in settings')}
               hitSlop={8}
               onPress={() => {
                 router.back();
@@ -195,7 +198,7 @@ function Paywall() {
               }}
             >
               <Text className="text-sm font-semibold text-brand">
-                Subscription & billing details
+                {t('Subscription & billing details')}
               </Text>
             </Pressable>
           </View>

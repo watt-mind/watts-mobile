@@ -4,6 +4,7 @@ import { Pressable, Text, TextInput, View } from 'react-native';
 import { AppSymbol } from '@/src/components/AppSymbol';
 import { hapticLight } from '@/src/lib/haptics';
 import { useThemeColors } from '@/src/theme/useThemeColors';
+import { t } from '@/src/i18n';
 
 interface WeightInputProps {
   value: string;
@@ -25,8 +26,10 @@ export function WeightInput({
     <View className="mt-4 rounded-xl border border-border bg-card p-4">
       <View className="flex-row items-center justify-between">
         <View>
-          <Text className="text-sm font-semibold text-text-primary">Body Weight</Text>
-          <Text className="mt-0.5 text-xs text-text-muted">Weight ({unitLabel}, optional)</Text>
+          <Text className="text-sm font-semibold text-text-primary">{t('Body Weight')}</Text>
+          <Text className="mt-0.5 text-xs text-text-muted">
+            {t('Weight ({unitLabel}, optional)', { unitLabel })}
+          </Text>
         </View>
 
         {value ? (
@@ -37,7 +40,9 @@ export function WeightInput({
               setEditing((prev) => !prev);
             }}
           >
-            <Text className="text-xs font-semibold text-brand">{editing ? 'Done' : 'Adjust'}</Text>
+            <Text className="text-xs font-semibold text-brand">
+              {editing ? t('Done') : t('Adjust')}
+            </Text>
           </Pressable>
         ) : null}
       </View>
@@ -53,7 +58,7 @@ export function WeightInput({
           </View>
           {isAutoSynced ? (
             <View className="rounded bg-brand/15 px-2 py-0.5">
-              <Text className="text-[10px] font-bold text-brand">Auto-Synced</Text>
+              <Text className="text-[10px] font-bold text-brand">{t('Auto-Synced')}</Text>
             </View>
           ) : null}
         </View>

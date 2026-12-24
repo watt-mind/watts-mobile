@@ -14,6 +14,7 @@ import type {
   RecoveryEventFormValues,
   TimePresetId,
 } from './types';
+import { dateLocale, t } from '@/src/i18n';
 
 export function toLocalDateTimeValue(date: Date): string {
   const y = date.getFullYear();
@@ -164,7 +165,7 @@ export function parseRecoveryContextItem(raw: unknown): RecoveryContextItem | nu
     sourceRecordId: r.sourceRecordId,
     kind,
     sourceType,
-    label: typeof r.label === 'string' ? r.label : 'Recovery context',
+    label: typeof r.label === 'string' ? r.label : t('Recovery context'),
     description: typeof r.description === 'string' ? r.description : null,
     severity: typeof r.severity === 'number' ? r.severity : null,
     startAt: r.startAt,
@@ -210,26 +211,26 @@ export function filterActiveToday(
 }
 
 export function eventTypeBadgeLabel(eventType: string): string {
-  if (eventType === 'RECOVERY_NOTE') return 'Recovery note';
-  if (eventType === 'WELLNESS_CHECK') return 'Wellness check';
-  return 'Symptom';
+  if (eventType === 'RECOVERY_NOTE') return t('Recovery note');
+  if (eventType === 'WELLNESS_CHECK') return t('Wellness check');
+  return t('Symptom');
 }
 
 export function formatRecoveryDate(startAt: string, today = localDateYmd()): string {
   const d = new Date(startAt);
   if (Number.isNaN(d.getTime())) return startAt;
   const eventDate = localDateYmd(d);
-  const time = d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+  const time = d.toLocaleTimeString(dateLocale(), { hour: '2-digit', minute: '2-digit' });
 
   if (eventDate === today) {
-    return `Today at ${time}`;
+    return t('Today at {time}', { time });
   }
 
   const yesterdayDate = new Date();
   yesterdayDate.setDate(yesterdayDate.getDate() - 1);
   if (eventDate === localDateYmd(yesterdayDate)) {
-    return `Yesterday at ${time}`;
+    return t('Yesterday at {time}', { time });
   }
 
-  return d.toLocaleDateString([], { month: 'short', day: 'numeric' });
+  return d.toLocaleDateString(dateLocale(), { month: 'short', day: 'numeric' });
 }

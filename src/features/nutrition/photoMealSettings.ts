@@ -1,4 +1,5 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { t } from '@/src/i18n';
 
 export type PhotoSourceMode = 'ask' | 'camera' | 'library';
 
@@ -89,8 +90,8 @@ export async function setSavePhotoToLibrary(save: boolean): Promise<void> {
 }
 
 export function photoSourceModeLabel(mode: PhotoSourceMode): string {
-  if (mode === 'ask') return 'Ask every time';
-  if (mode === 'camera') return 'Always open Camera';
-  if (mode === 'library') return 'Always open Photo Library';
-  return 'Ask every time';
+  if (mode === 'ask') return t('Ask every time');
+  if (mode === 'camera') return t('Always open Camera');
+  if (mode === 'library') return t('Always open Photo Library');
+  return t('Ask every time');
 }

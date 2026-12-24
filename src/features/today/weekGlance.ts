@@ -1,5 +1,6 @@
 import type { ActivityListItem, PlannedListItem } from '@/src/features/activity/types';
 import { localDateFromYmd, localDateKey, weekRangeContaining } from '@/src/lib/date';
+import { dateLocale, t } from '@/src/i18n';
 
 export type WeekDayBar = {
   /** Local YYYY-MM-DD */
@@ -27,15 +28,15 @@ export type WeekGlance = {
 function formatHoursMinutes(totalSec: number): string {
   if (totalSec <= 0) return '0m';
   const minutes = Math.round(totalSec / 60);
-  if (minutes < 60) return `${minutes}m`;
+  if (minutes < 60) return t('{minutes}m', { minutes });
   const h = Math.floor(minutes / 60);
   const m = minutes % 60;
-  return m ? `${h}h ${m}m` : `${h}h`;
+  return m ? t('{h}h {m}m', { h, m }) : t('{h}h', { h });
 }
 
 function weekdayShort(dateKey: string): string {
   const date = localDateFromYmd(dateKey);
-  return date.toLocaleDateString(undefined, { weekday: 'short' });
+  return date.toLocaleDateString(dateLocale(), { weekday: 'short' });
 }
 
 /**
@@ -98,11 +99,17 @@ export function computeWeekGlance(
 
   let summaryLine: string;
   if (plannedTssRounded > 0) {
-    summaryLine = `This week: ${doneDurationLabel} · ${doneTssRounded} TSS of ~${plannedTssRounded} planned`;
+    summaryLine = t(
+      'This week: {doneDurationLabel} · {doneTssRounded} TSS of ~{plannedTssRounded} planned',
+      { doneDurationLabel, doneTssRounded, plannedTssRounded },
+    );
   } else if (doneDurationSec > 0 || doneTssRounded > 0) {
-    summaryLine = `This week: ${doneDurationLabel} · ${doneTssRounded} TSS`;
+    summaryLine = t('This week: {doneDurationLabel} · {doneTssRounded} TSS', {
+      doneDurationLabel,
+      doneTssRounded,
+    });
   } else {
-    summaryLine = 'This week: no load logged yet';
+    summaryLine = t('This week: no load logged yet');
   }
 
   return {

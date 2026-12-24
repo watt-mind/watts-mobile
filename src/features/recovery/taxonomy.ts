@@ -6,6 +6,7 @@ import type {
   JourneyEventType,
   SeverityPresetId,
 } from './types';
+import { t } from '@/src/i18n';
 
 /** Keep in sync with coach-wattz RecoveryContextSlideover journeyEventOptions. */
 export type JourneyEventOption = {
@@ -22,8 +23,8 @@ export type JourneyEventOption = {
 export const JOURNEY_EVENT_OPTIONS: JourneyEventOption[] = [
   {
     id: 'illness',
-    title: 'Illness / sick',
-    subtitle: 'Cold, fever, flu, feeling run down, or unexplained crash.',
+    title: t('Illness / sick'),
+    subtitle: t('Cold, fever, flu, feeling run down, or unexplained crash.'),
     sf: 'thermometer',
     emoji: '🌡️',
     category: 'FATIGUE',
@@ -31,8 +32,8 @@ export const JOURNEY_EVENT_OPTIONS: JourneyEventOption[] = [
   },
   {
     id: 'injury',
-    title: 'Injury / pain',
-    subtitle: 'Pain, soreness, or something that may limit normal training.',
+    title: t('Injury / pain'),
+    subtitle: t('Pain, soreness, or something that may limit normal training.'),
     sf: 'cross.case.fill',
     emoji: '🩹',
     category: 'MUSCLE_PAIN',
@@ -40,8 +41,8 @@ export const JOURNEY_EVENT_OPTIONS: JourneyEventOption[] = [
   },
   {
     id: 'fatigue',
-    title: 'Fatigue / heavy legs',
-    subtitle: 'Low energy, unusually hard effort, flat legs, or poor readiness.',
+    title: t('Fatigue / heavy legs'),
+    subtitle: t('Low energy, unusually hard effort, flat legs, or poor readiness.'),
     sf: 'battery.25percent',
     emoji: '🪫',
     category: 'FATIGUE',
@@ -49,8 +50,8 @@ export const JOURNEY_EVENT_OPTIONS: JourneyEventOption[] = [
   },
   {
     id: 'sleep',
-    title: 'Poor sleep',
-    subtitle: 'Short sleep, frequent wakeups, restless night, or poor sleep quality.',
+    title: t('Poor sleep'),
+    subtitle: t('Short sleep, frequent wakeups, restless night, or poor sleep quality.'),
     sf: 'moon.stars',
     emoji: '🌙',
     category: 'SLEEP',
@@ -58,8 +59,8 @@ export const JOURNEY_EVENT_OPTIONS: JourneyEventOption[] = [
   },
   {
     id: 'mood',
-    title: 'Mood / stress',
-    subtitle: 'Stress, anxiety, emotional strain, or feeling mentally off.',
+    title: t('Mood / stress'),
+    subtitle: t('Stress, anxiety, emotional strain, or feeling mentally off.'),
     sf: 'cloud.bolt',
     emoji: '⛈️',
     category: 'MOOD',
@@ -67,8 +68,8 @@ export const JOURNEY_EVENT_OPTIONS: JourneyEventOption[] = [
   },
   {
     id: 'gi',
-    title: 'GI issues',
-    subtitle: 'Nausea, bloating, stomach discomfort, or gut problems during training.',
+    title: t('GI issues'),
+    subtitle: t('Nausea, bloating, stomach discomfort, or gut problems during training.'),
     sf: 'allergens',
     emoji: '🐚',
     category: 'GI_DISTRESS',
@@ -76,8 +77,8 @@ export const JOURNEY_EVENT_OPTIONS: JourneyEventOption[] = [
   },
   {
     id: 'cramping',
-    title: 'Cramping',
-    subtitle: 'Muscle cramping, tightness, or spasms affecting performance.',
+    title: t('Cramping'),
+    subtitle: t('Muscle cramping, tightness, or spasms affecting performance.'),
     sf: 'bolt.fill',
     emoji: '⚡️',
     category: 'CRAMPING',
@@ -85,8 +86,8 @@ export const JOURNEY_EVENT_OPTIONS: JourneyEventOption[] = [
   },
   {
     id: 'dizziness',
-    title: 'Dizziness',
-    subtitle: 'Lightheadedness, dizziness, or feeling unstable.',
+    title: t('Dizziness'),
+    subtitle: t('Lightheadedness, dizziness, or feeling unstable.'),
     sf: 'arrow.triangle.2.circlepath',
     emoji: '💫',
     category: 'DIZZINESS',
@@ -94,8 +95,8 @@ export const JOURNEY_EVENT_OPTIONS: JourneyEventOption[] = [
   },
   {
     id: 'hunger',
-    title: 'Hunger / underfueled',
-    subtitle: 'Low energy from underfueling, hunger, or poor intake.',
+    title: t('Hunger / underfueled'),
+    subtitle: t('Low energy from underfueling, hunger, or poor intake.'),
     sf: 'fork.knife',
     emoji: '🍽️',
     category: 'HUNGER',
@@ -103,8 +104,8 @@ export const JOURNEY_EVENT_OPTIONS: JourneyEventOption[] = [
   },
   {
     id: 'note',
-    title: 'General recovery note',
-    subtitle: 'Anything unusual you want Coach Watts to remember or correlate.',
+    title: t('General recovery note'),
+    subtitle: t('Anything unusual you want Coach Watts to remember or correlate.'),
     sf: 'square.and.pencil',
     emoji: '📝',
     category: 'FATIGUE',
@@ -122,25 +123,25 @@ export const SEVERITY_PRESETS: {
 }[] = [
   {
     id: 'mild',
-    label: 'Mild',
+    label: t('Mild'),
     value: 3,
-    description: 'Noticeable but manageable.',
+    description: t('Noticeable but manageable.'),
     sf: 'leaf',
     emoji: '🍃',
   },
   {
     id: 'moderate',
-    label: 'Moderate',
+    label: t('Moderate'),
     value: 6,
-    description: 'Clearly affecting recovery or training.',
+    description: t('Clearly affecting recovery or training.'),
     sf: 'gauge.with.dots.needle.33percent',
     emoji: '📊',
   },
   {
     id: 'severe',
-    label: 'Severe',
+    label: t('Severe'),
     value: 9,
-    description: 'Strong impact, likely explains major disruption.',
+    description: t('Strong impact, likely explains major disruption.'),
     sf: 'exclamationmark.triangle',
     emoji: '⚠️',
   },

@@ -2,6 +2,7 @@ import { localDateYmd } from '@/src/lib/date';
 import { sportLabel } from './sportTypes';
 import type { PlatformWorkoutSession, RemoteWorkoutMatchCandidate } from './types';
 import { WORKOUT_MATCH_TOLERANCE_MS } from './types';
+import { dateLocale, t } from '@/src/i18n';
 
 const DATE_ONLY_RE = /^(\d{4}-\d{2}-\d{2})(?:[T ]00:00:00(?:\.0+)?(?:Z|[+-]00:?00)?)?$/;
 /** Max duration difference accepted when only a calendar date is available. */
@@ -115,7 +116,7 @@ export function matchRemoteWorkout(
 export function workoutHistoryTitle(session: PlatformWorkoutSession): string {
   const when = new Date(session.startedAt);
   const timeLabel = Number.isFinite(when.getTime())
-    ? when.toLocaleString(undefined, {
+    ? when.toLocaleString(dateLocale(), {
         month: 'short',
         day: 'numeric',
         hour: 'numeric',
@@ -123,7 +124,7 @@ export function workoutHistoryTitle(session: PlatformWorkoutSession): string {
       })
     : session.startedAt;
   const mins = session.durationSec != null ? Math.round(session.durationSec / 60) : null;
-  const dur = mins != null && mins > 0 ? ` · ${mins} min` : '';
-  const name = session.title ?? sportLabel(session.sportType) ?? 'Workout';
+  const dur = mins != null && mins > 0 ? ` · ${t('{minutes} min', { minutes: mins })}` : '';
+  const name = session.title ?? sportLabel(session.sportType) ?? t('Workout');
   return `${name}${dur} · ${timeLabel}`;
 }

@@ -1,6 +1,7 @@
 import { localDateFromYmd, localDateKey } from '@/src/lib/date';
 
 import type { PlannedListItem } from './types';
+import { dateLocale, t } from '@/src/i18n';
 
 export type UpcomingSection = {
   title: string;
@@ -18,10 +19,10 @@ function addLocalDays(d: Date, days: number): Date {
 }
 
 function sectionTitleForKey(dateKey: string, todayKey: string, tomorrowKey: string): string {
-  if (dateKey === todayKey) return 'Today';
-  if (dateKey === tomorrowKey) return 'Tomorrow';
+  if (dateKey === todayKey) return t('Today');
+  if (dateKey === tomorrowKey) return t('Tomorrow');
   const date = localDateFromYmd(dateKey);
-  return date.toLocaleDateString(undefined, {
+  return date.toLocaleDateString(dateLocale(), {
     weekday: 'short',
     month: 'short',
     day: 'numeric',

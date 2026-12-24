@@ -1,3 +1,5 @@
+import { t } from '@/src/i18n';
+
 /**
  * Sport-type normalization across HealthKit / Health Connect numeric enums,
  * human-readable labels, and FIT sport codes.
@@ -56,18 +58,18 @@ const HEALTH_CONNECT_SPORTS: Record<number, CanonicalSport> = {
 };
 
 const SPORT_LABELS: Record<CanonicalSport, string> = {
-  running: 'Running',
-  cycling: 'Cycling',
-  swimming: 'Swimming',
-  walking: 'Walking',
-  hiking: 'Hiking',
-  rowing: 'Rowing',
-  elliptical: 'Elliptical',
-  strength: 'Strength',
-  yoga: 'Yoga',
-  pilates: 'Pilates',
+  running: t('Running'),
+  cycling: t('Cycling'),
+  swimming: t('Swimming'),
+  walking: t('Walking'),
+  hiking: t('Hiking'),
+  rowing: t('Rowing'),
+  elliptical: t('Elliptical'),
+  strength: t('Strength'),
+  yoga: t('Yoga'),
+  pilates: t('Pilates'),
   hiit: 'HIIT',
-  cross_training: 'Cross training',
+  cross_training: t('Cross training'),
 };
 
 /** FIT sport enum (generic=0, training=10, fitness_equipment=4). */

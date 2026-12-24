@@ -26,6 +26,7 @@ import {
   useNutritionStrategyQuery,
   useResetNutritionHydrationMutation,
 } from './useNutrition';
+import { t } from '@/src/i18n';
 
 type Props = {
   /** Only fetch while this Strategy segment is focused. */
@@ -45,7 +46,7 @@ function BlockError({
     <View testID={testID} className="rounded-xl border border-danger/40 bg-tint-error px-3 py-2.5">
       <Text className="text-sm text-danger">{message}</Text>
       <AnimatedPressable hitSlop={8} className="mt-2 self-start" onPress={onRetry}>
-        <Text className="text-sm font-semibold text-brand">Retry</Text>
+        <Text className="text-sm font-semibold text-brand">{t('Retry')}</Text>
       </AnimatedPressable>
     </View>
   );
@@ -73,12 +74,12 @@ export function PlanNutritionStrategySegment({ enabled }: Props) {
 
   const confirmReset = () => {
     Alert.alert(
-      'Reset hydration debt?',
-      standing?.hydrationFlushPrompt ?? 'This sets today’s starting fluid deficit to zero.',
+      t('Reset hydration debt?'),
+      standing?.hydrationFlushPrompt ?? t('This sets today’s starting fluid deficit to zero.'),
       [
-        { text: 'Cancel', style: 'cancel' },
+        { text: t('Cancel'), style: 'cancel' },
         {
-          text: 'Reset',
+          text: t('Reset'),
           style: 'destructive',
           onPress: () => {
             setResetError(null);
@@ -86,7 +87,7 @@ export function PlanNutritionStrategySegment({ enabled }: Props) {
               onSuccess: () => hapticSuccess(),
               onError: (err) => {
                 hapticError();
-                setResetError(friendlyError(err, 'Could not reset hydration'));
+                setResetError(friendlyError(err, t('Could not reset hydration')));
               },
             });
           },
@@ -107,14 +108,16 @@ export function PlanNutritionStrategySegment({ enabled }: Props) {
         ) : strategyQuery.isError ? (
           <BlockError
             testID="nutrition-strategy-fuel-error"
-            message={friendlyError(strategyQuery.error, 'Could not load fuel state')}
+            message={friendlyError(strategyQuery.error, t('Could not load fuel state'))}
             onRetry={() => void strategyQuery.refetch()}
           />
         ) : standing?.todayFuelLabel ? (
           <>
             <AnimatedPressable
               accessibilityRole="button"
-              accessibilityLabel={`Fuel state ${standing.todayFuelLabel}. Explain.`}
+              accessibilityLabel={t('Fuel state {todayFuelLabel}. Explain.', {
+                todayFuelLabel: standing.todayFuelLabel,
+              })}
               hitSlop={8}
               onPress={() => {
                 hapticLight();
@@ -126,17 +129,19 @@ export function PlanNutritionStrategySegment({ enabled }: Props) {
               </Text>
               {standing.todayCarbsTarget != null ? (
                 <Text className="mt-1 text-sm text-text-muted">
-                  Carb target · {Math.round(standing.todayCarbsTarget)}g
+                  {t('Carb target · {todayCarbsTarget}g', {
+                    todayCarbsTarget: Math.round(standing.todayCarbsTarget),
+                  })}
                 </Text>
               ) : null}
-              <Text className="mt-2 text-sm font-semibold text-brand">Why this state</Text>
+              <Text className="mt-2 text-sm font-semibold text-brand">{t('Why this state')}</Text>
             </AnimatedPressable>
             {standing.summary ? (
               <Text className="mt-3 text-sm leading-5 text-text-body">{standing.summary}</Text>
             ) : null}
           </>
         ) : (
-          <Text className="text-sm text-text-muted">No fuel state for today yet.</Text>
+          <Text className="text-sm text-text-muted">{t('No fuel state for today yet.')}</Text>
         )}
 
         {standing && !strategyQuery.isError ? (
@@ -153,7 +158,7 @@ export function PlanNutritionStrategySegment({ enabled }: Props) {
                 {hydrationStatusLabel(standing.hydrationStatus)}
               </Text>
             </View>
-            <Text className="mt-1 text-sm text-text-muted">Fluid debt into today</Text>
+            <Text className="mt-1 text-sm text-text-muted">{t('Fluid debt into today')}</Text>
             {standing.hydrationAdvice ? (
               <Text className="mt-2 text-sm leading-5 text-text-body">
                 {standing.hydrationAdvice}
@@ -165,7 +170,7 @@ export function PlanNutritionStrategySegment({ enabled }: Props) {
                   <Text className="text-sm text-text-body">{standing.hydrationFlushPrompt}</Text>
                 ) : null}
                 <Button
-                  label="Reset hydration debt"
+                  label={t('Reset hydration debt')}
                   variant="secondary"
                   testID="nutrition-hydration-reset"
                   loading={resetHydration.isPending}
@@ -182,19 +187,21 @@ export function PlanNutritionStrategySegment({ enabled }: Props) {
       {/* Active feed */}
       <View testID="nutrition-strategy-active-feed" className="gap-2">
         <Text className="text-xs font-semibold uppercase tracking-widest text-text-muted">
-          Fueling now
+          {t('Fueling now')}
         </Text>
         {feedQuery.isLoading && !feed ? (
           <Skeleton className="h-16 rounded-xl" />
         ) : feedQuery.isError ? (
           <BlockError
             testID="nutrition-strategy-feed-error"
-            message={friendlyError(feedQuery.error, 'Could not load fueling feed')}
+            message={friendlyError(feedQuery.error, t('Could not load fueling feed'))}
             onRetry={() => void feedQuery.refetch()}
           />
         ) : feed?.empty ? (
           <Text className="text-sm text-text-muted" testID="nutrition-strategy-feed-empty">
-            Nothing specific to fuel with right now. Check Today for your next fueling window.
+            {t(
+              'Nothing specific to fuel with right now. Check Today for your next fueling window.',
+            )}
           </Text>
         ) : (
           <View className="gap-3">
@@ -215,13 +222,13 @@ export function PlanNutritionStrategySegment({ enabled }: Props) {
 
       {/* Energy horizon */}
       <View className="gap-2">
-        <Text className="text-sm font-semibold text-text-primary">Energy horizon</Text>
+        <Text className="text-sm font-semibold text-text-primary">{t('Energy horizon')}</Text>
         {waveQuery.isLoading && wavePoints.length === 0 ? (
           <Skeleton className="h-24 rounded-xl" />
         ) : waveQuery.isError ? (
           <BlockError
             testID="nutrition-strategy-horizon-error"
-            message={friendlyError(waveQuery.error, 'Could not load energy horizon')}
+            message={friendlyError(waveQuery.error, t('Could not load energy horizon'))}
             onRetry={() => void waveQuery.refetch()}
           />
         ) : horizonOk ? (
@@ -229,15 +236,17 @@ export function PlanNutritionStrategySegment({ enabled }: Props) {
         ) : (
           <View testID="nutrition-strategy-horizon-web" className="gap-2">
             <Text className="text-sm text-text-muted">
-              This horizon isn’t readable on a phone yet. Open Coach Watts for the full chart.
+              {t(
+                'This horizon isn’t readable on a phone yet. Open Coach Watts for the full chart.',
+              )}
             </Text>
             <AnimatedPressable
               hitSlop={8}
               onPress={() => void openInstanceWeb(instanceUrl, '/nutrition')}
               accessibilityRole="button"
-              accessibilityLabel="Open nutrition strategy on web"
+              accessibilityLabel={t('Open nutrition strategy on web')}
             >
-              <Text className="text-sm font-semibold text-brand">Open in Coach Watts</Text>
+              <Text className="text-sm font-semibold text-brand">{t('Open in Coach Watts')}</Text>
             </AnimatedPressable>
           </View>
         )}

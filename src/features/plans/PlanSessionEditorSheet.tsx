@@ -22,6 +22,7 @@ import {
   validateSessionEditorForm,
   type SessionEditorForm,
 } from './sessionEditor';
+import { t } from '@/src/i18n';
 
 type CreateMode = {
   mode: 'create';
@@ -149,20 +150,22 @@ function EditorBody({ context, onClose }: { context: CreateMode | EditMode; onCl
       onClose();
     } catch (err) {
       hapticError();
-      setError(friendlyError(err, 'Could not save session'));
+      setError(friendlyError(err, t('Could not save session')));
     }
   };
 
   return (
     <>
       <Text className="mb-1 text-lg font-semibold text-text-primary">
-        {context.mode === 'create' ? 'Add session' : 'Edit session'}
+        {context.mode === 'create' ? t('Add session') : t('Edit session')}
       </Text>
-      <Text className="mb-3 text-sm text-text-muted">Title, sport, and duration are required.</Text>
+      <Text className="mb-3 text-sm text-text-muted">
+        {t('Title, sport, and duration are required.')}
+      </Text>
 
       {weekDays.length > 1 ? (
         <View className="mb-3">
-          <Text className="mb-1 text-sm font-medium text-text-muted">Day</Text>
+          <Text className="mb-1 text-sm font-medium text-text-muted">{t('Day')}</Text>
           <View className="flex-row flex-wrap gap-2" testID="plan-session-editor-day">
             {weekDays.map((day) => {
               const selected = form.dateKey === day;
@@ -199,18 +202,18 @@ function EditorBody({ context, onClose }: { context: CreateMode | EditMode; onCl
       ) : null}
 
       <Field
-        label="Title"
+        label={t('Title')}
         value={form.title}
         onChangeText={(title) => {
           setForm((prev) => ({ ...prev, title }));
           setFieldErrors((prev) => ({ ...prev, title: undefined }));
         }}
-        placeholder="e.g. Club ride"
+        placeholder={t('e.g. Club ride')}
         testID="plan-session-editor-title"
         error={fieldErrors.title}
       />
 
-      <Text className="mb-1 text-sm font-medium text-text-muted">Sport</Text>
+      <Text className="mb-1 text-sm font-medium text-text-muted">{t('Sport')}</Text>
       <View className="mb-3 flex-row flex-wrap gap-2" testID="plan-session-editor-type">
         {sportChoices.map((option) => {
           const selected = form.type === option.value;
@@ -237,7 +240,9 @@ function EditorBody({ context, onClose }: { context: CreateMode | EditMode; onCl
       </View>
       {sportChoices.some((choice) => choice.preserved) ? (
         <Text className="mb-2 text-xs text-text-muted" testID="plan-session-editor-type-preserved">
-          {`Saved as ${sessionSportLabel(initial.type)} — kept unless you pick another sport.`}
+          {t('Saved as {label} — kept unless you pick another sport.', {
+            label: sessionSportLabel(initial.type),
+          })}
         </Text>
       ) : null}
       {fieldErrors.type ? (
@@ -247,7 +252,7 @@ function EditorBody({ context, onClose }: { context: CreateMode | EditMode; onCl
       <View className="flex-row gap-2">
         <View className="flex-1">
           <Field
-            label="Duration (min)"
+            label={t('Duration (min)')}
             value={form.durationMinutes}
             onChangeText={(durationMinutes) => {
               setForm((prev) => ({ ...prev, durationMinutes }));
@@ -260,7 +265,7 @@ function EditorBody({ context, onClose }: { context: CreateMode | EditMode; onCl
         </View>
         <View className="flex-1">
           <Field
-            label="TSS (optional)"
+            label={t('TSS (optional)')}
             value={form.tss}
             onChangeText={(tss) => {
               setForm((prev) => ({ ...prev, tss }));
@@ -274,7 +279,7 @@ function EditorBody({ context, onClose }: { context: CreateMode | EditMode; onCl
       </View>
 
       <Field
-        label="Description (optional)"
+        label={t('Description (optional)')}
         value={form.description}
         onChangeText={(description) => setForm((prev) => ({ ...prev, description }))}
         multiline
@@ -288,14 +293,14 @@ function EditorBody({ context, onClose }: { context: CreateMode | EditMode; onCl
       ) : null}
 
       <Button
-        label="Save"
+        label={t('Save')}
         testID="plan-session-editor-save"
         loading={busy}
         disabled={busy}
         onPress={() => void onSave()}
       />
       <View className="mt-2">
-        <Button label="Cancel" variant="secondary" disabled={busy} onPress={onClose} />
+        <Button label={t('Cancel')} variant="secondary" disabled={busy} onPress={onClose} />
       </View>
     </>
   );

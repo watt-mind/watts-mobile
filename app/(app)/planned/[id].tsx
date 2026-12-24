@@ -38,6 +38,7 @@ import { humanizeWorkoutType } from '@/src/lib/humanizeWorkoutType';
 import { APP_HREFS } from '@/src/linking/appHrefs';
 import { localDateKey } from '@/src/lib/date';
 import { zoneColor, Colors } from '@/src/theme/colors';
+import { t } from '@/src/i18n';
 
 function plannedHeroStats(data: {
   durationSec: number | null;
@@ -46,7 +47,7 @@ function plannedHeroStats(data: {
 }): HeroStat[] {
   const stats: HeroStat[] = [];
   const duration = formatDuration(data.durationSec);
-  if (duration) stats.push({ label: 'Duration', value: duration });
+  if (duration) stats.push({ label: t('Duration'), value: duration });
   if (data.tss != null && Number.isFinite(data.tss)) {
     stats.push({ label: 'TSS', value: String(Math.round(data.tss)) });
   }
@@ -115,14 +116,14 @@ export default function PlannedWorkoutDetailScreen() {
   }, [data, athleteRefs]);
 
   const onComplete = () => {
-    Alert.alert('Mark complete?', 'This marks the planned session as completed.', [
-      { text: 'Cancel', style: 'cancel' },
+    Alert.alert(t('Mark complete?'), t('This marks the planned session as completed.'), [
+      { text: t('Cancel'), style: 'cancel' },
       {
-        text: 'Complete',
+        text: t('Complete'),
         onPress: () => {
           setActionError(null);
           completeMutation.mutate(undefined, {
-            onError: (err) => setActionError(friendlyError(err, 'Failed to complete workout')),
+            onError: (err) => setActionError(friendlyError(err, t('Failed to complete workout'))),
           });
         },
       },
@@ -130,15 +131,15 @@ export default function PlannedWorkoutDetailScreen() {
   };
 
   const onSkip = () => {
-    Alert.alert('Skip this workout?', 'This marks the planned session as skipped.', [
-      { text: 'Cancel', style: 'cancel' },
+    Alert.alert(t('Skip this workout?'), t('This marks the planned session as skipped.'), [
+      { text: t('Cancel'), style: 'cancel' },
       {
-        text: 'Skip',
+        text: t('Skip'),
         style: 'destructive',
         onPress: () => {
           setActionError(null);
           skipMutation.mutate(undefined, {
-            onError: (err) => setActionError(friendlyError(err, 'Failed to skip workout')),
+            onError: (err) => setActionError(friendlyError(err, t('Failed to skip workout'))),
           });
         },
       },
@@ -148,12 +149,12 @@ export default function PlannedWorkoutDetailScreen() {
   const onDelete = () => {
     if (!data) return;
     Alert.alert(
-      'Delete session?',
-      `"${data.title}" will be removed from your plan. This cannot be undone.`,
+      t('Delete session?'),
+      t('"{title}" will be removed from your plan. This cannot be undone.', { title: data.title }),
       [
-        { text: 'Cancel', style: 'cancel' },
+        { text: t('Cancel'), style: 'cancel' },
         {
-          text: 'Delete',
+          text: t('Delete'),
           style: 'destructive',
           onPress: () => {
             setActionError(null);
@@ -162,7 +163,7 @@ export default function PlannedWorkoutDetailScreen() {
                 if (router.canGoBack()) router.back();
                 else router.replace(APP_HREFS.plan as Href);
               },
-              onError: (err) => setActionError(friendlyError(err, 'Failed to delete workout')),
+              onError: (err) => setActionError(friendlyError(err, t('Failed to delete workout'))),
             });
           },
         },
@@ -172,17 +173,17 @@ export default function PlannedWorkoutDetailScreen() {
 
   return (
     <>
-      <Stack.Screen options={{ title: 'Workout', headerShown: true }} />
+      <Stack.Screen options={{ title: t('Workout'), headerShown: true }} />
       {isLoading && !data ? (
         <DetailSkeleton />
       ) : isError && !data ? (
         <View className="flex-1 bg-surface px-6 pt-6">
           <View className="rounded-xl border border-danger/40 bg-tint-error p-4">
             <Text className="text-base text-danger">
-              {friendlyError(error, 'Failed to load workout')}
+              {friendlyError(error, t('Failed to load workout'))}
             </Text>
             <Pressable className="mt-3" hitSlop={8} onPress={() => void refetch()}>
-              <Text className="text-sm font-semibold text-brand">Retry</Text>
+              <Text className="text-sm font-semibold text-brand">{t('Retry')}</Text>
             </Pressable>
           </View>
         </View>
@@ -207,7 +208,7 @@ export default function PlannedWorkoutDetailScreen() {
             <View className="mt-4 flex-row gap-3">
               <View className="flex-1">
                 <Button
-                  label="Complete"
+                  label={t('Complete')}
                   onPress={onComplete}
                   loading={completeMutation.isPending}
                   disabled={busy}
@@ -216,7 +217,7 @@ export default function PlannedWorkoutDetailScreen() {
               <View className="flex-1">
                 <Button
                   variant="secondary"
-                  label="Skip"
+                  label={t('Skip')}
                   onPress={onSkip}
                   loading={skipMutation.isPending}
                   disabled={busy}
@@ -228,7 +229,7 @@ export default function PlannedWorkoutDetailScreen() {
             <View className="flex-1">
               <Button
                 variant="secondary"
-                label="Edit"
+                label={t('Edit')}
                 testID="planned-detail-edit"
                 onPress={() => setEditorOpen(true)}
                 disabled={busy}
@@ -237,7 +238,7 @@ export default function PlannedWorkoutDetailScreen() {
             <View className="flex-1">
               <Button
                 variant="danger"
-                label="Delete"
+                label={t('Delete')}
                 testID="planned-detail-delete"
                 onPress={onDelete}
                 loading={deleteMutation.isPending}
@@ -254,25 +255,27 @@ export default function PlannedWorkoutDetailScreen() {
           {data.linkedCompleted ? (
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel="View completed activity"
+              accessibilityLabel={t('View completed activity')}
               className="mt-4 rounded-xl border border-border bg-card/60 px-4 py-3 active:opacity-80"
               onPress={() =>
                 router.push(APP_HREFS.activityDetail(data.linkedCompleted!.id) as Href)
               }
             >
               <Text className="text-xs uppercase tracking-wide text-text-muted">
-                Completed activity
+                {t('Completed activity')}
               </Text>
               <Text className="mt-1 text-base font-medium text-text-body">
                 {data.linkedCompleted.title}
               </Text>
-              <Text className="mt-1 text-sm text-brand">View activity →</Text>
+              <Text className="mt-1 text-sm text-brand">{t('View activity →')}</Text>
             </Pressable>
           ) : null}
 
           {data.coachInstructions ? (
             <View className="mt-6">
-              <Text className="text-xs uppercase tracking-wide text-text-muted">Coach cues</Text>
+              <Text className="text-xs uppercase tracking-wide text-text-muted">
+                {t('Coach cues')}
+              </Text>
               <Text className="mt-2 text-base leading-6 text-text-body">
                 {data.coachInstructions}
               </Text>
@@ -281,7 +284,9 @@ export default function PlannedWorkoutDetailScreen() {
 
           {fuelingQuery.data ? (
             <View className="mt-6">
-              <Text className="text-xs uppercase tracking-wide text-text-muted">Fueling prep</Text>
+              <Text className="text-xs uppercase tracking-wide text-text-muted">
+                {t('Fueling prep')}
+              </Text>
               <View className="mt-2 flex-row flex-wrap">
                 {[
                   fuelingQuery.data.fuelStateLabel,
@@ -307,7 +312,7 @@ export default function PlannedWorkoutDetailScreen() {
           {structureSteps.length > 0 ? (
             <View className="mt-6">
               <Text className="text-xs uppercase tracking-wide text-text-muted">
-                {data.structureIsStrength ? 'Exercises' : 'Structure'}
+                {data.structureIsStrength ? t('Exercises') : t('Structure')}
               </Text>
               {!data.structureIsStrength ? <StructureProfile blocks={chartBlocks} /> : null}
               {structureSteps.map((step, index) => {
@@ -354,21 +359,23 @@ export default function PlannedWorkoutDetailScreen() {
                 <Pressable
                   accessibilityRole="button"
                   accessibilityState={{ expanded: zonesExpanded }}
-                  accessibilityLabel={`Zones · ${data.zoneSummary.channelLabel}`}
+                  accessibilityLabel={t('Zones · {channelLabel}', {
+                    channelLabel: data.zoneSummary.channelLabel,
+                  })}
                   onPress={() => setZonesExpanded((v) => !v)}
                   className="flex-row items-center justify-between py-1 active:opacity-80"
                   hitSlop={8}
                 >
                   <Text className="text-xs uppercase tracking-wide text-text-muted">
-                    Zones · {data.zoneSummary.channelLabel}
+                    {t('Zones · {channelLabel}', { channelLabel: data.zoneSummary.channelLabel })}
                   </Text>
                   <Text className="text-xs font-semibold text-brand">
-                    {zonesExpanded ? 'Hide' : 'Show'}
+                    {zonesExpanded ? t('Hide') : t('Show')}
                   </Text>
                 </Pressable>
               ) : (
                 <Text className="text-xs uppercase tracking-wide text-text-muted">
-                  Zones · {data.zoneSummary.channelLabel}
+                  {t('Zones · {channelLabel}', { channelLabel: data.zoneSummary.channelLabel })}
                 </Text>
               )}
               {(structureSteps.length === 0 || zonesExpanded) &&
@@ -383,7 +390,7 @@ export default function PlannedWorkoutDetailScreen() {
                         <View
                           className="h-3 w-3 rounded-sm"
                           style={{ backgroundColor: color }}
-                          accessibilityLabel={`${band.name} color`}
+                          accessibilityLabel={t('{name} color', { name: band.name })}
                         />
                         <Text className="text-base text-text-body">{band.name}</Text>
                       </View>
@@ -398,19 +405,19 @@ export default function PlannedWorkoutDetailScreen() {
             <Text className="mt-6 text-base leading-6 text-text-body">{data.description}</Text>
           ) : structureSteps.length === 0 && !data.coachInstructions ? (
             <Text className="mt-6 text-sm text-text-muted">
-              No structure summary here. Open Coach Watts for full details.
+              {t('No structure summary here. Open Coach Watts for full details.')}
             </Text>
           ) : null}
 
           <Button
             className="mt-8"
-            label="Discuss with Coach"
+            label={t('Discuss with Coach')}
             onPress={() => openPlannedSessionDiscuss(data)}
           />
           <Button
             variant="secondary"
             className="mt-3"
-            label="Open in Coach Watts"
+            label={t('Open in Coach Watts')}
             onPress={() => void openWeb()}
           />
         </ScrollView>

@@ -6,6 +6,7 @@ import type { PlannedListItem } from '@/src/features/activity/types';
 import { useActivityGlanceWorkoutsQuery } from '@/src/features/activity/useActivity';
 import { weekRangeContaining } from '@/src/lib/date';
 import { resolveWeekGlanceStripState } from '@/src/features/today/weekGlance';
+import { t } from '@/src/i18n';
 
 type WeekGlanceStripProps = {
   planned: PlannedListItem[] | undefined;
@@ -29,7 +30,7 @@ export function WeekGlanceStrip({ planned }: WeekGlanceStripProps) {
   if (state.status === 'loading') {
     return (
       <View className="mt-8">
-        <SectionHeader title="This week" />
+        <SectionHeader title={t('This week')} />
         <View className="mt-2 h-4 w-40 animate-pulse rounded bg-border" />
         <View className="mt-3 h-8 animate-pulse rounded bg-border/60" />
       </View>
@@ -40,7 +41,7 @@ export function WeekGlanceStrip({ planned }: WeekGlanceStripProps) {
 
   return (
     <View className="mt-8">
-      <SectionHeader title="This week" />
+      <SectionHeader title={t('This week')} />
       <Text className="mt-2 text-sm text-text-body">
         {glance.summaryLine.replace(/^This week:\s*/, '')}
       </Text>
@@ -52,7 +53,7 @@ export function WeekGlanceStrip({ planned }: WeekGlanceStripProps) {
             <View key={day.dateKey} className="flex-1 items-center">
               <View className="h-8 w-full items-center justify-end">
                 <View
-                  accessibilityLabel={`${day.weekday}${day.hasDone ? ', completed' : day.hasPlanned ? ', planned' : ''}`}
+                  accessibilityLabel={`${day.weekday}${day.hasDone ? t(', completed') : day.hasPlanned ? t(', planned') : ''}`}
                   className={`w-2 rounded-sm ${fill}`}
                   style={{ height: barH }}
                 />
