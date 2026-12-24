@@ -81,12 +81,18 @@ export function mapPmcPayload(json: unknown): PmcPayload {
   return { data, summary };
 }
 
+function chartDayLabel(ymd: string): string {
+  return new Date(`${ymd}T12:00:00`).toLocaleDateString([], { month: 'short', day: 'numeric' });
+}
+
 export function mapPmcChartSeries(points: PmcPoint[]): {
   series: StreamSeries[];
   durationSec: number;
+  startLabel: string;
+  endLabel: string;
 } {
   if (points.length === 0) {
-    return { series: [], durationSec: 1 };
+    return { series: [], durationSec: 1, startLabel: '', endLabel: '' };
   }
 
   const durationSec = Math.max(points.length - 1, 1);
@@ -117,7 +123,12 @@ export function mapPmcChartSeries(points: PmcPoint[]): {
     },
   ];
 
-  return { series, durationSec };
+  return {
+    series,
+    durationSec,
+    startLabel: chartDayLabel(points[0].date),
+    endLabel: chartDayLabel(points[points.length - 1].date),
+  };
 }
 
 export function performanceWebPath(): string {

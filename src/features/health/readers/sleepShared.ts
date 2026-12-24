@@ -20,13 +20,34 @@ export function sleepSecsFromIntervals(intervals: { start: number; end: number }
   return ms > 0 ? Math.round(ms / 1000) : 0;
 }
 
-/** Prefer stage samples when present so watch stages + phone "asleep" don't double-count. */
-export function filterHealthKitSleepSamples(
-  samples: { value: number; start: number; end: number }[],
-): { value: number; start: number; end: number }[] {
+type HkSleepSample = { value: number; start: number; end: number };
+
+/**
+ * Asleep samples to count. A phone's plain "asleep" sample next to watch stages covers the
+ * same sleep less exactly, awake time included, so stages win where the two overlap. Plain
+ * samples elsewhere, such as an afternoon nap, are sleep of their own.
+ */
+export function filterHealthKitSleepSamples(samples: HkSleepSample[]): HkSleepSample[] {
   const parsed = samples.filter((s) => HK_ALL_ASLEEP.has(s.value) && s.end > s.start);
-  const hasStages = parsed.some((s) => HK_STAGE_VALUES.has(s.value));
-  return hasStages ? parsed.filter((s) => HK_STAGE_VALUES.has(s.value)) : parsed;
+  const staged = parsed.filter((s) => HK_STAGE_VALUES.has(s.value));
+  return parsed.filter(
+    (s) => HK_STAGE_VALUES.has(s.value) || !staged.some((t) => t.start < s.end && s.start < t.end),
+  );
+}
+
+/** Keep only the part of each sample inside the window; see {@link clipHcSleepSessionToWindow}. */
+export function clipHealthKitSleepToWindow(
+  samples: HkSleepSample[],
+  windowStart: number,
+  windowEnd: number,
+): HkSleepSample[] {
+  return samples
+    .map((s) => ({
+      ...s,
+      start: Math.max(s.start, windowStart),
+      end: Math.min(s.end, windowEnd),
+    }))
+    .filter((s) => s.end > s.start);
 }
 
 export function bucketHealthKitSleep(

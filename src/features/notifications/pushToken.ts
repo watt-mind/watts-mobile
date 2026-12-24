@@ -22,6 +22,15 @@ export async function clearStoredPushToken(): Promise<void> {
   await deleteItemAsync(PUSH_TOKEN_KEY);
 }
 
+/** Detach this device from APNs/FCM. The next registration attaches it again. */
+export async function stopPushDelivery(): Promise<void> {
+  try {
+    await Notifications.unregisterForNotificationsAsync();
+  } catch (error) {
+    console.warn('Failed to stop push delivery on this device', error);
+  }
+}
+
 export function resolveDevicePlatform(): DevicePlatform | null {
   if (Platform.OS === 'ios') return 'ios';
   if (Platform.OS === 'android') return 'android';

@@ -7,8 +7,11 @@ import { Button } from '@/src/components/Button';
 import { applyHealthPrefill } from '@/src/features/log/applyHealthPrefill';
 import { fetchHealthPrefill } from '@/src/features/log/healthPrefill';
 import {
+  convertWeightText,
+  editedLogFields,
   emptyLogForm,
   formHasContent,
+  logFormInvalidFields,
   stepSleepHours,
   toWellnessPayload,
 } from '@/src/features/log/mapLogForm';
@@ -24,6 +27,7 @@ import {
 } from '@/src/features/log/wellnessLabels';
 import { WellnessScoreCard } from '@/src/features/log/WellnessScoreCard';
 
+import { localDateYmd } from '@/src/lib/date';
 import { hapticError, hapticLight, hapticSuccess } from '@/src/lib/haptics';
 import { useThemeColors } from '@/src/theme/useThemeColors';
 
@@ -32,6 +36,11 @@ import type { WeightUnits } from '@/src/features/profile/types';
 type SubjectiveKey = 'mood' | 'stress' | 'fatigue' | 'soreness';
 
 const OFFLINE_SAVE_CLOSE_MS = 1600;
+
+const FIELD_LABELS = { sleepHours: 'sleep', weight: 'weight' } as const;
+
+/** What an open form is about. It stays the same while the clock and the profile move on. */
+type Draft = { date: string; units: WeightUnits; opened: LogFormValues };
 
 interface WellnessCheckinSheetProps {
   visible: boolean;
@@ -54,6 +63,11 @@ export function WellnessCheckinSheet({
   const offlineCloseTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const [values, setValues] = useState<LogFormValues>(initialValues ?? emptyLogForm());
+  const [draft, setDraft] = useState<Draft>(() => ({
+    date: localDateYmd(),
+    units: weightUnits,
+    opened: initialValues ?? emptyLogForm(),
+  }));
   const [error, setError] = useState<string | null>(null);
   const [saveNotice, setSaveNotice] = useState<string | null>(null);
   const [healthBusy, setHealthBusy] = useState(false);
@@ -61,9 +75,22 @@ export function WellnessCheckinSheet({
   const [sleepAutoSynced, setSleepAutoSynced] = useState(false);
   const [weightAutoSynced, setWeightAutoSynced] = useState(false);
 
+  // The profile can arrive after the form opened: keep the weight, restated in its unit.
+  // Done while rendering, so the old number never shows next to the new unit.
+  if (draft.units !== weightUnits) {
+    const restate = (form: LogFormValues) => ({
+      ...form,
+      weight: convertWeightText(form.weight, draft.units, weightUnits),
+    });
+    setValues(restate(values));
+    setDraft({ ...draft, units: weightUnits, opened: restate(draft.opened) });
+  }
+
   useEffect(() => {
     if (visible && !wasVisibleRef.current) {
-      setValues(initialValues ?? emptyLogForm());
+      const opened = initialValues ?? emptyLogForm();
+      setValues(opened);
+      setDraft({ date: localDateYmd(), units: weightUnits, opened });
       setError(null);
       setSaveNotice(null);
       setHealthBusy(false);
@@ -72,7 +99,7 @@ export function WellnessCheckinSheet({
       setWeightAutoSynced(false);
     }
     wasVisibleRef.current = visible;
-  }, [visible, initialValues]);
+  }, [visible, initialValues, weightUnits]);
 
   useEffect(() => {
     return () => {
@@ -141,11 +168,22 @@ export function WellnessCheckinSheet({
       setError('Select at least one metric before saving.');
       return;
     }
+    const invalid = logFormInvalidFields(values);
+    if (invalid.length > 0) {
+      hapticError();
+      setError(`Enter a number for ${invalid.map((field) => FIELD_LABELS[field]).join(' and ')}.`);
+      return;
+    }
+    const edited = editedLogFields(values, draft.opened);
+    if (!formHasContent(edited)) {
+      onClose();
+      return;
+    }
     setError(null);
     setSaveNotice(null);
     try {
       const result = await saveMutation.mutateAsync(
-        toWellnessPayload(values, undefined, weightUnits),
+        toWellnessPayload(edited, draft.date, draft.units),
       );
       hapticSuccess();
       if (result.queuedOffline) {

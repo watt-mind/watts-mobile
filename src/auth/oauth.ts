@@ -12,6 +12,15 @@ import { Colors } from '@/src/theme/colors';
 
 WebBrowser.maybeCompleteAuthSession();
 
+/** A stalled token request must not leave sign-in, or every request behind a refresh, waiting. */
+const TOKEN_REQUEST_TIMEOUT_MS = 20_000;
+
+function tokenRequestSignal(): AbortSignal | undefined {
+  return typeof AbortSignal?.timeout === 'function'
+    ? AbortSignal.timeout(TOKEN_REQUEST_TIMEOUT_MS)
+    : undefined;
+}
+
 export type TokenResponse = {
   access_token: string;
   token_type: string;
@@ -175,6 +184,7 @@ export async function exchangeAuthorizationCode(params: {
   try {
     response = await fetch(`${params.instanceBaseUrl}/api/oauth/token`, {
       method: 'POST',
+      signal: tokenRequestSignal(),
       headers: {
         Accept: 'application/json',
         'Content-Type': 'application/json',
@@ -256,6 +266,7 @@ export async function refreshAccessToken(params: {
 
   const response = await fetch(`${params.instanceBaseUrl}/api/oauth/token`, {
     method: 'POST',
+    signal: tokenRequestSignal(),
     headers: {
       Accept: 'application/json',
       'Content-Type': 'application/json',

@@ -4,6 +4,8 @@ import {
   bucketHealthConnectSleep,
   bucketHealthKitSleep,
   clipHcSleepSessionToWindow,
+  clipHealthKitSleepToWindow,
+  filterHealthKitSleepSamples,
   sleepWindowForDate,
   type HcSleepSession,
 } from '../readers/sleepShared';
@@ -240,5 +242,24 @@ describe('sleepWindowForDate', () => {
     const day = sleepWindowForDate('2026-07-21');
     const next = sleepWindowForDate('2026-07-22');
     expect(next.start.getTime()).toBe(day.end.getTime());
+  });
+});
+
+describe('HealthKit sleep from several sources', () => {
+  const HOUR = 3_600_000;
+
+  it('prefers stages where they overlap a plain sample and keeps a separate nap', () => {
+    const night = { value: 1, start: 0, end: 8 * HOUR };
+    const deep = { value: 4, start: HOUR, end: 3 * HOUR };
+    const nap = { value: 1, start: 14 * HOUR, end: 15 * HOUR };
+    expect(filterHealthKitSleepSamples([night, deep, nap])).toEqual([deep, nap]);
+  });
+
+  it('clips samples to the window', () => {
+    const sample = { value: 4, start: 0, end: 4 * HOUR };
+    expect(clipHealthKitSleepToWindow([sample], HOUR, 2 * HOUR)).toEqual([
+      { value: 4, start: HOUR, end: 2 * HOUR },
+    ]);
+    expect(clipHealthKitSleepToWindow([sample], 5 * HOUR, 6 * HOUR)).toEqual([]);
   });
 });

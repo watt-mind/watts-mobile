@@ -10,7 +10,7 @@ import type { RecoveryContextItem } from '@/src/features/recovery/types';
 import { filterActiveToday } from '@/src/features/recovery/mapRecovery';
 import { RECOVERY_CONTEXT_KEY } from '@/src/features/recovery/useRecovery';
 import type { TodayViewModel } from '@/src/features/today/types';
-import { TODAY_QUERY_KEY } from '@/src/features/today/useToday';
+import { todayQueryKey } from '@/src/features/today/useToday';
 
 import {
   createChatRoom,
@@ -163,11 +163,16 @@ export function useCoachChat(options: UseCoachChatOptions = {}): UseCoachChatRes
   // assistant message" is true in every ongoing chat and is not evidence.
   const assistantBaseline = useRef(0);
   const loadInFlight = useRef(false);
+  /** A visible load is under way, or its silent follow-up is: the skeleton stays until both end. */
+  const visibleLoad = useRef(false);
   const pendingLoad = useRef<MessageLoadRequest | null>(null);
   const loadGeneration = useRef(0);
   // Bumped on every room switch; guards useChat's onFinish/onError against
   // acting on a stream started for a room that is no longer active.
   const roomGeneration = useRef(0);
+  /** Room generation with a send under way, so a second tap can't start another. */
+  const sendLock = useRef<number | null>(null);
+  const [preparingSend, setPreparingSend] = useState(false);
   const sendGeneration = useRef(0);
   const setMessagesRef = useRef<(messages: CoachUIMessage[]) => void>(() => {});
   const restartTurnPollingRef = useRef<(options?: { forceForMs?: number }) => void>(() => {});
@@ -321,7 +326,10 @@ export function useCoachChat(options: UseCoachChatOptions = {}): UseCoachChatRes
 
       if (loadInFlight.current) {
         pendingLoad.current = coalescePendingLoad(pendingLoad.current, request, roomIdRef.current);
-        if (!silent) setLoading(true);
+        if (!silent) {
+          visibleLoad.current = true;
+          setLoading(true);
+        }
         return;
       }
 
@@ -335,7 +343,10 @@ export function useCoachChat(options: UseCoachChatOptions = {}): UseCoachChatRes
       const generation = ++loadGeneration.current;
 
       try {
-        if (!targetSilent) setLoading(true);
+        if (!targetSilent) {
+          visibleLoad.current = true;
+          setLoading(true);
+        }
         const loaded = await fetchChatMessages(targetId);
         if (
           !shouldApplyMessageLoad({
@@ -402,7 +413,8 @@ export function useCoachChat(options: UseCoachChatOptions = {}): UseCoachChatRes
         if (followUp) {
           pendingLoad.current = null;
           void loadMessagesRef.current(followUp.roomId, { silent: followUp.silent });
-        } else if (!targetSilent) {
+        } else if (visibleLoad.current) {
+          visibleLoad.current = false;
           setLoading(false);
         }
       }
@@ -897,7 +909,7 @@ export function useCoachChat(options: UseCoachChatOptions = {}): UseCoachChatRes
   }, [cleanupWebSocket, stopTurnPolling]);
 
   const streaming = status === 'streaming' || hasActiveTurn(messages) || awaitingTurnStart;
-  const sending = status === 'submitted' || status === 'streaming';
+  const sending = preparingSend || status === 'submitted' || status === 'streaming';
 
   const recoverable = useMemo(() => {
     const latest = [...messages]
@@ -915,11 +927,16 @@ export function useCoachChat(options: UseCoachChatOptions = {}): UseCoachChatRes
 
   const ensureAttachmentsUploaded = useCallback(async (): Promise<PendingAttachment[]> => {
     const next = [...pendingAttachments];
+    const generation = roomGeneration.current;
+    const publish = () => {
+      // The room changed: its composer was cleared, and these belong to the old one.
+      if (roomGeneration.current === generation) setPendingAttachments([...next]);
+    };
     for (let i = 0; i < next.length; i += 1) {
       const item = next[i];
       if (!item || item.uploadedUrl) continue;
       next[i] = { ...item, uploading: true, error: null };
-      setPendingAttachments([...next]);
+      publish();
       try {
         const uploaded = await uploadChatImage({
           uri: item.localUri,
@@ -939,10 +956,11 @@ export function useCoachChat(options: UseCoachChatOptions = {}): UseCoachChatRes
           uploading: false,
           error: friendlyError(err, 'Upload failed'),
         };
-        setPendingAttachments([...next]);
+        publish();
         throw new Error(next[i]?.error || 'Upload failed');
       }
-      setPendingAttachments([...next]);
+      publish();
+      if (roomGeneration.current !== generation) break;
     }
     return next;
   }, [pendingAttachments]);
@@ -956,6 +974,13 @@ export function useCoachChat(options: UseCoachChatOptions = {}): UseCoachChatRes
         return;
       }
       if (!text && pendingAttachments.length === 0) return;
+      // Checked on a ref: a second tap arrives before `sending` can re-render the button.
+      const generation = roomGeneration.current;
+      if (sendLock.current === generation) return;
+      sendLock.current = generation;
+      const releaseLock = () => {
+        if (sendLock.current === generation) sendLock.current = null;
+      };
 
       const freshFeedback = feedbackOnSendStart();
       setSendError(freshFeedback.sendError);
@@ -964,9 +989,20 @@ export function useCoachChat(options: UseCoachChatOptions = {}): UseCoachChatRes
 
       let uploaded: PendingAttachment[] = [];
       try {
+        setPreparingSend(true);
         uploaded = await ensureAttachmentsUploaded();
       } catch (err) {
-        setSendError(friendlyError(err, 'Failed to upload photo'));
+        releaseLock();
+        if (roomGeneration.current === generation) {
+          setSendError(friendlyError(err, 'Failed to upload photo'));
+        }
+        return;
+      } finally {
+        setPreparingSend(false);
+      }
+      if (roomGeneration.current !== generation) {
+        // The athlete moved to another chat during the upload; don't post this one there.
+        releaseLock();
         return;
       }
 
@@ -974,7 +1010,7 @@ export function useCoachChat(options: UseCoachChatOptions = {}): UseCoachChatRes
       if (!seedUsedRef.current && messagesRef.current.length === 0 && text) {
         const session = takeSessionDiscuss();
         const sessionSeed = session ? buildSessionCoachSeedContext(session) : null;
-        const today = queryClient.getQueryData<TodayViewModel>(TODAY_QUERY_KEY);
+        const today = queryClient.getQueryData<TodayViewModel>(todayQueryKey());
         const recoveryWindow =
           queryClient.getQueryData<RecoveryContextItem[]>(RECOVERY_CONTEXT_KEY);
         const recovery = recoveryWindow ? filterActiveToday(recoveryWindow) : undefined;
@@ -1022,6 +1058,8 @@ export function useCoachChat(options: UseCoachChatOptions = {}): UseCoachChatRes
         setSendError(friendlyError(err, 'Failed to send message'));
         setInput(text);
         setPendingAttachments(uploaded.map((item) => ({ ...item, uploading: false })));
+      } finally {
+        releaseLock();
       }
     },
     [

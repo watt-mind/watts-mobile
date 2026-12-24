@@ -238,6 +238,19 @@ function mapRecoveryStrip(analysis: ActivityRecommendationApi['analysisJson']): 
   };
 }
 
+/**
+ * The server stores a placeholder with an action ("proceed") before the analysis runs, and
+ * it stays there when the analysis fails. Only a finished analysis is advice. Servers that
+ * send no status only return finished ones.
+ */
+export function isRecommendationReady(raw: ActivityRecommendationApi): boolean {
+  return raw.status == null || raw.status.toUpperCase() === 'COMPLETED';
+}
+
+function unfinishedLabel(status: string | null | undefined): string {
+  return status?.toUpperCase() === 'FAILED' ? 'Analysis didn’t finish' : 'Analyzing your day…';
+}
+
 const EMPTY_RECOVERY: TodayRecoveryStrip = {
   sleepLabel: null,
   hrvLabel: null,
@@ -267,17 +280,18 @@ export function mapTodayPayload(raw: ActivityRecommendationApi | null): TodayVie
 
   const mods = raw.analysisJson?.suggested_modifications ?? null;
   const planned = raw.plannedWorkout ?? null;
+  const ready = isRecommendationReady(raw);
 
   return {
-    recommendationId: raw.id,
-    action: raw.recommendation ?? null,
-    actionLabel: actionLabel(raw.recommendation),
-    rationale: raw.reasoning ?? mods?.description ?? null,
-    confidence: typeof raw.confidence === 'number' ? raw.confidence : null,
+    recommendationId: ready ? raw.id : null,
+    action: ready ? (raw.recommendation ?? null) : null,
+    actionLabel: ready ? actionLabel(raw.recommendation) : unfinishedLabel(raw.status),
+    rationale: ready ? (raw.reasoning ?? mods?.description ?? null) : null,
+    confidence: ready && typeof raw.confidence === 'number' ? raw.confidence : null,
     status: raw.status ?? null,
     userAccepted: Boolean(raw.userAccepted),
-    canAccept: Boolean(mods) && !raw.userAccepted,
-    modificationSummary: mods?.description ?? null,
+    canAccept: ready && Boolean(mods) && !raw.userAccepted,
+    modificationSummary: ready ? (mods?.description ?? null) : null,
     plannedWorkout: planned
       ? {
           id: planned.id,
@@ -319,7 +333,7 @@ function asFiniteNumber(value: unknown): number | null {
 export function mapRecommendationDetail(
   raw: ActivityRecommendationApi | null | undefined,
 ): RecommendationDetailViewModel | null {
-  if (!raw?.id) return null;
+  if (!raw?.id || !isRecommendationReady(raw)) return null;
 
   const mods = raw.analysisJson?.suggested_modifications ?? null;
   const analysisPlan = raw.analysisJson?.planned_workout ?? null;

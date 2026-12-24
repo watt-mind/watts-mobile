@@ -184,3 +184,35 @@ describe('matchRemoteWorkout', () => {
     expect(match).toBeNull();
   });
 });
+
+describe('matchRemoteWorkout: separate workouts close together', () => {
+  const session = {
+    platformSessionId: 'b',
+    platform: 'healthkit' as const,
+    startedAt: '2026-07-20T08:00:00.000Z',
+    durationSec: 3600,
+  };
+
+  it('does not match another session of the same platform', () => {
+    const remote = {
+      id: 'remote-1',
+      date: '2026-07-20T08:01:00.000Z',
+      type: null,
+      durationSec: 3600,
+    };
+    expect(
+      matchRemoteWorkout(session, [{ ...remote, externalId: 'health_healthkit_a' }]),
+    ).toBeNull();
+    expect(matchRemoteWorkout(session, [{ ...remote, externalId: 'strava-1' }])?.id).toBe(
+      'remote-1',
+    );
+  });
+
+  it('does not match a workout of a very different length', () => {
+    expect(
+      matchRemoteWorkout(session, [
+        { id: 'warm-up', date: '2026-07-20T07:58:00.000Z', type: null, durationSec: 600 },
+      ]),
+    ).toBeNull();
+  });
+});

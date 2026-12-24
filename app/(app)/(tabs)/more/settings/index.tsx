@@ -27,6 +27,7 @@ import { themePreferenceLabel } from '@/src/theme/themePreference';
 import { Colors } from '@/src/theme/colors';
 import { useThemeColors } from '@/src/theme/useThemeColors';
 import { useThemePreference } from '@/src/theme/useThemePreference';
+import { confirmAccountDeletion } from '@/src/features/account/confirmAccountDeletion';
 import { openInstanceWeb } from '@/src/features/account/openInstanceWeb';
 import { connectedAppsHubDetail } from '@/src/features/integrations/mapCatalog';
 import { useIntegrationStatus } from '@/src/features/integrations/useIntegrationStatus';
@@ -178,7 +179,7 @@ export default function SettingsScreen() {
     </Pressable>
   );
 
-  const { instanceUrl, signOut } = useAuth();
+  const { instanceUrl, user, signOut } = useAuth();
   const { identity: aiConsentIdentity } = useAiConsent();
   const { data: athleteProfile } = useAthleteProfileQuery();
   const nutritionEnabled = isNutritionTrackingEnabled(athleteProfile);
@@ -267,7 +268,7 @@ export default function SettingsScreen() {
   const handleAiConsentPress = (identity: string) => {
     Alert.alert(
       'AI data sharing',
-      `${AI_CONSENT_SUMMARY}\n\nIf you withdraw your permission, you can’t use Coach Watts on this device until you allow it again, and Health Sync stops. Data already in your account, or arriving from connected apps, can still be used for coaching. To stop that too, delete your account.`,
+      `${AI_CONSENT_SUMMARY}\n\nIf you withdraw your permission, AI coaching stops for your account, you can’t use this app until you allow it again, and Health Sync stops. Your data stays in your account until you delete it.`,
       [
         { text: 'Keep allowed', style: 'cancel' },
         {
@@ -279,21 +280,6 @@ export default function SettingsScreen() {
               .then(bumpHealthSyncGeneration)
               .catch(() => Alert.alert('Could not save your choice', 'Please try again.'));
           },
-        },
-      ],
-    );
-  };
-
-  const handleDeleteAccount = () => {
-    Alert.alert(
-      'Delete Coach Watts account?',
-      'This action will permanently delete your profile, workout history, AI coaching recommendations, and health sync integrations.\n\nYou will be handed off directly to your authenticated Coach Watts account page to confirm final deletion.',
-      [
-        { text: 'Cancel', style: 'cancel' },
-        {
-          text: 'Continue to Account Deletion',
-          style: 'destructive',
-          onPress: () => void openWebPath(dangerZoneWebPath()),
         },
       ],
     );
@@ -429,7 +415,7 @@ export default function SettingsScreen() {
             <MenuRow
               title="Delete account"
               sf="trash"
-              onPress={handleDeleteAccount}
+              onPress={() => confirmAccountDeletion({ instanceUrl, user })}
               isDestructive
               isLast
             />

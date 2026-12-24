@@ -149,6 +149,7 @@ describe('loginWithPkce', () => {
 
     expect(global.fetch).toHaveBeenCalledWith('https://coachwatts.com/api/oauth/token', {
       method: 'POST',
+      signal: expect.any(AbortSignal),
       headers: { Accept: 'application/json', 'Content-Type': 'application/json' },
       body: JSON.stringify({
         grant_type: 'authorization_code',
@@ -405,6 +406,7 @@ describe('refreshAccessToken', () => {
 
     expect(global.fetch).toHaveBeenCalledWith('https://coachwatts.com/api/oauth/token', {
       method: 'POST',
+      signal: expect.any(AbortSignal),
       headers: { Accept: 'application/json', 'Content-Type': 'application/json' },
       body: JSON.stringify({
         grant_type: 'refresh_token',

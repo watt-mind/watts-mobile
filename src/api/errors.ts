@@ -34,6 +34,8 @@ function isConnectivityError(err: unknown): boolean {
   return (
     msg.includes('network request failed') ||
     msg.includes('failed to fetch') ||
+    // expo/fetch, which wraps every native transport failure as `fetch failed: <reason>`.
+    msg.includes('fetch failed') ||
     msg.includes('network error')
   );
 }
@@ -133,4 +135,12 @@ export function isReachabilityError(err: unknown): boolean {
     return status >= 500;
   }
   return isConnectivityError(err) || isTimeoutError(err);
+}
+
+/**
+ * True only when the server definitively turned this account or credential away. Everything
+ * else (offline, rate limit, a gateway answering with HTML) says nothing about the session.
+ */
+export function isAuthRejection(err: unknown): boolean {
+  return isAuthTokenInvalidationError(err) || httpStatus(err) === 403;
 }

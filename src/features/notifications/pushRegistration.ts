@@ -7,6 +7,7 @@ import {
   getAppVersion,
   getStoredPushToken,
   resolveDevicePlatform,
+  stopPushDelivery,
   storePushToken,
 } from './pushToken';
 
@@ -65,6 +66,8 @@ export async function registerPushForAuthenticatedSession(): Promise<PushRegistr
   });
 
   if (result.ok) {
+    // The device belongs to this account now. A leftover removal would take it away again.
+    await clearPendingPushUnregister();
     return { state: 'registered', token };
   }
 
@@ -75,16 +78,26 @@ export async function registerPushForAuthenticatedSession(): Promise<PushRegistr
   return { state: 'failed', error: result.error };
 }
 
-export async function clearPushRegistrationOnSignOut(): Promise<void> {
+/** Sign-out waits for this, so a dead connection must not hold it up for long. */
+const SIGN_OUT_UNREGISTER_TIMEOUT_MS = 5_000;
+
+export async function clearPushRegistrationOnSignOut({
+  sessionUsable,
+}: {
+  /** False once the server rejected the session: it can't authenticate the request anymore. */
+  sessionUsable: boolean;
+}): Promise<void> {
   const token = await getStoredPushToken();
   if (token) {
     try {
-      await unregisterMobileDevice(token);
+      if (!sessionUsable) throw new Error('Session no longer accepted');
+      await unregisterMobileDevice(token, { timeoutMs: SIGN_OUT_UNREGISTER_TIMEOUT_MS });
       await clearPendingPushUnregister();
     } catch (error) {
       console.warn('Failed to unregister push device on sign-out', error);
-      // Leave the token registered server-side is not acceptable for a signed-out
-      // session — remember it and retry on next launch/foreground.
+      // The server still knows this device. Stop delivery on the device itself, and
+      // remember the token for the next session that can authenticate.
+      await stopPushDelivery();
       await markPendingPushUnregister(token);
     }
   }
@@ -97,8 +110,8 @@ export async function clearPushRegistrationOnSignOut(): Promise<void> {
 
 /**
  * Retries a push-device unregistration that failed during a previous sign-out.
- * No-op when there is nothing pending. Safe to call on every app launch/foreground —
- * intended to be invoked from PushNotificationsBootstrap.
+ * No-op when there is nothing pending. Needs a signed-in session, and must not overlap
+ * with a registration of the same device: PushNotificationsBootstrap runs them in turn.
  */
 export async function retryPendingPushUnregistration(): Promise<void> {
   let pendingToken: string | null = null;

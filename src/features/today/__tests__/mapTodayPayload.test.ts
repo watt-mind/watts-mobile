@@ -280,3 +280,25 @@ describe('recovery sentiment helpers', () => {
     expect(fatigueSentimentFromLabel('moderate')).toBe('ok');
   });
 });
+
+describe('unfinished analysis', () => {
+  const placeholder = { id: 'rec-1', recommendation: 'proceed', reasoning: 'Pending' };
+
+  it.each(['PENDING', 'PROCESSING', 'FAILED'])('shows no advice while it is %s', (status) => {
+    const raw = { ...placeholder, status } as ActivityRecommendationApi;
+    expect(mapTodayPayload(raw)).toMatchObject({
+      recommendationId: null,
+      action: null,
+      rationale: null,
+      canAccept: false,
+    });
+    expect(mapRecommendationDetail(raw)).toBeNull();
+  });
+
+  it('shows a finished one, also from servers that send no status', () => {
+    for (const status of ['COMPLETED', undefined]) {
+      const raw = { ...placeholder, status } as ActivityRecommendationApi;
+      expect(mapTodayPayload(raw).action).toBe('proceed');
+    }
+  });
+});

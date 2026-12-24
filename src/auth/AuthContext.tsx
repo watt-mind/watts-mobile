@@ -12,7 +12,8 @@ import {
 } from 'react';
 
 import { fetchUserInfo, setAuthFailureHandler, type UserInfo } from '@/src/api/client';
-import { friendlyError, isReachabilityError } from '@/src/api/errors';
+import { friendlyError, isAuthRejection } from '@/src/api/errors';
+import { clearLocalAccountData, clearPushForAccount } from '@/src/auth/accountTeardown';
 import {
   bumpAuthSessionGeneration,
   getAuthSessionGeneration,
@@ -43,43 +44,6 @@ import {
 
 wireQueryConnectivity();
 
-async function clearHealthSyncForIdentityTransition(): Promise<void> {
-  try {
-    const { clearHealthSyncOnSignOut } = await import('@/src/features/health/clearOnSignOut');
-    await clearHealthSyncOnSignOut();
-  } catch (error) {
-    console.warn('Failed to clear health sync state during account transition', error);
-  }
-}
-
-async function forgetPermittedAccount(): Promise<void> {
-  try {
-    const { forgetLastIdentity } = await import('@/src/features/ai-consent/aiConsent');
-    await forgetLastIdentity();
-  } catch (error) {
-    console.warn('Failed to forget the last account during account transition', error);
-  }
-}
-
-async function clearPushRegistrationForIdentityTransition(): Promise<void> {
-  try {
-    const { clearPushRegistrationOnSignOut } =
-      await import('@/src/features/notifications/pushRegistration');
-    await clearPushRegistrationOnSignOut();
-  } catch (error) {
-    console.warn('Failed to clear push registration during account transition', error);
-  }
-}
-
-async function clearPendingWellnessCheckinForIdentityTransition(): Promise<void> {
-  try {
-    const { clearPendingWellnessCheckin } = await import('@/src/features/log/offlineWellnessQueue');
-    await clearPendingWellnessCheckin();
-  } catch (error) {
-    console.warn('Failed to clear offline wellness queue during account transition', error);
-  }
-}
-
 type AuthStatus = 'loading' | 'needs_instance' | 'needs_login' | 'authenticated';
 
 type AuthContextValue = {
@@ -100,19 +64,30 @@ const AuthContext = createContext<AuthContextValue | null>(null);
 const queryClient = createAppQueryClient();
 
 /**
- * Every identity transition (sign-out, server-revoked refresh token, instance
- * switch) tears the caches down through the one routine, so the
- * cancel → memory → disk ordering is defined in a single place. See
- * `sessionTeardown.ts` for why wiping disk first leaks the previous athlete's
- * data across a cold launch.
+ * Every identity transition (sign-out, rejected session, instance switch, a
+ * new login) removes the previous athlete's data through the one routine. The
+ * query caches keep their own cancel → memory → disk ordering: see
+ * `sessionTeardown.ts` for why wiping disk first leaks data across a cold launch.
  */
-async function teardownQueryCaches(): Promise<void> {
-  await forgetPermittedAccount();
-  return teardownSessionCaches({
+async function runTeardown(sessionRejected: boolean): Promise<void> {
+  if (sessionRejected) await clearPushForAccount(false);
+  await clearLocalAccountData();
+  await teardownSessionCaches({
     cancelQueries: () => queryClient.cancelQueries(),
     clearMemoryCache: () => queryClient.clear(),
     clearPersistedCache: () => clearPersistedQueryCache(),
   });
+}
+
+let runningTeardown: Promise<void> = Promise.resolve();
+
+/**
+ * One at a time: a sign-in waits for a teardown still running in the background, which
+ * would otherwise remove the new athlete's data. Never rejects.
+ */
+function teardownAccount({ sessionRejected = false } = {}): Promise<void> {
+  runningTeardown = runningTeardown.then(() => runTeardown(sessionRejected));
+  return runningTeardown;
 }
 
 export function AuthProvider({ children }: { children: ReactNode }) {
@@ -143,13 +118,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           setError(null);
           setStatus('authenticated');
         } catch (err) {
-          if (isReachabilityError(err)) {
+          if (!isAuthRejection(err)) {
             // Transient connectivity/server error — keep the seeded session and Health
             // Sync state intact rather than treating a network blip as a login failure.
             setError(friendlyError(err, 'Could not verify E2E session — check your connection'));
             setStatus('authenticated');
           } else {
-            await clearHealthSyncForIdentityTransition();
+            await teardownAccount();
             setUser(null);
             setError(
               err instanceof Error
@@ -182,17 +157,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         setError(null);
         setStatus('authenticated');
       } catch (err) {
-        if (isReachabilityError(err)) {
-          // Offline/DNS/5xx while checking the existing session: the tokens are still
-          // valid as far as we know, so keep the user signed in and leave Health Sync
-          // state (ledger/watermarks/background task) untouched. Only a definitive auth
-          // failure (401/403) below should sign the user out and wipe health state.
+        if (!isAuthRejection(err)) {
+          // Offline/DNS/5xx/rate limit while checking the existing session: the tokens are
+          // still valid as far as we know, so keep the user signed in and leave their local
+          // data untouched. Only a definitive rejection below signs the user out.
           setError(
             friendlyError(err, "Can't reach your Coach Watts instance — check your connection"),
           );
           setStatus('authenticated');
         } else {
-          await clearHealthSyncForIdentityTransition();
+          await clearTokens();
+          await teardownAccount({ sessionRejected: true });
           setUser(null);
           setStatus('needs_login');
         }
@@ -255,21 +230,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setAuthFailureHandler(() => {
       setUser(null);
       setStatus((current) => (current === 'needs_instance' ? current : 'needs_login'));
-      // Synchronous callback: fire and forget, but the helper still enforces the
-      // cancel → memory → disk order internally and never rejects.
-      void teardownQueryCaches();
-      // A server-revoked refresh token signs the athlete out just as definitively
-      // as tapping Sign out: the device must stop receiving that account's push
-      // notifications, and the local token must be cleared so the pending
-      // unregister retry can recover.
-      void clearPushRegistrationForIdentityTransition();
-      void clearHealthSyncForIdentityTransition();
-      void clearPendingWellnessCheckinForIdentityTransition();
-      void import('@/src/features/activation/connectLater')
-        .then(({ clearConnectLater }) => clearConnectLater())
-        .catch(() => {
-          /* best-effort */
-        });
+      // A server-revoked refresh token signs the athlete out just as definitively as
+      // tapping Sign out. Synchronous callback: fire and forget.
+      void teardownAccount({ sessionRejected: true });
     });
     return () => setAuthFailureHandler(null);
   }, []);
@@ -282,13 +245,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       const previous = instanceUrl ?? (await getInstanceUrl());
       const normalized = normalizeInstanceUrl(url);
       if (previous && previous !== normalized) {
+        await clearPushForAccount(true);
         generation = bumpAuthSessionGeneration();
-        await clearHealthSyncForIdentityTransition();
-        const { clearConnectLater } = await import('@/src/features/activation/connectLater');
-        await clearConnectLater();
         await clearTokens();
         setUser(null);
-        await teardownQueryCaches();
+        await teardownAccount();
       }
       await setInstanceUrl(normalized);
       if (getAuthSessionGeneration() !== generation) {
@@ -339,7 +300,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         trackAuthStage('session_resumed', { stage: 'account_verification', instanceUrl: instance });
         return;
       } catch (cause) {
-        if (isReachabilityError(cause)) {
+        if (!(cause instanceof AuthFlowError) && !isAuthRejection(cause)) {
           const authError = new AuthFlowError({
             code: 'account_verification_unavailable',
             stage: 'account_verification',
@@ -352,12 +313,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       }
     }
 
-    // Invalidate stale 401/refresh handlers before opening the browser, then drop
-    // in-flight field reads so they cannot race the new grant.
+    // Invalidate stale 401/refresh handlers before opening the browser. The new tokens may
+    // belong to someone else and are saved before we know who, so nothing local stays.
     const generation = bumpAuthSessionGeneration();
-    await queryClient.cancelQueries();
-    // The new tokens may belong to someone else, and are saved before we know who.
-    await forgetPermittedAccount();
+    await teardownAccount();
     try {
       trackAuthStage('authorization_started', { stage: 'authorization', instanceUrl: instance });
       await loginWithPkce(instance, generation);
@@ -376,7 +335,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         });
       }
     } catch (cause) {
-      if (isReachabilityError(cause)) {
+      if (!(cause instanceof AuthFlowError) && !isAuthRejection(cause)) {
         const authError = new AuthFlowError({
           code: 'account_verification_unavailable',
           stage: 'account_verification',
@@ -416,6 +375,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     // a few seconds; generation-aware deletion must not erase a newer login
     // that wins while the hosted request is in flight.
     const endingGeneration = getAuthSessionGeneration();
+    // Needs the session, so it runs before the grant is revoked.
+    await clearPushForAccount(true);
     const storedTokens = await loadTokens();
     const generation = bumpAuthSessionGeneration();
     if (instanceUrl && storedTokens?.refreshToken) {
@@ -433,20 +394,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         });
       }
     }
-    await clearPushRegistrationForIdentityTransition();
-    await clearHealthSyncForIdentityTransition();
-    await clearPendingWellnessCheckinForIdentityTransition();
-    try {
-      const { clearConnectLater } = await import('@/src/features/activation/connectLater');
-      await clearConnectLater();
-    } catch {
-      /* best-effort */
-    }
     await clearTokens(endingGeneration);
-    // Unconditional, exactly as the persisted-cache wipe was before: the caches
-    // must not survive a sign-out even if a newer transition raced us. The
-    // generation guard below still gates the React state updates.
-    await teardownQueryCaches();
+    // Unconditional: the data must not survive a sign-out even if a newer transition
+    // raced us. The generation guard below still gates the React state updates.
+    await teardownAccount();
     if (getAuthSessionGeneration() !== generation) {
       // A newer sign-in (or another sign-out) already took effect while this
       // sign-out was still cleaning up — don't clobber it with stale state.

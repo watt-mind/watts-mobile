@@ -68,7 +68,7 @@ import { fetchRecommendationStatus, fetchTodayView } from '@/src/features/today/
 import { syncTodayWidget } from '@/src/features/today/syncTodayWidget';
 import type { ActivityRecommendationApi, TodayPlannedWorkout } from '@/src/features/today/types';
 import {
-  TODAY_QUERY_KEY,
+  todayQueryKey,
   useAcceptRecommendation,
   useGenerateAdHocWorkout,
   useGenerateTodayRecommendation,
@@ -419,7 +419,7 @@ export default function TodayScreen() {
             adhocFailRef.current = 0;
 
             const latest = await fetchTodayView();
-            void queryClient.setQueryData(TODAY_QUERY_KEY, latest);
+            void queryClient.setQueryData(todayQueryKey(), latest);
             void upcomingQuery.refetch();
 
             const nextId = latest.plannedWorkout?.id ?? null;

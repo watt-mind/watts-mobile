@@ -1,0 +1,39 @@
+import { Alert } from 'react-native';
+
+import { dangerZoneWebPath } from '@/src/features/profile/mapProfile';
+
+import { openInstanceWebAsCurrentAccount } from './openInstanceWeb';
+
+type Account = {
+  instanceUrl: string | null;
+  user: { name?: string | null; email?: string | null } | null;
+};
+
+async function openDeletionPage(account: Account): Promise<void> {
+  if (await openInstanceWebAsCurrentAccount(account.instanceUrl, dangerZoneWebPath())) return;
+  Alert.alert(
+    'Could not open account deletion',
+    'We could not sign you in to the page where you confirm the deletion. Nothing was deleted. Check your connection and try again.',
+    [
+      { text: 'Cancel', style: 'cancel' },
+      { text: 'Try again', onPress: () => void openDeletionPage(account) },
+    ],
+  );
+}
+
+/** Asks first, then hands over to the web page that deletes the account signed in here. */
+export function confirmAccountDeletion(account: Account): void {
+  const who = account.user?.email || account.user?.name;
+  Alert.alert(
+    'Delete Coach Watts account?',
+    `${who ? `You’re signed in as ${who}.\n\n` : ''}This permanently deletes your profile, workout history, coaching recommendations and connected apps. The next page asks you to confirm.`,
+    [
+      { text: 'Cancel', style: 'cancel' },
+      {
+        text: 'Continue to deletion',
+        style: 'destructive',
+        onPress: () => void openDeletionPage(account),
+      },
+    ],
+  );
+}

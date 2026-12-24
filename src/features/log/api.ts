@@ -4,13 +4,15 @@ import { localDateYmd } from '@/src/lib/date';
 import { pickTodayWellness } from './mapLogForm';
 import type { WellnessDay, WellnessUploadPayload } from './types';
 
-export async function fetchTodayWellness(): Promise<WellnessDay | null> {
+export async function fetchTodayWellness(
+  today: string = localDateYmd(),
+): Promise<WellnessDay | null> {
   const response = await apiFetch('/api/wellness');
   if (!response.ok) {
     throw new Error(`Failed to load wellness (${response.status})`);
   }
   const rows = (await response.json()) as unknown[];
-  return pickTodayWellness(rows, localDateYmd());
+  return pickTodayWellness(rows, today);
 }
 
 export async function saveWellnessCheckin(payload: WellnessUploadPayload): Promise<void> {

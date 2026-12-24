@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { localDateKey, nextMondayYmd } from '@/src/lib/date';
 import { CRITICAL_TIME_ZONES, TZ_NEW_YORK, withTimeZone } from '@/src/test/timezone';
 
+import type { AvailabilityDay } from '../api';
 import {
   addWeeksToYmd,
   buildAvailabilityDays,
@@ -12,6 +13,7 @@ import {
   formatGenerateProgress,
   isPlanSpanValid,
   mapPhaseGlance,
+  mergeAvailability,
   PLAN_GENERATE_TIMEOUT_MS,
   planDateIsoNoon,
   planEndDateIso,
@@ -221,5 +223,39 @@ describe('formatGenerateProgress', () => {
     expect(formatGenerateProgress(5_000).hint).toMatch(/under a minute/i);
     expect(formatGenerateProgress(45_000).hint).toMatch(/still working/i);
     expect(formatGenerateProgress(PLAN_GENERATE_TIMEOUT_MS).hint).toMatch(/cancel/i);
+  });
+});
+
+describe('mergeAvailability', () => {
+  const swim = {
+    name: 'Pool',
+    startTime: '06:30',
+    duration: 45,
+    activityTypes: ['Swim'],
+  };
+  const saved = [
+    { dayOfWeek: 1, morning: true, notes: 'club night', slots: [swim] },
+    { dayOfWeek: 3, evening: true, slots: [{ ...swim, activityTypes: ['Ride'] }] },
+  ] as unknown as AvailabilityDay[];
+
+  it('saves nothing when the saved schedule already fits', () => {
+    expect(mergeAvailability(saved, [1, 3], ['Ride', 'Swim'])).toBeNull();
+  });
+
+  it('keeps the details of kept days, drops removed ones and adds new ones', () => {
+    const merged = mergeAvailability(saved, [1, 5], ['Swim']);
+    expect(merged?.map((day) => day.dayOfWeek)).toEqual([1, 5]);
+    expect(merged?.[0]).toEqual(saved[0]);
+    expect(merged?.[1].slots?.length).toBeGreaterThan(0);
+  });
+
+  it('adds a sport that no slot covers', () => {
+    const merged = mergeAvailability(saved, [1, 3], ['Swim', 'Run']);
+    expect(merged?.[0].slots?.[0].activityTypes).toEqual(['Swim', 'Run']);
+  });
+
+  it('gives days without slots one, because the week generator needs it', () => {
+    const merged = mergeAvailability([{ dayOfWeek: 2, morning: true }], [2], ['Run']);
+    expect(merged?.[0].slots?.length).toBeGreaterThan(0);
   });
 });

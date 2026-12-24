@@ -4,8 +4,19 @@ import { deleteItemAsync, getItemAsync, setItemAsync } from '@/src/storage/secur
 const ACCESS_KEY = 'cw.accessToken';
 const REFRESH_KEY = 'cw.refreshToken';
 const EXPIRES_KEY = 'cw.accessExpiresAt';
-/** Auth session generation that last wrote tokens — used to ignore stale clears. */
+/** Which app process and auth session generation last wrote tokens — used to ignore stale clears. */
 const SESSION_GEN_KEY = 'cw.authSessionGeneration';
+
+/**
+ * Generations restart at zero with every app start, so a stored number only means
+ * something to the process that wrote it. Tokens from an earlier process can never be
+ * "a newer login" and are always safe to clear.
+ */
+const PROCESS_ID = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`;
+
+function sessionTag(generation: number): string {
+  return `${PROCESS_ID}:${generation}`;
+}
 
 export type StoredTokens = {
   accessToken: string;
@@ -50,7 +61,7 @@ export async function saveTokens(
     }
 
     await setItemAsync(ACCESS_KEY, tokens.accessToken);
-    await setItemAsync(SESSION_GEN_KEY, String(expectedGeneration));
+    await setItemAsync(SESSION_GEN_KEY, sessionTag(expectedGeneration));
 
     if (tokens.refreshToken !== undefined) {
       if (tokens.refreshToken) {
@@ -105,19 +116,15 @@ export async function loadTokens(): Promise<StoredTokens | null> {
 }
 
 /**
- * Clear tokens. When `expectedGeneration` is set, skip if SecureStore already holds a
- * newer login's tokens (stale failAuthSession must not wipe a fresh session).
+ * Clear tokens. When `expectedGeneration` is set, skip if this process already saved
+ * another login's tokens (stale failAuthSession must not wipe a fresh session).
  */
 export async function clearTokens(expectedGeneration?: number): Promise<void> {
   return mutateTokens(async () => {
     if (expectedGeneration !== undefined) {
-      const storedGenRaw = await getItemAsync(SESSION_GEN_KEY);
-      if (storedGenRaw != null && storedGenRaw !== '') {
-        const storedGen = Number(storedGenRaw);
-        if (Number.isFinite(storedGen) && storedGen !== expectedGeneration) {
-          return;
-        }
-      } else if (expectedGeneration !== getAuthSessionGeneration()) {
+      const storedTag = await getItemAsync(SESSION_GEN_KEY);
+      const savedByThisProcess = storedTag?.startsWith(`${PROCESS_ID}:`) ?? false;
+      if (savedByThisProcess && storedTag !== sessionTag(expectedGeneration)) {
         return;
       }
     }

@@ -127,6 +127,37 @@ export function toWellnessPayload(
   return payload;
 }
 
+const LOG_FIELDS = [
+  'mood',
+  'stress',
+  'fatigue',
+  'soreness',
+  'sleepHours',
+  'notes',
+  'weight',
+] as const satisfies readonly (keyof LogFormValues)[];
+
+/**
+ * Only the fields that differ from what the form opened with. Sending untouched ones back
+ * would overwrite newer values, and round weights that were shown in another unit.
+ */
+export function editedLogFields(values: LogFormValues, opened: LogFormValues): LogFormValues {
+  const edited = { ...values };
+  const empty = emptyLogForm();
+  for (const field of LOG_FIELDS) {
+    if (values[field] === opened[field]) Object.assign(edited, { [field]: empty[field] });
+  }
+  return edited;
+}
+
+/** Restate a weight typed or shown in one unit in another one; unreadable text stays as it is. */
+export function convertWeightText(text: string, from: WeightUnits, to: WeightUnits): string {
+  const weight = parseDecimal(text);
+  if (from === to || weight == null) return text;
+  const converted = kgToDisplayWeight(displayWeightToKg(weight, from), to);
+  return converted == null ? text : String(converted);
+}
+
 export function emptyLogForm(): LogFormValues {
   return {
     mood: null,

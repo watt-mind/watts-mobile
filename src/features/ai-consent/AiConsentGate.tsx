@@ -6,9 +6,8 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useAuth } from '@/src/auth/AuthContext';
 import { Button } from '@/src/components/Button';
 import { Spinner } from '@/src/components/Spinner';
-import { openInstanceWeb } from '@/src/features/account/openInstanceWeb';
+import { confirmAccountDeletion } from '@/src/features/account/confirmAccountDeletion';
 import { PRIVACY_POLICY_URL } from '@/src/features/account/paths';
-import { dangerZoneWebPath } from '@/src/features/profile/mapProfile';
 
 import { AiConsentDetails } from './AiConsentDetails';
 import { grantAiConsent } from './aiConsent';
@@ -16,7 +15,7 @@ import { AI_CONSENT_SUMMARY, AI_CONSENT_TITLE, AI_PROVIDER_NAME } from './copy';
 import { useAiConsent } from './useAiConsent';
 
 function AiConsentScreen({ identity }: { identity: string }) {
-  const { instanceUrl, signOut } = useAuth();
+  const { instanceUrl, user, signOut } = useAuth();
   const [busy, setBusy] = useState<'agree' | 'signOut' | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -89,7 +88,7 @@ function AiConsentScreen({ identity }: { identity: string }) {
           accessibilityRole="link"
           className="mt-4 items-center py-2"
           hitSlop={8}
-          onPress={() => void openInstanceWeb(instanceUrl, dangerZoneWebPath())}
+          onPress={() => confirmAccountDeletion({ instanceUrl, user })}
         >
           <Text className="text-sm font-medium text-text-muted">Delete my account</Text>
         </Pressable>

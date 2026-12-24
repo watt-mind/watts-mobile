@@ -10,6 +10,8 @@ type ExpoAudioModule = typeof import('expo-audio');
 type UseCoachDictationOptions = {
   /** When false, block starting a new recording. Stop remains available while recording. */
   canStart: boolean;
+  /** A voice note belongs to the chat it was started in and is dropped when that changes. */
+  roomId: string | null;
   input: string;
   setInput: (value: string) => void;
 };
@@ -63,12 +65,13 @@ function useCoachDictationNative(options: UseCoachDictationOptions): UseCoachDic
     useAudioRecorder,
     useAudioRecorderState,
   } = ExpoAudio!;
-  const { canStart, input, setInput } = options;
+  const { canStart, roomId, input, setInput } = options;
   const recorder = useAudioRecorder(RecordingPresets.HIGH_QUALITY);
   const recorderState = useAudioRecorderState(recorder);
   const [isTranscribing, setIsTranscribing] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const inputRef = useRef(input);
+  const roomIdRef = useRef(roomId);
   const busyRef = useRef(false);
   const ownsRecordingModeRef = useRef(false);
 
@@ -98,11 +101,27 @@ function useCoachDictationNative(options: UseCoachDictationOptions): UseCoachDic
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  useEffect(() => {
+    if (roomIdRef.current === roomId) return;
+    roomIdRef.current = roomId;
+    // The Stop button isn't reachable in every room, so the recording can't go on there.
+    if (!ownsRecordingModeRef.current) return;
+    ownsRecordingModeRef.current = false;
+    void recorder
+      .stop()
+      .catch(() => {
+        // Not recording yet or anymore.
+      })
+      .finally(() => void setAudioModeAsync({ allowsRecording: false }));
+  }, [recorder, roomId, setAudioModeAsync]);
+
   const clearError = useCallback(() => setError(null), []);
 
   const startRecording = useCallback(async () => {
     setError(null);
+    const startedInRoom = roomIdRef.current;
     const permission = await requestRecordingPermissionsAsync();
+    if (roomIdRef.current !== startedInRoom) return;
     if (!permission.granted) {
       setError('Allow microphone access to use dictation.');
       return;
@@ -115,6 +134,7 @@ function useCoachDictationNative(options: UseCoachDictationOptions): UseCoachDic
       });
       ownsRecordingModeRef.current = true;
       await recorder.prepareToRecordAsync();
+      if (roomIdRef.current !== startedInRoom) return;
       recorder.record();
     } catch (err) {
       ownsRecordingModeRef.current = false;
@@ -127,6 +147,7 @@ function useCoachDictationNative(options: UseCoachDictationOptions): UseCoachDic
 
   const stopAndTranscribe = useCallback(async () => {
     setError(null);
+    const recordedInRoom = roomIdRef.current;
     try {
       await recorder.stop();
     } finally {
@@ -137,6 +158,7 @@ function useCoachDictationNative(options: UseCoachDictationOptions): UseCoachDic
         // A mode-reset failure must not discard an otherwise valid recording.
       });
     }
+    if (roomIdRef.current !== recordedInRoom) return;
     const uri = recorder.uri;
     if (!uri) {
       setError('Could not capture your voice note.');
@@ -150,8 +172,10 @@ function useCoachDictationNative(options: UseCoachDictationOptions): UseCoachDic
         mediaType: 'audio/mp4',
         filename: 'dictation.m4a',
       });
+      if (roomIdRef.current !== recordedInRoom) return;
       setInput(appendTranscript(inputRef.current, transcript));
     } catch (err) {
+      if (roomIdRef.current !== recordedInRoom) return;
       setError(friendlyError(err, 'Could not transcribe your voice note.'));
     } finally {
       setIsTranscribing(false);

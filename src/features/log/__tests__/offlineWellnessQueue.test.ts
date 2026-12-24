@@ -12,6 +12,9 @@ import {
   flushPendingWellnessCheckin,
   loadPendingWellnessCheckin,
   loadPendingWellnessCheckins,
+  retireSupersededWellness,
+  wellnessQueueSession,
+  wellnessQueueTimestamp,
 } from '../offlineWellnessQueue';
 
 const LEGACY_QUEUE_KEY = 'watts.offline.wellnessCheckin.v1';
@@ -200,5 +203,72 @@ describe('offlineWellnessQueue', () => {
 
     expect(await AsyncStorage.getItem(LEGACY_QUEUE_KEY)).toBeNull();
     expect(await loadPendingWellnessCheckins()).toEqual([]);
+  });
+});
+
+describe('account changes and parallel saves', () => {
+  beforeEach(async () => {
+    await clearPendingWellnessCheckin();
+    vi.mocked(saveWellnessCheckin).mockReset().mockResolvedValue(undefined);
+    vi.mocked(onlineManager.isOnline).mockReturnValue(true);
+  });
+
+  it('merges a second check-in for the same day', async () => {
+    await enqueueWellnessCheckin({ date: '2026-07-20', mood: 4, stress: 2 });
+    await enqueueWellnessCheckin({ date: '2026-07-20', mood: 6, weight: 70 });
+    expect((await loadPendingWellnessCheckins()).map((entry) => entry.payload)).toEqual([
+      { date: '2026-07-20', mood: 6, stress: 2, weight: 70 },
+    ]);
+  });
+
+  it('keeps every check-in that is saved at the same time', async () => {
+    await Promise.all(
+      ['2026-07-18', '2026-07-19', '2026-07-20'].map((date) =>
+        enqueueWellnessCheckin({ date, mood: 5 }),
+      ),
+    );
+    expect(await loadPendingWellnessCheckins()).toHaveLength(3);
+  });
+
+  it('does not queue a check-in from before the account changed', async () => {
+    const session = wellnessQueueSession();
+    await clearPendingWellnessCheckin();
+    expect(await enqueueWellnessCheckin({ date: '2026-07-20', mood: 4 }, session)).toBe(false);
+    expect(await loadPendingWellnessCheckins()).toEqual([]);
+  });
+
+  it('stops a flush when the account changes in between', async () => {
+    await enqueueWellnessCheckin({ date: '2026-07-19', mood: 4 });
+    await enqueueWellnessCheckin({ date: '2026-07-20', mood: 5 });
+    vi.mocked(saveWellnessCheckin).mockImplementationOnce(async () => {
+      await clearPendingWellnessCheckin();
+      await enqueueWellnessCheckin({ date: '2026-07-20', mood: 9 });
+    });
+
+    await flushPendingWellnessCheckin();
+
+    expect(saveWellnessCheckin).toHaveBeenCalledTimes(1);
+    expect((await loadPendingWellnessCheckins()).map((entry) => entry.payload.mood)).toEqual([9]);
+  });
+
+  it('drops only the queued values that a later online save replaced', async () => {
+    const session = wellnessQueueSession();
+    await enqueueWellnessCheckin({ date: '2026-07-20', mood: 4, stress: 2 });
+    await retireSupersededWellness(
+      { date: '2026-07-20', mood: 7 },
+      wellnessQueueTimestamp(),
+      session,
+    );
+    expect((await loadPendingWellnessCheckin())?.payload).toEqual({
+      date: '2026-07-20',
+      stress: 2,
+    });
+
+    await retireSupersededWellness(
+      { date: '2026-07-20', stress: 3 },
+      wellnessQueueTimestamp(),
+      session,
+    );
+    expect(await loadPendingWellnessCheckin()).toBeNull();
   });
 });
