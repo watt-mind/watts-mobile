@@ -1,4 +1,5 @@
 /* Hallmark · genre: modern-minimal · design-system: docs/DESIGN.md · designed-as-app */
+import { useAnnounce } from '@/src/hooks/useAnnounce';
 import { useMemo, useState } from 'react';
 import { Modal, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 
@@ -59,6 +60,7 @@ export function MeasurementSheet({ visible, onClose }: MeasurementSheetProps) {
   const [activeCategory, setActiveCategory] = useState('all');
   const [form, setForm] = useState<MeasurementFormValues>(emptyMeasurementForm(DEFAULT_METRIC_KEY));
   const [error, setError] = useState<string | null>(null);
+  useAnnounce(error);
 
   const [prevVisible, setPrevVisible] = useState(visible);
   if (visible !== prevVisible) {
@@ -133,8 +135,15 @@ export function MeasurementSheet({ visible, onClose }: MeasurementSheetProps) {
             <View className="mb-4 h-1 w-10 self-center rounded-full bg-border-strong" />
 
             <View className="mb-3 flex-row items-center justify-between">
-              <Text className="text-xl font-bold text-text-primary">{t('Add Measurement')}</Text>
-              <Pressable hitSlop={8} onPress={onClose} className="p-1 active:opacity-70">
+              <Text accessibilityRole="header" className="text-xl font-bold text-text-primary">
+                {t('Add Measurement')}
+              </Text>
+              <Pressable
+                accessibilityRole="button"
+                hitSlop={8}
+                onPress={onClose}
+                className="p-1 active:opacity-70"
+              >
                 <Text className="text-base font-semibold text-text-muted">{t('Cancel')}</Text>
               </Pressable>
             </View>
@@ -153,6 +162,9 @@ export function MeasurementSheet({ visible, onClose }: MeasurementSheetProps) {
                     const active = activeCategory === cat.id;
                     return (
                       <Pressable
+                        hitSlop={{ top: 6, bottom: 6 }}
+                        accessibilityRole="tab"
+                        accessibilityState={{ selected: active }}
                         key={cat.id}
                         className="rounded-full px-3 py-1.5 active:opacity-80"
                         style={{
@@ -182,6 +194,9 @@ export function MeasurementSheet({ visible, onClose }: MeasurementSheetProps) {
                   const active = form.metricKey === metric.key;
                   return (
                     <Pressable
+                      hitSlop={{ top: 6, bottom: 6 }}
+                      accessibilityRole="radio"
+                      accessibilityState={{ checked: active }}
                       key={metric.key}
                       className="rounded-full border px-3 py-2 active:opacity-80"
                       style={
@@ -221,6 +236,7 @@ export function MeasurementSheet({ visible, onClose }: MeasurementSheetProps) {
                 <View className="mb-4">
                   <Text className="mb-1 text-xs text-text-muted">{t('Custom Metric Name')}</Text>
                   <TextInput
+                    accessibilityLabel={t('Custom Metric Name')}
                     className="mb-3 rounded-xl border border-border-strong bg-card px-4 py-3 text-base text-text-primary"
                     placeholderTextColor={theme.textMuted}
                     placeholder={t('e.g. Left bicep flexed')}
@@ -237,6 +253,9 @@ export function MeasurementSheet({ visible, onClose }: MeasurementSheetProps) {
                       const active = form.customUnit === option.value;
                       return (
                         <Pressable
+                          hitSlop={{ top: 6, bottom: 6 }}
+                          accessibilityRole="radio"
+                          accessibilityState={{ checked: form.customUnit === option.value }}
                           key={option.value}
                           className="rounded-full border px-3 py-1.5"
                           style={
@@ -272,6 +291,7 @@ export function MeasurementSheet({ visible, onClose }: MeasurementSheetProps) {
                   {t('Value ({unitLabel})', { unitLabel })}
                 </Text>
                 <TextInput
+                  accessibilityLabel={t('Value ({unitLabel})', { unitLabel })}
                   className="rounded-xl border border-border-strong bg-card px-4 py-3 text-base font-semibold text-text-primary"
                   placeholderTextColor={theme.textMuted}
                   placeholder={
@@ -301,6 +321,7 @@ export function MeasurementSheet({ visible, onClose }: MeasurementSheetProps) {
                   {t('Notes (optional)')}
                 </Text>
                 <TextInput
+                  accessibilityLabel={t('Notes (optional)')}
                   className="rounded-xl border border-border-strong bg-card px-4 py-3 text-base text-text-primary"
                   placeholderTextColor={theme.textMuted}
                   placeholder={t('Morning, post-ride, fasting…')}
@@ -312,7 +333,11 @@ export function MeasurementSheet({ visible, onClose }: MeasurementSheetProps) {
                 />
               </View>
 
-              {error ? <Text className="mb-3 text-xs text-danger">{error}</Text> : null}
+              {error ? (
+                <Text accessibilityLiveRegion="polite" className="mb-3 text-xs text-danger">
+                  {error}
+                </Text>
+              ) : null}
 
               <Button
                 className="mt-2"

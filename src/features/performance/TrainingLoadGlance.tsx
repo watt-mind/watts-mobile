@@ -17,6 +17,7 @@ import {
 import { TrainingLoadSheet } from './TrainingLoadSheet';
 import { usePmcQuery } from './usePmc';
 import { t } from '@/src/i18n';
+import { useLargeText } from '@/src/hooks/useLargeText';
 
 function TrendBadge({
   value,
@@ -37,7 +38,7 @@ function TrendBadge({
 
   return (
     <View className={`rounded-full px-1.5 py-0.5 ${bgClass}`}>
-      <Text className={`text-[9px] font-bold ${textClass}`}>
+      <Text className={`text-[11px] font-bold ${textClass}`}>
         {sign} {percent}%
       </Text>
     </View>
@@ -86,10 +87,18 @@ export function TrainingLoadGlance() {
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={t('Open training load and form')}
+        accessibilityValue={{
+          text: [
+            `${t('Fitness')} ${roundLoad(summary.currentCTL)}`,
+            `${t('Fatigue')} ${roundLoad(summary.currentATL)}`,
+            `${t('Form')} ${formatTsb(summary.currentTSB)}`,
+            summary.formStatus,
+          ].join(', '),
+        }}
         onPress={() => setOpen(true)}
         className="mt-3 active:opacity-90"
       >
-        <View className="flex-row items-end justify-between gap-3">
+        <View className="flex-row flex-wrap items-end justify-between gap-3">
           <LoadCell
             label={t('Fitness')}
             sublabel="CTL"
@@ -134,10 +143,11 @@ function LoadCell({
   trend: number | null;
   lowerIsBetter?: boolean;
 }) {
+  const { columnStyle } = useLargeText();
   return (
-    <View className="flex-1">
-      <Text className="text-[10px] font-bold uppercase tracking-wide text-text-muted">{label}</Text>
-      <Text className="text-[9px] font-normal lowercase text-text-muted">({sublabel})</Text>
+    <View className="flex-1" style={columnStyle}>
+      <Text className="text-[11px] font-bold uppercase tracking-wide text-text-muted">{label}</Text>
+      <Text className="text-[11px] font-normal lowercase text-text-muted">({sublabel})</Text>
       <View className="mt-1 flex-row flex-wrap items-center gap-1.5">
         <Text className="text-xl font-semibold text-text-primary">{value}</Text>
         <TrendBadge value={trend} lowerIsBetter={lowerIsBetter} />

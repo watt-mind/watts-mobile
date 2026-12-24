@@ -1,4 +1,5 @@
 /* Hallmark · genre: modern-minimal · design-system: docs/DESIGN.md · designed-as-app */
+import { useAnnounce } from '@/src/hooks/useAnnounce';
 import { useEffect, useRef, useState } from 'react';
 import { Modal, Pressable, ScrollView, Text, View } from 'react-native';
 
@@ -74,9 +75,12 @@ export function WellnessCheckinSheet({
     opened: initialValues ?? emptyLogForm(),
   }));
   const [error, setError] = useState<string | null>(null);
+  useAnnounce(error);
   const [saveNotice, setSaveNotice] = useState<string | null>(null);
+  useAnnounce(saveNotice);
   const [healthBusy, setHealthBusy] = useState(false);
   const [healthHint, setHealthHint] = useState<string | null>(null);
+  useAnnounce(healthHint);
   const [sleepAutoSynced, setSleepAutoSynced] = useState(false);
   const [weightAutoSynced, setWeightAutoSynced] = useState(false);
 
@@ -223,13 +227,18 @@ export function WellnessCheckinSheet({
 
           <View className="mb-2 flex-row items-center justify-between">
             <View>
-              <Text className="text-xl font-bold text-text-primary">
+              <Text accessibilityRole="header" className="text-xl font-bold text-text-primary">
                 {t('Daily Wellness Check-in')}
               </Text>
               <Text className="text-xs text-text-muted">{t('Target completion < 20 seconds')}</Text>
             </View>
 
-            <Pressable hitSlop={8} onPress={onClose} className="p-1 active:opacity-70">
+            <Pressable
+              accessibilityRole="button"
+              hitSlop={8}
+              onPress={onClose}
+              className="p-1 active:opacity-70"
+            >
               <Text className="text-base font-semibold text-text-muted">{t('Cancel')}</Text>
             </Pressable>
           </View>
@@ -239,6 +248,7 @@ export function WellnessCheckinSheet({
               {/* Health Sync Trigger */}
               <Pressable
                 accessibilityRole="button"
+                hitSlop={{ top: 6, bottom: 6 }}
                 accessibilityLabel={t('Prefill from Health')}
                 className="mb-1 mt-2 self-start rounded-full border border-border bg-card px-3 py-1.5 active:opacity-70"
                 disabled={healthBusy}
@@ -249,7 +259,9 @@ export function WellnessCheckinSheet({
                 </Text>
               </Pressable>
               {healthHint ? (
-                <Text className="mb-2 text-xs text-text-muted">{healthHint}</Text>
+                <Text accessibilityLiveRegion="polite" className="mb-2 text-xs text-text-muted">
+                  {healthHint}
+                </Text>
               ) : null}
 
               <WellnessScoreCard
@@ -294,9 +306,17 @@ export function WellnessCheckinSheet({
                 onChangeText={updateField('weight')}
               />
 
-              {error ? <Text className="mt-3 text-xs text-danger">{error}</Text> : null}
+              {error ? (
+                <Text accessibilityLiveRegion="polite" className="mt-3 text-xs text-danger">
+                  {error}
+                </Text>
+              ) : null}
               {saveNotice ? (
-                <Text testID="wellness-checkin-saved" className="mt-3 text-xs text-brand">
+                <Text
+                  accessibilityLiveRegion="polite"
+                  testID="wellness-checkin-saved"
+                  className="mt-3 text-xs text-brand"
+                >
                   {saveNotice}
                 </Text>
               ) : null}

@@ -1,6 +1,7 @@
 /* Hallmark · genre: modern-minimal · design-system: docs/DESIGN.md · designed-as-app
  * pre-emit critique: P5 H5 E5 S4 R5 V4 — goal → days → volume → sports → timeline → approach
  */
+import { useAnnounce } from '@/src/hooks/useAnnounce';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -148,7 +149,10 @@ function ChipRow<T extends string | number>({
 
 function StepMeta({ step, label }: { step: FormStep; label?: string }) {
   return (
-    <Text className="mb-3 text-xs font-semibold uppercase tracking-widest text-text-muted">
+    <Text
+      accessibilityRole="header"
+      className="mb-3 text-xs font-semibold uppercase tracking-widest text-text-muted"
+    >
       {t('Step {step} of {total}', { step: stepIndex(step), total: FORM_STEPS.length })}
       {label ? ` · ${label}` : ''}
     </Text>
@@ -238,6 +242,7 @@ export function PlanGeneratorPanel({
   const [phases, setPhases] = useState<PhaseGlance[]>([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  useAnnounce(error);
   const [outOfAllowance, setOutOfAllowance] = useState(false);
   const [lastAction, setLastAction] = useState<LastAction | null>(null);
   const [generateStartedAt, setGenerateStartedAt] = useState<number | null>(null);
@@ -492,7 +497,9 @@ export function PlanGeneratorPanel({
     <View testID="plan-generator" className="gap-4">
       {error ? (
         <View className="rounded-xl border border-danger/40 bg-tint-error p-3">
-          <Text className="text-sm text-danger">{error}</Text>
+          <Text accessibilityLiveRegion="polite" className="text-sm text-danger">
+            {error}
+          </Text>
           {lastAction ? (
             <AnimatedPressable
               hitSlop={8}
@@ -1101,7 +1108,7 @@ export function PlanGeneratorPanel({
                       selected ? 'border-brand bg-brand/15' : 'border-border bg-card'
                     }`}
                   >
-                    <View className="h-11 w-11 items-center justify-center rounded-lg border border-border bg-card">
+                    <View className="min-h-11 min-w-11 items-center justify-center rounded-lg border border-border bg-card">
                       <Text
                         className={`text-base font-black ${
                           selected ? 'text-brand' : 'text-text-primary'
@@ -1153,6 +1160,7 @@ export function PlanGeneratorPanel({
               value={customInstructions}
               onChangeText={setCustomInstructions}
               placeholder={t('e.g. Keep Tuesdays easy, race in October')}
+              accessibilityLabel={t('Anything else? (optional)')}
               placeholderTextColor={theme.textMuted}
               testID="plan-generator-instructions"
             />

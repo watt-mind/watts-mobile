@@ -1,4 +1,5 @@
 /* Hallmark · genre: modern-minimal · macrostructure: Workbench · design-system: docs/DESIGN.md · designed-as-app */
+import { useAnnounce } from '@/src/hooks/useAnnounce';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { Text, View } from 'react-native';
@@ -49,6 +50,7 @@ export function AthleteProfileOverview({
 
   const [syncing, setSyncing] = useState(false);
   const [syncError, setSyncError] = useState<string | null>(null);
+  useAnnounce(syncError);
   const [syncQuota, setSyncQuota] = useState<QuotaInfo | null>(null);
   const [sheetOpen, setSheetOpen] = useState(false);
 
@@ -110,7 +112,11 @@ export function AthleteProfileOverview({
         <View className="min-w-0 flex-1">
           <View className="flex-row items-center gap-2">
             {flag ? <Text className="text-2xl">{flag}</Text> : null}
-            <Text className="shrink text-2xl font-semibold text-text-primary" numberOfLines={2}>
+            <Text
+              accessibilityRole="header"
+              className="shrink text-2xl font-semibold text-text-primary"
+              numberOfLines={2}
+            >
               {displayName}
             </Text>
           </View>
@@ -156,6 +162,7 @@ export function AthleteProfileOverview({
               )}
             </Text>
             <AnimatedPressable
+              accessibilityRole="button"
               className="mt-3 self-start"
               hitSlop={8}
               onPress={() => {
@@ -166,6 +173,7 @@ export function AthleteProfileOverview({
               <Text className="text-sm font-semibold text-brand">{t('Update access')}</Text>
             </AnimatedPressable>
             <AnimatedPressable
+              accessibilityRole="link"
               className="mt-3 self-start"
               hitSlop={8}
               onPress={() => {
@@ -184,6 +192,7 @@ export function AthleteProfileOverview({
               {friendlyError(reportQuery.error, t('Could not load AI profile'))}
             </Text>
             <AnimatedPressable
+              accessibilityRole="button"
               className="mt-3 self-start"
               hitSlop={8}
               onPress={() => {
@@ -200,6 +209,15 @@ export function AthleteProfileOverview({
           <AnimatedPressable
             accessibilityRole="button"
             accessibilityLabel={t('View AI athlete profile report')}
+            accessibilityValue={{
+              text: [
+                completedReport.executiveSummary,
+                ...completedReport.scores.map((chip) => `${chip.label} ${chip.score}/10`),
+                completedReport.recommendationsSummary,
+              ]
+                .filter(Boolean)
+                .join(', '),
+            }}
             disabled={!canOpenLiteSheet}
             onPress={() => {
               hapticLight();
@@ -217,7 +235,10 @@ export function AthleteProfileOverview({
               {completedReport.executiveSummary}
             </Text>
             {completedReport.scores.length > 0 ? (
-              <View className="mt-3 flex-row flex-wrap gap-2">
+              <View
+                importantForAccessibility="no-hide-descendants"
+                className="mt-3 flex-row flex-wrap gap-2"
+              >
                 {completedReport.scores.map((chip) => (
                   <ScoreChip key={chip.key} label={chip.label} score={chip.score} />
                 ))}
@@ -250,11 +271,14 @@ export function AthleteProfileOverview({
 
         {syncError ? (
           <View className="mt-3 rounded-xl border border-danger/40 bg-tint-error px-4 py-3.5">
-            <Text className="text-sm text-danger">{syncError}</Text>
+            <Text accessibilityLiveRegion="polite" className="text-sm text-danger">
+              {syncError}
+            </Text>
           </View>
         ) : null}
 
         <AnimatedPressable
+          accessibilityRole="link"
           className="mt-4 self-start"
           hitSlop={8}
           onPress={() => {
@@ -291,7 +315,7 @@ function HrMetrics({
 }) {
   return (
     <View className="mt-5 flex-row items-end gap-5 border-b border-border/80 pb-4">
-      <View className="min-w-0 flex-[1.35]">
+      <View accessible className="min-w-0 flex-[1.35]">
         <Text className="text-xs uppercase tracking-wide text-text-muted">{t('Max HR')}</Text>
         <View className="mt-1 flex-row items-baseline gap-1.5">
           <Text className="text-3xl font-semibold text-text-primary">
@@ -310,7 +334,7 @@ function HrMetrics({
 
 function HrSecondary({ label, value }: { label: string; value: number | null }) {
   return (
-    <View className="flex-row items-baseline justify-between gap-2">
+    <View accessible className="flex-row items-baseline justify-between gap-2">
       <Text className="text-xs text-text-muted">{label}</Text>
       <Text className="text-base font-semibold text-text-primary">
         {value != null ? t('{value} bpm', { value: Math.round(value) }) : '—'}

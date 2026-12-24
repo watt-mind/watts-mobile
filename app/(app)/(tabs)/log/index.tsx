@@ -257,8 +257,10 @@ export default function LogScreen() {
           keyboardShouldPersistTaps="handled"
         >
           {/* Top Header */}
-          <View className="mb-1 flex-row items-baseline justify-between">
-            <Text className="text-2xl font-semibold text-text-primary">{t('Today’s Log')}</Text>
+          <View className="mb-1 flex-row flex-wrap items-baseline justify-between gap-x-3">
+            <Text accessibilityRole="header" className="text-2xl font-semibold text-text-primary">
+              {t('Today’s Log')}
+            </Text>
             <Text className="text-sm font-semibold text-text-muted">{todayDateStr}</Text>
           </View>
 
@@ -341,7 +343,10 @@ export default function LogScreen() {
           )}
 
           {/* Text-first write list (replaces icon grid) */}
-          <Text className="mb-2.5 mt-6 text-xs font-semibold uppercase tracking-widest text-text-muted">
+          <Text
+            accessibilityRole="header"
+            className="mb-2.5 mt-6 text-xs font-semibold uppercase tracking-widest text-text-muted"
+          >
             {t('Log')}
           </Text>
           <View className="overflow-hidden rounded-xl border border-border bg-card">
@@ -389,6 +394,7 @@ export default function LogScreen() {
                   testID={row.testID}
                   accessibilityRole="button"
                   accessibilityLabel={row.label}
+                  accessibilityValue={{ text: row.detail }}
                   className={`flex-row items-center px-4 py-3.5 ${
                     index < rows.length - 1 ? 'border-b border-border/80' : ''
                   }`}
@@ -407,7 +413,10 @@ export default function LogScreen() {
           </View>
 
           {/* Today's Entries Timeline Feed */}
-          <Text className="mb-2.5 mt-6 text-xs font-semibold uppercase tracking-widest text-text-muted">
+          <Text
+            accessibilityRole="header"
+            className="mb-2.5 mt-6 text-xs font-semibold uppercase tracking-widest text-text-muted"
+          >
             {t('Today’s Entries')}
           </Text>
 
@@ -426,7 +435,7 @@ export default function LogScreen() {
                 >
                   <View className="flex-1 flex-row items-center gap-3">
                     <View className="rounded bg-border px-2 py-1">
-                      <Text className="text-[10px] font-bold text-text-muted">{entry.time}</Text>
+                      <Text className="text-[11px] font-bold text-text-muted">{entry.time}</Text>
                     </View>
                     <View className="flex-1">
                       <Text className="text-sm font-semibold text-text-primary">{entry.title}</Text>
@@ -435,6 +444,7 @@ export default function LogScreen() {
                   </View>
 
                   <Pressable
+                    accessibilityRole="button"
                     hitSlop={8}
                     onPress={entry.onAction}
                     className="py-1 active:opacity-70"
@@ -448,7 +458,10 @@ export default function LogScreen() {
 
           {/* Secondary Summary Cards */}
           {(nutritionEnabled && todayNutrition) || measurementsData ? (
-            <Text className="mb-2.5 mt-8 text-xs font-semibold uppercase tracking-widest text-text-muted">
+            <Text
+              accessibilityRole="header"
+              className="mb-2.5 mt-8 text-xs font-semibold uppercase tracking-widest text-text-muted"
+            >
               {t('Nutrition & Metrics Summary')}
             </Text>
           ) : null}
@@ -458,6 +471,12 @@ export default function LogScreen() {
             <Pressable
               accessibilityRole="button"
               accessibilityLabel={t('Nutrition & Hydration Summary')}
+              accessibilityValue={{
+                text: [
+                  `${todayNutrition.calories}${todayNutrition.caloriesGoal != null ? ` / ${t('{kcal} kcal', { kcal: todayNutrition.caloriesGoal })}` : ` ${t('kcal')}`}`,
+                  formatFluid(todayNutrition.waterMl),
+                ].join(', '),
+              }}
               className="mb-3 rounded-xl border border-border bg-card p-4 active:opacity-80"
               onPress={() => {
                 hapticLight();
@@ -502,6 +521,12 @@ export default function LogScreen() {
             <Pressable
               accessibilityRole="button"
               accessibilityLabel={t('Body Measurements Summary')}
+              accessibilityValue={{
+                text: measurementsData.latestByMetric
+                  .slice(0, 3)
+                  .map((m) => `${m.metricKey} ${m.value} ${m.unit}`)
+                  .join(', '),
+              }}
               className="mb-3 rounded-xl border border-border bg-card p-4 active:opacity-80"
               onPress={() => {
                 hapticLight();
@@ -519,7 +544,7 @@ export default function LogScreen() {
                 <View className="flex-row flex-wrap gap-3">
                   {measurementsData.latestByMetric.slice(0, 3).map((m) => (
                     <View key={m.id} className="rounded-lg bg-surface px-3 py-2">
-                      <Text className="text-[10px] font-bold uppercase text-text-muted">
+                      <Text className="text-[11px] font-bold uppercase text-text-muted">
                         {m.metricKey}
                       </Text>
                       <Text className="text-sm font-bold text-text-primary">

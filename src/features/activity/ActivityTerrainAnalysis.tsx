@@ -291,7 +291,12 @@ function TerrainStrip({
 
   return (
     <View className="mt-6">
-      <Text className="mb-3 text-xs uppercase tracking-wide text-text-body">{t('Terrain')}</Text>
+      <Text
+        accessibilityRole="header"
+        className="mb-3 text-xs uppercase tracking-wide text-text-body"
+      >
+        {t('Terrain')}
+      </Text>
       <View className="pb-2 pt-1" onLayout={(event) => setWidth(event.nativeEvent.layout.width)}>
         <View
           accessible
@@ -336,9 +341,9 @@ function TerrainStrip({
           className="mt-1 flex-row justify-between"
           style={{ marginLeft: TERRAIN_PAD.left, marginRight: TERRAIN_PAD.right }}
         >
-          <Text className="text-[9px] text-text-body">{t('−10% descent')}</Text>
-          <Text className="text-[9px] text-text-body">{t('flat')}</Text>
-          <Text className="text-[9px] text-text-body">{t('+10% climb')}</Text>
+          <Text className="text-[11px] text-text-body">{t('−10% descent')}</Text>
+          <Text className="text-[11px] text-text-body">{t('flat')}</Text>
+          <Text className="text-[11px] text-text-body">{t('+10% climb')}</Text>
         </View>
       </View>
     </View>
@@ -359,7 +364,9 @@ function ClimbLedger({
   if (climbs.length === 0) {
     return (
       <View className="mt-6">
-        <Text className="text-xs uppercase tracking-wide text-text-body">{t('Climbs')}</Text>
+        <Text accessibilityRole="header" className="text-xs uppercase tracking-wide text-text-body">
+          {t('Climbs')}
+        </Text>
         <Text className="mt-2 text-sm text-text-body">{t('No sustained climbs detected.')}</Text>
       </View>
     );
@@ -370,7 +377,9 @@ function ClimbLedger({
   return (
     <View className="mt-6">
       <View className="mb-2 flex-row items-baseline justify-between">
-        <Text className="text-xs uppercase tracking-wide text-text-body">{t('Climbs')}</Text>
+        <Text accessibilityRole="header" className="text-xs uppercase tracking-wide text-text-body">
+          {t('Climbs')}
+        </Text>
         <Text className="text-xs text-text-body">
           {t('{count} total', { count: climbs.length })}
         </Text>
@@ -405,7 +414,7 @@ function ClimbLedger({
                   </Text>
                   {climb.category ? (
                     <View className="rounded-full border border-border-strong px-2 py-0.5">
-                      <Text className="text-[10px] font-semibold text-text-body">
+                      <Text className="text-[11px] font-semibold text-text-body">
                         {tTerm(climb.category)}
                       </Text>
                     </View>

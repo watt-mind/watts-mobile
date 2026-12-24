@@ -85,8 +85,18 @@ export function ActivityMap({ coordinates }: Props) {
 
   return (
     <View className="mt-6">
-      <Text className="mb-3 text-xs uppercase tracking-wide text-text-muted">{t('Route Map')}</Text>
-      <View className="h-[200px] w-full overflow-hidden rounded-xl border border-border bg-card">
+      <Text
+        accessibilityRole="header"
+        className="mb-3 text-xs uppercase tracking-wide text-text-muted"
+      >
+        {t('Route Map')}
+      </Text>
+      <View
+        className="h-[200px] w-full overflow-hidden rounded-xl border border-border bg-card"
+        accessible
+        accessibilityRole="image"
+        accessibilityLabel={t('Route Map')}
+      >
         <MapView
           ref={mapRef}
           // NativeWind only maps className for components it knows, and this isn't one.

@@ -1,4 +1,5 @@
 /* Hallmark · genre: modern-minimal · design-system: docs/DESIGN.md · designed-as-app */
+import { announceIfRepeated, useAnnounce } from '@/src/hooks/useAnnounce';
 import { useState } from 'react';
 import { Pressable, Text, TextInput, View } from 'react-native';
 
@@ -47,6 +48,7 @@ function Field({
       <Text className="mb-1 text-xs text-text-muted">{label}</Text>
       <TextInput
         testID={testID}
+        accessibilityLabel={label}
         className="rounded-xl border border-border-strong bg-card px-3 py-2.5 text-base text-text-primary"
         placeholderTextColor={theme.textMuted}
         placeholder={placeholder}
@@ -78,12 +80,14 @@ function EditForm({
   const [fat, setFat] = useState(String(item.fat));
   const [meal, setMeal] = useState<MealSlot>(apiMealTypeToMealSlot(item.mealType));
   const [error, setError] = useState<string | null>(null);
+  useAnnounce(error);
 
   const onSave = async () => {
     if (!item.id) return;
     const parsed = parseEditNutritionItemForm({ name, calories, protein, carbs, fat });
     if (!parsed.ok) {
       hapticError();
+      announceIfRepeated(parsed.error, error);
       setError(parsed.error);
       return;
     }
@@ -121,7 +125,9 @@ function EditForm({
 
   return (
     <>
-      <Text className="mb-1 text-lg font-semibold text-text-primary">{t('Edit item')}</Text>
+      <Text accessibilityRole="header" className="mb-1 text-lg font-semibold text-text-primary">
+        {t('Edit item')}
+      </Text>
       <Text className="mb-2 text-sm text-text-muted">
         {t('Changes update day totals from the server.')}
       </Text>
@@ -133,9 +139,9 @@ function EditForm({
           return (
             <Pressable
               key={option.value}
-              accessibilityRole="button"
+              accessibilityRole="radio"
               accessibilityLabel={option.label}
-              accessibilityState={{ selected }}
+              accessibilityState={{ checked: selected }}
               className={`rounded-xl border px-3 py-2 ${
                 selected ? 'border-brand bg-brand/10' : 'border-border bg-card'
               }`}
@@ -203,7 +209,11 @@ function EditForm({
       </View>
 
       {error ? (
-        <Text className="mt-3 text-xs text-danger" testID="nutrition-edit-error">
+        <Text
+          accessibilityLiveRegion="polite"
+          className="mt-3 text-xs text-danger"
+          testID="nutrition-edit-error"
+        >
           {error}
         </Text>
       ) : null}

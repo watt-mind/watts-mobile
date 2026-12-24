@@ -13,6 +13,7 @@ import { useUpcomingPlannedQuery } from '@/src/features/activity/useActivity';
 import { localDateKey } from '@/src/lib/date';
 import { APP_HREFS } from '@/src/linking/appHrefs';
 import { t } from '@/src/i18n';
+import { useLargeText } from '@/src/hooks/useLargeText';
 
 const TEASER_LIMIT = 3;
 
@@ -47,6 +48,7 @@ export function ComingUpStrip({ excludePlannedId }: ComingUpStripProps) {
       <View className="flex-row items-baseline justify-between">
         <SectionHeader title={t('Coming up')} />
         <Pressable
+          accessibilityRole="button"
           className="py-1 active:opacity-70"
           hitSlop={8}
           onPress={() => router.push(APP_HREFS.upcoming as Href)}
@@ -69,6 +71,7 @@ export function ComingUpStrip({ excludePlannedId }: ComingUpStripProps) {
 }
 
 function ComingUpRow({ item }: { item: PlannedListItem }) {
+  const { lineLimit } = useLargeText();
   const meta = [
     formatActivityDate(item.date),
     humanizeWorkoutType(item.type),
@@ -80,12 +83,13 @@ function ComingUpRow({ item }: { item: PlannedListItem }) {
 
   return (
     <Pressable
+      accessibilityRole="button"
       className="flex-row items-center gap-3 border-b border-border/80 py-3 active:opacity-80"
       onPress={() => router.push(APP_HREFS.plannedDetail(item.id) as Href)}
     >
       <SportIcon type={item.type} size={32} />
       <View className="min-w-0 flex-1">
-        <Text className="text-base font-medium text-text-primary" numberOfLines={1}>
+        <Text className="text-base font-medium text-text-primary" numberOfLines={lineLimit(2)}>
           {item.title}
         </Text>
         {meta ? <Text className="mt-1 text-sm text-text-muted">{meta}</Text> : null}

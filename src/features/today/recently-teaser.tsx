@@ -15,6 +15,7 @@ import {
 } from '@/src/features/activity/useActivity';
 import { APP_HREFS } from '@/src/linking/appHrefs';
 import { t } from '@/src/i18n';
+import { useLargeText } from '@/src/hooks/useLargeText';
 
 const TEASER_LIMIT = 2;
 
@@ -36,6 +37,7 @@ export function RecentlyTeaser() {
       <View className="flex-row items-baseline justify-between">
         <SectionHeader title={t('Recently')} />
         <Pressable
+          accessibilityRole="button"
           className="py-1 active:opacity-70"
           hitSlop={8}
           onPress={() => router.push(APP_HREFS.activityList as Href)}
@@ -58,6 +60,7 @@ export function RecentlyTeaser() {
 }
 
 function RecentRow({ item, mark }: { item: ActivityListItem; mark: ComplianceMark | undefined }) {
+  const { lineLimit } = useLargeText();
   const meta = [
     formatActivityDate(item.date),
     humanizeWorkoutType(item.type),
@@ -68,6 +71,7 @@ function RecentRow({ item, mark }: { item: ActivityListItem; mark: ComplianceMar
 
   return (
     <Pressable
+      accessibilityRole="button"
       className="flex-row items-center gap-3 border-b border-border/80 py-3 active:opacity-80"
       onPress={() => router.push(APP_HREFS.activityDetail(item.id) as Href)}
     >
@@ -75,7 +79,10 @@ function RecentRow({ item, mark }: { item: ActivityListItem; mark: ComplianceMar
       <View className="min-w-0 flex-1">
         <View className="flex-row items-start justify-between gap-3">
           <View className="min-w-0 flex-1 flex-row items-center">
-            <Text className="shrink text-base font-medium text-text-primary" numberOfLines={1}>
+            <Text
+              className="shrink text-base font-medium text-text-primary"
+              numberOfLines={lineLimit(2)}
+            >
               {item.title}
             </Text>
             <ComplianceMarkView mark={mark} />

@@ -52,15 +52,16 @@ export function WeekGlanceStrip({ planned }: WeekGlanceStripProps) {
           const barH = Math.max(4, Math.round(day.height * 28));
           const fill = day.hasDone ? 'bg-brand' : day.hasPlanned ? 'bg-border-strong' : 'bg-border';
           return (
-            <View key={day.dateKey} className="flex-1 items-center">
+            <View
+              key={day.dateKey}
+              className="flex-1 items-center"
+              accessible
+              accessibilityLabel={`${day.weekday}${day.hasDone ? t(', completed') : day.hasPlanned ? t(', planned') : ''}`}
+            >
               <View className="h-8 w-full items-center justify-end">
-                <View
-                  accessibilityLabel={`${day.weekday}${day.hasDone ? t(', completed') : day.hasPlanned ? t(', planned') : ''}`}
-                  className={`w-2 rounded-sm ${fill}`}
-                  style={{ height: barH }}
-                />
+                <View className={`w-2 rounded-sm ${fill}`} style={{ height: barH }} />
               </View>
-              <Text className="mt-1 text-[10px] text-text-muted">{day.weekday.slice(0, 2)}</Text>
+              <Text className="mt-1 text-[11px] text-text-muted">{day.weekday.slice(0, 2)}</Text>
             </View>
           );
         })}

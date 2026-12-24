@@ -62,18 +62,31 @@ export function RoomListSheet({
     >
       <SafeAreaView className="flex-1 bg-surface" edges={PAGE_SHEET_EDGES}>
         <View className="flex-row items-center justify-between border-b border-border px-5 py-4">
-          <Text className="text-xl font-semibold text-text-primary">{t('Chats')}</Text>
+          <Text accessibilityRole="header" className="text-xl font-semibold text-text-primary">
+            {t('Chats')}
+          </Text>
           <View className="flex-row items-center gap-3">
-            <Pressable onPress={onRefresh} className="active:opacity-70">
+            <Pressable
+              hitSlop={12}
+              accessibilityRole="button"
+              onPress={onRefresh}
+              className="active:opacity-70"
+            >
               <Text className="text-sm font-semibold text-text-muted">{t('Refresh')}</Text>
             </Pressable>
-            <Pressable onPress={onClose} className="active:opacity-70">
+            <Pressable
+              hitSlop={12}
+              accessibilityRole="button"
+              onPress={onClose}
+              className="active:opacity-70"
+            >
               <Text className="text-sm font-semibold text-brand">{t('Done')}</Text>
             </Pressable>
           </View>
         </View>
 
         <Pressable
+          accessibilityRole="button"
           className="mx-5 mb-3 mt-4 items-center rounded-xl bg-brand-action py-3.5 active:opacity-80"
           onPress={onCreate}
         >
@@ -99,6 +112,8 @@ export function RoomListSheet({
               const active = item.roomId === activeRoomId;
               return (
                 <Pressable
+                  accessibilityRole="button"
+                  accessibilityState={{ selected: item.roomId === activeRoomId }}
                   className={`mx-5 mb-3 rounded-2xl border px-4 py-3 active:opacity-80 ${
                     active ? 'border-brand bg-brand/10' : 'border-border-strong bg-card'
                   }`}

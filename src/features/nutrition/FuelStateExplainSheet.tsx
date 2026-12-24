@@ -26,7 +26,9 @@ export function FuelStateExplainSheet({ visible, state, isRest, carbsTarget, onC
     >
       {model ? (
         <>
-          <Text className="text-lg font-semibold text-text-primary">{model.title}</Text>
+          <Text accessibilityRole="header" className="text-lg font-semibold text-text-primary">
+            {model.title}
+          </Text>
           {carbsTarget != null ? (
             <Text className="mt-1 text-sm text-text-muted">
               {t('Today’s carb target · {carbsTarget}g', { carbsTarget: Math.round(carbsTarget) })}

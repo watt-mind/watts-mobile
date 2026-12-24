@@ -1,4 +1,5 @@
 /* Hallmark · genre: modern-minimal · design-system: docs/DESIGN.md · designed-as-app */
+import { useAnnounce } from '@/src/hooks/useAnnounce';
 import { router, type Href } from 'expo-router';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Keyboard, Platform, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
@@ -38,6 +39,7 @@ export default function DailyCheckinScreen() {
   const [answerOverrides, setAnswerOverrides] = useState<Record<string, 'YES' | 'NO'>>({});
   const [userNotesOverride, setUserNotesOverride] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
+  useAnnounce(actionError);
   const [timedOut, setTimedOut] = useState(false);
   const pollAttemptsRef = useRef(0);
 
@@ -132,7 +134,9 @@ export default function DailyCheckinScreen() {
     if (timedOut && isGenerating) {
       return (
         <View className="flex-1 items-center justify-center bg-surface p-6">
-          <Text className="text-lg font-semibold text-text-primary">{t('Still preparing…')}</Text>
+          <Text accessibilityRole="header" className="text-lg font-semibold text-text-primary">
+            {t('Still preparing…')}
+          </Text>
           <Text className="mt-2 text-center text-sm text-danger">
             {t('Check-in generation timed out. Retry or continue in Coach Watts.')}
           </Text>
@@ -165,7 +169,7 @@ export default function DailyCheckinScreen() {
       }
       return (
         <View className="flex-1 items-center justify-center bg-surface p-6">
-          <Text className="text-lg font-semibold text-text-primary">
+          <Text accessibilityRole="header" className="text-lg font-semibold text-text-primary">
             {t('Could not prepare check-in')}
           </Text>
           <Text className="mt-2 text-center text-sm text-danger">
@@ -247,9 +251,9 @@ export default function DailyCheckinScreen() {
                 <View className="mt-4 flex-row gap-3">
                   <Pressable
                     testID={`daily-checkin-${q.id}-yes`}
-                    accessibilityRole="button"
+                    accessibilityRole="radio"
                     accessibilityLabel={t('Yes: {text}', { text: q.text })}
-                    accessibilityState={{ selected: currentAnswer === 'YES' }}
+                    accessibilityState={{ checked: currentAnswer === 'YES' }}
                     onPress={() => onAnswer(q.id, 'YES')}
                     className={`flex-1 items-center justify-center rounded-lg border py-2.5 ${
                       currentAnswer === 'YES' ? 'border-brand bg-brand/10' : 'border-border bg-card'
@@ -265,9 +269,9 @@ export default function DailyCheckinScreen() {
                   </Pressable>
                   <Pressable
                     testID={`daily-checkin-${q.id}-no`}
-                    accessibilityRole="button"
+                    accessibilityRole="radio"
                     accessibilityLabel={`No: ${q.text}`}
-                    accessibilityState={{ selected: currentAnswer === 'NO' }}
+                    accessibilityState={{ checked: currentAnswer === 'NO' }}
                     onPress={() => onAnswer(q.id, 'NO')}
                     className={`flex-1 items-center justify-center rounded-lg border py-2.5 ${
                       currentAnswer === 'NO'
@@ -294,6 +298,7 @@ export default function DailyCheckinScreen() {
             {t('Notes for Coach (Optional)')}
           </Text>
           <TextInput
+            accessibilityLabel={t('Notes for Coach (Optional)')}
             testID="daily-checkin-notes"
             className="min-h-[80px] w-full rounded-lg border border-border bg-card px-3 py-2 text-base text-text-primary"
             placeholder={t('Add context about how you feel, soreness, stress...')}
@@ -306,7 +311,11 @@ export default function DailyCheckinScreen() {
           />
         </View>
 
-        {actionError ? <Text className="mt-4 text-sm text-danger">{actionError}</Text> : null}
+        {actionError ? (
+          <Text accessibilityLiveRegion="polite" className="mt-4 text-sm text-danger">
+            {actionError}
+          </Text>
+        ) : null}
       </ScrollView>
     );
   };
@@ -337,7 +346,9 @@ export default function DailyCheckinScreen() {
 
         <View className="mb-4 flex-row items-start justify-between">
           <View className="min-w-0 flex-1 pr-3">
-            <Text className="text-xl font-bold text-text-primary">{t('Daily Coach Check-In')}</Text>
+            <Text accessibilityRole="header" className="text-xl font-bold text-text-primary">
+              {t('Daily Coach Check-In')}
+            </Text>
             <Text className="mt-0.5 text-xs leading-4 text-text-muted">
               {t("Answer a few quick questions to tailor today's training.")}
             </Text>

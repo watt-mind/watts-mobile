@@ -1,4 +1,5 @@
 /* Hallmark · genre: modern-minimal · design-system: docs/DESIGN.md · designed-as-app */
+import { useAnnounce } from '@/src/hooks/useAnnounce';
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Pressable, ScrollView, Share, Text, View } from 'react-native';
@@ -23,6 +24,8 @@ export default function InviteFriendsScreen() {
   const theme = useThemeColors();
   const { data, isLoading, isError, refetch, isFetching } = useMyReferral(true);
   const [copied, setCopied] = useState<'link' | 'code' | null>(null);
+
+  useAnnounce(copied ? t('Copied') : null, { android: true });
 
   useEffect(() => {
     if (isError) hapticError();
@@ -75,7 +78,10 @@ export default function InviteFriendsScreen() {
         >
           <AppIcon name="caret-left" size={20} tintColor={theme.textPrimary} />
         </AnimatedPressable>
-        <Text className="ml-1 flex-1 text-2xl font-semibold text-text-primary">
+        <Text
+          accessibilityRole="header"
+          className="ml-1 flex-1 text-2xl font-semibold text-text-primary"
+        >
           {t('Invite a friend')}
         </Text>
       </View>

@@ -1,4 +1,5 @@
 /* Hallmark · genre: modern-minimal · design-system: docs/DESIGN.md · designed-as-app */
+import { useAnnounce } from '@/src/hooks/useAnnounce';
 import { Stack, router, useLocalSearchParams, type Href } from 'expo-router';
 import { useMemo, useState, type RefObject } from 'react';
 import { Pressable, ScrollView, Text, TextInput, View } from 'react-native';
@@ -52,7 +53,12 @@ export default function SportProfileEditorScreen() {
           <Text className="text-danger">
             {friendlyError(error, t('Failed to load sport profiles'))}
           </Text>
-          <Pressable className="mt-4" hitSlop={8} onPress={() => void refetch()}>
+          <Pressable
+            accessibilityRole="button"
+            className="mt-4"
+            hitSlop={8}
+            onPress={() => void refetch()}
+          >
             <Text className="font-semibold text-brand">{t('Retry')}</Text>
           </Pressable>
         </View>
@@ -62,6 +68,7 @@ export default function SportProfileEditorScreen() {
             {t('This sport profile is no longer available.')}
           </Text>
           <Pressable
+            accessibilityRole="button"
             className="mt-4"
             hitSlop={8}
             onPress={() => router.replace(APP_HREFS.settingsSports as Href)}
@@ -100,7 +107,9 @@ function SportProfileForm({
   const paceUnit = paceUnitForSport(profile, athlete?.distanceUnits);
   const [values, setValues] = useState(() => formFromSportProfile(profile, paceUnit));
   const [formError, setFormError] = useState<string | null>(null);
+  useAnnounce(formError);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
+  useAnnounce(successMessage);
   const [paceEdited, setPaceEdited] = useState(false);
   const [renderedPaceUnit, setRenderedPaceUnit] = useState(paceUnit);
 
@@ -165,7 +174,9 @@ function SportProfileForm({
         contentContainerStyle={{ paddingBottom: 40 + overlap }}
         keyboardShouldPersistTaps="handled"
       >
-        <Text className="text-2xl font-semibold text-text-primary">{title}</Text>
+        <Text accessibilityRole="header" className="text-2xl font-semibold text-text-primary">
+          {title}
+        </Text>
         <Text className="mt-2 text-sm text-text-muted">{t('Edit thresholds for this sport.')}</Text>
 
         <Field
@@ -203,9 +214,15 @@ function SportProfileForm({
           />
         ) : null}
 
-        {formError ? <Text className="mt-4 text-sm text-danger">{formError}</Text> : null}
+        {formError ? (
+          <Text accessibilityLiveRegion="polite" className="mt-4 text-sm text-danger">
+            {formError}
+          </Text>
+        ) : null}
         {successMessage ? (
-          <Text className="mt-4 text-sm text-success">{successMessage}</Text>
+          <Text accessibilityLiveRegion="polite" className="mt-4 text-sm text-success">
+            {successMessage}
+          </Text>
         ) : null}
 
         <Button
@@ -216,6 +233,7 @@ function SportProfileForm({
         />
 
         <Pressable
+          accessibilityRole="link"
           className="mt-3 items-center rounded-xl border border-border-strong py-3.5 active:opacity-80"
           onPress={() => void openWeb()}
         >
@@ -225,6 +243,7 @@ function SportProfileForm({
         </Pressable>
 
         <Pressable
+          accessibilityRole="button"
           className="mt-3 items-center rounded-xl border border-border-strong py-3.5 active:opacity-80"
           onPress={() => router.back()}
         >
@@ -257,6 +276,7 @@ function Field({
     <View className="mt-5">
       <Text className="text-xs uppercase tracking-wide text-text-muted">{label}</Text>
       <TextInput
+        accessibilityLabel={label}
         className="mt-2 rounded-xl border border-border-strong bg-card px-4 py-3 text-base text-text-primary"
         value={value}
         onChangeText={onChangeText}

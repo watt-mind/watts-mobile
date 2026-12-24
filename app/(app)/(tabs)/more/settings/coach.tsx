@@ -1,4 +1,5 @@
 /* Hallmark · genre: modern-minimal · design-system: docs/DESIGN.md · designed-as-app */
+import { useAnnounce } from '@/src/hooks/useAnnounce';
 import { Stack } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, ScrollView, Switch, Text, TextInput, View } from 'react-native';
@@ -38,7 +39,9 @@ export default function CoachIdentityScreen() {
   const [persona, setPersona] = useState<AiPersona>('Supportive');
   const [requireToolApproval, setRequireToolApproval] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
+  useAnnounce(formError);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
+  useAnnounce(successMessage);
   const [previousProfile, setPreviousProfile] = useState<AthleteProfile | undefined>();
   const [previousAi, setPreviousAi] = useState<AiSettingsLite | undefined>();
 
@@ -130,7 +133,9 @@ export default function CoachIdentityScreen() {
             contentContainerStyle={{ paddingBottom: tabBottomPad }}
             keyboardShouldPersistTaps="handled"
           >
-            <Text className="text-2xl font-semibold text-text-primary">{t('Coach persona')}</Text>
+            <Text accessibilityRole="header" className="text-2xl font-semibold text-text-primary">
+              {t('Coach persona')}
+            </Text>
             <Text className="mt-1 text-sm text-text-muted">
               {t('How Coach Watts addresses you and behaves in chat.')}
             </Text>
@@ -140,6 +145,7 @@ export default function CoachIdentityScreen() {
                 {t('Nickname')}
               </Text>
               <TextInput
+                accessibilityLabel={t('Nickname')}
                 className="mt-2 rounded-xl border border-border-strong bg-card px-4 py-3 text-base text-text-primary"
                 value={nickname}
                 onChangeText={setNickname}
@@ -155,6 +161,7 @@ export default function CoachIdentityScreen() {
                 {t('About me')}
               </Text>
               <TextInput
+                accessibilityLabel={t('About me')}
                 className="mt-2 min-h-[120px] rounded-xl border border-border-strong bg-card px-4 py-3 text-base text-text-primary"
                 value={aiContext}
                 onChangeText={setAiContext}
@@ -177,9 +184,10 @@ export default function CoachIdentityScreen() {
                       const selected = option.value === persona;
                       return (
                         <Pressable
+                          hitSlop={{ top: 6, bottom: 6 }}
                           key={option.value}
-                          accessibilityRole="button"
-                          accessibilityState={{ selected }}
+                          accessibilityRole="radio"
+                          accessibilityState={{ checked: selected }}
                           disabled={pending}
                           className={`rounded-lg px-3 py-2 ${
                             selected ? 'bg-brand-action' : 'border border-border-strong bg-card'
@@ -212,6 +220,7 @@ export default function CoachIdentityScreen() {
                     </Text>
                   </View>
                   <Switch
+                    accessibilityLabel={t('Require tool approval')}
                     trackColor={{ false: theme.borderStrong, true: theme.brandAction }}
                     thumbColor={theme.onBrand}
                     value={requireToolApproval}
@@ -234,6 +243,8 @@ export default function CoachIdentityScreen() {
                   )}
                 </Text>
                 <Pressable
+                  hitSlop={12}
+                  accessibilityRole="link"
                   className="mt-3 self-start active:opacity-80"
                   onPress={() => void openWebAiSettings()}
                 >
@@ -242,9 +253,15 @@ export default function CoachIdentityScreen() {
               </View>
             )}
 
-            {formError ? <Text className="mt-4 text-sm text-danger">{formError}</Text> : null}
+            {formError ? (
+              <Text accessibilityLiveRegion="polite" className="mt-4 text-sm text-danger">
+                {formError}
+              </Text>
+            ) : null}
             {successMessage ? (
-              <Text className="mt-4 text-sm text-success">{successMessage}</Text>
+              <Text accessibilityLiveRegion="polite" className="mt-4 text-sm text-success">
+                {successMessage}
+              </Text>
             ) : null}
 
             <Button
@@ -255,6 +272,7 @@ export default function CoachIdentityScreen() {
             />
 
             <Pressable
+              accessibilityRole="link"
               className="mt-3 items-center rounded-xl border border-border-strong py-3.5 active:opacity-80"
               onPress={() => void openWebProfile()}
             >

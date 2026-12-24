@@ -71,16 +71,28 @@ export function MonthlyProgressSheet({
       <SafeAreaView className="flex-1 bg-surface" edges={PAGE_SHEET_EDGES}>
         <View className="flex-row items-start justify-between border-b border-border px-5 py-4">
           <View className="min-w-0 flex-1 pr-3">
-            <Text className="text-xl font-semibold text-text-primary">{t('Monthly Progress')}</Text>
+            <Text accessibilityRole="header" className="text-xl font-semibold text-text-primary">
+              {t('Monthly Progress')}
+            </Text>
             <Text className="mt-1 text-sm text-text-muted">{t('This month vs last month.')}</Text>
           </View>
-          <Pressable onPress={onClose} className="active:opacity-70" hitSlop={8}>
+          <Pressable
+            accessibilityRole="button"
+            onPress={onClose}
+            className="active:opacity-70"
+            hitSlop={8}
+          >
             <Text className="text-sm font-semibold text-brand">{t('Done')}</Text>
           </Pressable>
         </View>
 
         <ScrollView className="flex-1" contentContainerClassName="px-5 pb-10 pt-5">
-          <Text className="text-xs uppercase tracking-wide text-text-muted">{t('Metric')}</Text>
+          <Text
+            accessibilityRole="header"
+            className="text-xs uppercase tracking-wide text-text-muted"
+          >
+            {t('Metric')}
+          </Text>
           <View className="mt-2 flex-row flex-wrap gap-2">
             {METRICS.map((key) => {
               const selected = key === metric;
@@ -88,6 +100,8 @@ export function MonthlyProgressSheet({
                 <Pressable
                   key={key}
                   onPress={() => void setMetric(key)}
+                  accessibilityRole="radio"
+                  accessibilityState={{ checked: metric === key }}
                   className={`rounded-full px-3 py-1.5 ${
                     selected ? 'bg-brand-action' : 'border border-border-strong bg-card'
                   }`}
@@ -102,7 +116,12 @@ export function MonthlyProgressSheet({
             })}
           </View>
 
-          <Text className="mt-5 text-xs uppercase tracking-wide text-text-muted">{t('Sport')}</Text>
+          <Text
+            accessibilityRole="header"
+            className="mt-5 text-xs uppercase tracking-wide text-text-muted"
+          >
+            {t('Sport')}
+          </Text>
           <ScrollView horizontal showsHorizontalScrollIndicator={false} className="mt-2">
             <View className="flex-row gap-2 pr-4">
               {sportOptions.map((value) => {
@@ -112,6 +131,8 @@ export function MonthlyProgressSheet({
                   <Pressable
                     key={value}
                     onPress={() => setSport(value)}
+                    accessibilityRole="radio"
+                    accessibilityState={{ checked: sport === value }}
                     className={`rounded-full px-3 py-1.5 ${
                       selected ? 'bg-brand-action' : 'border border-border-strong bg-card'
                     }`}
@@ -129,7 +150,12 @@ export function MonthlyProgressSheet({
             </View>
           </ScrollView>
 
-          <Text className="mt-5 text-xs uppercase tracking-wide text-text-muted">{t('View')}</Text>
+          <Text
+            accessibilityRole="header"
+            className="mt-5 text-xs uppercase tracking-wide text-text-muted"
+          >
+            {t('View')}
+          </Text>
           <View className="mt-2 flex-row gap-2">
             {(
               [
@@ -142,6 +168,8 @@ export function MonthlyProgressSheet({
                 <Pressable
                   key={key}
                   onPress={() => setViewMode(key)}
+                  accessibilityRole="radio"
+                  accessibilityState={{ checked: viewMode === key }}
                   className={`rounded-full px-3 py-1.5 ${
                     selected ? 'bg-brand-action' : 'border border-border-strong bg-card'
                   }`}
@@ -204,6 +232,7 @@ export function MonthlyProgressSheet({
           ) : null}
 
           <Pressable
+            accessibilityRole="link"
             className="mt-8 active:opacity-70"
             onPress={() => void openInstanceWeb(instanceUrl, dashboardWebPath())}
           >

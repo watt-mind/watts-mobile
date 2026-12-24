@@ -49,18 +49,21 @@ export function MonthlyProgressGlance() {
 
   return (
     <View key="content" className="mt-6">
-      <Text className="text-xs uppercase tracking-wide text-text-muted">
+      <Text accessibilityRole="header" className="text-xs uppercase tracking-wide text-text-muted">
         {t('Monthly Progress')}
       </Text>
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={t('Open monthly progress')}
+        accessibilityValue={{
+          text: `${query.data.currentMonthName} ${monthlyMetricLabel(metric)} ${summary.formattedCurrent}, ${t('vs {month}', { month: query.data.lastMonthName })} ${formatDeltaPercent(summary.percentDiff)}`,
+        }}
         onPress={() => setOpen(true)}
         className="mt-3 active:opacity-90"
       >
         <View className="flex-row items-end justify-between gap-3">
           <View className="flex-1">
-            <Text className="text-[10px] font-bold uppercase tracking-wide text-text-muted">
+            <Text className="text-[11px] font-bold uppercase tracking-wide text-text-muted">
               {query.data.currentMonthName} {monthlyMetricLabel(metric)}
             </Text>
             <Text className="mt-1 text-xl font-semibold text-text-primary">
@@ -68,7 +71,7 @@ export function MonthlyProgressGlance() {
             </Text>
           </View>
           <View className="items-end">
-            <Text className="text-[10px] font-bold uppercase tracking-wide text-text-muted">
+            <Text className="text-[11px] font-bold uppercase tracking-wide text-text-muted">
               {t('vs {month}', { month: query.data.lastMonthName })}
             </Text>
             <Text className={`mt-1 text-lg font-semibold ${deltaClass}`}>

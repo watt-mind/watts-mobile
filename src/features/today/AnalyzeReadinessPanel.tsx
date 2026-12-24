@@ -65,10 +65,13 @@ export function AnalyzeReadinessPanel({
 
       {state === 'error' ? (
         <View>
-          <Text className="text-xs font-semibold uppercase tracking-wide text-danger/90">
+          <Text
+            accessibilityRole="header"
+            className="text-xs font-semibold uppercase tracking-wide text-danger/90"
+          >
             {t('Analyze Readiness')}
           </Text>
-          <Text className="mt-2 text-lg font-semibold text-text-primary">
+          <Text accessibilityRole="header" className="mt-2 text-lg font-semibold text-text-primary">
             {t('Couldn’t analyze readiness')}
           </Text>
           <Text className="mt-2 text-sm leading-5 text-danger">
@@ -83,10 +86,13 @@ export function AnalyzeReadinessPanel({
 
       {state === 'idle' ? (
         <View>
-          <Text className="text-xs font-semibold uppercase tracking-wide text-brand">
+          <Text
+            accessibilityRole="header"
+            className="text-xs font-semibold uppercase tracking-wide text-brand"
+          >
             {t('Today’s Recommendation')}
           </Text>
-          <Text className="mt-1 text-xl font-semibold text-text-primary">
+          <Text accessibilityRole="header" className="mt-1 text-xl font-semibold text-text-primary">
             {t('Ready when you are')}
           </Text>
           <Text className="mt-1.5 text-sm leading-5 text-text-muted">

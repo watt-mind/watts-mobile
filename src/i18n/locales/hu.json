@@ -155,6 +155,7 @@
   "athlete reports": "sportolói jelentés",
   "Athlete Weight": "Sportoló testsúlya",
   "Attach photo": "Fotó csatolása",
+  "Attached photo": "Csatolt fotó",
   "August": "augusztus",
   "Auto (BMR × Activity)": "Automatikus (BMR × aktivitás)",
   "Auto-calc from height/sex needs web Profile basics. Enter BMR manually here.": "A magasságból és nemből való automatikus számításhoz a webes profil alapadatai kellenek. Itt add meg kézzel a BMR-t.",
@@ -1021,6 +1022,7 @@
   "Load": "Terhelés",
   "Load {loadLabel}": "Terhelés: {loadLabel}",
   "Load {trainingLoad}": "Terhelés: {trainingLoad}",
+  "Loading": "Betöltés",
   "Loading charts…": "Grafikonok betöltése…",
   "Location": "Helyszín",
   "Location (optional)": "Helyszín (nem kötelező)",
@@ -1409,6 +1411,7 @@
   "Phase structure will be sent to the server as currently listed.": "A szakaszszerkezetet a most látható formában küldjük el a szerverre.",
   "Phase {index}": "{index}. szakasz",
   "Phone health and Coach Watts Connected Apps are different pipes. Connect wearables here so Coach Watts can sync them on the server; use Health Sync for data already on this phone.": "A telefonos egészségadatok és a Coach Watts csatlakoztatott alkalmazásai külön csatornák. Az okoseszközöket itt csatlakoztasd, hogy a Coach Watts a szerveren szinkronizálja őket; a telefonon már meglévő adatokhoz használd a Health Syncet.",
+  "Photo": "Fotó",
   "Photo access is off": "A fotó-hozzáférés ki van kapcsolva",
   "Photo attach needs a rebuilt native app. Run npx expo run:ios (or android) after adding expo-image-picker.": "A fotócsatoláshoz újrafordított natív app kell. Az expo-image-picker hozzáadása után futtasd: npx expo run:ios (vagy android).",
   "Photo Estimate with AI": "Becslés fotóból AI-jal",
@@ -1738,6 +1741,7 @@
   "Skipped": "Kihagyva",
   "Sleep": "Alvás",
   "Sleep Duration": "Alvásidő",
+  "Sleep hours": "Alvás (óra)",
   "Sleep quality": "Alvásminőség",
   "Snack": "Kisétkezés",
   "snack": "kisétkezés",
@@ -2025,6 +2029,7 @@
   "Unlock unlimited Coach AI chat": "Korlátlan AI-edzői csevegés feloldása",
   "Unlock unlimited workout analysis": "Korlátlan edzéselemzés feloldása",
   "Unlock unlimited workout generation": "Korlátlan edzésgenerálás feloldása",
+  "Unread": "Olvasatlan",
   "Unsaved changes": "Nem mentett módosítások",
   "Untitled event": "Névtelen esemény",
   "Untitled goal": "Névtelen cél",
@@ -2186,6 +2191,7 @@
   "You signed in, but we could not load your account — try again": "Bejelentkeztél, de nem sikerült betölteni a fiókodat – próbáld újra",
   "You're well recovered! This is a great day for high-intensity training or hard workouts. Your body is ready to handle significant stress.": "Jól regenerálódtál! Remek nap a nagy intenzitású vagy kemény edzéshez. A tested bírja a komoly terhelést.",
   "You've used {used} of {limit} {unit} on your plan.": "A csomagodban felhasználtad: {used}/{limit} {unit}.",
+  "You: {text}": "Te: {text}",
   "Your account": "A fiókod",
   "Your account is on the free plan.": "A fiókod az ingyenes csomagot használja.",
   "Your body needs recovery. Focus on easy aerobic work, mobility, or consider a rest day. Quality recovery now will pay dividends later.": "A testednek regenerációra van szüksége. Könnyű aerob munka, mobilitás vagy pihenőnap. A mostani pihenés később megtérül.",
@@ -2256,6 +2262,10 @@
     "one": "{count} barát csatlakozott a linkeddel",
     "other": "{count} barát csatlakozott a linkeddel"
   },
+  "{count} hours": {
+    "one": "{count} óra",
+    "other": "{count} óra"
+  },
   "{count} intervals": {
     "one": "{count} intervallum",
     "other": "{count} intervallum"
@@ -2263,6 +2273,10 @@
   "{count} left": {
     "one": "Még {count}",
     "other": "Még {count}"
+  },
+  "{count} minutes": {
+    "one": "{count} perc",
+    "other": "{count} perc"
   },
   "{count} months": {
     "one": "{count} hónap",
@@ -2275,6 +2289,10 @@
   "{count} reps": {
     "one": "{count} ismétlés",
     "other": "{count} ismétlés"
+  },
+  "{count} seconds": {
+    "one": "{count} másodperc",
+    "other": "{count} másodperc"
   },
   "{count} sets": {
     "one": "{count} sorozat",

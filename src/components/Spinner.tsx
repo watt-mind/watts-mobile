@@ -1,5 +1,6 @@
 import { ActivityIndicator } from 'react-native';
 
+import { t } from '@/src/i18n';
 import { useThemeColors } from '@/src/theme/useThemeColors';
 
 /**
@@ -45,5 +46,12 @@ export function Spinner({
     muted: theme.textMuted,
     danger: theme.dangerOnSurface,
   } as const;
-  return <ActivityIndicator size={size} color={colorByTone[tone]} className={className} />;
+  return (
+    <ActivityIndicator
+      accessibilityLabel={t('Loading')}
+      size={size}
+      color={colorByTone[tone]}
+      className={className}
+    />
+  );
 }

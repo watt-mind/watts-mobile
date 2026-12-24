@@ -1,4 +1,5 @@
 /* Hallmark · genre: modern-minimal · design-system: docs/DESIGN.md · designed-as-app */
+import { useAnnounce } from '@/src/hooks/useAnnounce';
 import { Pressable, Text, View } from 'react-native';
 
 import { PRIVACY_POLICY_URL, TERMS_OF_SERVICE_URL } from '@/src/features/account/paths';
@@ -13,6 +14,7 @@ export function FeedbackBanner({
   feedback: NonNullable<PurchaseFeedback>;
   onDismiss: () => void;
 }) {
+  useAnnounce(feedback.text);
   const tone =
     feedback.type === 'error'
       ? { shell: 'border-danger/40 bg-tint-error', text: 'text-danger' }
@@ -41,7 +43,10 @@ export function FeedbackBanner({
 export function AutoRenewTerms() {
   return (
     <View className="mt-6 rounded-xl border border-border bg-card p-4">
-      <Text className="text-xs font-semibold uppercase tracking-wider text-text-muted">
+      <Text
+        accessibilityRole="header"
+        className="text-xs font-semibold uppercase tracking-wider text-text-muted"
+      >
         {t('Subscription & Auto-Renewal Terms')}
       </Text>
       <Text className="mt-2 text-xs leading-5 text-text-muted">

@@ -36,11 +36,9 @@ function accessibleDuration(seconds: number): string {
   const minutes = Math.floor((totalSeconds % 3_600) / 60);
   const remainder = totalSeconds % 60;
   return [
-    hours > 0 ? `${hours} ${hours === 1 ? 'hour' : 'hours'}` : null,
-    minutes > 0 ? `${minutes} ${minutes === 1 ? 'minute' : 'minutes'}` : null,
-    remainder > 0 || totalSeconds === 0
-      ? `${remainder} ${remainder === 1 ? 'second' : 'seconds'}`
-      : null,
+    hours > 0 ? tn(hours, '{count} hour', '{count} hours') : null,
+    minutes > 0 ? tn(minutes, '{count} minute', '{count} minutes') : null,
+    remainder > 0 || totalSeconds === 0 ? tn(remainder, '{count} second', '{count} seconds') : null,
   ]
     .filter(Boolean)
     .join(' ');
@@ -207,8 +205,8 @@ export function LineSeriesChart({
 
       {showXLabels ? (
         <View className="mt-1 flex-row justify-between px-1">
-          <Text className="text-[10px] text-text-body">{startXLabel}</Text>
-          <Text className="text-[10px] text-text-body">
+          <Text className="text-[11px] text-text-body">{startXLabel}</Text>
+          <Text className="text-[11px] text-text-body">
             {endXLabel ?? formatChartMinutes(maxX)}
           </Text>
         </View>
