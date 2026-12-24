@@ -273,15 +273,7 @@ export function useCoachChat(options: UseCoachChatOptions = {}): UseCoachChatRes
     [apiUrl, roomId, undelivered],
   );
 
-  const {
-    messages,
-    setMessages,
-    sendMessage,
-    stop,
-    status,
-    error: chatError,
-    clearError,
-  } = useChat<CoachUIMessage>({
+  const { messages, setMessages, sendMessage, stop, status, clearError } = useChat<CoachUIMessage>({
     transport,
     onFinish: () => {
       // A stale callback from a room we've since switched away from — ignore it
@@ -1262,16 +1254,15 @@ export function useCoachChat(options: UseCoachChatOptions = {}): UseCoachChatRes
     input,
     setInput,
     pendingAttachments,
-    loading:
-      (loading || !apiUrl) &&
-      !(error || (chatError ? friendlyError(chatError, t('Chat error')) : null)),
+    loading: (loading || !apiUrl) && !error,
     sending,
     streaming,
     awaitingReply: streaming,
     isRealtimeConnected,
     usingPollFallback,
     realtimeUnavailable,
-    error: error || (chatError ? friendlyError(chatError, t('Chat error')) : null),
+    // Failed sends are in `sendError`: this one replaces an empty chat, composer included.
+    error,
     sendError,
     sendQuota,
     notice,
