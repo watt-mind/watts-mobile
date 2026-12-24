@@ -17,6 +17,7 @@ import { AiConsentGate } from '@/src/features/ai-consent/AiConsentGate';
 import { APP_HREFS } from '@/src/linking/appHrefs';
 import { useThemeColors } from '@/src/theme/useThemeColors';
 import { t } from '@/src/i18n';
+import { screenSides } from '@/src/components/ScreenSides';
 
 export default function ActivationLayout() {
   const { status } = useAuth();
@@ -91,6 +92,7 @@ export default function ActivationLayout() {
     <View className="flex-1 bg-surface">
       <ActivationConnectivityNotice />
       <Stack
+        screenLayout={screenSides}
         screenOptions={{
           headerShown: true,
           headerStyle: { backgroundColor: theme.surface },

@@ -17,6 +17,7 @@ import type { NutritionQuickLogForm } from './types';
 import { hapticLight, hapticSuccess } from '@/src/lib/haptics';
 import { useThemeColors } from '@/src/theme/useThemeColors';
 import { t } from '@/src/i18n';
+import { SheetBody } from '@/src/components/SheetBody';
 
 export interface PortionCalculatorModalProps {
   visible: boolean;
@@ -87,7 +88,7 @@ export function PortionCalculatorModal({
       <SheetKeyboardView style={{ flex: 1, justifyContent: 'flex-end' }}>
         <Pressable accessible={false} className="absolute inset-0 bg-black/60" onPress={onClose} />
 
-        <View
+        <SheetBody
           testID="portion-calculator-modal"
           className="rounded-t-3xl bg-surface px-6 pb-10 pt-4"
           style={{ maxHeight: '85%', minHeight: 0, flexShrink: 1 }}
@@ -215,7 +216,7 @@ export function PortionCalculatorModal({
 
             <Button label={t('Add to Meal Log')} onPress={handleApply} disabled={grams <= 0} />
           </ScrollView>
-        </View>
+        </SheetBody>
       </SheetKeyboardView>
     </Modal>
   );

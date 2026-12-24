@@ -3,6 +3,7 @@ import { Modal, Pressable, ScrollView, Text, View } from 'react-native';
 
 import { MeasurementsSection } from '@/src/features/measurements/MeasurementsSection';
 import { t } from '@/src/i18n';
+import { SheetBody } from '@/src/components/SheetBody';
 
 interface MeasurementsDetailSheetProps {
   visible: boolean;
@@ -23,7 +24,10 @@ export function MeasurementsDetailSheet({ visible, onClose }: MeasurementsDetail
         />
         {/* 85% cap (not 90) keeps a tappable scrim band below the status bar, which
             swallows taps in the top ~50dp of the edge-to-edge window (CW-622). */}
-        <View className="rounded-t-3xl bg-surface px-6 pb-10 pt-4" style={{ maxHeight: '85%' }}>
+        <SheetBody
+          className="rounded-t-3xl bg-surface px-6 pb-10 pt-4"
+          style={{ maxHeight: '85%' }}
+        >
           {/* Sheet Handle */}
           <View className="mb-4 h-1 w-10 self-center rounded-full bg-border-strong" />
 
@@ -48,7 +52,7 @@ export function MeasurementsDetailSheet({ visible, onClose }: MeasurementsDetail
           <ScrollView keyboardShouldPersistTaps="handled">
             <MeasurementsSection />
           </ScrollView>
-        </View>
+        </SheetBody>
       </View>
     </Modal>
   );

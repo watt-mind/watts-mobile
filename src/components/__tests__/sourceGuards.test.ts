@@ -96,6 +96,30 @@ describe('sheets with presentationStyle="pageSheet"', () => {
         .filter(({ source }) => !source.includes('edges={PAGE_SHEET_EDGES}'))
         .map(({ name }) => name),
     ).toEqual([]);
-    expect(PAGE_SHEET_EDGES).toEqual(Platform.OS === 'ios' ? ['bottom'] : ['top', 'bottom']);
+    expect(PAGE_SHEET_EDGES).toEqual(
+      Platform.OS === 'ios' ? ['bottom', 'left', 'right'] : ['top', 'bottom', 'left', 'right'],
+    );
+  });
+});
+
+describe('left and right safe area (iPhone Duo)', () => {
+  it('is applied by every stack that shows screens of its own', () => {
+    const stacks = files.filter(
+      ({ name, source }) => name.endsWith('_layout.tsx') && /<Stack\s/.test(source),
+    );
+    expect(stacks.length).toBeGreaterThan(5);
+    expect(
+      stacks.filter(({ source }) => !source.includes('screenLayout=')).map(({ name }) => name),
+      // The root stack holds only other stacks. The sign-in screens apply every edge themselves.
+    ).toEqual(['app/(auth)/_layout.tsx', 'app/_layout.tsx']);
+  });
+
+  it('is applied by every bottom sheet in a transparent Modal', () => {
+    const sheets = files.filter(({ source }) => /<Modal\b[^;]*?\btransparent\b/.test(source));
+    expect(sheets.length).toBeGreaterThan(5);
+    expect(
+      sheets.filter(({ source }) => !source.includes('<SheetBody')).map(({ name }) => name),
+      // Android only: iOS shows its own action sheet.
+    ).toEqual(['src/components/ActionSheet.tsx']);
   });
 });

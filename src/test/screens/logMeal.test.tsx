@@ -1,6 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { InteractionManager } from 'react-native';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { ApiError } from '@/src/api/errors';
@@ -82,10 +81,6 @@ function show(props: Partial<Parameters<typeof LogMealSheet>[0]> = {}) {
 }
 
 beforeEach(() => {
-  vi.spyOn(InteractionManager, 'runAfterInteractions').mockImplementation(((task: () => void) => {
-    task();
-    return { cancel: () => {} };
-  }) as never);
   launchCameraAsync.mockResolvedValue({
     canceled: false,
     assets: [{ uri: 'file:///meal.jpg', base64: 'abc', mimeType: 'image/jpeg' }],

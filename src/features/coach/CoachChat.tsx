@@ -67,6 +67,7 @@ import { useCoachDictation } from './useCoachDictation';
 import { useTypingFloor } from './useTypingFloor';
 import { QuotaLimitCard } from '@/src/features/subscriptions/QuotaLimitCard';
 import { t } from '@/src/i18n';
+import { SheetBody } from '@/src/components/SheetBody';
 
 function ChatGlyph({ icon, size = 18, tint }: { icon: IconName; size?: number; tint?: string }) {
   const theme = useThemeColors();
@@ -343,44 +344,48 @@ function AttachSheet({
           className="rounded-t-3xl border-t border-border-strong bg-card px-5 pb-10 pt-4"
           onPress={(event) => event.stopPropagation()}
         >
-          <View className="mb-4 items-center">
-            <View className="h-1 w-10 rounded-full bg-border-strong" />
-          </View>
-          <Text accessibilityRole="header" className="text-lg font-semibold text-text-primary">
-            {t('Attach photo')}
-          </Text>
-          <Text className="mt-1 text-sm text-text-muted">
-            {t('Send a meal or context photo to Coach.')}
-          </Text>
-          <Pressable
-            accessibilityRole="button"
-            className="mt-5 rounded-xl border border-border-strong px-4 py-3.5 active:opacity-80"
-            onPress={() => {
-              onClose();
-              onCamera();
-            }}
-          >
-            <Text className="text-base font-semibold text-text-primary">{t('Camera')}</Text>
-          </Pressable>
-          <Pressable
-            accessibilityRole="button"
-            className="mt-2 rounded-xl border border-border-strong px-4 py-3.5 active:opacity-80"
-            onPress={() => {
-              onClose();
-              onLibrary();
-            }}
-          >
-            <Text className="text-base font-semibold text-text-primary">{t('Photo library')}</Text>
-          </Pressable>
-          <Pressable
-            accessibilityRole="button"
-            className="mt-3 px-4 py-3 active:opacity-80"
-            onPress={onClose}
-          >
-            <Text className="text-center text-base font-semibold text-text-muted">
-              {t('Cancel')}
+          <SheetBody>
+            <View className="mb-4 items-center">
+              <View className="h-1 w-10 rounded-full bg-border-strong" />
+            </View>
+            <Text accessibilityRole="header" className="text-lg font-semibold text-text-primary">
+              {t('Attach photo')}
             </Text>
-          </Pressable>
+            <Text className="mt-1 text-sm text-text-muted">
+              {t('Send a meal or context photo to Coach.')}
+            </Text>
+            <Pressable
+              accessibilityRole="button"
+              className="mt-5 rounded-xl border border-border-strong px-4 py-3.5 active:opacity-80"
+              onPress={() => {
+                onClose();
+                onCamera();
+              }}
+            >
+              <Text className="text-base font-semibold text-text-primary">{t('Camera')}</Text>
+            </Pressable>
+            <Pressable
+              accessibilityRole="button"
+              className="mt-2 rounded-xl border border-border-strong px-4 py-3.5 active:opacity-80"
+              onPress={() => {
+                onClose();
+                onLibrary();
+              }}
+            >
+              <Text className="text-base font-semibold text-text-primary">
+                {t('Photo library')}
+              </Text>
+            </Pressable>
+            <Pressable
+              accessibilityRole="button"
+              className="mt-3 px-4 py-3 active:opacity-80"
+              onPress={onClose}
+            >
+              <Text className="text-center text-base font-semibold text-text-muted">
+                {t('Cancel')}
+              </Text>
+            </Pressable>
+          </SheetBody>
         </Pressable>
       </Pressable>
     </Modal>

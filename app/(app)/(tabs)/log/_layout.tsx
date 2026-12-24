@@ -1,12 +1,14 @@
 import { Stack } from 'expo-router';
 
 import { useThemeColors } from '@/src/theme/useThemeColors';
+import { screenSides } from '@/src/components/ScreenSides';
 
 export default function LogStackLayout() {
   const theme = useThemeColors();
 
   return (
     <Stack
+      screenLayout={screenSides}
       screenOptions={{
         headerShown: false,
         contentStyle: { backgroundColor: theme.surface },

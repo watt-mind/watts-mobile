@@ -22,6 +22,7 @@ import { useKeyboardOverlap } from '@/src/hooks/useKeyboardOverlap';
 import { hapticLight, hapticError, hapticSuccess } from '@/src/lib/haptics';
 import { useThemeColors } from '@/src/theme/useThemeColors';
 import { t } from '@/src/i18n';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 const POLL_MS = 2500;
 const MAX_POLL_ATTEMPTS = 30; // ~75s
@@ -34,6 +35,7 @@ export default function DailyCheckinScreen() {
   const generateMutation = useGenerateDailyCheckin();
   const submitMutation = useSubmitDailyCheckin();
   const { containerRef, overlap } = useKeyboardOverlap();
+  const insets = useSafeAreaInsets();
   const generateCheckin = generateMutation.mutate;
 
   const [answerOverrides, setAnswerOverrides] = useState<Record<string, 'YES' | 'NO'>>({});
@@ -339,8 +341,12 @@ export default function DailyCheckinScreen() {
         accessibilityViewIsModal={Platform.OS === 'ios'}
         accessibilityRole="summary"
         accessibilityLabel={t('Daily Coach Check-In')}
-        className="h-[88%] rounded-t-3xl bg-surface px-6 pt-4"
-        style={{ paddingBottom: 40 + overlap }}
+        className="h-[88%] rounded-t-3xl bg-surface pt-4"
+        style={{
+          paddingBottom: 40 + overlap,
+          paddingLeft: 24 + insets.left,
+          paddingRight: 24 + insets.right,
+        }}
       >
         <View className="mb-4 h-1 w-10 self-center rounded-full bg-border-strong" />
 

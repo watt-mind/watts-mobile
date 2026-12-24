@@ -85,6 +85,9 @@
     },
     "plugins": [
       "expo-router",
+      "expo-asset",
+      "expo-font",
+      "expo-status-bar",
       [
         "expo-localization",
         {
@@ -211,9 +214,6 @@
         {
           "android": {
             "minSdkVersion": 26
-          },
-          "ios": {
-            "enableSceneSupport": true
           }
         }
       ]

@@ -3,6 +3,7 @@ import { Modal, Pressable, Text, View } from 'react-native';
 
 import { hapticLight } from '@/src/lib/haptics';
 import { t } from '@/src/i18n';
+import { SheetBody } from '@/src/components/SheetBody';
 
 export type MoreAction = {
   key: string;
@@ -29,7 +30,7 @@ export function MoreActionsSheet({
           className="flex-1"
           onPress={onClose}
         />
-        <View className="rounded-t-2xl border-t border-border bg-surface px-5 pb-10 pt-3">
+        <SheetBody className="rounded-t-2xl border-t border-border bg-surface px-5 pb-10 pt-3">
           <View className="mb-3 h-1 w-10 self-center rounded-full bg-border-strong" />
           {actions.map((action, i) => (
             <Pressable
@@ -58,7 +59,7 @@ export function MoreActionsSheet({
               {t('Cancel')}
             </Text>
           </Pressable>
-        </View>
+        </SheetBody>
       </View>
     </Modal>
   );

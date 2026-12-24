@@ -21,7 +21,7 @@ export function ActivationConnectivityNotice() {
       testID="activation-offline-notice"
       accessibilityRole="alert"
       accessibilityLiveRegion="polite"
-      edges={['top']}
+      edges={['top', 'left', 'right']}
       className="border-b border-modify/40 bg-modify/10"
     >
       <Text className="px-6 py-2 text-sm text-modify">{message}</Text>

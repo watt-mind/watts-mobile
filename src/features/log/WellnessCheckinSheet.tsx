@@ -35,6 +35,7 @@ import { useThemeColors } from '@/src/theme/useThemeColors';
 
 import type { WeightUnits } from '@/src/features/profile/types';
 import { t } from '@/src/i18n';
+import { SheetBody } from '@/src/components/SheetBody';
 
 type SubjectiveKey = 'mood' | 'stress' | 'fatigue' | 'soreness';
 
@@ -217,7 +218,7 @@ export function WellnessCheckinSheet({
           accessibilityRole="button"
           accessibilityLabel={t('Dismiss')}
         />
-        <View
+        <SheetBody
           testID="wellness-checkin-sheet"
           className="rounded-t-3xl bg-surface px-6 pb-10 pt-4"
           // Shrinks above the keyboard; without it the save button runs out at the bottom.
@@ -332,7 +333,7 @@ export function WellnessCheckinSheet({
             loading={saveMutation.isPending}
             disabled={!formHasContent(values) || saveNotice != null}
           />
-        </View>
+        </SheetBody>
       </View>
     </Modal>
   );

@@ -2,6 +2,7 @@
 import { useAnnounce } from '@/src/hooks/useAnnounce';
 import { useRef, useState } from 'react';
 import { Modal, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
+import type { ScrollViewInstance } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Button } from '@/src/components/Button';
@@ -87,7 +88,7 @@ export function CreateAdHocWorkoutSheet({
 }) {
   const theme = useThemeColors();
   const keyboardInset = useKeyboardSheetInset();
-  const scrollRef = useRef<ScrollView>(null);
+  const scrollRef = useRef<ScrollViewInstance>(null);
   const [form, setForm] = useState<AdHocWorkoutRequest>(DEFAULT_FORM);
   const [durationText, setDurationText] = useState('60');
   const [formError, setFormError] = useState<string | null>(null);

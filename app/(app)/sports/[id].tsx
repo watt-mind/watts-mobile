@@ -3,6 +3,7 @@ import { useAnnounce } from '@/src/hooks/useAnnounce';
 import { Stack, router, useLocalSearchParams, type Href } from 'expo-router';
 import { useMemo, useState, type RefObject } from 'react';
 import { Pressable, ScrollView, Text, TextInput, View } from 'react-native';
+import type { ViewInstance } from 'react-native';
 
 import { friendlyError } from '@/src/api/errors';
 import { useAuth } from '@/src/auth/AuthContext';
@@ -97,7 +98,7 @@ function SportProfileForm({
 }: {
   profile: SportProfile;
   instanceUrl: string | null;
-  containerRef: RefObject<View | null>;
+  containerRef: RefObject<ViewInstance | null>;
   overlap: number;
 }) {
   const saveMutation = usePatchSportThresholds();

@@ -2,6 +2,7 @@
 import { Stack } from 'expo-router';
 import { useEffect, useRef } from 'react';
 import { Pressable, RefreshControl, ScrollView, Text, View } from 'react-native';
+import type { ScrollViewInstance } from 'react-native';
 import { SafeAreaView } from 'react-native-screens/experimental';
 
 import { useAuth } from '@/src/auth/AuthContext';
@@ -61,7 +62,7 @@ export default function SubscriptionScreen() {
     isRestoring,
   } = usePurchaseFlow('settings');
   const offerings = useStoreOfferings(acquisitionEnabled && !summary.data?.acquisitionSuppressed);
-  const scrollRef = useRef<ScrollView>(null);
+  const scrollRef = useRef<ScrollViewInstance>(null);
 
   useEffect(() => {
     if (acquisitionEnabled) trackPaywallEvent('paywall_viewed', { source: 'settings' });

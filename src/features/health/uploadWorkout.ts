@@ -23,7 +23,7 @@ export async function uploadPlatformWorkout(
       cacheFile.delete();
     }
     cacheFile.create();
-    cacheFile.write(fitBytes);
+    cacheFile.writeSync(fitBytes);
 
     const form = new FormData();
     // Expo's fetch serializes FormData itself and rejects RN-style `{uri}` parts;

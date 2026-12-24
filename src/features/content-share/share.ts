@@ -1,4 +1,4 @@
-import { Share, ShareAction } from 'react-native';
+import { Share } from 'react-native';
 import { t } from '@/src/i18n';
 
 export interface ShareContentOptions {
@@ -10,7 +10,9 @@ export interface ShareContentOptions {
 /**
  * Invokes React Native native Share.share dialog.
  */
-export async function sharePublicContent(options: ShareContentOptions): Promise<ShareAction> {
+export async function sharePublicContent(
+  options: ShareContentOptions,
+): ReturnType<typeof Share.share> {
   const { url, title, message } = options;
 
   const contentMessage = message ? `${message}\n${url}` : url;
