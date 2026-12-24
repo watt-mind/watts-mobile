@@ -16,6 +16,7 @@ import { NutritionMacroExplainSheet } from './NutritionMacroExplainSheet';
 import { localDateYmd } from '@/src/lib/date';
 import {
   canExplainMetric,
+  formatFluid,
   formatMacroGrams,
   formatWindowTime,
   fuelStateLabel,
@@ -235,9 +236,9 @@ export function NutritionGlance() {
                   fallback="ml"
                 />
                 <Text className="text-sm font-semibold text-text-primary">
-                  {today.waterMl}
+                  {formatFluid(today.waterMl)}
                   <Text className="text-sm font-normal text-text-muted">
-                    {today.fluidGoalMl != null ? ` / ${today.fluidGoalMl} ml` : ' ml'}
+                    {today.fluidGoalMl != null ? ` / ${formatFluid(today.fluidGoalMl)}` : ''}
                   </Text>
                 </Text>
                 <View className="flex-1">
@@ -268,7 +269,7 @@ export function NutritionGlance() {
                       className="text-xs font-semibold"
                       style={{ color: NutritionAccents.hydration }}
                     >
-                      +{ml} ml
+                      +{formatFluid(ml)}
                     </Text>
                   </Pressable>
                 ))}

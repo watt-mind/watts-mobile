@@ -8,6 +8,7 @@ import type {
   TemperatureUnits,
   WeightUnits,
 } from './types';
+import { parseDecimal } from '@/src/lib/parseDecimal';
 
 /** Matches coach-wattz `LBS_TO_KG`. */
 export const LBS_TO_KG = 0.45359237;
@@ -130,21 +131,35 @@ export function parseAthleteProfile(json: unknown): AthleteProfile {
   return {
     name: asNullableString(profile.name),
     nickname: asNullableString(profile.nickname),
-    email: asNullableString(profile.email),
     country: asNullableString(profile.country),
-    dob: asNullableString(profile.dob),
     weightKg: asFiniteNumber(profile.weight),
     weightUnits: normalizeWeightUnits(profile.weightUnits),
     distanceUnits: normalizeDistanceUnits(profile.distanceUnits),
     temperatureUnits: normalizeTemperatureUnits(profile.temperatureUnits),
     timezone: asNullableString(profile.timezone),
-    aiContext: asNullableString(profile.aiContext),
     ftp: asFiniteNumber(profile.ftp),
     maxHr: asFiniteNumber(profile.maxHr),
     lthr: asFiniteNumber(profile.lthr),
     restingHr: asFiniteNumber(profile.restingHr),
     // Web treats missing/null as enabled (`!== false`).
     nutritionTrackingEnabled: profile.nutritionTrackingEnabled !== false,
+    // PATCH /api/profile leaves some of these out: missing means unknown, not empty.
+    ...('email' in profile ? { email: asNullableString(profile.email) } : {}),
+    ...('dob' in profile ? { dob: asNullableString(profile.dob) } : {}),
+    ...('aiContext' in profile ? { aiContext: asNullableString(profile.aiContext) } : {}),
+  };
+}
+
+/** A save response on top of the cached profile, so fields it leaves out keep their value. */
+export function mergeSavedProfile(
+  cached: AthleteProfile | undefined,
+  saved: AthleteProfile,
+  sent: Pick<AthleteProfile, 'aiContext'> = {},
+): AthleteProfile {
+  return {
+    ...cached,
+    ...(sent.aiContext !== undefined ? { aiContext: sent.aiContext } : {}),
+    ...saved,
   };
 }
 
@@ -192,10 +207,7 @@ export function formFromAthleteProfile(profile: AthleteProfile): AthleteMetricsF
 }
 
 function parseOptionalNumber(value: string): number | undefined {
-  const trimmed = value.trim();
-  if (!trimmed) return undefined;
-  const n = Number(trimmed);
-  return Number.isFinite(n) ? n : undefined;
+  return parseDecimal(value) ?? undefined;
 }
 
 export function parseOptionalInteger(value: string): number | undefined {
@@ -208,7 +220,7 @@ export function formHasInvalidNumbers(values: AthleteMetricsFormValues): boolean
   for (const key of ['weight', 'ftp', 'maxHr', 'lthr'] as const) {
     const trimmed = values[key].trim();
     if (!trimmed) continue;
-    if (!Number.isFinite(Number(trimmed))) return true;
+    if (parseDecimal(trimmed) == null) return true;
   }
   return false;
 }

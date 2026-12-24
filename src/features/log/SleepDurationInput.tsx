@@ -12,14 +12,12 @@ interface SleepDurationInputProps {
   value: string;
   isAutoSynced?: boolean;
   onChangeText: (v: string) => void;
-  onStep?: (delta: number) => void;
 }
 
 export function SleepDurationInput({
   value,
   isAutoSynced = false,
   onChangeText,
-  onStep,
 }: SleepDurationInputProps) {
   const theme = useThemeColors();
   const [editing, setEditing] = useState(!isAutoSynced && !value);
@@ -32,7 +30,6 @@ export function SleepDurationInput({
   const handleStep = (delta: number) => {
     hapticLight();
     onChangeText(stepSleepHours(value, delta));
-    onStep?.(delta);
   };
 
   return (

@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import { localDateYmd } from '@/src/lib/date';
 import {
+  formatFluid,
   apiMealTypeToMealSlot,
   canExplainMetric,
   emptyNutritionDay,
@@ -709,5 +710,14 @@ describe('toMealHistoryEntry', () => {
 
   it('passes the name through untouched for saveMealToHistory to trim', () => {
     expect(toMealHistoryEntry({ ...emptyQuickLogForm(), name: '  Oats  ' }).name).toBe('  Oats  ');
+  });
+});
+
+describe('formatFluid', () => {
+  it('uses millilitres below a litre and litres from there', () => {
+    expect(formatFluid(0)).toBe('0 ml');
+    expect(formatFluid(750)).toBe('750 ml');
+    expect(formatFluid(1000)).toBe('1 L');
+    expect(formatFluid(2750)).toBe('2.75 L');
   });
 });

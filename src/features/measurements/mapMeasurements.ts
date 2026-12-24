@@ -53,6 +53,8 @@ function parseEntry(raw: unknown): BodyMeasurementEntry | null {
   const r = raw as Record<string, unknown>;
   if (typeof r.id !== 'string' || typeof r.metricKey !== 'string') return null;
   if (typeof r.value !== 'number' || !Number.isFinite(r.value)) return null;
+  // Every body metric is above zero. Connected scales send 0 when they measured nothing.
+  if (r.value <= 0) return null;
   if (typeof r.recordedAt !== 'string') return null;
   return {
     id: r.id,
@@ -64,6 +66,17 @@ function parseEntry(raw: unknown): BodyMeasurementEntry | null {
     source: typeof r.source === 'string' ? r.source : 'unknown',
     notes: typeof r.notes === 'string' ? r.notes : null,
   };
+}
+
+/** Stands in when the server's latest value of a metric is not a real one. */
+function newestOf(items: BodyMeasurementEntry[], metricKey: string): BodyMeasurementEntry | null {
+  return items
+    .filter((item) => item.metricKey === metricKey)
+    .reduce<BodyMeasurementEntry | null>(
+      (newest, item) =>
+        !newest || Date.parse(item.recordedAt) > Date.parse(newest.recordedAt) ? item : newest,
+      null,
+    );
 }
 
 export function parseBodyMeasurementsResponse(json: unknown): BodyMeasurementsSnapshot {
@@ -79,8 +92,8 @@ export function parseBodyMeasurementsResponse(json: unknown): BodyMeasurementsSn
     root.latestByMetric && typeof root.latestByMetric === 'object'
       ? (root.latestByMetric as Record<string, unknown>)
       : {};
-  const latestByMetric = Object.values(latestMap)
-    .map(parseEntry)
+  const latestByMetric = Object.entries(latestMap)
+    .map(([metricKey, raw]) => parseEntry(raw) ?? newestOf(items, metricKey))
     .filter((e): e is BodyMeasurementEntry => e != null)
     .sort((a, b) => new Date(b.recordedAt).getTime() - new Date(a.recordedAt).getTime());
 

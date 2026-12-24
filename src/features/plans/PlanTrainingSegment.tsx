@@ -24,6 +24,7 @@ import { isNutritionTrackingEnabled } from '@/src/features/profile/mapProfile';
 import { useAthleteProfileQuery } from '@/src/features/profile/useProfile';
 import { humanizeWorkoutType } from '@/src/lib/humanizeWorkoutType';
 import { hapticError, hapticLight, hapticSuccess } from '@/src/lib/haptics';
+import { parseNonNegativeDecimal } from '@/src/lib/parseDecimal';
 import { APP_HREFS } from '@/src/linking/appHrefs';
 import { useThemeColors } from '@/src/theme/useThemeColors';
 import { localDateKey } from '@/src/lib/date';
@@ -313,6 +314,11 @@ export function PlanTrainingSegment({
       ],
     );
   };
+
+  const volumeTarget = parseNonNegativeDecimal(volumeMins);
+  const tssTarget = parseNonNegativeDecimal(tss);
+  const weekTargetsInvalid =
+    (volumeMins.trim() !== '' && volumeTarget == null) || (tss.trim() !== '' && tssTarget == null);
 
   const openWeekTune = () => {
     if (!weekMeta) return;
@@ -897,9 +903,14 @@ export function PlanTrainingSegment({
           </View>
           <Text className="text-sm text-text-primary">Recovery week</Text>
         </AnimatedPressable>
+        {weekTargetsInvalid ? (
+          <Text accessibilityRole="alert" className="mb-3 text-sm text-danger">
+            Enter valid numbers for volume and TSS.
+          </Text>
+        ) : null}
         <Button
           label="Save"
-          disabled={Boolean(busyMsg)}
+          disabled={Boolean(busyMsg) || weekTargetsInvalid}
           onPress={() => {
             if (!weekMeta) return;
             void runBusy('Saving week', async () => {
@@ -907,8 +918,8 @@ export function PlanTrainingSegment({
                 weekId: weekMeta.id,
                 input: {
                   focusLabel: focusLabel.trim() || undefined,
-                  volumeTargetMinutes: volumeMins ? Number(volumeMins) : undefined,
-                  tssTarget: tss ? Number(tss) : undefined,
+                  volumeTargetMinutes: volumeTarget != null ? Math.round(volumeTarget) : undefined,
+                  tssTarget: tssTarget != null ? Math.round(tssTarget) : undefined,
                   isRecovery,
                 },
               });

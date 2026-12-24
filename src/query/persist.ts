@@ -1,8 +1,11 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createAsyncStoragePersister } from '@tanstack/query-async-storage-persister';
 import { defaultShouldDehydrateQuery, type Query } from '@tanstack/react-query';
+import type { PersistedClient } from '@tanstack/react-query-persist-client';
 
-const PERSIST_KEY = 'watts.reactQuery.v1';
+const PERSIST_KEY = 'watts.reactQuery.v2';
+/** Written by builds that kept the whole profile; deleted, never read. */
+const LEGACY_PERSIST_KEY = 'watts.reactQuery.v1';
 
 const ACTIVITY_PERSIST_KINDS = new Set(['upcoming', 'recent', 'planned', 'detail']);
 
@@ -35,13 +38,47 @@ export function shouldDehydratePersistedQuery(query: Query): boolean {
   return defaultShouldDehydrateQuery(query) && shouldPersistQuery(query);
 }
 
+/** Profile fields nothing needs offline. AsyncStorage is plain text, so they stay out of it. */
+const PRIVATE_PROFILE_FIELDS = new Set(['email', 'dob', 'aiContext']);
+
+/**
+ * The cache without those fields. They are left out rather than nulled, so a screen can tell
+ * "not known yet" from "empty", and the profile is marked stale to be fetched again. Weight,
+ * FTP and heart rates stay on purpose: the offline athlete screen shows them.
+ */
+export function redactPersistedClient(client: PersistedClient): PersistedClient {
+  return {
+    ...client,
+    clientState: {
+      ...client.clientState,
+      queries: client.clientState.queries.map((query) => {
+        const [root, kind] = query.queryKey;
+        const data = query.state.data;
+        if (root !== 'profile' || kind !== 'athlete' || typeof data !== 'object' || !data) {
+          return query;
+        }
+        const kept = Object.fromEntries(
+          Object.entries(data).filter(([field]) => !PRIVATE_PROFILE_FIELDS.has(field)),
+        );
+        return { ...query, state: { ...query.state, data: kept, isInvalidated: true } };
+      }),
+    },
+  };
+}
+
+export async function removeLegacyPersistedCache(): Promise<void> {
+  await AsyncStorage.removeItem(LEGACY_PERSIST_KEY);
+}
+
 export const queryPersister = createAsyncStoragePersister({
   storage: AsyncStorage,
   key: PERSIST_KEY,
   throttleTime: 1000,
+  serialize: (client) => JSON.stringify(redactPersistedClient(client)),
 });
 
 /** Drop the persisted offline cache (e.g. after switching instance URL). */
 export async function clearPersistedQueryCache(): Promise<void> {
   await AsyncStorage.removeItem(PERSIST_KEY);
+  await removeLegacyPersistedCache();
 }

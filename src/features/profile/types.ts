@@ -7,15 +7,16 @@ export type AiPersona = 'Analytical' | 'Supportive' | 'Drill Sergeant' | 'Motiva
 export type AthleteProfile = {
   name: string | null;
   nickname: string | null;
-  email: string | null;
+  email?: string | null;
   country: string | null;
-  dob: string | null;
+  dob?: string | null;
   weightKg: number | null;
   weightUnits: WeightUnits;
   distanceUnits: DistanceUnits;
   temperatureUnits: TemperatureUnits;
   timezone: string | null;
-  aiContext: string | null;
+  /** Missing until the profile is fetched: like `email` and `dob`, it isn't kept offline. */
+  aiContext?: string | null;
   ftp: number | null;
   maxHr: number | null;
   lthr: number | null;

@@ -43,10 +43,12 @@ export default function CoachIdentityScreen() {
   const [previousAi, setPreviousAi] = useState<AiSettingsLite | undefined>();
 
   // Guarded render-time sync from query data (React derived-state pattern).
-  if (profileQuery.data && profileQuery.data !== previousProfile) {
-    setPreviousProfile(profileQuery.data);
-    setNickname(profileQuery.data.nickname ?? '');
-    setAiContext(profileQuery.data.aiContext ?? '');
+  // A profile from the offline cache lacks the context; saving from it would erase the text.
+  const profile = profileQuery.data?.aiContext === undefined ? undefined : profileQuery.data;
+  if (profile && profile !== previousProfile) {
+    setPreviousProfile(profile);
+    setNickname(profile.nickname ?? '');
+    setAiContext(profile.aiContext ?? '');
   }
   if (aiQuery.data && aiQuery.data !== previousAi) {
     setPreviousAi(aiQuery.data);
@@ -88,13 +90,12 @@ export default function CoachIdentityScreen() {
   };
 
   const loading =
-    (profileQuery.isLoading && !profileQuery.data) ||
+    (profileQuery.isFetching && !profile) ||
     availableQuery.isLoading ||
     (aiAvailable && aiQuery.isLoading && !aiQuery.data);
 
   const loadError =
-    (profileQuery.isError && !profileQuery.data) ||
-    (aiAvailable && aiQuery.isError && !aiQuery.data);
+    (!profileQuery.isFetching && !profile) || (aiAvailable && aiQuery.isError && !aiQuery.data);
 
   const pending = saveMutation.isPending;
 

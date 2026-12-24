@@ -12,7 +12,6 @@ import {
   emptyLogForm,
   formHasContent,
   logFormInvalidFields,
-  stepSleepHours,
   toWellnessPayload,
 } from '@/src/features/log/mapLogForm';
 import { SleepDurationInput } from '@/src/features/log/SleepDurationInput';
@@ -117,16 +116,6 @@ export function WellnessCheckinSheet({
     if (key === 'sleepHours') setSleepAutoSynced(false);
     if (key === 'weight') setWeightAutoSynced(false);
     setValues((prev) => ({ ...prev, [key]: text }));
-  };
-
-  const onStepSleep = (delta: number) => {
-    hapticLight();
-    setSleepAutoSynced(false);
-    // Deliberately reads the render-time value, not the `prev` in the updater:
-    // SleepDurationInput already applied the same step via onChangeText before
-    // firing onStep, so reading `prev` here would apply the delta a second time.
-    const next = stepSleepHours(values.sleepHours, delta);
-    setValues((prev) => ({ ...prev, sleepHours: next }));
   };
 
   const onPrefillFromHealth = async () => {
@@ -280,7 +269,6 @@ export function WellnessCheckinSheet({
               value={values.sleepHours}
               isAutoSynced={sleepAutoSynced}
               onChangeText={updateField('sleepHours')}
-              onStep={onStepSleep}
             />
 
             <WeightInput

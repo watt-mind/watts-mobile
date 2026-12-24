@@ -1,0 +1,83 @@
+import { readdirSync, readFileSync, statSync } from 'node:fs';
+import { join, sep } from 'node:path';
+
+import { describe, expect, it } from 'vitest';
+
+/** Source scans for mistakes that no other test can see; same approach as `spinnerUsage`. */
+function sourceFiles(dir: string): string[] {
+  return readdirSync(dir).flatMap((entry) => {
+    const full = join(dir, entry);
+    if (entry === '__tests__') return [];
+    if (statSync(full).isDirectory()) return sourceFiles(full);
+    return /\.tsx?$/.test(entry) ? [full] : [];
+  });
+}
+
+function withoutComments(source: string): string {
+  return source.replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, '');
+}
+
+const files = ['app', 'src'].flatMap(sourceFiles).map((file) => ({
+  name: file.split(sep).join('/'),
+  source: readFileSync(file, 'utf8'),
+}));
+
+/**
+ * `Number('27,5')` is NaN, and a decimal pad types a comma in many languages. Typed text goes
+ * through `parseDecimal`. Matches a bare variable in a component, where form state lives, and
+ * a field of a form object anywhere.
+ */
+function rawNumberCalls(name: string, source: string): string[] {
+  const code = withoutComments(source);
+  const formField = /\bNumber\(\s*(?:form|values|draft|input|state)\.\w+\s*\)/g;
+  const bareVariable = /\bNumber\(\s*[a-zA-Z_]\w*\s*\)/g;
+  return [
+    ...(code.match(formField) ?? []),
+    ...(name.endsWith('.tsx') ? (code.match(bareVariable) ?? []) : []),
+  ];
+}
+
+const NUMBER_ALLOWLIST = new Map([
+  ['src/components/ScoreChip.tsx', 'Reads a score from the server, not typed text.'],
+]);
+
+describe('typed numbers', () => {
+  it('are read with parseDecimal', () => {
+    const offenders = files
+      .filter(({ name, source }) => rawNumberCalls(name, source).length > 0)
+      .map(({ name }) => name);
+    expect(files.length).toBeGreaterThan(100);
+    expect(offenders).toEqual([...NUMBER_ALLOWLIST.keys()]);
+  });
+
+  it('are recognised by the scan', () => {
+    expect(rawNumberCalls('a.tsx', 'const n = Number(weeks) || 1;')).toHaveLength(1);
+    expect(rawNumberCalls('a.ts', 'protein: Number(form.protein)')).toHaveLength(1);
+    expect(rawNumberCalls('a.ts', 'Number(raw.distance)')).toHaveLength(0);
+  });
+});
+
+/** The package part of a module name: `@scope/name/sub` is installed as `@scope/name`. */
+function packageOf(specifier: string): string {
+  return specifier
+    .split('/')
+    .slice(0, specifier.startsWith('@') ? 2 : 1)
+    .join('/');
+}
+
+describe('modules loaded with require()', () => {
+  it('are all installed, because their catch hides a missing one at runtime', () => {
+    const { dependencies } = JSON.parse(readFileSync('package.json', 'utf8')) as {
+      dependencies: Record<string, string>;
+    };
+    const required = files
+      .flatMap(({ source }) => [
+        ...withoutComments(source).matchAll(/\brequire\(\s*'([^'./][^']*)'\s*\)/g),
+      ])
+      .map(([, specifier]) => specifier)
+      .filter((specifier) => !specifier.startsWith('@/'))
+      .map(packageOf);
+    expect(required).toContain('expo-camera');
+    expect([...new Set(required)].filter((name) => !(name in dependencies))).toEqual([]);
+  });
+});

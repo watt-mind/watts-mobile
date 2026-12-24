@@ -3,11 +3,13 @@ import { describe, expect, it } from 'vitest';
 
 import {
   clearPersistedQueryCache,
+  redactPersistedClient,
   shouldDehydratePersistedQuery,
   shouldPersistQuery,
 } from '../persist';
 
-const PERSIST_KEY = 'watts.reactQuery.v1';
+const PERSIST_KEY = 'watts.reactQuery.v2';
+const LEGACY_PERSIST_KEY = 'watts.reactQuery.v1';
 
 function query(key: unknown[], status: 'success' | 'pending' | 'error' = 'success') {
   return {
@@ -63,10 +65,40 @@ describe('clearPersistedQueryCache', () => {
       PERSIST_KEY,
       JSON.stringify({ clientState: { queries: [{ queryKey: ['today'] }] } }),
     );
+    await AsyncStorage.setItem(LEGACY_PERSIST_KEY, '{}');
     expect(await AsyncStorage.getItem(PERSIST_KEY)).not.toBeNull();
 
     await clearPersistedQueryCache();
 
     expect(await AsyncStorage.getItem(PERSIST_KEY)).toBeNull();
+    expect(await AsyncStorage.getItem(LEGACY_PERSIST_KEY)).toBeNull();
+  });
+});
+
+describe('redactPersistedClient', () => {
+  const client = (queryKey: unknown[], data: unknown) =>
+    ({
+      timestamp: 1,
+      buster: '',
+      clientState: { mutations: [], queries: [{ queryKey, queryHash: 'h', state: { data } }] },
+    }) as unknown as Parameters<typeof redactPersistedClient>[0];
+
+  it('leaves private profile fields out and asks for a fresh profile', () => {
+    const kept = { name: 'Ada', nickname: null, weightKg: 60, ftp: 250, weightUnits: 'Kilograms' };
+    const redacted = redactPersistedClient(
+      client(['profile', 'athlete'], {
+        ...kept,
+        email: 'ada@example.com',
+        dob: '1990-01-01',
+        aiContext: 'Recovering from an injury',
+      }),
+    );
+    expect(redacted.clientState.queries[0].state.data).toEqual(kept);
+    expect(redacted.clientState.queries[0].state.isInvalidated).toBe(true);
+  });
+
+  it('does not touch other queries', () => {
+    const today = client(['today'], { email: 'kept as is' });
+    expect(redactPersistedClient(today)).toEqual(today);
   });
 });

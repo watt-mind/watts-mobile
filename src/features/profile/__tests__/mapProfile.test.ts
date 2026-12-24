@@ -18,6 +18,7 @@ import {
   toAthleteMetricsPatch,
   weightUnit,
   weightUnitLabel,
+  mergeSavedProfile,
 } from '../mapProfile';
 import { deviceTimeZone, filterTimeZones } from '../timezones';
 import type { AthleteProfile } from '../types';
@@ -48,6 +49,8 @@ describe('mapProfile', () => {
       profile: {
         name: 'Ada',
         email: 'ada@example.com',
+        dob: null,
+        aiContext: null,
         weight: 72.2,
         weightUnits: 'Kilograms',
         ftp: 250,
@@ -196,5 +199,34 @@ describe('mapProfile', () => {
       'Europe/Berlin',
     ]);
     expect(typeof deviceTimeZone()).toBe('string');
+  });
+});
+
+describe('mergeSavedProfile', () => {
+  const cached = parseAthleteProfile({ profile: { aiContext: 'Bad knee', dob: '1990-01-01' } });
+
+  it('keeps the private fields that a save response leaves out', () => {
+    const saved = parseAthleteProfile({ profile: { ftp: 250 } });
+    expect(mergeSavedProfile(cached, saved)).toMatchObject({
+      ftp: 250,
+      aiContext: 'Bad knee',
+      dob: '1990-01-01',
+    });
+    expect(mergeSavedProfile(undefined, saved).aiContext).toBeUndefined();
+  });
+
+  it('takes the context that was just saved, also when it was cleared', () => {
+    const saved = parseAthleteProfile({ profile: {} });
+    expect(mergeSavedProfile(cached, saved, { aiContext: 'Healed' }).aiContext).toBe('Healed');
+    expect(mergeSavedProfile(cached, saved, { aiContext: null }).aiContext).toBeNull();
+  });
+});
+
+describe('a weight typed with a decimal comma', () => {
+  it('is valid and sent as a number', () => {
+    const values = { weight: '72,5', ftp: '', maxHr: '', lthr: '' };
+    expect(formHasInvalidNumbers(values)).toBe(false);
+    expect(toAthleteMetricsPatch(values, 'Kilograms').weight).toBe(72.5);
+    expect(formHasInvalidNumbers({ ...values, weight: 'abc' })).toBe(true);
   });
 });

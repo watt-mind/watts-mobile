@@ -29,8 +29,8 @@ const ALLOWLIST = new Map<string, string>([
   ['src/components/Spinner.tsx', 'The component itself — this is the one sanctioned usage.'],
   [
     'src/components/Button.tsx',
-    'Deliberate exception: the spinner sits on a filled button, not on a surface, so it tints ' +
-      'from `spinnerByVariant[variant]`. `brandOnSurface` would be wrong against the fill.',
+    'Deliberate exception for the primary variant only: its spinner sits on the brand fill and ' +
+      'needs ink. The other variants sit on a surface and use `Spinner`.',
   ],
   [
     'src/features/coach/CoachChat.tsx',
