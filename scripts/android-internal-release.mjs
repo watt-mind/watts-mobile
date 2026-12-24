@@ -36,6 +36,7 @@ const APP_JSON = join(ROOT, 'app.json');
 const ENV_PATH = join(ROOT, '.env');
 const ENV_LOCAL_PATH = join(ROOT, '.env.local');
 const KEYSTORE_PROPS = join(ROOT, 'credentials/android/keystore.properties');
+const DEFAULT_GOOGLE_SERVICES = join(ROOT, 'credentials/android/google-services.json');
 const DEFAULT_SERVICE_ACCOUNT = join(ROOT, 'credentials/android/play-service-account.json');
 const OUT_DIR = join(ROOT, 'dist', 'android-internal');
 const DEFAULT_AAB = join(ROOT, 'android/app/build/outputs/bundle/release/app-release.aab');
@@ -50,6 +51,7 @@ Build options:
   --env-file <path>      Use this env file instead of .env for the build (restored after)
   --skip-prebuild        Skip expo prebuild (reuse existing android/)
   --no-clean             prebuild without --clean
+  --allow-no-push        Build without the Firebase config (push notifications won't work)
 
 Upload options:
   --upload-internal      Upload AAB to Play Internal testing and roll out
@@ -70,6 +72,7 @@ function parseArgs(argv) {
     envFile: /** @type {string | null} */ (null),
     skipPrebuild: false,
     clean: true,
+    allowNoPush: false,
     dryRun: false,
     uploadInternal: false,
     aab: /** @type {string | null} */ (null),
@@ -105,6 +108,9 @@ function parseArgs(argv) {
         break;
       case '--no-clean':
         opts.clean = false;
+        break;
+      case '--allow-no-push':
+        opts.allowNoPush = true;
         break;
       case '--dry-run':
         opts.dryRun = true;
@@ -206,6 +212,23 @@ function assertReleaseEnv(envPath) {
   const missing = required.filter((k) => !String(env[k] ?? '').trim());
   if (missing.length) {
     throw new Error(`Missing required env in ${envPath}: ${missing.join(', ')}`);
+  }
+}
+
+/** Without this file Android never gets a push token, and nothing in the app says so. */
+function assertFirebaseConfig(envPath) {
+  const configured =
+    process.env.GOOGLE_SERVICES_JSON?.trim() || readDotEnv(envPath).GOOGLE_SERVICES_JSON?.trim();
+  const path = configured ? resolve(ROOT, configured) : DEFAULT_GOOGLE_SERVICES;
+  if (!existsSync(path)) {
+    throw new Error(
+      `Missing ${path}. See docs/push-notifications.md, or pass --allow-no-push to build without push.`,
+    );
+  }
+  const clients = JSON.parse(readFileSync(path, 'utf8')).client ?? [];
+  const packages = clients.map((client) => client.client_info?.android_client_info?.package_name);
+  if (!packages.includes(PACKAGE_NAME)) {
+    throw new Error(`${path} is not for ${PACKAGE_NAME} (found: ${packages.join(', ') || 'none'})`);
   }
 }
 
@@ -396,8 +419,19 @@ async function main() {
     assertSigning();
     const activeEnv = opts.envFile ?? ENV_PATH;
     assertReleaseEnv(activeEnv);
+    if (!opts.allowNoPush) assertFirebaseConfig(activeEnv);
     if (existsSync(ENV_LOCAL_PATH)) {
       assertNoE2eFlags(ENV_LOCAL_PATH);
+    }
+
+    if (
+      opts.skipPrebuild &&
+      !opts.allowNoPush &&
+      !existsSync(join(ROOT, 'android/app/google-services.json'))
+    ) {
+      throw new Error(
+        'android/ was generated without the Firebase config. Run without --skip-prebuild.',
+      );
     }
 
     if (opts.dryRun) {

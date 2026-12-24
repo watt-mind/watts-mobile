@@ -1,7 +1,10 @@
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, sep } from 'node:path';
 
+import { Platform } from 'react-native';
 import { describe, expect, it } from 'vitest';
+
+import { PAGE_SHEET_EDGES } from '@/src/lib/pageSheetEdges';
 
 /** Source scans for mistakes that no other test can see; same approach as `spinnerUsage`. */
 function sourceFiles(dir: string): string[] {
@@ -79,5 +82,20 @@ describe('modules loaded with require()', () => {
       .map(packageOf);
     expect(required).toContain('expo-camera');
     expect([...new Set(required)].filter((name) => !(name in dependencies))).toEqual([]);
+  });
+});
+
+describe('sheets with presentationStyle="pageSheet"', () => {
+  it('leave the top safe area to iOS', () => {
+    const sheets = files.filter(({ source }) =>
+      withoutComments(source).includes('presentationStyle="pageSheet"'),
+    );
+    expect(sheets.length).toBeGreaterThan(5);
+    expect(
+      sheets
+        .filter(({ source }) => !source.includes('edges={PAGE_SHEET_EDGES}'))
+        .map(({ name }) => name),
+    ).toEqual([]);
+    expect(PAGE_SHEET_EDGES).toEqual(Platform.OS === 'ios' ? ['bottom'] : ['top', 'bottom']);
   });
 });

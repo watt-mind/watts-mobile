@@ -10,6 +10,7 @@ import {
   isNonReportingEnvironment,
   shouldDropSentryEvent,
 } from '@/src/lib/sentryFilter';
+import { scrubBreadcrumb, scrubErrorEvent, scrubTransaction } from '@/src/lib/sentryScrub';
 
 /**
  * True for any Metro-served / debug build, regardless of how
@@ -48,6 +49,10 @@ export function initSentry() {
         environment: SENTRY_ENVIRONMENT,
       }).drop
         ? null
-        : event,
+        : scrubErrorEvent(event),
+    beforeBreadcrumb: scrubBreadcrumb,
+    beforeSendTransaction: scrubTransaction,
+    // The iOS SDK records requests too, past `beforeBreadcrumb`. The ones from JS are enough.
+    enableNetworkBreadcrumbs: false,
   });
 }

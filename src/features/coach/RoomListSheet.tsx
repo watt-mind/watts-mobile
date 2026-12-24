@@ -1,14 +1,12 @@
 /* Hallmark · genre: modern-minimal · design-system: docs/DESIGN.md · designed-as-app */
-import { FlatList, Modal, Platform, Pressable, Text, View } from 'react-native';
+import { FlatList, Modal, Pressable, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Skeleton } from '@/src/components/Skeleton';
+import { PAGE_SHEET_EDGES } from '@/src/lib/pageSheetEdges';
 
 import type { ChatRoomSummary } from './types';
 import { dateLocale, t } from '@/src/i18n';
-
-/** pageSheet already clears the status bar; top inset double-pads on iOS. */
-const sheetEdges = Platform.OS === 'ios' ? (['bottom'] as const) : (['top', 'bottom'] as const);
 
 function previewForRoom(room: ChatRoomSummary): string {
   const content = room.lastMessage?.content?.trim();
@@ -62,7 +60,7 @@ export function RoomListSheet({
       presentationStyle="pageSheet"
       onRequestClose={onClose}
     >
-      <SafeAreaView className="flex-1 bg-surface" edges={sheetEdges}>
+      <SafeAreaView className="flex-1 bg-surface" edges={PAGE_SHEET_EDGES}>
         <View className="flex-row items-center justify-between border-b border-border px-5 py-4">
           <Text className="text-xl font-semibold text-text-primary">{t('Chats')}</Text>
           <View className="flex-row items-center gap-3">

@@ -81,6 +81,7 @@ import {
   resolvePhotoSourceLaunch,
 } from '@/src/features/nutrition/photoSourceLaunch';
 import { usePhotoMealSettings } from '@/src/features/nutrition/usePhotoMealSettings';
+import { KeepScreenOpen } from '@/src/features/nutrition/KeepScreenOpen';
 import { NutritionTargetsCard } from '@/src/features/nutrition/NutritionTargetsCard';
 import { hapticError, hapticLight, hapticSuccess } from '@/src/lib/haptics';
 import { SheetKeyboardView } from '@/src/components/SheetKeyboardView';
@@ -532,6 +533,20 @@ function LoggedMealSuccess({
   );
 }
 
+/** A photo whose analysis failed; it stays so that the analysis can run again. */
+function UnanalyzedPhoto({ uri, className = '' }: { uri: string; className?: string }) {
+  return (
+    <View className={`h-40 w-full overflow-hidden rounded-xl ${className}`}>
+      <Image
+        source={{ uri }}
+        style={{ width: '100%', height: '100%' }}
+        resizeMode="cover"
+        accessibilityLabel={t('Captured meal photo')}
+      />
+    </View>
+  );
+}
+
 export function LogMealSheet({
   visible,
   onClose,
@@ -571,6 +586,8 @@ export function LogMealSheet({
   const searchRequestRef = useRef(0);
   /** Monotonic id so only the newest photo-analysis request may apply its estimate. */
   const photoRequestRef = useRef(0);
+  /** Set at once, unlike `isPending`: a second tap must not log the meal twice. */
+  const savingRef = useRef(false);
   /**
    * iOS will drop a Modal presentation while another Modal is still presented or
    * dismissing. Keep exactly one native modal visible and advance from onDismiss.
@@ -699,6 +716,8 @@ export function LogMealSheet({
   };
 
   const handleClose = () => {
+    // Closing now would lose the meal if the request fails.
+    if (savingRef.current) return;
     Keyboard.dismiss();
     resetSheetState();
     onClose();
@@ -777,9 +796,11 @@ export function LogMealSheet({
   };
 
   const enterLogged = async (mealName: string) => {
+    photoRequestRef.current += 1;
     setLoggedMeal({
       name: mealName.trim(),
-      photoUri: capturedPhoto?.uri ?? null,
+      // A photo whose analysis failed is not of this meal.
+      photoUri: mode === 'review' ? (capturedPhoto?.uri ?? null) : null,
       coachInsight: estimateInsight?.trim() || null,
       calories: form.calories,
       protein: form.protein,
@@ -807,6 +828,7 @@ export function LogMealSheet({
   };
 
   const onSubmit = async () => {
+    if (savingRef.current) return;
     if (!quickLogHasContent(form)) {
       hapticError();
       setError(t('Enter a meal name or select a history item.'));
@@ -822,6 +844,7 @@ export function LogMealSheet({
     }
     setError(null);
     const mealName = form.name;
+    savingRef.current = true;
     try {
       const payload = toNutritionUploadPayload(form);
       payload.date = selectedDateYmd;
@@ -831,8 +854,10 @@ export function LogMealSheet({
       const updatedHistory = await saveMealToHistory(toMealHistoryEntry(form));
       setHistoryItems(updatedHistory);
 
+      savingRef.current = false;
       await enterLogged(mealName);
     } catch (err) {
+      savingRef.current = false;
       hapticError();
       setError(friendlyError(err, t('Could not log meal')));
     }
@@ -864,8 +889,10 @@ export function LogMealSheet({
       if (requestId !== photoRequestRef.current) return;
       hapticError();
       setError(friendlyError(err, t('Could not analyze meal photo')));
+      // The photo stays, so that the analysis can run again without a new one.
       setMode('compose');
-      setCapturedPhoto(null);
+      // The form still holds the estimate of the photo that this one replaced.
+      if (mode === 'review') setForm(emptyQuickLogForm());
       setEstimateConfidence(undefined);
       setEstimateInsight(undefined);
       setEstimateItems([]);
@@ -924,7 +951,7 @@ export function LogMealSheet({
       );
       if (!granted) {
         setError(t('Camera permission is required to analyze meal photos.'));
-        setMode('compose');
+        handlePickerDismissedWithoutPhoto();
         return;
       }
       const result = await ImagePicker.launchCameraAsync({
@@ -944,8 +971,7 @@ export function LogMealSheet({
     } catch (err) {
       hapticError();
       setError(friendlyError(err, t('Could not analyze meal photo')));
-      setMode('compose');
-      setCapturedPhoto(null);
+      handlePickerDismissedWithoutPhoto();
     }
   };
 
@@ -961,7 +987,7 @@ export function LogMealSheet({
       );
       if (!granted) {
         setError(t('Photo library permission is required to select meal photos.'));
-        setMode('compose');
+        handlePickerDismissedWithoutPhoto();
         return;
       }
       const result = await ImagePicker.launchImageLibraryAsync({
@@ -979,8 +1005,7 @@ export function LogMealSheet({
     } catch (err) {
       hapticError();
       setError(friendlyError(err, t('Could not analyze meal photo')));
-      setMode('compose');
-      setCapturedPhoto(null);
+      handlePickerDismissedWithoutPhoto();
     }
   };
 
@@ -1113,7 +1138,8 @@ export function LogMealSheet({
           accessibilityLabel={mode === 'logged' ? t('Done') : t('Cancel meal logging')}
           hitSlop={8}
           onPress={handleClose}
-          className="p-1 active:opacity-70"
+          disabled={logMutation.isPending}
+          className={`p-1 active:opacity-70 ${logMutation.isPending ? 'opacity-50' : ''}`}
         >
           <Text
             className={`text-base font-semibold ${
@@ -1274,14 +1300,18 @@ export function LogMealSheet({
         {mode === 'compose' ? (
           presentation === 'screen' ? (
             <View className="flex-1 items-center justify-center px-2 py-12">
-              <View className="h-16 w-16 items-center justify-center rounded-full border border-border bg-card">
-                <AppSymbol
-                  sf="camera.fill"
-                  size={26}
-                  tintColor={theme.brandOnSurface}
-                  fallback="📷"
-                />
-              </View>
+              {capturedPhoto ? (
+                <UnanalyzedPhoto uri={capturedPhoto.uri} />
+              ) : (
+                <View className="h-16 w-16 items-center justify-center rounded-full border border-border bg-card">
+                  <AppSymbol
+                    sf="camera.fill"
+                    size={26}
+                    tintColor={theme.brandOnSurface}
+                    fallback="📷"
+                  />
+                </View>
+              )}
               <Text className="mt-5 text-xl font-semibold text-text-primary">
                 {t('Add a meal photo')}
               </Text>
@@ -1292,8 +1322,16 @@ export function LogMealSheet({
                 <Text className="mt-4 text-center text-sm text-modify">{libraryNotice}</Text>
               ) : null}
               {error ? <Text className="mt-4 text-center text-sm text-danger">{error}</Text> : null}
-              <View className="mt-6 w-full">
+              <View className="mt-6 w-full gap-2.5">
+                {capturedPhoto ? (
+                  <Button
+                    label={t('Try again')}
+                    disabled={logMutation.isPending}
+                    onPress={() => void analyzeCapturedPhoto(capturedPhoto)}
+                  />
+                ) : null}
                 <Button
+                  variant={capturedPhoto ? 'secondary' : 'primary'}
                   label={
                     sourceMode === 'camera'
                       ? t('Take meal photo')
@@ -1301,14 +1339,10 @@ export function LogMealSheet({
                         ? t('Choose meal photo')
                         : t('Choose photo source')
                   }
+                  disabled={logMutation.isPending}
                   onPress={handleChoosePhotoSource}
                 />
-                <Button
-                  label={t('Cancel')}
-                  variant="secondary"
-                  className="mt-2.5"
-                  onPress={handleClose}
-                />
+                <Button label={t('Cancel')} variant="secondary" onPress={handleClose} />
               </View>
             </View>
           ) : (
@@ -1555,14 +1589,18 @@ export function LogMealSheet({
                 </View>
               ) : composeTab === 'photo' ? (
                 <View className="mb-4 items-center rounded-xl border border-border bg-card p-5">
-                  <View className="mb-3 h-12 w-12 items-center justify-center rounded-full bg-border-strong">
-                    <AppSymbol
-                      sf="camera.fill"
-                      size={22}
-                      tintColor={theme.brandOnSurface}
-                      fallback="📷"
-                    />
-                  </View>
+                  {capturedPhoto ? (
+                    <UnanalyzedPhoto uri={capturedPhoto.uri} className="mb-3" />
+                  ) : (
+                    <View className="mb-3 h-12 w-12 items-center justify-center rounded-full bg-border-strong">
+                      <AppSymbol
+                        sf="camera.fill"
+                        size={22}
+                        tintColor={theme.brandOnSurface}
+                        fallback="📷"
+                      />
+                    </View>
+                  )}
                   <Text className="text-base font-bold text-text-primary">
                     {t('Photo Estimate with AI')}
                   </Text>
@@ -1571,9 +1609,25 @@ export function LogMealSheet({
                       'Snap a meal photo or choose from library. Coach Watts will estimate the portion and macros.',
                     )}
                   </Text>
+                  {libraryNotice ? (
+                    <Text className="mt-3 text-center text-xs text-modify">{libraryNotice}</Text>
+                  ) : null}
+                  {error ? (
+                    <Text className="mt-3 text-center text-xs text-danger">{error}</Text>
+                  ) : null}
+                  {capturedPhoto ? (
+                    <Button
+                      label={t('Try again')}
+                      className="mt-4 w-full"
+                      disabled={logMutation.isPending}
+                      onPress={() => void analyzeCapturedPhoto(capturedPhoto)}
+                    />
+                  ) : null}
                   <Button
+                    variant={capturedPhoto ? 'secondary' : 'primary'}
                     label={t('Choose Photo Source')}
-                    className="mt-4 w-full"
+                    className={`w-full ${capturedPhoto ? 'mt-2.5' : 'mt-4'}`}
+                    disabled={logMutation.isPending}
                     onPress={handleChoosePhotoSource}
                   />
                 </View>
@@ -1685,6 +1739,7 @@ export function LogMealSheet({
     // neither the scanner nor the portion calculator is reachable here.
     return (
       <SafeAreaView className="flex-1 bg-surface" edges={['top', 'bottom']}>
+        <KeepScreenOpen active={logMutation.isPending} />
         <View ref={screenContainerRef} className="flex-1 bg-surface px-6 pt-3">
           {content}
         </View>

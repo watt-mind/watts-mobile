@@ -1,5 +1,5 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import {
   clearPersistedQueryCache,
@@ -8,8 +8,11 @@ import {
   shouldPersistQuery,
 } from '../persist';
 
-const PERSIST_KEY = 'watts.reactQuery.v2';
-const LEGACY_PERSIST_KEY = 'watts.reactQuery.v1';
+vi.mock('expo-crypto', () => import('@/src/test/mocks/expo-crypto-aes'));
+vi.mock('@/src/storage/secureStorage', () => import('@/src/test/mocks/secure-storage'));
+
+const PERSIST_KEY = 'watts.reactQuery.v3';
+const LEGACY_PERSIST_KEYS = ['watts.reactQuery.v1', 'watts.reactQuery.v2'];
 
 function query(key: unknown[], status: 'success' | 'pending' | 'error' = 'success') {
   return {
@@ -65,13 +68,13 @@ describe('clearPersistedQueryCache', () => {
       PERSIST_KEY,
       JSON.stringify({ clientState: { queries: [{ queryKey: ['today'] }] } }),
     );
-    await AsyncStorage.setItem(LEGACY_PERSIST_KEY, '{}');
+    for (const key of LEGACY_PERSIST_KEYS) await AsyncStorage.setItem(key, '{}');
     expect(await AsyncStorage.getItem(PERSIST_KEY)).not.toBeNull();
 
     await clearPersistedQueryCache();
 
     expect(await AsyncStorage.getItem(PERSIST_KEY)).toBeNull();
-    expect(await AsyncStorage.getItem(LEGACY_PERSIST_KEY)).toBeNull();
+    for (const key of LEGACY_PERSIST_KEYS) expect(await AsyncStorage.getItem(key)).toBeNull();
   });
 });
 

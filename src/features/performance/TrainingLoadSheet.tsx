@@ -12,6 +12,7 @@ import { formStatusTextClass, mapPmcChartSeries, performanceWebPath, roundLoad }
 import type { PmcPeriodDays } from './types';
 import { usePmcQuery } from './usePmc';
 import { openInstanceWeb } from '@/src/features/account/openInstanceWeb';
+import { PAGE_SHEET_EDGES } from '@/src/lib/pageSheetEdges';
 import { t } from '@/src/i18n';
 
 const PERIODS: PmcPeriodDays[] = [30, 60, 90];
@@ -35,7 +36,7 @@ export function TrainingLoadSheet({ visible, onClose }: { visible: boolean; onCl
       presentationStyle="pageSheet"
       onRequestClose={onClose}
     >
-      <SafeAreaView className="flex-1 bg-surface" edges={['top', 'bottom']}>
+      <SafeAreaView className="flex-1 bg-surface" edges={PAGE_SHEET_EDGES}>
         <View className="flex-row items-start justify-between border-b border-border px-5 py-4">
           <View className="min-w-0 flex-1 pr-3">
             <Text className="text-xl font-semibold text-text-primary">

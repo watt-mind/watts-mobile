@@ -1,11 +1,12 @@
 import * as Sentry from '@sentry/react-native';
 
 import { AuthFlowError, isAuthCancellation } from '@/src/auth/authErrors';
+import { scrubHost } from '@/src/lib/sentryScrub';
 
 function safeInstanceHost(instanceUrl: string | null | undefined): string {
   if (!instanceUrl) return 'unknown';
   try {
-    return new URL(instanceUrl).hostname;
+    return scrubHost(new URL(instanceUrl).hostname);
   } catch {
     return 'invalid';
   }

@@ -85,6 +85,10 @@ export function PushNotificationsBootstrap() {
         } else {
           lastRegistrationStateRef.current = result.state === 'skipped' ? 'skipped' : 'succeeded';
         }
+      } catch (error) {
+        // Offline, for example. The next return to the app tries again.
+        console.warn('Push device registration failed:', error);
+        if (!cancelledRef.current) lastRegistrationStateRef.current = 'failed';
       } finally {
         registrationInFlightRef.current = false;
       }

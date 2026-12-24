@@ -4,6 +4,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { AppSymbol } from '@/src/components/AppSymbol';
 import { Button } from '@/src/components/Button';
+import { PAGE_SHEET_EDGES } from '@/src/lib/pageSheetEdges';
 import { NutritionAccentClasses, NutritionAccents } from '@/src/theme/nutritionAccents';
 
 import { buildMacroExplainModel } from './macroExplain';
@@ -83,7 +84,7 @@ export function NutritionMacroExplainSheet({
       presentationStyle="pageSheet"
       onRequestClose={onClose}
     >
-      <SafeAreaView className="flex-1 bg-surface" edges={['top', 'bottom']}>
+      <SafeAreaView className="flex-1 bg-surface" edges={PAGE_SHEET_EDGES}>
         <ScrollView className="flex-1" contentContainerClassName="px-6 pb-8 pt-5">
           <View className="flex-row items-center justify-between">
             <View className="min-w-0 flex-1 flex-row items-center gap-2 pr-3">

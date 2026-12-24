@@ -66,7 +66,7 @@ describe('content-share', () => {
         headers: {
           'Content-Type': 'application/json',
         },
-        body: JSON.stringify({ type: 'WORKOUT', id: 'act-999' }),
+        body: JSON.stringify({ resourceType: 'WORKOUT', resourceId: 'act-999' }),
       });
       expect(res.token).toBe('tok_abc');
     });

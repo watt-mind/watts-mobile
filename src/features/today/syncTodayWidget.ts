@@ -4,20 +4,28 @@ import { formatDuration } from '@/src/features/today/mapTodayPayload';
 import type { TodayViewModel } from '@/src/features/today/types';
 import { humanizeWorkoutType } from '@/src/lib/humanizeWorkoutType';
 import { t } from '@/src/i18n';
+import type { TodaySessionWidgetProps } from '../../../widgets/TodaySessionWidget';
 
 /** Back to the widget's own placeholder texts, so it shows nothing about the previous account. */
 export async function clearTodayWidget(): Promise<void> {
   if (Platform.OS !== 'ios') return;
   const widget = (await import('../../../widgets/TodaySessionWidget')).default;
-  widget.updateSnapshot({
+  widget.updateSnapshot(emptyWidget());
+}
+
+function emptyWidget(): TodaySessionWidgetProps {
+  return {
     heading: t('TODAY'),
     actionLabel: t('Open Coach Watts'),
     sessionTitle: t('No session loaded'),
     metaLine: '',
-  });
+  };
 }
 
-/** Push Today payload into the iOS home-screen widget (no-op on other platforms). */
+/**
+ * Push Today payload into the iOS home-screen widget (no-op on other platforms). At local
+ * midnight the widget empties itself, so yesterday's session never stands under "Today".
+ */
 export async function syncTodayWidget(data: TodayViewModel | undefined): Promise<void> {
   if (Platform.OS !== 'ios' || !data) return;
   try {
@@ -34,13 +42,19 @@ export async function syncTodayWidget(data: TodayViewModel | undefined): Promise
       : data.action === 'rest'
         ? t('Rest day')
         : '';
-    widget.updateSnapshot({
+    const now = new Date();
+    const midnight = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
+    const today: TodaySessionWidgetProps = {
       heading: t('TODAY'),
       actionLabel: data.actionLabel || (data.action === 'rest' ? t('Rest') : t('Train')),
       sessionTitle:
         planned?.title ?? (data.action === 'rest' ? t('Recovery') : t('No planned workout')),
       metaLine: meta,
-    });
+    };
+    widget.updateTimeline([
+      { date: now, props: today },
+      { date: midnight, props: emptyWidget() },
+    ]);
   } catch {
     // Widget native target missing until rebuild — ignore.
   }

@@ -1,6 +1,7 @@
 /* Hallmark · genre: modern-minimal · design-system: docs/DESIGN.md · designed-as-app */
 import type { ReactNode } from 'react';
 import { Modal, Pressable, ScrollView, useWindowDimensions, View } from 'react-native';
+
 import { t } from '@/src/i18n';
 
 import { SheetKeyboardView } from './SheetKeyboardView';
@@ -11,11 +12,8 @@ type Props = {
   children: ReactNode;
   /** When true, wraps the sheet body for keyboard avoidance (forms). */
   keyboard?: boolean;
-  /**
-   * When false, children render without a ScrollView (native pickers / fixed chrome).
-   * Defaults to true.
-   */
-  scroll?: boolean;
+  /** Stays below the scrolling children, so that it is always in reach. */
+  footer?: ReactNode;
   testID?: string;
 };
 
@@ -28,7 +26,7 @@ export function BottomSheet({
   onClose,
   children,
   keyboard = false,
-  scroll = true,
+  footer,
   testID,
 }: Props) {
   // A percentage would refer to the keyboard wrapper, which is only as tall as the sheet.
@@ -46,13 +44,10 @@ export function BottomSheet({
       >
         <View className="h-1 w-10 rounded-full bg-border-strong" />
       </View>
-      {scroll ? (
-        <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
-          {children}
-        </ScrollView>
-      ) : (
-        children
-      )}
+      <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
+        {children}
+      </ScrollView>
+      {footer}
     </View>
   );
 
