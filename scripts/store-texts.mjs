@@ -82,7 +82,7 @@ export function findProblems() {
           problems.push(`${where}: ${size} ${unit}, the limit is ${limit}`);
         }
       }
-      if (store === 'apple' && /,\s|\s,/.test(texts.keywords)) {
+      if (store === 'apple' && /,\s|\s,/.test(texts.keywords ?? '')) {
         problems.push(`store/${language}/apple/keywords.txt: spaces around commas waste bytes`);
       }
     }
@@ -106,6 +106,7 @@ async function updateGoogle(commit) {
   const auth = new google.auth.GoogleAuth({ keyFile, scopes: [PLAY_SCOPE] });
   const { edits } = google.androidpublisher({ version: 'v3', auth });
   const { data: edit } = await edits.insert({ packageName: APP_ID });
+  if (!edit.id) throw new Error('Google Play returned no edit id');
   const target = { packageName: APP_ID, editId: edit.id };
   let committed = false;
   try {
@@ -141,7 +142,8 @@ async function updateGoogle(commit) {
 }
 
 function appleToken() {
-  const { ASC_KEY_ID: kid, ASC_ISSUER_ID: iss } = process.env;
+  const kid = process.env.ASC_KEY_ID;
+  const iss = process.env.ASC_ISSUER_ID;
   if (!kid || !iss) throw new Error('Set ASC_KEY_ID and ASC_ISSUER_ID');
   const keyPath =
     process.env.ASC_KEY_PATH ??
@@ -191,7 +193,7 @@ async function updateApple(version, commit) {
     'editable app information',
   );
 
-  // Texts are split over two resources; links are copied from English to new languages.
+  // Texts are split over two resources; links are copied from English.
   const parts = [
     {
       type: 'appInfoLocalizations',
@@ -219,8 +221,9 @@ async function updateApple(version, commit) {
     };
     let live = await load();
     const english = live.get('en-US')?.attributes ?? {};
+    const links = Object.fromEntries(link.map((name) => [name, english[name]]));
     for (const [language, { apple: locales }] of Object.entries(STORE_LOCALES)) {
-      const wanted = pick(readTexts(language, 'apple'));
+      const wanted = { ...links, ...pick(readTexts(language, 'apple')) };
       for (const locale of locales) {
         if (!reportChanges(locale, live.get(locale)?.attributes, wanted) || !commit) continue;
         // Adding a language to one resource can make Apple add it to the other.
@@ -233,10 +236,9 @@ async function updateApple(version, commit) {
             attributes: wanted,
           });
         } else {
-          const links = Object.fromEntries(link.map((name) => [name, english[name]]));
           await request(type, 'POST', {
             type,
-            attributes: { ...links, ...wanted, locale },
+            attributes: { ...wanted, locale },
             relationships: { [relation]: { data: { type: parentType, id: parentId } } },
           });
         }
