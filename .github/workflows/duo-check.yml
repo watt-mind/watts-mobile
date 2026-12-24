@@ -50,7 +50,7 @@ jobs:
           set -o pipefail
           pnpm install --frozen-lockfile
           pnpm exec expo prebuild --platform ios
-          workspace=$(ls -d ios/*.xcworkspace)
+          workspace=$(echo ios/*.xcworkspace)
           scheme=$(basename "$workspace" .xcworkspace)
           mkdir -p build-output
           xcodebuild -workspace "$workspace" -scheme "$scheme" -configuration Release \
@@ -61,8 +61,7 @@ jobs:
               tail -60 build-output/xcodebuild.log
               exit 1
             }
-          app=$(ls -d build/Build/Products/Release-iphonesimulator/*.app | head -1)
-          cp -R "$app" build-output/CoachWatts.app
+          cp -R build/Build/Products/Release-iphonesimulator/*.app build-output/CoachWatts.app
 
       - uses: actions/cache/save@v4
         if: steps.cache.outputs.cache-hit != 'true'
