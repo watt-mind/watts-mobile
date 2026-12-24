@@ -11,8 +11,8 @@ The server sends every push through Expo's push service (`server/utils/expo-push
 
 ### Set up Firebase (once)
 
-1. In the [Firebase console](https://console.firebase.google.com), add Firebase to the existing Google Cloud project `coach-watts`. Google Analytics isn't needed.
-2. Add an Android app with the package name `com.coachwatts.app`. Download `google-services.json` to `credentials/android/`. Skip the other steps of the wizard: the Expo config does them.
+1. In the [Firebase console](https://console.firebase.google.com), open the project `coach-watts-push` (created 2026-12-24, free Spark plan, separate from the Google Cloud project `coach-watts`). Google Analytics and Gemini are off; push doesn't need them.
+2. The Android app `com.coachwatts.app` is registered there. Under **Project settings → General**, download `google-services.json` to `credentials/android/`. The Expo config does the other steps that Firebase lists.
 3. Under **Project settings → Service accounts**, choose **Generate new private key**.
 4. In the [Expo dashboard](https://expo.dev/accounts/hdkillers-team/projects/coach-watts-app/credentials), open Android → `com.coachwatts.app` → **FCM V1 service account key**, and upload that key. Then delete the downloaded file, or keep it in the password manager.
 
