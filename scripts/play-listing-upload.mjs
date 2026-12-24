@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * Upload Play Store listing graphics (icon, feature graphic, phone screenshots)
- * via the Play Developer API. Text metadata is assumed already saved in Console.
+ * via the Play Developer API. The texts are sent by store-texts.mjs.
  *
  * Usage:
  *   node scripts/play-listing-upload.mjs [--dry-run] [--screenshots-only]
@@ -32,28 +32,6 @@ const PHONE_SCREENSHOTS = [
 ];
 
 const PHONE_SCREENSHOT_SIZE = { width: 1080, height: 1920 };
-
-const SHORT_DESCRIPTION =
-  'AI endurance coach companion: today\u2019s session, wellness, fueling & coach chat.';
-
-const FULL_DESCRIPTION = `Coach Watts is your AI-powered endurance coaching companion for athletes training with power, heart rate, and pace.
-
-Activate on your phone, set a goal, get a lightweight training plan, and see your first insight. Then run the daily loop: Today\u2019s recommendation, quick wellness and recovery logging, nutrition quick-log, and real-time Coach chat\u2014synced with your Coach Watts account on coachwatts.com.
-
-WHAT YOU CAN DO
-\u2022 See today\u2019s session recommendation and planned workouts
-\u2022 Log wellness, recovery context, and nutrition
-\u2022 Chat with your AI coach (text, photos, dictation)
-\u2022 Connect Apple Health or Health Connect (optional) to prefill check-ins and sync workouts
-\u2022 Receive coaching notifications when enabled
-
-BUILT FOR ENDURANCE ATHLETES
-Coach Watts is a training companion\u2014not a medical device. It does not diagnose, treat, or prevent disease. Deep plan editing, analytics, teams, and billing administration stay on the web.
-
-Sign in with Google or Apple via OAuth in your system browser. Works with the hosted Coach Watts service at coachwatts.com.
-
-Privacy: https://coachwatts.com/privacy
-Support: support@coachwatts.com`;
 
 function readPngSize(filePath) {
   const buffer = readFileSync(filePath);
@@ -113,10 +91,6 @@ async function main() {
       console.log('  featureGraphic:', featurePath);
     }
     for (const f of PHONE_SCREENSHOTS) console.log('  phoneScreenshot:', join(LISTING_DIR, f));
-    if (!screenshotsOnly) {
-      console.log('  shortDescription:', SHORT_DESCRIPTION);
-      console.log('  fullDescription length:', FULL_DESCRIPTION.length);
-    }
     return;
   }
 
@@ -137,21 +111,6 @@ async function main() {
   if (!editId) throw new Error('edits.insert returned no edit id');
 
   try {
-    if (!screenshotsOnly) {
-      console.log('Updating listing text…');
-      await play.edits.listings.update({
-        packageName: PACKAGE_NAME,
-        editId,
-        language: LANGUAGE,
-        requestBody: {
-          language: LANGUAGE,
-          title: 'Coach Watts',
-          shortDescription: SHORT_DESCRIPTION,
-          fullDescription: FULL_DESCRIPTION,
-        },
-      });
-    }
-
     const uploadImage = async (imageType, filePath) => {
       console.log(`  upload ${imageType}: ${filePath}`);
       await play.edits.images.upload({

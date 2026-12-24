@@ -35,8 +35,11 @@ function show() {
 
 afterEach(() => onlineManager.setOnline(true));
 
-it('does not claim that nothing was logged when the day could not be loaded offline', async () => {
-  onlineManager.setOnline(false);
+it.each([
+  ['offline', false],
+  ['with an unreachable server', true],
+])('says that the day could not be loaded %s', async (_case, online) => {
+  onlineManager.setOnline(online);
   fetchTodayNutrition.mockRejectedValue(new TypeError('Network request failed'));
   show();
   expect(await screen.findByText('Could not load nutrition', {}, { timeout: 4000 })).toBeTruthy();

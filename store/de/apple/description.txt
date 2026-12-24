@@ -1,0 +1,15 @@
+Coach Watts ist dein KI-gestützter Ausdauercoach für alle, die mit Leistung, Herzfrequenz und Pace trainieren. Setz dir ein Ziel, erhalte einen schlanken Trainingsplan, der zu dir passt, und sieh in wenigen Minuten deine erste Erkenntnis – alles synchron mit deinem Coach-Watts-Konto im Web.
+
+Nach der Einrichtung begleitet dich die App durch den Tag:
+
+• Heute – deine empfohlene Einheit und alles, was schon geplant ist, auf einen Blick
+• Tagebuch – schnelle Check-ins zu Wellness, Erholung und Ernährung
+• Coach – chatte mit deinem KI-Coach und hol dir Rat in Echtzeit
+• Verbinden – synchronisiere dein Coach-Watts-Konto und auf Wunsch Apple Health und deine liebsten Fitness-Apps
+• Mitteilungen – Erinnerungen zur richtigen Zeit, damit du deinem Plan treu bleibst
+
+Coach Watts nutzt Google Gemini für seine KI-Antworten. Die App bittet dich um Erlaubnis, bevor sie Daten weitergibt, und du kannst die Erlaubnis jederzeit widerrufen.
+
+Die App ergänzt die Web-Plattform auf coachwatts.com. Dort findest du mehr Möglichkeiten zum Bearbeiten deines Plans, ausführliche Analysen und weitere Coaching-Werkzeuge. Melde dich sicher über den Browser mit deinem Coach-Watts-Konto an oder erstelle ein neues. Die App speichert keine Passwörter.
+
+Coach Watts ist kein Medizinprodukt und bietet keine medizinische Beratung, Diagnose oder Behandlung. Wende dich bei gesundheitlichen Fragen immer an medizinisches Fachpersonal.
