@@ -1,0 +1,30 @@
+Coach Watts is je AI-coach voor wielrennen, hardlopen, triatlon en andere duursporten.
+
+Activeer je atletenprofiel, bekijk je dagelijkse trainingsadvies, leg je welzijn en herstel vast, houd je voeding rond trainingen bij en chat rechtstreeks met je AI-coach – allemaal op je telefoon.
+
+BELANGRIJKSTE FUNCTIES
+
+• TRAININGSADVIES VOOR VANDAAG
+Bekijk de aanbevolen sessie voor vandaag, afgestemd op je vermoeidheid, slaapkwaliteit, recente trainingsbelasting en herstel.
+
+• TRAININGSPLAN DAT ZICH AANPAST
+Bekijk je huidige trainingsblok, geplande trainingen en komende doelevenementen. Pas je trainingen onderweg aan of plan ze opnieuw.
+
+• CHECK-IN VOOR WELZIJN EN HERSTEL
+Leg dagelijks je slaapkwaliteit, paraatheid, gevoel, vermoeidheid en alles wat je herstel beïnvloedt vast (ziekte, stress, verstoorde slaap), zodat je AI-coach het hele plaatje kent.
+
+• SYNCHRONISATIE MET HEALTH CONNECT
+Synchroniseer als je wilt je dagelijkse welzijnsgegevens (slaap, rusthartslag, HRV, gewicht, stappen, actieve calorieën) en trainingen (verloop van hartslag, vermogen, cadans en snelheid, en gps-routes) vanuit Health Connect rechtstreeks met je Coach Watts-account.
+
+• CHAT MET JE AI-COACH
+Stel je coach vragen over het uitvoeren van een training, je tempo-indeling, je voedingsplanning of het aanpassen van je herstel.
+
+• VOEDINGSLOG
+Schat snel in hoeveel koolhydraten en energie je binnenkrijgt bij belangrijke trainingen en op gewone dagen.
+
+Coach Watts gebruikt Google Gemini voor de AI-antwoorden. De app vraagt je toestemming voordat er gegevens worden gedeeld, en je kunt die toestemming altijd intrekken.
+
+Wat je op het web vindt: uitgebreide analyses, eigen plansjablonen en teambeheer staan op coachwatts.com.
+
+DISCLAIMER
+Coach Watts is een hulpmiddel voor je duurtraining en geen medisch hulpmiddel. De app stelt geen diagnoses en behandelt, voorkomt of geneest geen ziekten of medische aandoeningen.

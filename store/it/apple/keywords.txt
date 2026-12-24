@@ -1,0 +1,1 @@
+allenamento,ciclismo,corsa,running,triathlon,maratona,potenza,cardio,piano,recupero,ftp,bici
