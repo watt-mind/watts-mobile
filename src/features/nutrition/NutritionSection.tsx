@@ -44,7 +44,7 @@ import {
   type NutritionLoggedItem,
   type NutritionQuickLogForm,
 } from './types';
-import { t, tn } from '@/src/i18n';
+import { t, tn, tTerm } from '@/src/i18n';
 
 const COLLAPSED_ENTRIES = 3;
 
@@ -157,7 +157,7 @@ function MacroTile({
     <>
       <View className="flex-row items-center justify-between">
         <Text className="text-[10px] font-bold uppercase tracking-wider text-text-muted">
-          {label}
+          {tTerm(label)}
         </Text>
         {pct != null ? (
           <Text className="text-[10px] font-semibold text-text-muted">{pct}%</Text>
@@ -180,7 +180,7 @@ function MacroTile({
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={t('{label} analysis', { label })}
+      accessibilityLabel={t('{label} analysis', { label: tTerm(label) })}
       className="flex-1 rounded-xl border border-border bg-card p-3 active:opacity-80"
       onPress={() => {
         hapticLight();
