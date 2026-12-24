@@ -28,8 +28,10 @@ export function WeekGlanceStrip({ planned }: WeekGlanceStripProps) {
   });
 
   if (state.status === 'loading') {
+    // The key gives the loaded week new views. Without it the placeholder's gray background and
+    // fixed height stay on the row of days.
     return (
-      <View className="mt-8">
+      <View key="loading" className="mt-8">
         <SectionHeader title={t('This week')} />
         <View className="mt-2 h-4 w-40 animate-pulse rounded bg-border" />
         <View className="mt-3 h-8 animate-pulse rounded bg-border/60" />
