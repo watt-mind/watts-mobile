@@ -1,0 +1,15 @@
+Coach Watts est votre compagnon d’entraînement d’endurance propulsé par l’IA, pour les athlètes qui s’entraînent à la puissance, à la fréquence cardiaque et à l’allure. Fixez votre objectif, recevez un plan d’entraînement simple et adapté à votre profil, et découvrez votre première analyse en quelques minutes. Tout est synchronisé avec votre compte Coach Watts sur le web.
+
+Une fois configurée, l’application vous accompagne chaque jour :
+
+• Aujourd’hui : votre séance recommandée et ce qui est déjà planifié, en un coup d’œil
+• Journal : des check-ins rapides sur votre bien-être, votre récupération et votre nutrition
+• Coach : échangez avec votre coach IA et recevez des conseils en temps réel
+• Connexions : synchronisez votre compte Coach Watts et, si vous le souhaitez, Apple Health et vos applications de sport préférées
+• Notifications : des rappels au bon moment pour suivre votre plan
+
+Coach Watts utilise Google Gemini pour ses réponses IA. L’application vous demande votre autorisation avant de partager des données, et vous pouvez la retirer à tout moment.
+
+L’application complète la plateforme web Coach Watts sur coachwatts.com, où vous trouverez davantage d’options pour modifier votre plan, des analyses approfondies et des outils de coaching. Connectez-vous en toute sécurité dans le navigateur avec votre compte Coach Watts, ou créez-en un. L’application n’enregistre aucun mot de passe.
+
+Coach Watts n’est pas un dispositif médical et ne fournit ni avis médical, ni diagnostic, ni traitement. Pour toute question médicale, consultez toujours un professionnel qualifié.

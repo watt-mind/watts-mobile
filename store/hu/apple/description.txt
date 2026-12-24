@@ -1,0 +1,15 @@
+A Coach Watts AI-alapú edzőtárs állóképességi sportolóknak, akik teljesítmény, pulzus és tempó alapján edzenek. Tűzz ki egy célt, kapj egy egyszerű, rád szabott edzéstervet, és perceken belül nézd meg az első elemzésedet – mindez szinkronban van a webes Coach Watts-fiókoddal.
+
+A beállítás után az alkalmazás minden nap veled van:
+
+• Ma – az ajánlott edzésed és minden, ami már be van tervezve, egy pillantásra
+• Napló – gyors check-in a közérzetedről, a regenerációdról és a táplálkozásodról
+• Edző – csevegj az AI-edződdel, és kapj valós idejű tanácsokat
+• Csatlakoztatás – szinkronizáld a Coach Watts-fiókodat, és ha szeretnéd, az Apple Healtht és a kedvenc sportalkalmazásaidat is
+• Értesítések – emlékeztetők a megfelelő időben, hogy tartani tudd a tervedet
+
+A Coach Watts a Google Gemini segítségével készíti az AI-válaszokat. Az alkalmazás engedélyt kér, mielőtt adatokat osztana meg, és ezt az engedélyt bármikor visszavonhatod.
+
+Az alkalmazás a coachwatts.com webes felületét egészíti ki, ahol részletesebben szerkesztheted a tervedet, és mélyebb elemzéseket és további edzői eszközöket találsz. Jelentkezz be biztonságosan, böngészőn keresztül a meglévő Coach Watts-fiókoddal, vagy hozz létre egy újat. Az alkalmazás nem tárol jelszavakat.
+
+A Coach Watts nem orvostechnikai eszköz, és nem ad orvosi tanácsot, diagnózist vagy kezelést. Egészségügyi kérdésekben mindig fordulj szakemberhez.

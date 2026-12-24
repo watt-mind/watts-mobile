@@ -1,0 +1,30 @@
+Coach Watts es tu compañero de entrenamiento de resistencia con IA para ciclismo, carrera a pie, triatlón y otros deportes de resistencia.
+
+Activa tu perfil de atleta, consulta tu recomendación de entrenamiento diaria, registra tu bienestar y tu recuperación, controla la nutrición de tus entrenamientos y chatea directamente con tu entrenador de IA, todo desde el móvil.
+
+FUNCIONES PRINCIPALES
+
+• RECOMENDACIÓN DE ENTRENAMIENTO PARA HOY
+Consulta la sesión recomendada para hoy según tu fatiga actual, la calidad de tu sueño, la carga de tus últimos entrenamientos y tu recuperación.
+
+• PLAN DE ENTRENAMIENTO ADAPTATIVO
+Consulta tu bloque de entrenamiento actual, los entrenamientos planificados y tus próximos eventos objetivo. Adapta o replanifica tus entrenamientos estés donde estés.
+
+• CHECK-IN DE BIENESTAR Y RECUPERACIÓN
+Registra cada día la calidad del sueño, la disposición, las sensaciones, la fatiga y lo que afecta a tu recuperación (enfermedad, estrés, sueño interrumpido) para que tu entrenador de IA tenga el contexto completo.
+
+• SINCRONIZACIÓN CON SALUD CONNECT (HEALTH CONNECT)
+Si quieres, sincroniza tus datos diarios de bienestar (sueño, frecuencia cardíaca en reposo, HRV, peso, pasos, calorías activas) y tus entrenamientos (registros de frecuencia cardíaca, potencia, cadencia y velocidad, y rutas GPS) desde Salud Connect directamente con tu cuenta de Coach Watts.
+
+• CHAT CON EL ENTRENADOR DE IA
+Pregunta a tu entrenador cómo ejecutar un entrenamiento, qué estrategia de ritmo seguir, cómo planificar tu nutrición o cómo ajustar tu recuperación.
+
+• REGISTRO DE NUTRICIÓN
+Calcula de forma rápida y aproximada los carbohidratos y la energía que tomas en los entrenamientos clave y en el día a día.
+
+Coach Watts usa Google Gemini para sus respuestas de IA. La app te pide permiso antes de compartir datos y puedes retirarlo en cualquier momento.
+
+Alcance de la app: los análisis en profundidad, las plantillas de planes personalizadas y la gestión de equipos están en la web, en coachwatts.com.
+
+AVISO
+Coach Watts es un compañero de entrenamiento de resistencia, no un producto sanitario. No diagnostica, trata, previene ni cura ninguna enfermedad o afección médica.
