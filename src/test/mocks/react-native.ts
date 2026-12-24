@@ -4,7 +4,10 @@
  */
 export * from 'react-native-web';
 
-const OS = process.env.TEST_PLATFORM === 'android' ? 'android' : 'ios';
+const OS = process.env.TEST_PLATFORM;
+if (OS !== 'ios' && OS !== 'android') {
+  throw new Error(`TEST_PLATFORM must be ios or android, got ${OS}`);
+}
 
 type PlatformChoices<T> = { ios?: T; android?: T; native?: T; default?: T };
 

@@ -593,7 +593,10 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 }
 
 function firstText(...values: unknown[]): string | undefined {
-  return values.find((value): value is string => typeof value === 'string' && value !== '');
+  const found = values.find(
+    (value) => (typeof value === 'string' && value !== '') || typeof value === 'number',
+  );
+  return found === undefined ? undefined : String(found);
 }
 
 function positiveNumber(value: unknown): number | undefined {
