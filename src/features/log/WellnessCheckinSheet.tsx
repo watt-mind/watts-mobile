@@ -30,6 +30,7 @@ import { WellnessScoreCard } from '@/src/features/log/WellnessScoreCard';
 import { localDateYmd } from '@/src/lib/date';
 import { hapticError, hapticLight, hapticSuccess } from '@/src/lib/haptics';
 import { useKeyboardSheetInset } from '@/src/hooks/useKeyboardSheetInset';
+import { useScrollToFocusedField } from '@/src/hooks/useScrollToFocusedField';
 import { useThemeColors } from '@/src/theme/useThemeColors';
 
 import type { WeightUnits } from '@/src/features/profile/types';
@@ -60,14 +61,9 @@ export function WellnessCheckinSheet({
   weightUnitLabel = t('kg'),
 }: WellnessCheckinSheetProps) {
   const theme = useThemeColors();
-  const keyboardInset = useKeyboardSheetInset();
-  const scrollRef = useRef<ScrollView>(null);
-  // The typed fields are the last ones, and the shrunken sheet would leave them out of view.
-  useEffect(() => {
-    if (keyboardInset === 0) return;
-    const frame = requestAnimationFrame(() => scrollRef.current?.scrollToEnd({ animated: true }));
-    return () => cancelAnimationFrame(frame);
-  }, [keyboardInset]);
+  const keyboardInset = useKeyboardSheetInset({ hasSafeArea: false });
+  // The typed fields come last, and the shrunken sheet would leave them out of view.
+  const { scrollRef, contentRef } = useScrollToFocusedField(keyboardInset);
   const saveMutation = useSaveWellnessCheckin();
   const wasVisibleRef = useRef(false);
   const offlineCloseTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -248,81 +244,83 @@ export function WellnessCheckinSheet({
           </View>
 
           <ScrollView ref={scrollRef} keyboardShouldPersistTaps="handled" className="flex-shrink">
-            {/* Health Sync Trigger */}
-            <Pressable
-              hitSlop={{ top: 6, bottom: 6 }}
-              accessibilityRole="button"
-              accessibilityLabel={t('Prefill from Health')}
-              className="mb-1 mt-2 self-start rounded-full border border-border bg-card px-3 py-1.5 active:opacity-70"
-              disabled={healthBusy}
-              onPress={() => void onPrefillFromHealth()}
-            >
-              <Text className="text-xs font-semibold text-brand">
-                {healthBusy ? t('Reading Health…') : t('⚡ Prefill from Health Sync')}
-              </Text>
-            </Pressable>
-            {healthHint ? (
-              <Text className="mb-2 text-xs text-text-muted" accessibilityLiveRegion="polite">
-                {healthHint}
-              </Text>
-            ) : null}
-
-            <WellnessScoreCard
-              label={t('Mood')}
-              help={getMoodLabel(values.mood ?? 5)}
-              value={values.mood}
-              tintColor={theme.brandOnSurface}
-              onChange={updateSubjective('mood')}
-            />
-            <WellnessScoreCard
-              label={t('Stress')}
-              help={getStressLabel(values.stress ?? 5)}
-              value={values.stress}
-              tintColor={theme.modifyOnSurface}
-              onChange={updateSubjective('stress')}
-            />
-            <WellnessScoreCard
-              label={t('Fatigue')}
-              help={getFatigueHelp(values.fatigue ?? 5)}
-              value={values.fatigue}
-              tintColor={theme.textMuted}
-              onChange={updateSubjective('fatigue')}
-            />
-            <WellnessScoreCard
-              label={t('Soreness')}
-              help={getSorenessHelp(values.soreness ?? 5)}
-              value={values.soreness}
-              tintColor={theme.dangerOnSurface}
-              onChange={updateSubjective('soreness')}
-            />
-
-            <SleepDurationInput
-              value={values.sleepHours}
-              isAutoSynced={sleepAutoSynced}
-              onChangeText={updateField('sleepHours')}
-            />
-
-            <WeightInput
-              value={values.weight}
-              unitLabel={weightUnitLabel}
-              isAutoSynced={weightAutoSynced}
-              onChangeText={updateField('weight')}
-            />
-
-            {error ? (
-              <Text accessibilityLiveRegion="polite" className="mt-3 text-xs text-danger">
-                {error}
-              </Text>
-            ) : null}
-            {saveNotice ? (
-              <Text
-                accessibilityLiveRegion="polite"
-                testID="wellness-checkin-saved"
-                className="mt-3 text-xs text-brand"
+            <View ref={contentRef} collapsable={false}>
+              {/* Health Sync Trigger */}
+              <Pressable
+                accessibilityRole="button"
+                hitSlop={{ top: 6, bottom: 6 }}
+                accessibilityLabel={t('Prefill from Health')}
+                className="mb-1 mt-2 self-start rounded-full border border-border bg-card px-3 py-1.5 active:opacity-70"
+                disabled={healthBusy}
+                onPress={() => void onPrefillFromHealth()}
               >
-                {saveNotice}
-              </Text>
-            ) : null}
+                <Text className="text-xs font-semibold text-brand">
+                  {healthBusy ? t('Reading Health…') : t('⚡ Prefill from Health Sync')}
+                </Text>
+              </Pressable>
+              {healthHint ? (
+                <Text accessibilityLiveRegion="polite" className="mb-2 text-xs text-text-muted">
+                  {healthHint}
+                </Text>
+              ) : null}
+
+              <WellnessScoreCard
+                label={t('Mood')}
+                help={getMoodLabel(values.mood ?? 5)}
+                value={values.mood}
+                tintColor={theme.brandOnSurface}
+                onChange={updateSubjective('mood')}
+              />
+              <WellnessScoreCard
+                label={t('Stress')}
+                help={getStressLabel(values.stress ?? 5)}
+                value={values.stress}
+                tintColor={theme.modifyOnSurface}
+                onChange={updateSubjective('stress')}
+              />
+              <WellnessScoreCard
+                label={t('Fatigue')}
+                help={getFatigueHelp(values.fatigue ?? 5)}
+                value={values.fatigue}
+                tintColor={theme.textMuted}
+                onChange={updateSubjective('fatigue')}
+              />
+              <WellnessScoreCard
+                label={t('Soreness')}
+                help={getSorenessHelp(values.soreness ?? 5)}
+                value={values.soreness}
+                tintColor={theme.dangerOnSurface}
+                onChange={updateSubjective('soreness')}
+              />
+
+              <SleepDurationInput
+                value={values.sleepHours}
+                isAutoSynced={sleepAutoSynced}
+                onChangeText={updateField('sleepHours')}
+              />
+
+              <WeightInput
+                value={values.weight}
+                unitLabel={weightUnitLabel}
+                isAutoSynced={weightAutoSynced}
+                onChangeText={updateField('weight')}
+              />
+
+              {error ? (
+                <Text accessibilityLiveRegion="polite" className="mt-3 text-xs text-danger">
+                  {error}
+                </Text>
+              ) : null}
+              {saveNotice ? (
+                <Text
+                  accessibilityLiveRegion="polite"
+                  testID="wellness-checkin-saved"
+                  className="mt-3 text-xs text-brand"
+                >
+                  {saveNotice}
+                </Text>
+              ) : null}
+            </View>
           </ScrollView>
 
           {/* Sticky CTA — stays in the a11y tree / viewport for Maestro (Modal ScrollView is opaque to scrollUntilVisible). */}

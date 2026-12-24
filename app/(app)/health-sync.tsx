@@ -382,7 +382,7 @@ export default function HealthSyncSettingsScreen() {
                         granted={!!authStatus.details?.heartGranted}
                       />
                       <PermissionRow
-                        title="Calories"
+                        title={t('Calories')}
                         granted={!!authStatus.details?.caloriesGranted}
                       />
                       <PermissionRow

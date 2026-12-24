@@ -169,7 +169,7 @@ function EditForm({
       <View className="flex-row gap-2">
         <View className="flex-1">
           <Field
-            label="Calories"
+            label={t('Calories')}
             value={calories}
             onChangeText={setCalories}
             keyboardType="decimal-pad"
