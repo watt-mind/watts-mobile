@@ -40,7 +40,7 @@ export class AuthFlowError extends Error {
   readonly code: AuthFlowErrorCode;
   readonly stage: AuthFlowStage;
   readonly recoverable: boolean;
-  readonly cause?: unknown;
+  override readonly cause?: unknown;
 
   constructor(params: {
     code: AuthFlowErrorCode;

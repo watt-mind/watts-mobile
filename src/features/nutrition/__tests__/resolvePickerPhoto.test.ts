@@ -1,5 +1,12 @@
 import { describe, expect, it, vi } from 'vitest';
 
+vi.mock('expo-file-system', () => ({
+  File: class {
+    constructor(private readonly uri: string) {}
+    base64 = async () => `contents of ${this.uri}`;
+  },
+}));
+
 import { resolvePickerPhoto } from '../resolvePickerPhoto';
 
 describe('resolvePickerPhoto', () => {
@@ -20,6 +27,11 @@ describe('resolvePickerPhoto', () => {
       mimeType: 'image/jpeg',
     });
     expect(readBase64).not.toHaveBeenCalled();
+  });
+
+  it('reads the file itself when no reader is given', async () => {
+    const photo = await resolvePickerPhoto({ uri: 'file:///tmp/meal.jpg' });
+    expect(photo?.base64).toBe('contents of file:///tmp/meal.jpg');
   });
 
   it('reads base64 from uri when picker omits it', async () => {

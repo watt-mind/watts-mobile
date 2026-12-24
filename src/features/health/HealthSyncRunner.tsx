@@ -39,8 +39,8 @@ export function HealthSyncRunner() {
     };
 
     maybeSync();
-    void loadHealthSyncPreferences().then((prefs) => {
-      if (prefs.syncEnabled) return registerHealthSyncBackgroundTask();
+    void loadHealthSyncPreferences().then(async (prefs) => {
+      if (prefs.syncEnabled) await registerHealthSyncBackgroundTask();
     });
 
     const onChange = (next: AppStateStatus) => {

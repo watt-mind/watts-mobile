@@ -17,8 +17,6 @@ export type FirstRunActivationCompanionProps = {
   variant?: 'card' | 'full';
   /** Custom handler for Health Sync / Wearable connection */
   onConnectHealth?: () => void;
-  /** Custom handler for Connected Apps */
-  onConnectApps?: () => void;
   /** Custom handler for Logging first workout / check-in */
   onLogActivity?: () => void;
   /** Custom handler for Asking Coach Watts */
@@ -40,7 +38,6 @@ export function FirstRunActivationCompanion({
   subtitle = 'Your personalized AI endurance coach is ready. Connect your health data or log an activity to unlock real-time recovery, strain, and workout guidance.',
   variant = 'card',
   onConnectHealth,
-  onConnectApps,
   onLogActivity,
   onAskCoach,
   hideIfHasData = true,
@@ -62,15 +59,6 @@ export function FirstRunActivationCompanion({
       onConnectHealth();
     } else {
       router.push(APP_HREFS.settingsHealth as Href);
-    }
-  };
-
-  const handleConnectApps = () => {
-    hapticLight();
-    if (onConnectApps) {
-      onConnectApps();
-    } else {
-      router.push(APP_HREFS.settingsConnectedApps as Href);
     }
   };
 

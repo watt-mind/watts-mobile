@@ -43,7 +43,7 @@ let logHandlerRegistered = false;
 function setupLogLevel(): void {
   if (__DEV__ && !logHandlerRegistered) {
     logHandlerRegistered = true;
-    Purchases.setLogLevel(LOG_LEVEL.WARN);
+    void Purchases.setLogLevel(LOG_LEVEL.WARN);
     Purchases.setLogHandler((logLevel, message) => {
       if (logLevel === LOG_LEVEL.ERROR || logLevel === LOG_LEVEL.WARN) {
         console.warn('[RevenueCat]', message);

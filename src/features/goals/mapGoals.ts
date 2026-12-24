@@ -1,4 +1,4 @@
-import { localDateKey } from '@/src/lib/date';
+import { localDateFromYmd, localDateKey } from '@/src/lib/date';
 
 import type { GoalApi, GoalDetail, GoalGlance, GoalLinkedEvent } from './types';
 
@@ -66,8 +66,7 @@ function asDateLabel(value: unknown): string | null {
   if (value == null || value === '') return null;
   const key = localDateKey(value instanceof Date ? value : String(value));
   if (!key) return null;
-  const [y, m, d] = key.split('-').map(Number);
-  const local = new Date(y, m - 1, d);
+  const local = localDateFromYmd(key);
   if (Number.isNaN(local.getTime())) return null;
   return local.toLocaleDateString(undefined, {
     weekday: 'short',

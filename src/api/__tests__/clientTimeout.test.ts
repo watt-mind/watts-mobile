@@ -87,7 +87,7 @@ describe('apiFetch request timeout / abort (CW-459)', () => {
     await pending;
 
     expect(seen).toHaveLength(1);
-    expect(seen[0].signal).toBeInstanceOf(AbortSignal);
+    expect(seen[0]?.signal).toBeInstanceOf(AbortSignal);
   });
 
   it('still aborts when a caller-supplied signal fires before the timeout', async () => {

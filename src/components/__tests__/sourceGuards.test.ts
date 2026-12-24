@@ -74,7 +74,7 @@ describe('modules loaded with require()', () => {
       .flatMap(({ source }) => [
         ...withoutComments(source).matchAll(/\brequire\(\s*'([^'./][^']*)'\s*\)/g),
       ])
-      .map(([, specifier]) => specifier)
+      .map(([, specifier = '']) => specifier)
       .filter((specifier) => !specifier.startsWith('@/'))
       .map(packageOf);
     expect(required).toContain('expo-camera');

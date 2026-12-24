@@ -223,8 +223,8 @@ export default function LogScreen() {
       });
     }
 
-    if (measurementsData && measurementsData.latestByMetric.length > 0) {
-      const topMeasurement = measurementsData.latestByMetric[0];
+    const topMeasurement = measurementsData?.latestByMetric[0];
+    if (topMeasurement) {
       entries.push({
         id: `measurement-${topMeasurement.id}`,
         time: 'Latest',
@@ -526,10 +526,6 @@ export default function LogScreen() {
         {/* Modal Action Sheets */}
         <LogMealSheet
           visible={mealSheetOpen}
-          onOpenPhotoFlow={() => {
-            setMealSheetOpen(false);
-            router.push('/(app)/(tabs)/log/photo-meal' as Href);
-          }}
           onClose={() => {
             setMealSheetOpen(false);
             router.setParams({ action: undefined, t: undefined });

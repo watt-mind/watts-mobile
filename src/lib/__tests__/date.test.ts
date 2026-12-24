@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import {
   dateKeysInRange,
+  localDateFromYmd,
   localDateKey,
   localDateYmd,
   nextMondayYmd,
@@ -281,10 +282,27 @@ describe('nextMondayYmd (CW-355)', () => {
     for (const tz of CRITICAL_TIME_ZONES) {
       withTimeZone(tz, () => {
         for (const from of [new Date(2026, 2, 6, 12), new Date(2026, 9, 30, 12)]) {
-          const [y, m, d] = nextMondayYmd(from).split('-').map(Number);
-          expect(new Date(y, m - 1, d).getDay()).toBe(1);
+          expect(localDateFromYmd(nextMondayYmd(from)).getDay()).toBe(1);
         }
       });
     }
+  });
+});
+
+describe('localDateFromYmd', () => {
+  it('is local midnight of that day in every critical zone', () => {
+    for (const tz of CRITICAL_TIME_ZONES) {
+      withTimeZone(tz, () => {
+        const date = localDateFromYmd('2026-07-30');
+        expect([date.getFullYear(), date.getMonth(), date.getDate(), date.getHours()]).toEqual([
+          2026, 6, 30, 0,
+        ]);
+      });
+    }
+  });
+
+  it('is an Invalid Date when a part is missing', () => {
+    expect(localDateFromYmd('2026-07').getTime()).toBeNaN();
+    expect(localDateFromYmd('').getTime()).toBeNaN();
   });
 });

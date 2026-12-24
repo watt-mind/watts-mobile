@@ -1,4 +1,4 @@
-import { dateKeysInRange, localDateKey } from '@/src/lib/date';
+import { dateKeysInRange, localDateFromYmd, localDateKey } from '@/src/lib/date';
 
 import type {
   GroceryItemView,
@@ -69,8 +69,7 @@ export function mapNutritionMeal(meal: NutritionPlanMealApi): NutritionPlanMealV
 }
 
 function weekdayLabelForKey(dateKey: string): string {
-  const [y, m, d] = dateKey.split('-').map(Number);
-  const date = new Date(y, m - 1, d);
+  const date = localDateFromYmd(dateKey);
   return date.toLocaleDateString(undefined, {
     weekday: 'short',
     month: 'short',

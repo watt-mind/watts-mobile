@@ -69,8 +69,8 @@ export async function saveMealToHistory(meal: {
     let updated: UserMealHistoryItem[];
     const now = new Date().toISOString();
 
-    if (matchIndex >= 0) {
-      const match = existing[matchIndex];
+    const match = existing[matchIndex];
+    if (match) {
       const updatedMatch: UserMealHistoryItem = {
         ...match,
         name: nameTrimmed, // preserve latest capitalization

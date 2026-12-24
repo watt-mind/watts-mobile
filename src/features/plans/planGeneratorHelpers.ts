@@ -223,7 +223,7 @@ export function mergeAvailability(
               ? { ...slot, activityTypes: [...slot.activityTypes, ...missingSports] }
               : slot,
           )
-        : buildAvailabilityDays([day.dayOfWeek], sports)[0].slots,
+        : buildAvailabilityDays([day.dayOfWeek], sports)[0]?.slots,
     }));
   const added = dayOfWeeks.filter((day) => !savedDays.includes(day));
   return [...kept, ...buildAvailabilityDays(added, sports)].sort(

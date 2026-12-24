@@ -194,7 +194,6 @@ interface LogMealSheetProps {
   visible: boolean;
   onClose: () => void;
   autoOpenPicker?: boolean;
-  onOpenPhotoFlow?: () => void;
   presentation?: 'sheet' | 'screen';
 }
 
@@ -525,7 +524,6 @@ export function LogMealSheet({
   visible,
   onClose,
   autoOpenPicker,
-  onOpenPhotoFlow,
   presentation = 'sheet',
 }: LogMealSheetProps) {
   const theme = useThemeColors();

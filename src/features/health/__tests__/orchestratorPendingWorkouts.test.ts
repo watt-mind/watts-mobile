@@ -1,4 +1,3 @@
-/* eslint-disable import/first -- vi.mock factories must be declared before the modules under test are imported. */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('react-native', () => ({ Platform: { OS: 'ios' } }));
@@ -80,7 +79,7 @@ describe('workout uploads that come back queued (CW-463)', () => {
     vi.clearAllMocks();
     await AsyncStorage.clear();
     _resetSyncLedgerForTests();
-    await _resetWatermarksForTests();
+    _resetWatermarksForTests();
     readPlatformWellness.mockResolvedValue([]);
     readPlatformWorkouts.mockResolvedValue([SESSION]);
   });

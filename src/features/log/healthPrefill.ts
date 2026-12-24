@@ -16,7 +16,7 @@ function addLocalDays(d: Date, days: number): Date {
 
 async function prefillFromHealthKit(): Promise<HealthPrefill | null> {
   const HK = await import('@kingstinct/react-native-healthkit');
-  const available = await HK.isHealthDataAvailable();
+  const available = HK.isHealthDataAvailable();
   if (!available) return null;
 
   await HK.requestAuthorization({

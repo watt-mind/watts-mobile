@@ -91,7 +91,9 @@ export function mapPmcChartSeries(points: PmcPoint[]): {
   startLabel: string;
   endLabel: string;
 } {
-  if (points.length === 0) {
+  const first = points[0];
+  const last = points[points.length - 1];
+  if (!first || !last) {
     return { series: [], durationSec: 1, startLabel: '', endLabel: '' };
   }
 
@@ -126,8 +128,8 @@ export function mapPmcChartSeries(points: PmcPoint[]): {
   return {
     series,
     durationSec,
-    startLabel: chartDayLabel(points[0].date),
-    endLabel: chartDayLabel(points[points.length - 1].date),
+    startLabel: chartDayLabel(first.date),
+    endLabel: chartDayLabel(last.date),
   };
 }
 

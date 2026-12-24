@@ -156,7 +156,7 @@ async function registerHealthKitBackgroundDelivery(): Promise<void> {
   if (Platform.OS !== 'ios') return;
   try {
     const HK = await import('@kingstinct/react-native-healthkit');
-    const available = await HK.isHealthDataAvailable();
+    const available = HK.isHealthDataAvailable();
     if (!available) return;
 
     // Prefer bulk configure when available; fall back per-type enable.

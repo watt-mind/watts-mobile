@@ -193,7 +193,7 @@ describe('offlineWellnessQueue', () => {
 
     const pending = await loadPendingWellnessCheckins();
     expect(pending).toHaveLength(MAX_PENDING_WELLNESS_CHECKINS);
-    expect(pending[0].payload.date).toBe('2026-07-04');
+    expect(pending[0]?.payload.date).toBe('2026-07-04');
   });
 
   it('clears both the current and legacy storage slots', async () => {

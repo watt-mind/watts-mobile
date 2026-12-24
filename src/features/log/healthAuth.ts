@@ -85,7 +85,7 @@ async function probeHealthKitReadAccess(
 async function getHealthKitAuthStatus(): Promise<HealthStatusResult> {
   try {
     const HK = await import('@kingstinct/react-native-healthkit');
-    const available = await HK.isHealthDataAvailable();
+    const available = HK.isHealthDataAvailable();
     if (!available) {
       return { status: 'not_available' };
     }
@@ -204,7 +204,7 @@ export async function openHealthSettings(): Promise<boolean> {
   if (Platform.OS === 'android') {
     try {
       const HC = await import('react-native-health-connect');
-      await HC.openHealthConnectSettings();
+      HC.openHealthConnectSettings();
       return true;
     } catch (err) {
       console.warn('[HealthConnect] Error opening settings:', err);

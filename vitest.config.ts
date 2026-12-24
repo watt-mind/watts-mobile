@@ -14,10 +14,15 @@ export default defineConfig({
     // run` (see the `test:tz` script) overrides it, and individual tests pin
     // their own zone via `withTimeZone` from `src/test/timezone.ts`.
     env: { TZ: process.env.TZ || 'UTC' },
+    // The whole suite runs once per platform that ships.
+    projects: ['ios', 'android'].map((platform) => ({
+      extends: true,
+      test: { name: platform, env: { TEST_PLATFORM: platform } },
+    })),
   },
   resolve: {
     alias: {
-      'react-native': 'react-native-web',
+      'react-native': path.resolve(__dirname, 'src/test/mocks/react-native.ts'),
       'expo-constants': path.resolve(__dirname, 'src/test/mocks/expo-constants.ts'),
       '@react-native-async-storage/async-storage': path.resolve(
         __dirname,

@@ -730,7 +730,7 @@ export function useCoachChat(options: UseCoachChatOptions = {}): UseCoachChatRes
       // its late text-delta/onFinish/onError callbacks can keep writing into
       // the new room's messages, and the turn poll can never stop while
       // `awaiting` stays true (CW-165).
-      stop();
+      void stop();
       roomGeneration.current += 1;
       stopTurnPolling();
       pollGraceUntil.current = 0;
