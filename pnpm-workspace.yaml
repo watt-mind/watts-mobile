@@ -25,6 +25,9 @@ minimumReleaseAgeExclude:
   - react-native-nitro-modules@0.36.3
   - react-native@0.86.2
 
+patchedDependencies:
+  expo-quick-actions: patches/expo-quick-actions.patch
+
 overrides:
   tar: '^7.5.24'
   undici: '^6.29.1'

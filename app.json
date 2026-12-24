@@ -10,7 +10,7 @@
     "ios": {
       "supportsTablet": false,
       "bundleIdentifier": "com.coachwatts.app",
-      "buildNumber": "7",
+      "buildNumber": "8",
       "icon": "./assets/images/icon.png",
       "associatedDomains": ["applinks:coachwatts.com"],
       "infoPlist": {
@@ -211,6 +211,9 @@
         {
           "android": {
             "minSdkVersion": 26
+          },
+          "ios": {
+            "enableSceneSupport": true
           }
         }
       ]

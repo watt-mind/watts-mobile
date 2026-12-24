@@ -14,6 +14,13 @@ Format:
 
 ---
 
+## 2026-12-24 — iOS build 7 crashes at launch on iOS 27, fixed in build 8
+
+- TestFlight build **0.1.1 (7)** stops about 0.1 seconds after launch on iOS 27.2.1. The crash log ends in `UIApplicationEvaluateRuntimeIssueForNoSceneLifecycleAdoption`: an app built with the iOS 27 SDK (Xcode 27) must use the UIScene life cycle.
+- Fix: `ios.enableSceneSupport` for `expo-build-properties` in `app.json`. It can go once the app is on Expo SDK 58, where the template has it. `patches/expo-quick-actions.patch` keeps the "Scan Meal" shortcut working when it starts the app cold.
+- iOS buildNumber is now **8**. Build 7 must not be submitted. Android isn't affected and stays at versionCode **8**.
+- Sentry can't see such a crash, because it happens before JavaScript runs. The iOS 26 simulator doesn't show it either: launch every iOS store build once on a device or simulator with the newest iOS before submitting.
+
 ## 2026-12-24 — Fixes from a full review before the store builds
 
 - Account changes on one device: sign-out and account switching now clear everything kept for the previous athlete, and push notifications are unregistered before the session ends.
