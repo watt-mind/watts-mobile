@@ -8,7 +8,7 @@ import { Platform, Text, useColorScheme, View } from 'react-native';
 import { AnimatedPressable } from '@/src/components/AnimatedPressable';
 import { BottomSheet } from '@/src/components/BottomSheet';
 import { Button } from '@/src/components/Button';
-import { localDateYmd } from '@/src/lib/date';
+import { localDateFromYmd, localDateYmd } from '@/src/lib/date';
 import { addLocalMonthsYmd, isValidCalendarYmd } from '@/src/features/log/mapLogForm';
 import { hapticLight } from '@/src/lib/haptics';
 import { useThemeColors } from '@/src/theme/useThemeColors';
@@ -31,8 +31,7 @@ type Props = {
 
 function ymdToLocalDate(ymd: string): Date | null {
   if (!isValidCalendarYmd(ymd)) return null;
-  const [y, m, d] = ymd.split('-').map(Number);
-  return new Date(y, m - 1, d);
+  return localDateFromYmd(ymd);
 }
 
 function formatYmdLabel(ymd: string): string {

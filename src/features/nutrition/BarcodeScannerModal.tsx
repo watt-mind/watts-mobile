@@ -20,7 +20,7 @@ try {
 
 const useCameraPermissionsHook =
   ExpoCameraModule?.useCameraPermissions ??
-  function useFallbackPermissions(): [any, () => Promise<any>] {
+  function useFallbackPermissions(): [null, () => Promise<{ granted: false; status: 'denied' }>] {
     return [null, async () => ({ granted: false, status: 'denied' })];
   };
 

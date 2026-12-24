@@ -256,7 +256,7 @@ export async function readHealthKitWellness(
   if (Platform.OS !== 'ios') return [];
 
   const HK = await import('@kingstinct/react-native-healthkit');
-  const available = await HK.isHealthDataAvailable();
+  const available = HK.isHealthDataAvailable();
   if (!available) return [];
 
   const today = new Date();
@@ -363,7 +363,7 @@ export async function readHealthKitWorkouts(
   if (Platform.OS !== 'ios') return [];
 
   const HK = await import('@kingstinct/react-native-healthkit');
-  const available = await HK.isHealthDataAvailable();
+  const available = HK.isHealthDataAvailable();
   if (!available) return [];
 
   const today = new Date();

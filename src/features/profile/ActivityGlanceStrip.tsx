@@ -1,4 +1,5 @@
 /* Hallmark · genre: modern-minimal · macrostructure: Workbench · design-system: docs/DESIGN.md · designed-as-app */
+import { localDateFromYmd } from '@/src/lib/date';
 import { router, type Href } from 'expo-router';
 import { useMemo, useRef, useState } from 'react';
 import {
@@ -43,8 +44,7 @@ function rangeCaption(startKey: string, endKey: string): string {
 }
 
 function parseLocalDate(dateKey: string): Date {
-  const [y, m, d] = dateKey.split('-').map(Number);
-  return new Date(y, m - 1, d);
+  return localDateFromYmd(dateKey);
 }
 
 function ModeSegment({

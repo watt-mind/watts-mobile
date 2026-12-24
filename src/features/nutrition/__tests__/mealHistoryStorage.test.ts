@@ -34,7 +34,7 @@ describe('mealHistoryStorage', () => {
   it('returns default starter presets when storage is empty', async () => {
     const history = await getMealHistory();
     expect(history.length).toBeGreaterThan(0);
-    expect(history[0].name).toBe('Banana');
+    expect(history[0]?.name).toBe('Banana');
   });
 
   it('saves new meal and places it at top of history', async () => {
@@ -46,9 +46,9 @@ describe('mealHistoryStorage', () => {
       fat: 5,
     });
 
-    expect(updated[0].name).toBe('Custom Protein Oats');
-    expect(updated[0].calories).toBe(350);
-    expect(updated[0].count).toBe(1);
+    expect(updated[0]?.name).toBe('Custom Protein Oats');
+    expect(updated[0]?.calories).toBe(350);
+    expect(updated[0]?.count).toBe(1);
 
     const storedRaw = await AsyncStorage.getItem(MEAL_HISTORY_STORAGE_KEY);
     expect(storedRaw).toContain('Custom Protein Oats');
@@ -59,15 +59,15 @@ describe('mealHistoryStorage', () => {
     await saveMealToHistory({ name: 'Greek Yogurt', calories: 120 });
     const updated = await saveMealToHistory({ name: 'Protein Shake', calories: 160 });
 
-    expect(updated[0].name).toBe('Protein Shake');
-    expect(updated[0].count).toBe(2);
-    expect(updated[0].calories).toBe(160);
+    expect(updated[0]?.name).toBe('Protein Shake');
+    expect(updated[0]?.count).toBe(2);
+    expect(updated[0]?.calories).toBe(160);
   });
 
   it('clears meal history when requested', async () => {
     await saveMealToHistory({ name: 'Avocado Toast', calories: 250 });
     await clearMealHistory();
     const history = await getMealHistory();
-    expect(history[0].name).toBe('Banana');
+    expect(history[0]?.name).toBe('Banana');
   });
 });

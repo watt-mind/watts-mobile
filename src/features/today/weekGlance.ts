@@ -1,5 +1,5 @@
 import type { ActivityListItem, PlannedListItem } from '@/src/features/activity/types';
-import { localDateKey, weekRangeContaining } from '@/src/lib/date';
+import { localDateFromYmd, localDateKey, weekRangeContaining } from '@/src/lib/date';
 
 export type WeekDayBar = {
   /** Local YYYY-MM-DD */
@@ -34,8 +34,7 @@ function formatHoursMinutes(totalSec: number): string {
 }
 
 function weekdayShort(dateKey: string): string {
-  const [y, m, d] = dateKey.split('-').map(Number);
-  const date = new Date(y, m - 1, d);
+  const date = localDateFromYmd(dateKey);
   return date.toLocaleDateString(undefined, { weekday: 'short' });
 }
 

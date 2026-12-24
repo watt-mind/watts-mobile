@@ -93,8 +93,8 @@ describe('redactPersistedClient', () => {
         aiContext: 'Recovering from an injury',
       }),
     );
-    expect(redacted.clientState.queries[0].state.data).toEqual(kept);
-    expect(redacted.clientState.queries[0].state.isInvalidated).toBe(true);
+    expect(redacted.clientState.queries[0]?.state.data).toEqual(kept);
+    expect(redacted.clientState.queries[0]?.state.isInvalidated).toBe(true);
   });
 
   it('does not touch other queries', () => {

@@ -6,6 +6,7 @@ import { Alert, AppState, Platform, Pressable, ScrollView, Text, View } from 're
 import { SafeAreaView } from 'react-native-screens/experimental';
 
 import { useAuth } from '@/src/auth/AuthContext';
+import { friendlyError } from '@/src/api/errors';
 import { AppSymbol } from '@/src/components/AppSymbol';
 import { subscriptionRowDetail } from '@/src/features/account/menuDetails';
 import { withdrawAiConsent } from '@/src/features/ai-consent/aiConsent';
@@ -256,9 +257,12 @@ export default function SettingsScreen() {
         {
           text: 'Sign out & change',
           style: 'destructive',
-          onPress: async () => {
-            await signOut();
-            router.replace('/(auth)/instance');
+          onPress: () => {
+            signOut()
+              .then(() => router.replace('/(auth)/instance'))
+              .catch((err: unknown) =>
+                Alert.alert('Could not sign out', friendlyError(err, 'Please try again.')),
+              );
           },
         },
       ],

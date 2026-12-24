@@ -104,7 +104,7 @@ describe('coachChatFetch refresh failure classification (CW-460)', () => {
     const response = await coachChatFetch('https://coachwatts.com/api/chat/messages');
 
     expect(response.status).toBe(200);
-    const retryHeaders = new Headers(expoFetch.mock.calls[1][1].headers);
+    const retryHeaders = new Headers(expoFetch.mock.calls[1]?.[1].headers);
     expect(retryHeaders.get('Authorization')).toBe('Bearer fresh-access-token');
     expect(clearTokens).not.toHaveBeenCalled();
   });
@@ -188,7 +188,7 @@ describe('coachChatFetch time-to-first-byte timeout (CW-339)', () => {
     caller.abort();
     await assertion;
 
-    const forwarded = expoFetch.mock.calls[0][1].signal as AbortSignal;
+    const forwarded = expoFetch.mock.calls[0]?.[1].signal as AbortSignal;
     expect(forwarded).toBeDefined();
     expect(forwarded).not.toBe(caller.signal);
     expect(forwarded.aborted).toBe(true);

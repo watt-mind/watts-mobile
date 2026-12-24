@@ -246,16 +246,16 @@ describe('mergeAvailability', () => {
     const merged = mergeAvailability(saved, [1, 5], ['Swim']);
     expect(merged?.map((day) => day.dayOfWeek)).toEqual([1, 5]);
     expect(merged?.[0]).toEqual(saved[0]);
-    expect(merged?.[1].slots?.length).toBeGreaterThan(0);
+    expect(merged?.[1]?.slots?.length).toBeGreaterThan(0);
   });
 
   it('adds a sport that no slot covers', () => {
     const merged = mergeAvailability(saved, [1, 3], ['Swim', 'Run']);
-    expect(merged?.[0].slots?.[0].activityTypes).toEqual(['Swim', 'Run']);
+    expect(merged?.[0]?.slots?.[0]?.activityTypes).toEqual(['Swim', 'Run']);
   });
 
   it('gives days without slots one, because the week generator needs it', () => {
     const merged = mergeAvailability([{ dayOfWeek: 2, morning: true }], [2], ['Run']);
-    expect(merged?.[0].slots?.length).toBeGreaterThan(0);
+    expect(merged?.[0]?.slots?.length).toBeGreaterThan(0);
   });
 });

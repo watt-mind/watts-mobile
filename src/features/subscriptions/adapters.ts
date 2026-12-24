@@ -105,9 +105,8 @@ export function substitutePriceAmount(priceString: string, amount: number): stri
   if (!match) return null;
   const token = match[0];
 
-  const decimalMatch = token.match(/[.,](\d{1,2})$/);
-  const decimalSeparator = decimalMatch ? token[token.length - decimalMatch[1].length - 1]! : '';
-  const decimals = decimalMatch ? decimalMatch[1].length : 0;
+  const [, decimalSeparator = '', decimalDigits = ''] = token.match(/([.,])(\d{1,2})$/) ?? [];
+  const decimals = decimalDigits.length;
   const groupSeparator =
     [...token].reverse().find((ch) => SEPARATOR_TEST.test(ch) && ch !== decimalSeparator) ?? '';
 

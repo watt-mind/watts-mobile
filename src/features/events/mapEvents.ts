@@ -1,4 +1,4 @@
-import { localDateKey } from '@/src/lib/date';
+import { localDateFromYmd, localDateKey } from '@/src/lib/date';
 
 import type {
   CalendarEventGlance,
@@ -19,8 +19,7 @@ export function daysUntilLocal(
 ): number | null {
   const key = localDateKey(eventDate);
   if (!key) return null;
-  const [y, m, d] = key.split('-').map(Number);
-  const eventDay = new Date(y, m - 1, d);
+  const eventDay = localDateFromYmd(key);
   const today = startOfLocalDay(now);
   const ms = eventDay.getTime() - today.getTime();
   return Math.round(ms / (24 * 60 * 60 * 1000));
@@ -56,19 +55,17 @@ function monthDayLabels(eventDate: string | Date | null | undefined): {
 } {
   const key = localDateKey(eventDate);
   if (!key) return { monthLabel: null, dayLabel: null };
-  const [y, m, d] = key.split('-').map(Number);
-  const date = new Date(y, m - 1, d);
+  const date = localDateFromYmd(key);
   return {
     monthLabel: date.toLocaleString(undefined, { month: 'short' }),
-    dayLabel: String(d),
+    dayLabel: String(date.getDate()),
   };
 }
 
 function formatEventDateLabel(eventDate: string | Date | null | undefined): string | null {
   const key = localDateKey(eventDate);
   if (!key) return null;
-  const [y, m, d] = key.split('-').map(Number);
-  const date = new Date(y, m - 1, d);
+  const date = localDateFromYmd(key);
   return date.toLocaleDateString(undefined, {
     weekday: 'long',
     month: 'long',
@@ -83,8 +80,7 @@ function mapGoalGlance(raw: EventGoalApi): EventGoalGlance | null {
   const targetKey = localDateKey(raw.targetDate);
   let targetDateLabel: string | null = null;
   if (targetKey) {
-    const [y, m, d] = targetKey.split('-').map(Number);
-    targetDateLabel = new Date(y, m - 1, d).toLocaleDateString(undefined, {
+    targetDateLabel = localDateFromYmd(targetKey).toLocaleDateString(undefined, {
       month: 'short',
       day: 'numeric',
       year: 'numeric',

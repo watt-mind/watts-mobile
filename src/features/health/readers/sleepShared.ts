@@ -186,9 +186,9 @@ export function bucketHealthConnectSleep(sessions: HcSleepSession[]): SleepStage
 }
 
 export function dayWindowLocal(dateYmd: string): { start: Date; end: Date } {
-  const [y, m, d] = dateYmd.split('-').map(Number);
-  const start = new Date(y, (m ?? 1) - 1, d ?? 1, 0, 0, 0, 0);
-  const end = new Date(y, (m ?? 1) - 1, d ?? 1, 23, 59, 59, 999);
+  const [y = NaN, m = 1, d = 1] = dateYmd.split('-').map(Number);
+  const start = new Date(y, m - 1, d, 0, 0, 0, 0);
+  const end = new Date(y, m - 1, d, 23, 59, 59, 999);
   return { start, end };
 }
 
@@ -200,9 +200,9 @@ export function dayWindowLocal(dateYmd: string): { start: Date; end: Date } {
  * counted twice.
  */
 export function sleepWindowForDate(dateYmd: string): { start: Date; end: Date } {
-  const [y, m, d] = dateYmd.split('-').map(Number);
+  const [y = NaN, m = 1, d = 1] = dateYmd.split('-').map(Number);
   // From noon previous day to noon of date (covers overnight sleep attributed to wake day).
-  const start = new Date(y, (m ?? 1) - 1, (d ?? 1) - 1, 12, 0, 0, 0);
-  const end = new Date(y, (m ?? 1) - 1, d ?? 1, 12, 0, 0, 0);
+  const start = new Date(y, m - 1, d - 1, 12, 0, 0, 0);
+  const end = new Date(y, m - 1, d, 12, 0, 0, 0);
   return { start, end };
 }

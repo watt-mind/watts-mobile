@@ -92,7 +92,7 @@ function isPrivateLanHostname(hostname: string, dev: boolean): boolean {
   if (parts.length !== 4 || parts.some((n) => !Number.isInteger(n) || n < 0 || n > 255)) {
     return false;
   }
-  const [a, b] = parts;
+  const [a = NaN, b = NaN] = parts;
   if (a === 10) return true;
   if (a === 192 && b === 168) return true;
   if (a === 172 && b >= 16 && b <= 31) return true;

@@ -662,8 +662,8 @@ export function applyAssistantTextDelta(
 
   const existingIndex = messages.findIndex((entry) => entry?.id === event.messageId);
 
-  if (existingIndex >= 0) {
-    const existingMessage = messages[existingIndex];
+  const existingMessage = messages[existingIndex];
+  if (existingMessage) {
     const incomingStatus = event.status || 'STREAMING';
     // Four writers race into the same list (SSE stream, WS delta, WS upsert,
     // reply poll), so a delta frame can land after the turn already finished.
@@ -723,9 +723,10 @@ export function upsertChatMessage(
   const transformed = transformStoredMessage(message);
   const existingIndex = messages.findIndex((entry) => entry?.id === transformed.id);
 
-  if (existingIndex >= 0) {
+  const existingMessage = messages[existingIndex];
+  if (existingMessage) {
     const next = [...messages];
-    next[existingIndex] = mergeRealtimeMessage(messages[existingIndex], transformed);
+    next[existingIndex] = mergeRealtimeMessage(existingMessage, transformed);
     return next;
   }
 

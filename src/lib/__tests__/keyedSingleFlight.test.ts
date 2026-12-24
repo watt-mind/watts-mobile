@@ -113,8 +113,8 @@ describe('createKeyedSingleFlight', () => {
     const gate = deferred<string>();
     const factory = vi.fn(() => gate.promise);
 
-    one('k', factory);
-    two('k', factory);
+    void one('k', factory);
+    void two('k', factory);
 
     expect(factory).toHaveBeenCalledTimes(2);
     gate.resolve('done');

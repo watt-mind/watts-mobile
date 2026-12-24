@@ -1,4 +1,4 @@
-import { localDateKey } from '@/src/lib/date';
+import { localDateFromYmd, localDateKey } from '@/src/lib/date';
 
 import type { PlannedListItem } from './types';
 
@@ -20,8 +20,7 @@ function addLocalDays(d: Date, days: number): Date {
 function sectionTitleForKey(dateKey: string, todayKey: string, tomorrowKey: string): string {
   if (dateKey === todayKey) return 'Today';
   if (dateKey === tomorrowKey) return 'Tomorrow';
-  const [y, m, d] = dateKey.split('-').map(Number);
-  const date = new Date(y, m - 1, d);
+  const date = localDateFromYmd(dateKey);
   return date.toLocaleDateString(undefined, {
     weekday: 'short',
     month: 'short',

@@ -136,8 +136,8 @@ export function eachLocalDateYmd(from: Date, to: Date): string[] {
 
 export function wellnessHistoryTitle(date: string): string {
   try {
-    const [y, m, d] = date.split('-').map(Number);
-    const dt = new Date(y, (m ?? 1) - 1, d ?? 1);
+    const [y = NaN, m = 1, d = 1] = date.split('-').map(Number);
+    const dt = new Date(y, m - 1, d);
     return `Wellness · ${dt.toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}`;
   } catch {
     return `Wellness · ${date}`;

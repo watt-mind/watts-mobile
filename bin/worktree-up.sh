@@ -82,7 +82,7 @@ fi
 # ------------------------------------------------------------- dependencies ---
 if [[ "$INSTALL" -eq 1 ]]; then
   info "installing dependencies (pnpm install)"
-  (cd "$WT" && pnpm install --prefer-offline 2>/dev/null || pnpm install)
+  (cd "$WT" && { pnpm install --prefer-offline 2>/dev/null || pnpm install; })
 fi
 
 # ------------------------------------------------------------------- .env ---

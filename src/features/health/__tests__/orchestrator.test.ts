@@ -79,7 +79,7 @@ describe('runHealthSyncPass watermark advancement', () => {
   beforeEach(async () => {
     vi.clearAllMocks();
     readPlatformWorkouts.mockResolvedValue([]);
-    await _resetWatermarksForTests();
+    _resetWatermarksForTests();
   });
 
   it('advances the wellness watermark when a read is authorized and returns data', async () => {

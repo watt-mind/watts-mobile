@@ -1,20 +1,17 @@
 import { useEffect, useRef, useState } from 'react';
-import { Platform, Text, useColorScheme, View } from 'react-native';
+import { Platform, StyleSheet, Text, useColorScheme, View } from 'react-native';
 
 import { GOOGLE_MAPS_API_KEY } from '@/src/config/env';
 import { useThemeColors } from '@/src/theme/useThemeColors';
 
-let MapView: any;
-let Polyline: any;
-let Marker: any;
+type MapsModule = typeof import('react-native-maps');
+
+let Maps: MapsModule | null = null;
 
 try {
   // Optional native module — keep require so Metro can still bundle without a rebuild.
   // eslint-disable-next-line @typescript-eslint/no-require-imports -- graceful missing-binary fallback
-  const MapsModule = require('react-native-maps');
-  MapView = MapsModule.default || MapsModule.MapView;
-  Polyline = MapsModule.Polyline;
-  Marker = MapsModule.Marker;
+  Maps = require('react-native-maps') as MapsModule;
 } catch {
   // Graceful fallback if native module is not compiled yet
 }
@@ -35,29 +32,29 @@ function MapUnavailable({ message }: { message: string }) {
 export function ActivityMap({ coordinates }: Props) {
   const theme = useThemeColors();
   const colorScheme = useColorScheme();
-  const mapRef = useRef<any>(null);
+  const mapRef = useRef<InstanceType<MapsModule['default']>>(null);
   const [mapReady, setMapReady] = useState(false);
 
   useEffect(() => {
-    if (mapReady && mapRef.current && coordinates.length > 0) {
-      // Small timeout to ensure Android rendering is ready to fit bounds
-      const timer = setTimeout(() => {
-        mapRef.current.fitToCoordinates(coordinates, {
-          edgePadding: { top: 30, right: 30, bottom: 30, left: 30 },
-          animated: false,
-        });
-      }, 100);
-      return () => clearTimeout(timer);
-    }
+    if (!mapReady || coordinates.length === 0) return;
+    // Small timeout to ensure Android rendering is ready to fit bounds
+    const timer = setTimeout(() => {
+      mapRef.current?.fitToCoordinates(coordinates, {
+        edgePadding: { top: 30, right: 30, bottom: 30, left: 30 },
+        animated: false,
+      });
+    }, 100);
+    return () => clearTimeout(timer);
   }, [coordinates, mapReady]);
 
   if (coordinates.length === 0) {
     return null;
   }
 
-  if (!MapView || !Polyline || !Marker) {
+  if (!Maps) {
     return <MapUnavailable message="A native binary rebuild is required to link map modules." />;
   }
+  const { default: MapView, Marker, Polyline } = Maps;
 
   // Google Maps SDK crashes on attach when the Android manifest key is missing.
   if (Platform.OS === 'android' && !GOOGLE_MAPS_API_KEY) {
@@ -90,7 +87,8 @@ export function ActivityMap({ coordinates }: Props) {
       <View className="h-[200px] w-full overflow-hidden rounded-xl border border-border bg-card/50">
         <MapView
           ref={mapRef}
-          className="h-full w-full"
+          // NativeWind only maps className for components it knows, and this isn't one.
+          style={StyleSheet.absoluteFill}
           userInterfaceStyle={colorScheme === 'light' ? 'light' : 'dark'}
           initialRegion={initialRegion}
           onMapReady={() => setMapReady(true)}

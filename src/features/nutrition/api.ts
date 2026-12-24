@@ -1,7 +1,7 @@
 import { ApiError } from '@/src/api/errors';
 import { apiFetch } from '@/src/api/client';
 
-import { localDateYmd } from '@/src/lib/date';
+import { localDateFromYmd, localDateYmd } from '@/src/lib/date';
 import { pickNextFuelingWindow, pickTodayNutrition } from './mapNutrition';
 import type {
   ApiMealType,
@@ -62,12 +62,9 @@ const NUTRITION_GLANCE_CHUNK_DAYS = 28;
 const NUTRITION_GLANCE_CHUNK_LIMIT = 60;
 
 function addDaysYmd(ymd: string, days: number): string {
-  const [y, m, d] = ymd.split('-').map(Number);
-  const dt = new Date(y, m - 1, d + days);
-  const yy = dt.getFullYear();
-  const mm = String(dt.getMonth() + 1).padStart(2, '0');
-  const dd = String(dt.getDate()).padStart(2, '0');
-  return `${yy}-${mm}-${dd}`;
+  const date = localDateFromYmd(ymd);
+  date.setDate(date.getDate() + days);
+  return localDateYmd(date);
 }
 
 function nutritionGlanceChunks(startYmd: string, endYmd: string): { start: string; end: string }[] {
@@ -591,9 +588,22 @@ function getNutrientVal(
   return undefined;
 }
 
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null;
+}
+
+function firstText(...values: unknown[]): string | undefined {
+  return values.find((value): value is string => typeof value === 'string' && value !== '');
+}
+
+function positiveNumber(value: unknown): number | undefined {
+  const number = Number(value);
+  return Number.isFinite(number) && number > 0 ? number : undefined;
+}
+
 /** Normalize raw food items from search or barcode APIs into a consistent FoodItemResult. */
-export function normalizeFoodItemResult(item: any): FoodItemResult {
-  if (!item || typeof item !== 'object') {
+export function normalizeFoodItemResult(item: unknown): FoodItemResult {
+  if (!isRecord(item)) {
     return {
       name: 'Unknown Food',
       nutrients_per_100g: { calories_kcal: 0, protein_g: 0, carbs_g: 0, fat_g: 0 },
@@ -608,7 +618,7 @@ export function normalizeFoodItemResult(item: any): FoodItemResult {
     item.nutrition,
     item.nutritional_info,
     item,
-  ].filter((s) => s && typeof s === 'object');
+  ].filter(isRecord);
 
   const findVal = (keys: string[]): number | undefined => {
     for (const src of sources) {
@@ -681,20 +691,20 @@ export function normalizeFoodItemResult(item: any): FoodItemResult {
     'sat_fat',
   ]);
 
-  let servingSizeG = item.serving_size_g;
-  let servingDescription = item.serving_description;
+  let servingSizeG = positiveNumber(item.serving_size_g);
+  let servingDescription = firstText(item.serving_description);
 
-  if (!servingSizeG && Array.isArray(item.serving_sizes) && item.serving_sizes.length > 0) {
-    const first = item.serving_sizes[0];
-    if (first.weight_g) servingSizeG = first.weight_g;
-    if (first.description) servingDescription = first.description;
+  const firstServing: unknown = Array.isArray(item.serving_sizes) ? item.serving_sizes[0] : null;
+  if (!servingSizeG && isRecord(firstServing)) {
+    servingSizeG = positiveNumber(firstServing.weight_g);
+    servingDescription = firstText(firstServing.description) ?? servingDescription;
   }
 
   return {
     ...item,
-    name: item.name || item.product_name || item.title || 'Unknown Food',
-    brand: item.brand || item.brands || undefined,
-    barcode: item.barcode || item.code || undefined,
+    name: firstText(item.name, item.product_name, item.title) ?? 'Unknown Food',
+    brand: firstText(item.brand, item.brands),
+    barcode: firstText(item.barcode, item.code),
     serving_size_g: servingSizeG,
     serving_description: servingDescription,
     nutrients_per_100g: {
@@ -722,7 +732,7 @@ export async function searchFoodDatabase(query: string, limit = 20): Promise<Foo
     );
   }
   const json = await response.json();
-  let rawItems: any[] = [];
+  let rawItems: unknown[] = [];
   if (Array.isArray(json)) {
     rawItems = json;
   } else if (json && typeof json === 'object') {
@@ -770,7 +780,7 @@ export async function lookupFoodItem(key: string): Promise<FoodItemResult | null
   }
   const json = await response.json();
   if (!json) return null;
-  let raw: any = json;
+  let raw: unknown = json;
   if (typeof json === 'object') {
     const obj = json as Record<string, unknown>;
     if (obj.item && typeof obj.item === 'object') raw = obj.item;

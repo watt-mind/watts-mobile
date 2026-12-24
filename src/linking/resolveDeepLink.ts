@@ -223,7 +223,7 @@ export function resolveDeepLinkPath(pathname: string, query = ''): ResolvedDeepL
   ) {
     return {
       kind: 'app',
-      href: logCameraHref() as any,
+      href: logCameraHref(),
       canonicalPath: path,
     };
   }

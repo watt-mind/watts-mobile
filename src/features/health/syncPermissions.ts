@@ -190,7 +190,7 @@ export async function requestHealthSyncPermissionsResult(): Promise<HealthPermis
   try {
     if (Platform.OS === 'ios') {
       const HK = await import('@kingstinct/react-native-healthkit');
-      const available = await HK.isHealthDataAvailable();
+      const available = HK.isHealthDataAvailable();
       if (!available) return { ok: false, reason: 'unavailable' };
       // The resolved value only reports that the request was processed, never
       // whether reads were granted — see `healthKitAccess.ts`. A denial is

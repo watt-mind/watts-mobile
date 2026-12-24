@@ -75,6 +75,17 @@ export function localDateYmd(date = new Date()): string {
   return `${y}-${m}-${d}`;
 }
 
+/**
+ * Local midnight of a `YYYY-MM-DD` calendar key.
+ *
+ * `new Date('2026-07-30')` would be UTC midnight, the previous day west of
+ * Greenwich. A key without all three parts gives an Invalid Date.
+ */
+export function localDateFromYmd(ymd: string): Date {
+  const [y = NaN, m = NaN, d = NaN] = ymd.split('-').map(Number);
+  return new Date(y, m - 1, d);
+}
+
 /** Monday-start week containing `now` (local). */
 export function weekRangeContaining(now = new Date()): { start: Date; end: Date; keys: string[] } {
   const today = startOfLocalDay(now);
