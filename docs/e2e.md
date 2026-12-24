@@ -113,6 +113,7 @@ Keep this table honest when you add or remove IDs.
 | `log-meal` / `log-meal-sheet` | Meal CTA + sheet | `flow-log-meal-open` |
 | `log-meal-search-tab` / `log-meal-scan-barcode` / `barcode-scanner-modal` / `barcode-scanner-close` | Meal search → barcode scanner open/cancel path | `flow-log-meal-open` |
 | `coach-screen` | Coach tab | shell, compose, deeplink |
+| `coach-report-answer` | Report link under a coach answer (required by Google Play for AI chat) | (reserved) |
 | `coach-composer` / `coach-send` | Chat composer | `flow-coach-compose` |
 | `more-screen` | More tab | shell, more hubs |
 | `more-athlete-profile` / `more-settings` / `more-health-sync` | More / Settings hubs | `flow-more-hubs` |

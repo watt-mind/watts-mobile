@@ -19,6 +19,7 @@ Format:
 - App Review rejected iOS **0.1.1 (5)** on 2026-08-26 under guideline **2.1(a)**: an error message during sign-in or registration on an iPad Air 11-inch (M3), iPadOS 26.6.1. The sign-in fixes are CW-723 to CW-726 and CW-729; the sign-in check now also retries short network drops.
 - The app now names Google Gemini and asks for permission before it shares personal data with it (guideline 5.1.2(i)). The answer is stored per account on the device and can be withdrawn in Settings.
 - In-app purchases are **off by default** (`EXPO_PUBLIC_NATIVE_SUBSCRIPTIONS_ENABLED`), because the store products in [019](./tasks/019-paid-agreements-and-products.md) are still drafts. Such a build doesn't mention paid plans to free athletes.
+- Coach answers have a **Report** link, because Google Play requires reporting of AI chat answers inside the app. It needs the new report endpoint of the web app; until that is live, the app offers an email to support (CW-1208).
 - Expo packages are back on one SDK 57 set; `expo-task-manager` had moved to SDK 58 on its own. Dependabot no longer proposes major Expo bumps.
 - Numbers for the next store builds: iOS buildNumber **7**, Android versionCode **8**. Nothing is built or submitted yet.
 
