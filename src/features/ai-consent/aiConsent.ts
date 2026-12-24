@@ -69,6 +69,11 @@ export async function rememberIdentity(identity: string): Promise<void> {
   await AsyncStorage.setItem(LAST_IDENTITY_KEY, identity);
 }
 
+/** Call when an account leaves the device, so the next one never starts on its permission. */
+export async function forgetLastIdentity(): Promise<void> {
+  await AsyncStorage.removeItem(LAST_IDENTITY_KEY);
+}
+
 /** The account last seen on this instance, or null when there is none. */
 export async function loadLastIdentity(instanceUrl: string): Promise<string | null> {
   try {

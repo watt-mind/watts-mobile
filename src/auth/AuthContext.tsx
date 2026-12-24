@@ -52,6 +52,15 @@ async function clearHealthSyncForIdentityTransition(): Promise<void> {
   }
 }
 
+async function forgetPermittedAccount(): Promise<void> {
+  try {
+    const { forgetLastIdentity } = await import('@/src/features/ai-consent/aiConsent');
+    await forgetLastIdentity();
+  } catch (error) {
+    console.warn('Failed to forget the last account during account transition', error);
+  }
+}
+
 async function clearPushRegistrationForIdentityTransition(): Promise<void> {
   try {
     const { clearPushRegistrationOnSignOut } =
@@ -97,7 +106,8 @@ const queryClient = createAppQueryClient();
  * `sessionTeardown.ts` for why wiping disk first leaks the previous athlete's
  * data across a cold launch.
  */
-function teardownQueryCaches(): Promise<void> {
+async function teardownQueryCaches(): Promise<void> {
+  await forgetPermittedAccount();
   return teardownSessionCaches({
     cancelQueries: () => queryClient.cancelQueries(),
     clearMemoryCache: () => queryClient.clear(),
@@ -346,6 +356,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     // in-flight field reads so they cannot race the new grant.
     const generation = bumpAuthSessionGeneration();
     await queryClient.cancelQueries();
+    // The new tokens may belong to someone else, and are saved before we know who.
+    await forgetPermittedAccount();
     try {
       trackAuthStage('authorization_started', { stage: 'authorization', instanceUrl: instance });
       await loginWithPkce(instance, generation);
