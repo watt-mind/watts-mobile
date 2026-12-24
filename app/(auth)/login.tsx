@@ -133,7 +133,7 @@ export default function LoginScreen() {
               <Text className="mt-1 text-base text-text-primary" numberOfLines={2}>
                 {instanceUrl}
               </Text>
-              <View className="mt-3 flex-row gap-4">
+              <View className="mt-3 flex-row flex-wrap gap-4">
                 <Link href="/(auth)/instance" asChild>
                   <Pressable accessibilityRole="button" hitSlop={8}>
                     <Text className="text-sm font-medium text-brand">{t('Change URL')}</Text>

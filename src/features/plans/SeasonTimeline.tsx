@@ -1,6 +1,7 @@
 /* Hallmark · genre: modern-minimal · design-system: docs/DESIGN.md · designed-as-app
  * pre-emit critique: P5 H4 E4 S4 R5 V4 — type strip only; Season eyebrow; Today legend
  */
+import type { DimensionValue } from 'react-native';
 import { ScrollView, Text, View } from 'react-native';
 
 import { AnimatedPressable } from '@/src/components/AnimatedPressable';
@@ -34,10 +35,20 @@ export function SeasonTimeline({
 
   const totalWeeks = blocks.reduce((sum, b) => sum + Math.max(1, b.durationWeeks), 0);
   const minPhaseWidth = MIN_PHASE_WIDTH * fontScale;
-  const scrollDense = isLarge || blocks.length > 6 || totalWeeks > 24;
+  const isDense = blocks.length > 6 || totalWeeks > 24;
+  const scrolls = isLarge || isDense;
   // Only label “Today” when the needle is actually drawable inside the season.
-  const showToday = todayPercent != null && todayPercent > 0 && todayPercent < 100 && !scrollDense;
+  const showToday = todayPercent != null && todayPercent > 0 && todayPercent < 100 && !isDense;
   const labels = timelineBlockLabels(blocks);
+  const widths = blocks.map((b) => Math.max(minPhaseWidth, Math.max(1, b.durationWeeks) * 36));
+  const needle = (left: DimensionValue) => (
+    <View
+      pointerEvents="none"
+      className="absolute bottom-0 top-0 w-0.5 bg-recovery"
+      style={{ left }}
+      accessibilityElementsHidden
+    />
+  );
 
   return (
     <View
@@ -59,22 +70,23 @@ export function SeasonTimeline({
       </View>
 
       <View className="relative overflow-hidden rounded-xl border border-border bg-card">
-        {scrollDense ? (
+        {scrolls ? (
           <ScrollView
             horizontal
             showsHorizontalScrollIndicator={false}
             contentContainerClassName="flex-row"
           >
-            {blocks.map((block) => (
+            {blocks.map((block, index) => (
               <PhaseSegment
                 key={block.id}
                 block={block}
                 label={tTerm(labels.get(block.id) ?? block.name)}
                 selected={block.id === selectedBlockId}
-                width={Math.max(minPhaseWidth, Math.max(1, block.durationWeeks) * 36)}
+                width={widths[index]}
                 onPress={() => onSelectBlock(block.id)}
               />
             ))}
+            {showToday ? needle(todayOffset(blocks, widths, todayPercent)) : null}
           </ScrollView>
         ) : (
           <View className="min-h-12 flex-row">
@@ -91,17 +103,24 @@ export function SeasonTimeline({
           </View>
         )}
 
-        {showToday ? (
-          <View
-            pointerEvents="none"
-            className="absolute bottom-0 top-0 w-0.5 bg-recovery"
-            style={{ left: `${todayPercent}%` }}
-            accessibilityElementsHidden
-          />
-        ) : null}
+        {showToday && !scrolls ? needle(`${todayPercent}%`) : null}
       </View>
     </View>
   );
+}
+
+/** Where today falls in the scrolling bar, whose segments are not all in proportion to their weeks. */
+function todayOffset(blocks: PlanBlockShell[], widths: number[], todayPercent: number): number {
+  const weeks = blocks.map((b) => Math.max(1, b.durationWeeks));
+  let left = (todayPercent / 100) * weeks.reduce((sum, w) => sum + w, 0);
+  let offset = 0;
+  for (const [index, week] of weeks.entries()) {
+    const width = widths[index] ?? 0;
+    if (left <= week) return offset + (left / week) * width;
+    left -= week;
+    offset += width;
+  }
+  return offset;
 }
 
 function PhaseSegment({

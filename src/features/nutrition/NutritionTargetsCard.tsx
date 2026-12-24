@@ -80,7 +80,7 @@ function MacroColumn({
       className={`flex-1 ${onPress ? 'active:opacity-70' : ''}`}
       style={columnStyle}
     >
-      <View className="flex-row flex-wrap items-center justify-between gap-x-2">
+      <View className="flex-row flex-wrap items-center justify-between">
         <Text className="text-xs font-semibold text-text-muted">{tTerm(label)}</Text>
         {pct != null ? (
           <Text className="text-[11px] font-semibold text-text-muted">{pct}%</Text>

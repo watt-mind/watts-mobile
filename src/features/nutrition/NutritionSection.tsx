@@ -167,7 +167,7 @@ function MacroTile({
 
   const body = (
     <>
-      <View className="flex-row flex-wrap items-center justify-between gap-x-2">
+      <View className="flex-row flex-wrap items-center justify-between">
         <Text className="text-[11px] font-bold uppercase tracking-wider text-text-muted">
           {tTerm(label)}
         </Text>
