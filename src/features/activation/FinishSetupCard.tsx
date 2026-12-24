@@ -22,7 +22,9 @@ export function FinishSetupCard() {
       testID="finish-setup-card"
       className="mb-4 rounded-2xl border border-border bg-card px-4 py-4"
     >
-      <Text className="text-lg font-semibold text-text-primary">{t('Finish setup')}</Text>
+      <Text accessibilityRole="header" className="text-lg font-semibold text-text-primary">
+        {t('Finish setup')}
+      </Text>
       <Text className="mt-1 text-sm text-text-muted">
         {t(
           'Connect Health Sync or a wearable so Today’s coaching uses your real recovery and training data. You can skip and come back anytime.',

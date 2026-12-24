@@ -45,6 +45,8 @@ export function SleepDurationInput({
 
         {value ? (
           <Pressable
+            accessibilityRole="button"
+            accessibilityState={{ expanded: editing }}
             hitSlop={8}
             onPress={() => {
               hapticLight();
@@ -70,7 +72,7 @@ export function SleepDurationInput({
           </View>
           {isAutoSynced ? (
             <View className="rounded bg-brand/15 px-2 py-0.5">
-              <Text className="text-[10px] font-bold text-brand">{t('Auto-Synced')}</Text>
+              <Text className="text-[11px] font-bold text-brand">{t('Auto-Synced')}</Text>
             </View>
           ) : null}
         </View>
@@ -82,10 +84,11 @@ export function SleepDurationInput({
               const active = value.trim() === preset;
               return (
                 <Pressable
+                  hitSlop={{ top: 6, bottom: 6 }}
                   key={preset}
-                  accessibilityRole="button"
+                  accessibilityRole="radio"
                   accessibilityLabel={t('{hours} hours', { hours: preset })}
-                  accessibilityState={{ selected: active }}
+                  accessibilityState={{ checked: active }}
                   className="rounded-full px-3 py-1.5 active:opacity-80"
                   style={{
                     backgroundColor: active ? theme.borderStrong : theme.border,
@@ -117,7 +120,8 @@ export function SleepDurationInput({
               <Text className="text-xl font-bold text-text-primary">−</Text>
             </Pressable>
             <TextInput
-              className="h-11 flex-1 rounded-xl border border-border-strong bg-surface px-4 py-2 text-center text-base font-semibold text-text-primary"
+              accessibilityLabel={t('Sleep hours')}
+              className="min-h-11 flex-1 rounded-xl border border-border-strong bg-surface px-4 py-2 text-center text-base font-semibold text-text-primary"
               placeholderTextColor={theme.textMuted}
               placeholder="7.5"
               value={value}

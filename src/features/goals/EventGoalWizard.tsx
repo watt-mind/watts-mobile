@@ -1,6 +1,7 @@
 /* Hallmark · genre: modern-minimal · design-system: docs/DESIGN.md · designed-as-app
  * Web EventGoalWizard parity: type → events (EVENT) → configure → POST /api/goals
  */
+import { announceIfRepeated, useAnnounce } from '@/src/hooks/useAnnounce';
 import { router, type Href } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
 import { Text, TextInput, View } from 'react-native';
@@ -73,8 +74,8 @@ function Chip({
       testID={testID}
       onPress={onPress}
       hitSlop={6}
-      accessibilityRole="button"
-      accessibilityState={{ selected }}
+      accessibilityRole="radio"
+      accessibilityState={{ checked: selected }}
       className={`rounded-xl border px-3 py-2 ${
         selected ? 'border-brand bg-brand/15' : 'border-border bg-card'
       }`}
@@ -92,6 +93,7 @@ export function EventGoalWizard({ testID = 'event-goal-wizard', onCreated, onCre
   const [step, setStep] = useState<Step>('type');
   const [form, setForm] = useState<EventGoalWizardForm>(() => emptyEventGoalWizardForm());
   const [error, setError] = useState<string | null>(null);
+  useAnnounce(error);
 
   const eventsQuery = useEventsListQuery({ enabled: form.type === 'EVENT' || step === 'events' });
   const { refetch: refetchEvents } = eventsQuery;
@@ -145,6 +147,7 @@ export function EventGoalWizard({ testID = 'event-goal-wizard', onCreated, onCre
     const validation = validateEventGoalWizardForm(form, { allowEventDataStub });
     if (validation) {
       hapticError();
+      announceIfRepeated(validation, error);
       setError(validation);
       return;
     }
@@ -163,13 +166,15 @@ export function EventGoalWizard({ testID = 'event-goal-wizard', onCreated, onCre
     <View testID={testID} className="gap-4">
       {error ? (
         <View className="rounded-xl border border-danger/40 bg-tint-error p-3">
-          <Text className="text-sm text-danger">{error}</Text>
+          <Text accessibilityLiveRegion="polite" className="text-sm text-danger">
+            {error}
+          </Text>
         </View>
       ) : null}
 
       {step === 'type' ? (
         <>
-          <Text className="text-base font-semibold text-text-primary">
+          <Text accessibilityRole="header" className="text-base font-semibold text-text-primary">
             {t('What are you training for?')}
           </Text>
           <View className="flex-row flex-wrap gap-2">
@@ -206,7 +211,7 @@ export function EventGoalWizard({ testID = 'event-goal-wizard', onCreated, onCre
           >
             <Text className="text-sm font-semibold text-brand">{t('← Goal type')}</Text>
           </AnimatedPressable>
-          <Text className="text-base font-semibold text-text-primary">
+          <Text accessibilityRole="header" className="text-base font-semibold text-text-primary">
             {t('Select your target event')}
           </Text>
           <Text className="text-sm text-text-muted">
@@ -279,8 +284,8 @@ export function EventGoalWizard({ testID = 'event-goal-wizard', onCreated, onCre
                     key={ev.id}
                     testID={`goal-wizard-event-${ev.id}`}
                     onPress={() => onToggleEvent(ev.id)}
-                    accessibilityRole="button"
-                    accessibilityState={{ selected }}
+                    accessibilityRole="checkbox"
+                    accessibilityState={{ checked: selected }}
                     className={`rounded-xl border px-3 py-3 ${
                       selected ? 'border-brand bg-brand/15' : 'border-border bg-card'
                     }`}
@@ -329,7 +334,7 @@ export function EventGoalWizard({ testID = 'event-goal-wizard', onCreated, onCre
             </Text>
           </AnimatedPressable>
 
-          <Text className="text-base font-semibold text-text-primary">
+          <Text accessibilityRole="header" className="text-base font-semibold text-text-primary">
             {t('Configure {label}', {
               label: GOAL_TYPE_OPTIONS.find((t) => t.id === form.type)?.label ?? t('Goal'),
             })}
@@ -338,6 +343,7 @@ export function EventGoalWizard({ testID = 'event-goal-wizard', onCreated, onCre
           <View>
             <Text className="mb-2 text-sm font-medium text-text-muted">{t('Goal title')}</Text>
             <TextInput
+              accessibilityLabel={t('Goal title')}
               testID="goal-wizard-title"
               className="rounded-xl border border-border-strong bg-card px-4 py-3 text-base text-text-primary"
               placeholder={t('e.g. Sub-4 Hour Marathon or Lose 5kg')}
@@ -411,6 +417,7 @@ export function EventGoalWizard({ testID = 'event-goal-wizard', onCreated, onCre
                   {t('Start weight (kg)')}
                 </Text>
                 <TextInput
+                  accessibilityLabel={t('Start weight (kg)')}
                   testID="goal-wizard-start-value"
                   className="rounded-xl border border-border-strong bg-card px-4 py-3 text-base text-text-primary"
                   keyboardType="decimal-pad"
@@ -425,6 +432,7 @@ export function EventGoalWizard({ testID = 'event-goal-wizard', onCreated, onCre
                   {t('Target weight (kg)')}
                 </Text>
                 <TextInput
+                  accessibilityLabel={t('Target weight (kg)')}
                   testID="goal-wizard-target-value"
                   className="rounded-xl border border-border-strong bg-card px-4 py-3 text-base text-text-primary"
                   keyboardType="decimal-pad"
@@ -460,6 +468,7 @@ export function EventGoalWizard({ testID = 'event-goal-wizard', onCreated, onCre
                 <View className="flex-1">
                   <Text className="mb-2 text-sm font-medium text-text-muted">{t('Start')}</Text>
                   <TextInput
+                    accessibilityLabel={t('Start')}
                     testID="goal-wizard-start-value"
                     className="rounded-xl border border-border-strong bg-card px-4 py-3 text-base text-text-primary"
                     keyboardType="decimal-pad"
@@ -471,6 +480,7 @@ export function EventGoalWizard({ testID = 'event-goal-wizard', onCreated, onCre
                 <View className="flex-1">
                   <Text className="mb-2 text-sm font-medium text-text-muted">{t('Target')}</Text>
                   <TextInput
+                    accessibilityLabel={t('Target')}
                     testID="goal-wizard-target-value"
                     className="rounded-xl border border-border-strong bg-card px-4 py-3 text-base text-text-primary"
                     keyboardType="decimal-pad"
@@ -509,6 +519,7 @@ export function EventGoalWizard({ testID = 'event-goal-wizard', onCreated, onCre
                   {t('Target per week')}
                 </Text>
                 <TextInput
+                  accessibilityLabel={t('Target per week')}
                   testID="goal-wizard-target-value"
                   className="rounded-xl border border-border-strong bg-card px-4 py-3 text-base text-text-primary"
                   keyboardType="decimal-pad"
@@ -529,6 +540,7 @@ export function EventGoalWizard({ testID = 'event-goal-wizard', onCreated, onCre
               {t('Notes & motivation (optional)')}
             </Text>
             <TextInput
+              accessibilityLabel={t('Notes & motivation (optional)')}
               testID="goal-wizard-notes"
               className="min-h-[88px] rounded-xl border border-border-strong bg-card px-4 py-3 text-base text-text-primary"
               multiline

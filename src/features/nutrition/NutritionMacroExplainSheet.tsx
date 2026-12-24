@@ -86,7 +86,7 @@ export function NutritionMacroExplainSheet({
           <View className="flex-row items-center justify-between">
             <View className="min-w-0 flex-1 flex-row items-center gap-2 pr-3">
               <AppIcon name={accent.icon} size={22} tintColor={accent.color} />
-              <Text className="text-lg font-semibold text-text-primary">
+              <Text accessibilityRole="header" className="text-lg font-semibold text-text-primary">
                 {t('{label} analysis', { label: tTerm(label) })}
               </Text>
             </View>
@@ -98,7 +98,10 @@ export function NutritionMacroExplainSheet({
 
           <View className="mt-5 rounded-xl border border-border bg-card px-4 py-3.5">
             <View className="flex-row items-center justify-between">
-              <Text className="text-xs font-semibold uppercase tracking-widest text-text-muted">
+              <Text
+                accessibilityRole="header"
+                className="text-xs font-semibold uppercase tracking-widest text-text-muted"
+              >
                 {t('Total daily target')}
               </Text>
               <Text className="text-sm font-semibold text-text-primary">
@@ -115,7 +118,10 @@ export function NutritionMacroExplainSheet({
           </View>
 
           <View className="mt-6">
-            <Text className="mb-2 text-xs font-semibold uppercase tracking-widest text-text-muted">
+            <Text
+              accessibilityRole="header"
+              className="mb-2 text-xs font-semibold uppercase tracking-widest text-text-muted"
+            >
               {t('Calculation logic')}
             </Text>
 
@@ -134,7 +140,7 @@ export function NutritionMacroExplainSheet({
                       <Text className="text-sm font-medium text-text-primary">{row.label}</Text>
                       {row.badgeLabel ? (
                         <View className="rounded bg-border px-1.5 py-0.5">
-                          <Text className="text-[10px] font-semibold uppercase tracking-wide text-text-muted">
+                          <Text className="text-[11px] font-semibold uppercase tracking-wide text-text-muted">
                             {row.badgeLabel}
                           </Text>
                         </View>

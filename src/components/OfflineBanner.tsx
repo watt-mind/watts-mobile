@@ -1,3 +1,4 @@
+import { useAnnounce } from '@/src/hooks/useAnnounce';
 import { Text, View } from 'react-native';
 import { dateLocale, t } from '@/src/i18n';
 
@@ -8,12 +9,18 @@ type OfflineBannerProps = {
 };
 
 export function OfflineBanner({ visible, lastUpdatedLabel }: OfflineBannerProps) {
+  const message = t('You’re offline — showing last saved data');
+  useAnnounce(visible ? message : null);
+
   if (!visible) return null;
 
   return (
-    <View className="mb-3 rounded-lg border border-modify/40 bg-modify/10 px-3 py-2">
+    <View
+      accessibilityLiveRegion="polite"
+      className="mb-3 rounded-lg border border-modify/40 bg-modify/10 px-3 py-2"
+    >
       <Text className="text-sm text-modify">
-        {t('You’re offline — showing last saved data')}
+        {message}
         {lastUpdatedLabel ? ` · ${t('updated {time}', { time: lastUpdatedLabel })}` : ''}
       </Text>
     </View>

@@ -58,7 +58,12 @@ function SectionCard({
     <View className="mt-6 overflow-hidden rounded-xl border border-border bg-card">
       <View className="border-b border-border/80 px-4 py-3">
         <View className="flex-row items-center gap-2">
-          <Text className="flex-1 text-base font-semibold text-text-primary">{title}</Text>
+          <Text
+            accessibilityRole="header"
+            className="flex-1 text-base font-semibold text-text-primary"
+          >
+            {title}
+          </Text>
           {badge ? (
             <View className="rounded-md bg-brand/20 px-2 py-0.5">
               <Text className="text-xs font-semibold text-brand">{badge}</Text>
@@ -148,8 +153,8 @@ function ChoiceChips<T extends string>({
           return (
             <Pressable
               key={option.value}
-              accessibilityRole="button"
-              accessibilityState={{ selected }}
+              accessibilityRole="radio"
+              accessibilityState={{ checked: selected }}
               className={`rounded-lg px-3 py-2 ${
                 selected ? 'bg-brand-action' : 'border border-border-strong bg-surface'
               } active:opacity-80`}
@@ -192,8 +197,8 @@ function MultiChips({
           return (
             <Pressable
               key={option.value}
-              accessibilityRole="button"
-              accessibilityState={{ selected: isOn }}
+              accessibilityRole="checkbox"
+              accessibilityState={{ checked: isOn }}
               className={`rounded-lg px-3 py-2 ${
                 isOn ? 'bg-brand-action' : 'border border-border-strong bg-surface'
               } active:opacity-80`}

@@ -121,7 +121,7 @@ function Paywall() {
             <FeedbackBanner feedback={feedback} onDismiss={() => setFeedback(null)} />
           ) : null}
 
-          <Text className="text-2xl font-bold text-text-primary">
+          <Text accessibilityRole="header" className="text-2xl font-bold text-text-primary">
             {quotaPaywallHeadline(feature)}
           </Text>
           <Text className="mt-2 text-sm leading-5 text-text-body">{subline(feature)}</Text>

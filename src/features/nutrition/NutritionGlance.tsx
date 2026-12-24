@@ -32,6 +32,7 @@ import {
 } from './useNutrition';
 import { useNutritionSettingsQuery } from './useNutritionSettings';
 import { t, tTerm } from '@/src/i18n';
+import { useLargeText } from '@/src/hooks/useLargeText';
 
 function openNutritionLog() {
   router.push('/(app)/(tabs)/log?section=nutrition' as Href);
@@ -66,6 +67,7 @@ function MacroColumn({
   color: string;
   onPress?: () => void;
 }) {
+  const { columnStyle } = useLargeText();
   const pct = goalProgressPct(value, goal);
   const Container = onPress ? Pressable : View;
 
@@ -82,8 +84,9 @@ function MacroColumn({
           }
         : {})}
       className={`flex-1 ${onPress ? 'active:opacity-70' : ''}`}
+      style={columnStyle}
     >
-      <View className="flex-row items-center justify-between">
+      <View className="flex-row flex-wrap items-center justify-between">
         <Text className="text-xs font-semibold text-text-muted">{tTerm(label)}</Text>
         {pct != null ? <Text className="text-xs font-medium text-text-muted">{pct}%</Text> : null}
       </View>
@@ -131,7 +134,12 @@ export function NutritionGlance() {
     <View className="mt-8">
       <View className="flex-row items-baseline justify-between">
         <SectionHeader title={t('Nutrition')} />
-        <Pressable hitSlop={8} className="py-1 active:opacity-70" onPress={openMealLogSheet}>
+        <Pressable
+          accessibilityRole="button"
+          hitSlop={8}
+          className="py-1 active:opacity-70"
+          onPress={openMealLogSheet}
+        >
           <Text className="text-sm font-semibold text-brand">{t('Log meal')}</Text>
         </Pressable>
       </View>
@@ -140,7 +148,7 @@ export function NutritionGlance() {
         <View className="mt-3 rounded-2xl border border-border bg-card p-4">
           <Skeleton className="h-7 w-40" />
           <Skeleton className="mt-3 h-1.5 w-full rounded-full" />
-          <View className="mt-4 flex-row gap-3">
+          <View className="mt-4 flex-row flex-wrap gap-3">
             <Skeleton className="h-12 flex-1" />
             <Skeleton className="h-12 flex-1" />
             <Skeleton className="h-12 flex-1" />
@@ -149,7 +157,11 @@ export function NutritionGlance() {
       ) : (
         <View className="mt-3 rounded-2xl border border-border bg-card p-4">
           {!today || (today.isEmpty && !hasGoals) ? (
-            <Pressable className="active:opacity-70" onPress={openNutritionLog}>
+            <Pressable
+              accessibilityRole="button"
+              className="active:opacity-70"
+              onPress={openNutritionLog}
+            >
               <Text className="text-sm text-text-muted">
                 {today ? t('No meals logged yet today.') : t('Could not load nutrition')}
               </Text>
@@ -160,6 +172,9 @@ export function NutritionGlance() {
               <Pressable
                 accessibilityRole="button"
                 accessibilityLabel={t('Calories breakdown analysis')}
+                accessibilityValue={{
+                  text: `${today.calories}${today.caloriesGoal != null ? ` / ${t('{kcal} kcal', { kcal: today.caloriesGoal })}` : ` ${t('kcal')}`}`,
+                }}
                 disabled={!canExplainMetric(today, 'Calories')}
                 className="flex-row items-center justify-between gap-2 active:opacity-70"
                 onPress={() => openExplain('Calories')}
@@ -199,7 +214,7 @@ export function NutritionGlance() {
               />
 
               {/* Macros Breakdown Row (Tappable for Carbs, Protein, Fat) */}
-              <View className="mt-4 flex-row gap-3">
+              <View className="mt-4 flex-row flex-wrap gap-3">
                 <MacroColumn
                   label="Carbs"
                   value={today.carbs}
@@ -280,6 +295,7 @@ export function NutritionGlance() {
           {/* Next Window Section */}
           {nextWindow ? (
             <Pressable
+              accessibilityRole="button"
               className="mt-3.5 flex-row items-center border-t border-border pt-3 active:opacity-70"
               onPress={openNutritionLog}
             >

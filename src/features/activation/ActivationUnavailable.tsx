@@ -24,7 +24,10 @@ export function ActivationUnavailable({ error, isFetching, onRetry, onDismiss }:
 
   return (
     <View className="flex-1 items-center justify-center bg-surface px-6">
-      <Text className="text-center text-2xl font-semibold text-text-primary">
+      <Text
+        accessibilityRole="header"
+        className="text-center text-2xl font-semibold text-text-primary"
+      >
         {t('Mobile activation unavailable')}
       </Text>
       <Text className="mt-3 text-center text-base leading-6 text-text-muted">

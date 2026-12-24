@@ -1,4 +1,5 @@
 /* Hallmark · genre: modern-minimal · design-system: docs/DESIGN.md · designed-as-app */
+import { useAnnounce } from '@/src/hooks/useAnnounce';
 import { useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { ScrollView, Text, View } from 'react-native';
@@ -21,6 +22,7 @@ export default function ActivationInsightScreen() {
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  useAnnounce(error);
 
   useEffect(() => {
     let cancelled = false;
@@ -58,7 +60,7 @@ export default function ActivationInsightScreen() {
   return (
     <SafeAreaView className="flex-1 bg-surface" edges={['bottom']}>
       <ScrollView contentContainerClassName="px-6 pb-10 pt-2">
-        <Text className="text-2xl font-semibold text-text-primary">
+        <Text accessibilityRole="header" className="text-2xl font-semibold text-text-primary">
           {t('Here’s your coaching start')}
         </Text>
         <Text className="mt-2 text-base text-text-muted">
@@ -76,7 +78,10 @@ export default function ActivationInsightScreen() {
           </View>
         ) : (
           <View className="mt-6 gap-2">
-            <Text className="text-sm font-medium uppercase tracking-wide text-text-muted">
+            <Text
+              accessibilityRole="header"
+              className="text-sm font-medium uppercase tracking-wide text-text-muted"
+            >
               {t('Coming up')}
             </Text>
             {items.length === 0 ? (
@@ -98,7 +103,11 @@ export default function ActivationInsightScreen() {
           </View>
         )}
 
-        {error ? <Text className="mt-4 text-sm text-danger">{error}</Text> : null}
+        {error ? (
+          <Text accessibilityLiveRegion="polite" className="mt-4 text-sm text-danger">
+            {error}
+          </Text>
+        ) : null}
 
         <Button
           className="mt-8"

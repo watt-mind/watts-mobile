@@ -1,4 +1,5 @@
 /* Hallmark · genre: modern-minimal · design-system: docs/DESIGN.md · designed-as-app */
+import { useAnnounce } from '@/src/hooks/useAnnounce';
 import { Stack, type Href, router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { AppState, Platform, Pressable, ScrollView, Switch, Text, View } from 'react-native';
@@ -109,6 +110,7 @@ export default function HealthSyncSettingsScreen() {
   /** Banner copy when a completed pass read nothing — set by both the enable toggle and "Sync now" (CW-336). */
   const [noDataHint, setNoDataHint] = useState<string | null>(null);
   const [syncError, setSyncError] = useState<string | null>(null);
+  useAnnounce(syncError);
   const [authStatus, setAuthStatus] = useState<HealthStatusResult>({ status: 'loading' });
 
   const loadStatus = async () => {
@@ -277,7 +279,10 @@ export default function HealthSyncSettingsScreen() {
                     <AppIcon name="heartbeat" size={18} tintColor={theme.textMuted} />
                   </View>
                   <View className="flex-1">
-                    <Text className="text-base font-semibold text-text-primary">
+                    <Text
+                      accessibilityRole="header"
+                      className="text-base font-semibold text-text-primary"
+                    >
                       {isIOS ? 'Apple Health' : 'Health Connect'}
                     </Text>
                     <Text className="text-xs text-text-muted">
@@ -442,6 +447,7 @@ export default function HealthSyncSettingsScreen() {
                   </Text>
                 </View>
                 <Switch
+                  accessibilityLabel={t('Sync to Coach Watts')}
                   trackColor={{ false: theme.borderStrong, true: theme.brandAction }}
                   thumbColor={theme.onBrand}
                   value={preferences.syncEnabled}
@@ -463,6 +469,7 @@ export default function HealthSyncSettingsScreen() {
                     </Text>
                   </View>
                   <Switch
+                    accessibilityLabel={t('Sync workouts')}
                     trackColor={{ false: theme.borderStrong, true: theme.brandAction }}
                     thumbColor={theme.onBrand}
                     value={preferences.syncWorkouts}
@@ -479,7 +486,12 @@ export default function HealthSyncSettingsScreen() {
                   })}
                 </Text>
                 {syncError && (
-                  <Text className="leading-4.5 mt-2 text-xs text-danger">{syncError}</Text>
+                  <Text
+                    accessibilityLiveRegion="polite"
+                    className="leading-4.5 mt-2 text-xs text-danger"
+                  >
+                    {syncError}
+                  </Text>
                 )}
               </View>
             </View>
@@ -500,6 +512,7 @@ export default function HealthSyncSettingsScreen() {
               ) : null}
 
               <Pressable
+                accessibilityRole="button"
                 onPress={() => {
                   hapticLight();
                   router.push(APP_HREFS.healthWorkouts as Href);
@@ -519,6 +532,7 @@ export default function HealthSyncSettingsScreen() {
 
               {preferences.syncEnabled ? (
                 <Pressable
+                  accessibilityRole="button"
                   onPress={() => {
                     hapticLight();
                     router.push(APP_HREFS.healthHistory as Href);

@@ -61,7 +61,10 @@ export function AnalysisReadyCard({ recent }: AnalysisReadyCardProps) {
             router.push(APP_HREFS.activityDetail(ready.id) as Href);
           }}
         >
-          <Text className="text-xs uppercase tracking-wide text-text-muted">
+          <Text
+            accessibilityRole="header"
+            className="text-xs uppercase tracking-wide text-text-muted"
+          >
             {t('Analysis ready')}
           </Text>
           <Text className="mt-1 text-sm leading-5 text-text-body" numberOfLines={2}>

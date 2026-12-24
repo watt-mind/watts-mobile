@@ -46,7 +46,12 @@ export function ActivityCharts({ workoutId }: Props) {
   if (streams.isError && curve.isError) {
     return (
       <View className="mt-6">
-        <Text className="text-xs uppercase tracking-wide text-text-muted">{t('Charts')}</Text>
+        <Text
+          accessibilityRole="header"
+          className="text-xs uppercase tracking-wide text-text-muted"
+        >
+          {t('Charts')}
+        </Text>
         <Text className="mt-2 text-sm text-text-muted">
           {t('Charts unavailable for this workout.')}
         </Text>
@@ -60,7 +65,9 @@ export function ActivityCharts({ workoutId }: Props) {
 
   return (
     <View className="mt-6">
-      <Text className="text-xs uppercase tracking-wide text-text-muted">{t('Charts')}</Text>
+      <Text accessibilityRole="header" className="text-xs uppercase tracking-wide text-text-muted">
+        {t('Charts')}
+      </Text>
 
       {streamData && streamData.series.length > 0 ? (
         <View className="mt-4">

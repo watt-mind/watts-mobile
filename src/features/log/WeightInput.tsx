@@ -34,6 +34,8 @@ export function WeightInput({
 
         {value ? (
           <Pressable
+            accessibilityRole="button"
+            accessibilityState={{ expanded: editing }}
             hitSlop={8}
             onPress={() => {
               hapticLight();
@@ -58,12 +60,13 @@ export function WeightInput({
           </View>
           {isAutoSynced ? (
             <View className="rounded bg-brand/15 px-2 py-0.5">
-              <Text className="text-[10px] font-bold text-brand">{t('Auto-Synced')}</Text>
+              <Text className="text-[11px] font-bold text-brand">{t('Auto-Synced')}</Text>
             </View>
           ) : null}
         </View>
       ) : (
         <TextInput
+          accessibilityLabel={t('Weight ({unit})', { unit: unitLabel })}
           className="mt-3 rounded-xl border border-border-strong bg-surface px-4 py-3 text-base font-semibold text-text-primary"
           placeholderTextColor={theme.textMuted}
           placeholder={`e.g. 75 ${unitLabel}`}

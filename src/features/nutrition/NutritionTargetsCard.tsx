@@ -20,6 +20,7 @@ import {
 } from './mapNutrition';
 import type { MacroExplainLabel, NutritionDayTotals } from './types';
 import { t, tTerm } from '@/src/i18n';
+import { useLargeText } from '@/src/hooks/useLargeText';
 
 function getYesterdayYmd(): string {
   const yesterday = new Date();
@@ -60,6 +61,7 @@ function MacroColumn({
   color: string;
   onPress?: () => void;
 }) {
+  const { columnStyle } = useLargeText();
   const pct = goalProgressPct(value, goal);
   const Container = onPress ? Pressable : View;
 
@@ -76,11 +78,12 @@ function MacroColumn({
           }
         : {})}
       className={`flex-1 ${onPress ? 'active:opacity-70' : ''}`}
+      style={columnStyle}
     >
-      <View className="flex-row items-center justify-between">
+      <View className="flex-row flex-wrap items-center justify-between">
         <Text className="text-xs font-semibold text-text-muted">{tTerm(label)}</Text>
         {pct != null ? (
-          <Text className="text-[10px] font-semibold text-text-muted">{pct}%</Text>
+          <Text className="text-[11px] font-semibold text-text-muted">{pct}%</Text>
         ) : null}
       </View>
       <Text className="mt-1 text-sm font-bold text-text-primary">
@@ -232,6 +235,9 @@ export function NutritionTargetsCard({
           <Pressable
             accessibilityRole="button"
             accessibilityLabel={t('Calories breakdown analysis')}
+            accessibilityValue={{
+              text: `${day.calories}${day.caloriesGoal != null ? ` / ${t('{kcal} kcal', { kcal: day.caloriesGoal })}` : ` ${t('kcal')}`}`,
+            }}
             disabled={!canExplainMetric(day, 'Calories')}
             className="flex-row items-center justify-between gap-2 active:opacity-70"
             onPress={() => {
@@ -274,7 +280,7 @@ export function NutritionTargetsCard({
           />
 
           {/* Macros Row (Tappable for Carbs, Protein, Fat Analysis) */}
-          <View className="mt-4 flex-row gap-3">
+          <View className="mt-4 flex-row flex-wrap gap-3">
             <MacroColumn
               label="Carbs"
               value={day.carbs}
@@ -324,7 +330,7 @@ export function NutritionTargetsCard({
   return (
     <>
       {onPress ? (
-        <Pressable className="active:opacity-80" onPress={onPress}>
+        <Pressable accessible={false} className="active:opacity-80" onPress={onPress}>
           {cardContent}
         </Pressable>
       ) : (

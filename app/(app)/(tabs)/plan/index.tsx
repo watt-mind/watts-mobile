@@ -33,7 +33,7 @@ function PlanModeSegment({
           <AnimatedPressable
             key={value}
             testID={`plan-mode-${value}`}
-            accessibilityRole="button"
+            accessibilityRole="tab"
             accessibilityState={{ selected }}
             accessibilityLabel={label}
             hitSlop={8}

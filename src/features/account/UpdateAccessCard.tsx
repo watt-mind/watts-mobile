@@ -1,3 +1,4 @@
+import { useAnnounce } from '@/src/hooks/useAnnounce';
 import { useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
@@ -25,6 +26,7 @@ export function UpdateAccessCard({
   const queryClient = useQueryClient();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  useAnnounce(error);
 
   const onUpdateAccess = async () => {
     setBusy(true);
@@ -41,15 +43,22 @@ export function UpdateAccessCard({
 
   return (
     <View className="mt-6 rounded-xl border border-border bg-card px-4 py-3.5">
-      <Text className="text-xs uppercase tracking-wide text-text-muted">{sectionLabel}</Text>
+      <Text accessibilityRole="header" className="text-xs uppercase tracking-wide text-text-muted">
+        {sectionLabel}
+      </Text>
       <Text className="mt-2 text-sm text-text-muted">
         {t('New permissions are available for this — a quick access update unlocks it.')}
       </Text>
-      {error ? <Text className="mt-2 text-sm text-danger">{error}</Text> : null}
+      {error ? (
+        <Text accessibilityLiveRegion="polite" className="mt-2 text-sm text-danger">
+          {error}
+        </Text>
+      ) : null}
       <View className="mt-3 flex-row flex-wrap items-center gap-4">
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={t('Update access for {sectionLabel}', { sectionLabel })}
+          accessibilityState={{ busy, disabled: busy }}
           disabled={busy}
           onPress={() => void onUpdateAccess()}
           hitSlop={8}
@@ -63,7 +72,7 @@ export function UpdateAccessCard({
         </Pressable>
         {onOpenWeb ? (
           <Pressable
-            accessibilityRole="button"
+            accessibilityRole="link"
             onPress={onOpenWeb}
             hitSlop={8}
             className="active:opacity-70"

@@ -1,6 +1,7 @@
 /* Hallmark · genre: modern-minimal · design-system: docs/DESIGN.md · designed-as-app
  * pre-emit critique: P5 H5 E4 S4 R5 V4 — one standing hero → feed → horizon
  */
+import { useAnnounce } from '@/src/hooks/useAnnounce';
 import { useState } from 'react';
 import { Alert, Text, View } from 'react-native';
 
@@ -45,7 +46,12 @@ function BlockError({
   return (
     <View testID={testID} className="rounded-xl border border-danger/40 bg-tint-error px-3 py-2.5">
       <Text className="text-sm text-danger">{message}</Text>
-      <AnimatedPressable hitSlop={8} className="mt-2 self-start" onPress={onRetry}>
+      <AnimatedPressable
+        accessibilityRole="button"
+        hitSlop={8}
+        className="mt-2 self-start"
+        onPress={onRetry}
+      >
         <Text className="text-sm font-semibold text-brand">{t('Retry')}</Text>
       </AnimatedPressable>
     </View>
@@ -66,6 +72,7 @@ export function PlanNutritionStrategySegment({ enabled }: Props) {
   const resetHydration = useResetNutritionHydrationMutation();
   const [explainOpen, setExplainOpen] = useState(false);
   const [resetError, setResetError] = useState<string | null>(null);
+  useAnnounce(resetError);
 
   const standing = strategyQuery.data;
   const feed = feedQuery.data;
@@ -118,6 +125,15 @@ export function PlanNutritionStrategySegment({ enabled }: Props) {
               accessibilityLabel={t('Fuel state {todayFuelLabel}. Explain.', {
                 todayFuelLabel: standing.todayFuelLabel,
               })}
+              accessibilityValue={
+                standing.todayCarbsTarget != null
+                  ? {
+                      text: t('Carb target · {todayCarbsTarget}g', {
+                        todayCarbsTarget: Math.round(standing.todayCarbsTarget),
+                      }),
+                    }
+                  : undefined
+              }
               hitSlop={8}
               onPress={() => {
                 hapticLight();
@@ -179,14 +195,21 @@ export function PlanNutritionStrategySegment({ enabled }: Props) {
                 />
               </View>
             ) : null}
-            {resetError ? <Text className="mt-2 text-sm text-danger">{resetError}</Text> : null}
+            {resetError ? (
+              <Text accessibilityLiveRegion="polite" className="mt-2 text-sm text-danger">
+                {resetError}
+              </Text>
+            ) : null}
           </View>
         ) : null}
       </View>
 
       {/* Active feed */}
       <View testID="nutrition-strategy-active-feed" className="gap-2">
-        <Text className="text-xs font-semibold uppercase tracking-widest text-text-muted">
+        <Text
+          accessibilityRole="header"
+          className="text-xs font-semibold uppercase tracking-widest text-text-muted"
+        >
           {t('Fueling now')}
         </Text>
         {feedQuery.isLoading && !feed ? (

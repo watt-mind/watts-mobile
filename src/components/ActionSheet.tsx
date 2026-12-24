@@ -93,8 +93,9 @@ export function ActionSheetPortal() {
 
   return (
     <Modal visible={sheet.open} transparent animationType="slide" onRequestClose={close}>
-      <Pressable className="flex-1 justify-end bg-black/50" onPress={close}>
+      <Pressable accessible={false} className="flex-1 justify-end bg-black/50" onPress={close}>
         <Pressable
+          accessible={false}
           className="rounded-t-3xl border-t border-border-strong bg-card px-5 pb-10 pt-4"
           onPress={(event) => event.stopPropagation()}
           testID="action-sheet"
@@ -103,7 +104,9 @@ export function ActionSheetPortal() {
             <View className="h-1 w-10 rounded-full bg-border-strong" />
           </View>
           {sheet.title ? (
-            <Text className="text-lg font-semibold text-text-primary">{sheet.title}</Text>
+            <Text accessibilityRole="header" className="text-lg font-semibold text-text-primary">
+              {sheet.title}
+            </Text>
           ) : null}
           {sheet.message ? (
             <Text className={`text-sm text-text-muted ${sheet.title ? 'mt-1' : ''}`}>

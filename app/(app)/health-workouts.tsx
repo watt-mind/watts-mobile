@@ -1,4 +1,5 @@
 /* Hallmark · genre: modern-minimal · design-system: docs/DESIGN.md · designed-as-app */
+import { useAnnounce } from '@/src/hooks/useAnnounce';
 import { useQuery } from '@tanstack/react-query';
 import { Stack, type Href, router } from 'expo-router';
 import { useMemo, useState } from 'react';
@@ -62,6 +63,7 @@ export default function HealthRecentWorkoutsScreen() {
   const theme = useThemeColors();
   const { preferences } = useHealthSyncPreferences();
   const [actionError, setActionError] = useState<string | null>(null);
+  useAnnounce(actionError);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [syncingAll, setSyncingAll] = useState(false);
 
@@ -87,6 +89,7 @@ export default function HealthRecentWorkoutsScreen() {
         ? workoutsQuery.error.message
         : t('Could not load workouts')
       : null;
+  useAnnounce(loadError);
 
   const uploadAction = resolveRecentWorkoutAction(preferences);
   const uploadsEnabled = uploadAction.kind === 'upload';
@@ -180,6 +183,7 @@ export default function HealthRecentWorkoutsScreen() {
           </Text>
           {!uploadsEnabled ? (
             <Pressable
+              accessibilityRole="button"
               onPress={() => {
                 hapticLight();
                 router.push(APP_HREFS.settingsHealth as Href);
@@ -215,10 +219,14 @@ export default function HealthRecentWorkoutsScreen() {
             </View>
           ) : null}
           {actionError ? (
-            <Text className="leading-4.5 mt-2 text-xs text-danger">{actionError}</Text>
+            <Text accessibilityLiveRegion="polite" className="leading-4.5 mt-2 text-xs text-danger">
+              {actionError}
+            </Text>
           ) : null}
           {loadError ? (
-            <Text className="leading-4.5 mt-2 text-xs text-danger">{loadError}</Text>
+            <Text className="leading-4.5 mt-2 text-xs text-danger" accessibilityLiveRegion="polite">
+              {loadError}
+            </Text>
           ) : null}
         </View>
 

@@ -173,7 +173,7 @@ export default function NotificationSettingsScreen() {
             contentContainerClassName="px-6 pt-4"
             contentContainerStyle={{ paddingBottom: tabBottomPad }}
           >
-            <Text className="text-2xl font-semibold text-text-primary">
+            <Text accessibilityRole="header" className="text-2xl font-semibold text-text-primary">
               {t('Push notifications')}
             </Text>
             <Text className="mt-1 text-sm text-text-muted">
@@ -196,6 +196,8 @@ export default function NotificationSettingsScreen() {
                   )}
                 </Text>
                 <Pressable
+                  hitSlop={12}
+                  accessibilityRole="button"
                   className="mt-3 self-start active:opacity-75"
                   onPress={() => void Linking.openSettings()}
                 >

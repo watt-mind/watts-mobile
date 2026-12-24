@@ -58,18 +58,18 @@ export function Button({
       disabled={blocked}
     >
       {/* Keep the label while busy: a spinner-only button reads as "the button
-          disappeared" when work stalls, which is how an onboarding step became
-          an unlabelled pill with no way forward. */}
+disappeared" when work stalls, which is how an onboarding step became
+an unlabelled pill with no way forward. */}
       {loading && variant === 'primary' ? (
         // White on the brand fill, which is the same in both themes.
-        <ActivityIndicator size="small" color={Colors.onBrand} />
+        <ActivityIndicator accessible={false} size="small" color={Colors.onBrand} />
       ) : null}
       {loading && variant !== 'primary' ? (
         <Spinner tone={variant === 'danger' ? 'danger' : 'brand'} />
       ) : null}
       <Text
-        className={`shrink text-base font-semibold ${labelByVariant[variant]}`}
-        numberOfLines={1}
+        className={`shrink text-center text-base font-semibold ${labelByVariant[variant]}`}
+        numberOfLines={2}
       >
         {label}
       </Text>

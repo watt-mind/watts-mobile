@@ -155,6 +155,7 @@
   "athlete reports": "informes de atleta",
   "Athlete Weight": "Peso del atleta",
   "Attach photo": "Adjuntar foto",
+  "Attached photo": "Foto adjunta",
   "August": "Agosto",
   "Auto (BMR × Activity)": "Automático (BMR × actividad)",
   "Auto-calc from height/sex needs web Profile basics. Enter BMR manually here.": "El cálculo automático por altura y sexo requiere los datos básicos del perfil web. Introduce aquí el BMR a mano.",
@@ -1021,6 +1022,7 @@
   "Load": "Carga",
   "Load {loadLabel}": "Carga {loadLabel}",
   "Load {trainingLoad}": "Carga {trainingLoad}",
+  "Loading": "Cargando",
   "Loading charts…": "Cargando gráficos…",
   "Location": "Ubicación",
   "Location (optional)": "Ubicación (opcional)",
@@ -1409,6 +1411,7 @@
   "Phase structure will be sent to the server as currently listed.": "La estructura de fases se enviará al servidor tal como aparece ahora.",
   "Phase {index}": "Fase {index}",
   "Phone health and Coach Watts Connected Apps are different pipes. Connect wearables here so Coach Watts can sync them on the server; use Health Sync for data already on this phone.": "La salud del móvil y las Apps conectadas de Coach Watts son vías distintas. Conecta aquí tus wearables para que Coach Watts los sincronice en el servidor; usa Health Sync para los datos que ya están en este móvil.",
+  "Photo": "Foto",
   "Photo access is off": "Acceso a fotos desactivado",
   "Photo attach needs a rebuilt native app. Run npx expo run:ios (or android) after adding expo-image-picker.": "Para adjuntar fotos hay que recompilar la app nativa. Ejecuta npx expo run:ios (o android) después de añadir expo-image-picker.",
   "Photo Estimate with AI": "Estimar foto con IA",
@@ -1738,6 +1741,7 @@
   "Skipped": "Omitido",
   "Sleep": "Sueño",
   "Sleep Duration": "Duración del sueño",
+  "Sleep hours": "Horas de sueño",
   "Sleep quality": "Calidad del sueño",
   "Snack": "Tentempié",
   "snack": "tentempié",
@@ -2025,6 +2029,7 @@
   "Unlock unlimited Coach AI chat": "Desbloquea el chat ilimitado con el entrenador de IA",
   "Unlock unlimited workout analysis": "Desbloquea el análisis de entrenos ilimitado",
   "Unlock unlimited workout generation": "Desbloquea la generación de entrenos ilimitada",
+  "Unread": "Sin leer",
   "Unsaved changes": "Cambios sin guardar",
   "Untitled event": "Evento sin título",
   "Untitled goal": "Objetivo sin título",
@@ -2186,6 +2191,7 @@
   "You signed in, but we could not load your account — try again": "Has iniciado sesión, pero no pudimos cargar tu cuenta: inténtalo de nuevo",
   "You're well recovered! This is a great day for high-intensity training or hard workouts. Your body is ready to handle significant stress.": "¡Estás bien recuperado! Es un gran día para alta intensidad o sesiones duras. Tu cuerpo está listo para asumir mucha carga.",
   "You've used {used} of {limit} {unit} on your plan.": "Has usado {used} de {limit} {unit} de tu plan.",
+  "You: {text}": "Tú: {text}",
   "Your account": "Tu cuenta",
   "Your account is on the free plan.": "Tu cuenta está en el plan gratuito.",
   "Your body needs recovery. Focus on easy aerobic work, mobility, or consider a rest day. Quality recovery now will pay dividends later.": "Tu cuerpo necesita recuperarse. Haz trabajo aeróbico suave, movilidad o un día de descanso. Recuperar bien ahora compensa después.",
@@ -2256,6 +2262,10 @@
     "one": "{count} amigo se ha unido con tu enlace",
     "other": "{count} amigos se han unido con tu enlace"
   },
+  "{count} hours": {
+    "one": "{count} hora",
+    "other": "{count} horas"
+  },
   "{count} intervals": {
     "one": "{count} intervalo",
     "other": "{count} intervalos"
@@ -2263,6 +2273,10 @@
   "{count} left": {
     "one": "Queda {count}",
     "other": "Quedan {count}"
+  },
+  "{count} minutes": {
+    "one": "{count} minuto",
+    "other": "{count} minutos"
   },
   "{count} months": {
     "one": "{count} mes",
@@ -2275,6 +2289,10 @@
   "{count} reps": {
     "one": "{count} repetición",
     "other": "{count} repeticiones"
+  },
+  "{count} seconds": {
+    "one": "{count} segundo",
+    "other": "{count} segundos"
   },
   "{count} sets": {
     "one": "{count} serie",

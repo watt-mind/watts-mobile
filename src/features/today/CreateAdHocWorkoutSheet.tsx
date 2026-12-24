@@ -1,4 +1,5 @@
 /* Hallmark · genre: modern-minimal · design-system: docs/DESIGN.md · designed-as-app */
+import { useAnnounce } from '@/src/hooks/useAnnounce';
 import { useRef, useState } from 'react';
 import { Modal, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -53,6 +54,8 @@ function ChipRow<T extends string>({
           <Pressable
             key={option}
             onPress={() => onChange(option)}
+            accessibilityRole="radio"
+            accessibilityState={{ checked: value === option }}
             className={`rounded-full px-3 py-1.5 ${
               selected ? 'bg-brand-action' : 'border border-border-strong bg-card'
             }`}
@@ -89,6 +92,8 @@ export function CreateAdHocWorkoutSheet({
   const [durationText, setDurationText] = useState('60');
   const [formError, setFormError] = useState<string | null>(null);
 
+  useAnnounce(error);
+  useAnnounce(formError);
   // Closing drops the form, except while a request can still fail or after it did.
   const close = () => {
     if (!submitting && !error) {
@@ -130,14 +135,19 @@ export function CreateAdHocWorkoutSheet({
         <View className="flex-1" style={{ paddingBottom: keyboardInset }}>
           <View className="flex-row items-start justify-between border-b border-border px-5 py-4">
             <View className="min-w-0 flex-1 pr-3">
-              <Text className="text-xl font-semibold text-text-primary">
+              <Text accessibilityRole="header" className="text-xl font-semibold text-text-primary">
                 {t('Generate Ad-Hoc Workout')}
               </Text>
               <Text className="mt-1 text-sm leading-5 text-text-muted">
                 {t('Create a custom workout for today instantly.')}
               </Text>
             </View>
-            <Pressable onPress={close} className="active:opacity-70" hitSlop={8}>
+            <Pressable
+              accessibilityRole="button"
+              onPress={close}
+              className="active:opacity-70"
+              hitSlop={8}
+            >
               <Text className="text-sm font-semibold text-brand">{closeLabel}</Text>
             </Pressable>
           </View>
@@ -148,7 +158,10 @@ export function CreateAdHocWorkoutSheet({
             contentContainerClassName="px-5 pb-10 pt-5"
             keyboardShouldPersistTaps="handled"
           >
-            <Text className="text-xs font-semibold uppercase tracking-wide text-text-muted">
+            <Text
+              accessibilityRole="header"
+              className="text-xs font-semibold uppercase tracking-wide text-text-muted"
+            >
               {t('Activity Type')}
             </Text>
             <Text className="mt-1 text-sm text-text-muted">
@@ -161,7 +174,10 @@ export function CreateAdHocWorkoutSheet({
               labelFor={(value) => ACTIVITY_OPTIONS.find((o) => o.value === value)?.label ?? value}
             />
 
-            <Text className="mt-5 text-xs font-semibold uppercase tracking-wide text-text-muted">
+            <Text
+              accessibilityRole="header"
+              className="mt-5 text-xs font-semibold uppercase tracking-wide text-text-muted"
+            >
               {t('Duration')}
             </Text>
             <Text className="mt-1 text-sm text-text-muted">{t('Target time in minutes')}</Text>
@@ -172,10 +188,14 @@ export function CreateAdHocWorkoutSheet({
               onChangeText={setDurationText}
               editable={!submitting}
               placeholder="60"
+              accessibilityLabel={t('Target time in minutes')}
               placeholderTextColor={theme.textMuted}
             />
 
-            <Text className="mt-5 text-xs font-semibold uppercase tracking-wide text-text-muted">
+            <Text
+              accessibilityRole="header"
+              className="mt-5 text-xs font-semibold uppercase tracking-wide text-text-muted"
+            >
               {t('Intensity')}
             </Text>
             <Text className="mt-1 text-sm text-text-muted">
@@ -188,7 +208,10 @@ export function CreateAdHocWorkoutSheet({
               labelFor={tTerm}
             />
 
-            <Text className="mt-5 text-xs font-semibold uppercase tracking-wide text-text-muted">
+            <Text
+              accessibilityRole="header"
+              className="mt-5 text-xs font-semibold uppercase tracking-wide text-text-muted"
+            >
               {t('Instructions / Focus')}
             </Text>
             <Text className="mt-1 text-sm text-text-muted">
@@ -199,6 +222,7 @@ export function CreateAdHocWorkoutSheet({
               multiline
               textAlignVertical="top"
               value={form.notes}
+              accessibilityLabel={t('Instructions / Focus')}
               onChangeText={(notes) => setForm((prev) => ({ ...prev, notes }))}
               // KeyboardAvoidingView shrinks the scroll area but does not scroll the focused
               // field into view; this is the last field, so pin it to the end.
@@ -210,7 +234,11 @@ export function CreateAdHocWorkoutSheet({
               placeholderTextColor={theme.textMuted}
             />
 
-            {formError ? <Text className="mt-3 text-sm text-danger">{formError}</Text> : null}
+            {formError ? (
+              <Text accessibilityLiveRegion="polite" className="mt-3 text-sm text-danger">
+                {formError}
+              </Text>
+            ) : null}
           </ScrollView>
 
           <View className="gap-3 border-t border-border px-5 py-4">

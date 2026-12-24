@@ -1,4 +1,5 @@
 /* Hallmark · pre-emit critique: P5 H4 E5 S5 R5 V4 */
+import { useAnnounce } from '@/src/hooks/useAnnounce';
 /* Hallmark · genre: modern-minimal · macrostructure: Workbench · design-system: docs/DESIGN.md · designed-as-app */
 import { useQueryClient } from '@tanstack/react-query';
 import { Stack, router, type Href } from 'expo-router';
@@ -50,7 +51,9 @@ export default function AthleteMetricsScreen() {
     return cached ? formFromAthleteProfile(cached) : emptyAthleteForm();
   });
   const [formError, setFormError] = useState<string | null>(null);
+  useAnnounce(formError);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
+  useAnnounce(successMessage);
   const [metricsOpen, setMetricsOpen] = useState(false);
   const [previousForm, setPreviousForm] = useState<string | undefined>();
 
@@ -183,7 +186,12 @@ export default function AthleteMetricsScreen() {
                   setMetricsOpen((open) => !open);
                 }}
               >
-                <Text className="text-xl font-semibold text-text-primary">{t('Edit metrics')}</Text>
+                <Text
+                  accessibilityRole="header"
+                  className="text-xl font-semibold text-text-primary"
+                >
+                  {t('Edit metrics')}
+                </Text>
                 <AppIcon
                   name={metricsOpen ? 'caret-down' : 'caret-right'}
                   size={18}
@@ -230,11 +238,15 @@ export default function AthleteMetricsScreen() {
 
                   {formError ? (
                     <View className="mt-4 rounded-xl border border-danger/40 bg-tint-error px-4 py-3">
-                      <Text className="text-sm text-danger">{formError}</Text>
+                      <Text accessibilityLiveRegion="polite" className="text-sm text-danger">
+                        {formError}
+                      </Text>
                     </View>
                   ) : null}
                   {successMessage ? (
-                    <Text className="mt-4 text-sm text-success">{successMessage}</Text>
+                    <Text accessibilityLiveRegion="polite" className="mt-4 text-sm text-success">
+                      {successMessage}
+                    </Text>
                   ) : null}
 
                   <Button
@@ -294,8 +306,9 @@ function LinkRow({
   return (
     <AnimatedPressable
       testID={testID}
-      accessibilityRole="button"
+      accessibilityRole={isExternal ? 'link' : 'button'}
       accessibilityLabel={title}
+      accessibilityValue={{ text: detail }}
       className="flex-row items-center py-3"
       hitSlop={8}
       onPress={() => {
@@ -359,6 +372,7 @@ function Field({
     <View className="mt-5">
       <Text className="text-xs uppercase tracking-wide text-text-muted">{label}</Text>
       <TextInput
+        accessibilityLabel={label}
         className="mt-2 rounded-xl border border-border-strong bg-card px-4 py-3 text-base text-text-primary"
         value={value}
         onChangeText={onChangeText}

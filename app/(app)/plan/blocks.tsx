@@ -1,4 +1,5 @@
 /* Hallmark · genre: modern-minimal · design-system: docs/DESIGN.md · designed-as-app */
+import { useAnnounce } from '@/src/hooks/useAnnounce';
 import { router, Stack, type Href } from 'expo-router';
 import { useState } from 'react';
 import { Alert, ScrollView, Text, TextInput, View } from 'react-native';
@@ -31,6 +32,7 @@ export default function PlanBlocksScreen() {
   const shell = plan.data?.shell;
   const { create, patch, remove, reorder } = useBlockMutations();
   const [error, setError] = useState<string | null>(null);
+  useAnnounce(error);
   const [name, setName] = useState('');
   const [type, setType] = useState('BUILD');
   const [weeks, setWeeks] = useState('3');
@@ -176,7 +178,9 @@ export default function PlanBlocksScreen() {
             <>
               {error ? (
                 <View className="mb-3 rounded-xl border border-danger/40 bg-tint-error p-3">
-                  <Text className="text-sm text-danger">{error}</Text>
+                  <Text accessibilityLiveRegion="polite" className="text-sm text-danger">
+                    {error}
+                  </Text>
                 </View>
               ) : null}
 
@@ -192,6 +196,11 @@ export default function PlanBlocksScreen() {
                     onPress={() => openBlockActions(index)}
                     accessibilityRole="button"
                     accessibilityLabel={`${tTerm(b.name)}, ${humanizeBlockType(b.type)}`}
+                    accessibilityValue={{
+                      text: [tn(b.durationWeeks, '{count} week', '{count} weeks'), b.primaryFocus]
+                        .filter(Boolean)
+                        .join(', '),
+                    }}
                     className="border-b border-border/80 py-3"
                   >
                     <Text className="text-base font-medium text-text-primary">{tTerm(b.name)}</Text>
@@ -212,6 +221,7 @@ export default function PlanBlocksScreen() {
                 {t('Add block')}
               </Text>
               <TextInput
+                accessibilityLabel={t('Name')}
                 className="mb-2 rounded-xl border border-border-strong bg-card px-3 py-2.5 text-text-primary"
                 placeholder={t('Name')}
                 placeholderTextColor={theme.textMuted}
@@ -221,6 +231,8 @@ export default function PlanBlocksScreen() {
               <View className="mb-2 flex-row flex-wrap gap-2">
                 {BLOCK_TYPES.map((t) => (
                   <AnimatedPressable
+                    accessibilityRole="radio"
+                    accessibilityState={{ checked: type === t.id }}
                     key={t.id}
                     onPress={() => {
                       hapticLight();
@@ -242,6 +254,7 @@ export default function PlanBlocksScreen() {
                 ))}
               </View>
               <TextInput
+                accessibilityLabel={t('Duration weeks')}
                 className="mb-3 rounded-xl border border-border-strong bg-card px-3 py-2.5 text-text-primary"
                 placeholder={t('Duration weeks')}
                 placeholderTextColor={theme.textMuted}
@@ -284,8 +297,11 @@ export default function PlanBlocksScreen() {
         keyboard
         testID="plan-block-rename-sheet"
       >
-        <Text className="mb-3 text-lg font-semibold text-text-primary">{t('Rename block')}</Text>
+        <Text accessibilityRole="header" className="mb-3 text-lg font-semibold text-text-primary">
+          {t('Rename block')}
+        </Text>
         <TextInput
+          accessibilityLabel={t('Name')}
           className="mb-4 rounded-xl border border-border-strong bg-card px-3 py-2.5 text-text-primary"
           value={renameValue}
           onChangeText={setRenameValue}

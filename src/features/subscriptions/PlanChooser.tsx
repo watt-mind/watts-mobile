@@ -66,8 +66,8 @@ function PeriodToggle({
         return (
           <Pressable
             key={option}
-            accessibilityRole="button"
-            accessibilityState={{ selected }}
+            accessibilityRole="radio"
+            accessibilityState={{ checked: selected }}
             accessibilityLabel={
               option === 'ANNUAL' && annualSaving
                 ? t('Annual billing, save {annualSaving} percent', { annualSaving })
@@ -149,7 +149,7 @@ export function PlanChooser({
           </Text>
         ) : null}
         {storeConfigured ? (
-          <Pressable className="mt-3" hitSlop={8} onPress={onRetry}>
+          <Pressable accessibilityRole="button" className="mt-3" hitSlop={8} onPress={onRetry}>
             <Text className="text-sm font-semibold text-brand">{t('Try again')}</Text>
           </Pressable>
         ) : null}
@@ -202,7 +202,7 @@ export function PlanChooser({
                   </Text>
                   {item.savingsPercentage ? (
                     <View className="rounded-full border border-success/30 bg-success/20 px-2.5 py-0.5">
-                      <Text className="text-[10px] font-bold uppercase tracking-wider text-success">
+                      <Text className="text-[11px] font-bold uppercase tracking-wider text-success">
                         {t('Save {savingsPercentage}%', {
                           savingsPercentage: item.savingsPercentage,
                         })}
@@ -211,13 +211,13 @@ export function PlanChooser({
                   ) : null}
                   {isCurrent ? (
                     <View className="rounded-full bg-brand/20 px-2.5 py-0.5">
-                      <Text className="text-[10px] font-bold uppercase tracking-wider text-brand">
+                      <Text className="text-[11px] font-bold uppercase tracking-wider text-brand">
                         {t('Current')}
                       </Text>
                     </View>
                   ) : recommended ? (
                     <View className="rounded-full bg-brand/15 px-2.5 py-0.5">
-                      <Text className="text-[10px] font-bold uppercase tracking-wider text-brand">
+                      <Text className="text-[11px] font-bold uppercase tracking-wider text-brand">
                         {t('Recommended')}
                       </Text>
                     </View>

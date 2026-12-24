@@ -64,7 +64,7 @@ function ModeSegment({
           <AnimatedPressable
             key={value}
             testID={`athlete-glance-mode-${value}`}
-            accessibilityRole="button"
+            accessibilityRole="tab"
             accessibilityState={{ selected }}
             accessibilityLabel={label}
             hitSlop={8}
@@ -353,7 +353,10 @@ export function ActivityGlanceStrip() {
           }}
         />
       ) : (
-        <Text className="text-xs font-semibold uppercase tracking-widest text-text-muted">
+        <Text
+          accessibilityRole="header"
+          className="text-xs font-semibold uppercase tracking-widest text-text-muted"
+        >
           {t('Activity')}
         </Text>
       )}

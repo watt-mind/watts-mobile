@@ -1,7 +1,7 @@
 /* Hallmark · genre: modern-minimal · design-system: docs/DESIGN.md · designed-as-app */
 import { Link } from 'expo-router';
 import { type ReactNode, useEffect, useState } from 'react';
-import { Image, Linking, Pressable, Text, View } from 'react-native';
+import { Image, Linking, Pressable, ScrollView, Text, View } from 'react-native';
 import Animated, {
   useAnimatedStyle,
   useSharedValue,
@@ -81,7 +81,12 @@ export default function LoginScreen() {
     <SafeAreaView testID="login-screen" className="flex-1 bg-surface">
       <AuthAtmosphere />
 
-      <View className="flex-1 justify-center px-6">
+      <ScrollView
+        // Scrolls once a large text size or a small phone makes the page taller than the screen.
+        contentContainerStyle={{ flexGrow: 1 }}
+        contentContainerClassName="justify-center px-6 py-6"
+        alwaysBounceVertical={false}
+      >
         <EnterSection order={0} reduceMotion={reduceMotion}>
           <Pressable
             accessible={false}
@@ -91,6 +96,7 @@ export default function LoginScreen() {
             delayLongPress={800}
           >
             <Image
+              accessible={false}
               source={require('../../assets/images/icon.png')}
               accessibilityIgnoresInvertColors
               style={{
@@ -127,13 +133,14 @@ export default function LoginScreen() {
               <Text className="mt-1 text-base text-text-primary" numberOfLines={2}>
                 {instanceUrl}
               </Text>
-              <View className="mt-3 flex-row gap-4">
+              <View className="mt-3 flex-row flex-wrap gap-4">
                 <Link href="/(auth)/instance" asChild>
-                  <Pressable hitSlop={8}>
+                  <Pressable accessibilityRole="button" hitSlop={8}>
                     <Text className="text-sm font-medium text-brand">{t('Change URL')}</Text>
                   </Pressable>
                 </Link>
                 <Pressable
+                  accessibilityRole="button"
                   hitSlop={8}
                   onPress={async () => {
                     try {
@@ -210,7 +217,7 @@ export default function LoginScreen() {
         {isDefault ? (
           <EnterSection order={4} reduceMotion={reduceMotion}>
             <Link href="/(auth)/instance" asChild>
-              <Pressable className="mt-6 self-center" hitSlop={8}>
+              <Pressable accessibilityRole="button" className="mt-6 self-center" hitSlop={8}>
                 <Text className="text-sm font-medium text-brand">
                   {t('Use self-hosted instance')}
                 </Text>
@@ -231,12 +238,17 @@ export default function LoginScreen() {
                 ? '\n\nExpo Go — register this exp:// URI if sign-in fails with redirect_uri mismatch.'
                 : '\n\nExpected: coachwatts://oauth/callback'}
             </Text>
-            <Pressable hitSlop={8} className="mt-2" onPress={() => setShowDevDetails(false)}>
+            <Pressable
+              accessibilityRole="button"
+              hitSlop={8}
+              className="mt-2"
+              onPress={() => setShowDevDetails(false)}
+            >
               <Text className="text-xs font-medium text-brand">{t('Hide')}</Text>
             </Pressable>
           </View>
         ) : null}
-      </View>
+      </ScrollView>
     </SafeAreaView>
   );
 }

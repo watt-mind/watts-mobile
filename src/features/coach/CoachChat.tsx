@@ -1,6 +1,7 @@
 /* Hallmark · genre: modern-minimal · design-system: docs/DESIGN.md · designed-as-app */
 import { useEffect, useRef, useState } from 'react';
 import {
+  AccessibilityInfo,
   ActionSheetIOS,
   ActivityIndicator,
   FlatList,
@@ -28,6 +29,7 @@ import { AppIcon, type IconName } from '@/src/components/AppIcon';
 import { hapticLight, hapticSuccess } from '@/src/lib/haptics';
 import { CoachChatSkeleton } from '@/src/components/Skeleton';
 import { Spinner } from '@/src/components/Spinner';
+import { useAnnounce } from '@/src/hooks/useAnnounce';
 import { useKeyboardOverlap } from '@/src/hooks/useKeyboardOverlap';
 import type { ThemeColors } from '@/src/theme/colors';
 import { useThemeColors } from '@/src/theme/useThemeColors';
@@ -115,10 +117,10 @@ function ToolProgressChip({ item }: { item: ToolInProgressSummary }) {
       className={`mt-2 flex-row items-center gap-2 rounded-xl border bg-card px-3 py-2 ${domainAccentBorder(item.domain)}`}
     >
       {/* Not `<Spinner />`: the tint is data-driven, not semantic — it carries the
-          running tool's domain (one of five hues from `domainGlyph`) and must match
-          the glyph beside it. A closed brand/muted/danger union cannot express that,
-          and should not try to. Allowlisted in `spinnerUsage.test.ts`. */}
-      <ActivityIndicator size="small" color={glyph.tint} />
+running tool's domain (one of five hues from `domainGlyph`) and must match
+the glyph beside it. A closed brand/muted/danger union cannot express that,
+and should not try to. Allowlisted in `spinnerUsage.test.ts`. */}
+      <ActivityIndicator accessible={false} size="small" color={glyph.tint} />
       <ChatGlyph icon={glyph.icon} size={14} tint={glyph.tint} />
       <Text className="flex-1 text-sm text-text-muted">{item.label}</Text>
     </View>
@@ -230,6 +232,8 @@ function Bubble({
           <Animated.View entering={isFresh ? FadeIn.duration(200) : undefined}>
             {images.map((image) => (
               <Image
+                accessible
+                accessibilityLabel={t('Photo')}
                 key={image.url}
                 source={{ uri: image.url }}
                 className="mb-2 h-40 w-52 rounded-xl"
@@ -238,7 +242,12 @@ function Bubble({
             ))}
             {text ? (
               isUser ? (
-                <Text className="text-base leading-6 text-on-brand">{text}</Text>
+                <Text
+                  accessibilityLabel={t('You: {text}', { text })}
+                  className="text-base leading-6 text-on-brand"
+                >
+                  {text}
+                </Text>
               ) : (
                 <MarkdownLite text={text} className="text-base leading-6 text-text-primary" />
               )
@@ -258,7 +267,7 @@ function Bubble({
           accessibilityRole="button"
           accessibilityLabel={t('Report this answer')}
           className="self-start px-1 py-1.5"
-          hitSlop={6}
+          hitSlop={8}
           onPress={() => askToReportAnswer(message.id)}
         >
           <Text className="text-xs text-text-muted">{t('Report')}</Text>
@@ -289,7 +298,7 @@ function Bubble({
               </Text>
             </View>
             {preview ? (
-              <Text className="mt-1 text-xs text-modify/80" numberOfLines={1}>
+              <Text className="mt-1 text-xs text-modify/80" numberOfLines={2}>
                 {preview}
               </Text>
             ) : null}
@@ -328,19 +337,23 @@ function AttachSheet({
 }) {
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
-      <Pressable className="flex-1 justify-end bg-black/50" onPress={onClose}>
+      <Pressable accessible={false} className="flex-1 justify-end bg-black/50" onPress={onClose}>
         <Pressable
+          accessible={false}
           className="rounded-t-3xl border-t border-border-strong bg-card px-5 pb-10 pt-4"
           onPress={(event) => event.stopPropagation()}
         >
           <View className="mb-4 items-center">
             <View className="h-1 w-10 rounded-full bg-border-strong" />
           </View>
-          <Text className="text-lg font-semibold text-text-primary">{t('Attach photo')}</Text>
+          <Text accessibilityRole="header" className="text-lg font-semibold text-text-primary">
+            {t('Attach photo')}
+          </Text>
           <Text className="mt-1 text-sm text-text-muted">
             {t('Send a meal or context photo to Coach.')}
           </Text>
           <Pressable
+            accessibilityRole="button"
             className="mt-5 rounded-xl border border-border-strong px-4 py-3.5 active:opacity-80"
             onPress={() => {
               onClose();
@@ -350,6 +363,7 @@ function AttachSheet({
             <Text className="text-base font-semibold text-text-primary">{t('Camera')}</Text>
           </Pressable>
           <Pressable
+            accessibilityRole="button"
             className="mt-2 rounded-xl border border-border-strong px-4 py-3.5 active:opacity-80"
             onPress={() => {
               onClose();
@@ -358,7 +372,11 @@ function AttachSheet({
           >
             <Text className="text-base font-semibold text-text-primary">{t('Photo library')}</Text>
           </Pressable>
-          <Pressable className="mt-3 px-4 py-3 active:opacity-80" onPress={onClose}>
+          <Pressable
+            accessibilityRole="button"
+            className="mt-3 px-4 py-3 active:opacity-80"
+            onPress={onClose}
+          >
             <Text className="text-center text-base font-semibold text-text-muted">
               {t('Cancel')}
             </Text>
@@ -400,6 +418,10 @@ export function CoachChat({
     input: chat.input,
     setInput: chat.setInput,
   });
+  useAnnounce(chat.sendError);
+  useAnnounce(chat.error);
+  useAnnounce(dictation.error);
+  useAnnounce(chat.notice);
 
   useEffect(() => {
     if (listMessages.length === 0) return;
@@ -426,6 +448,15 @@ export function CoachChat({
     if (wasStreaming.current && !chat.streaming) {
       const last = chat.displayMessages[chat.displayMessages.length - 1];
       if (last && messageCompletedAction(last)) hapticSuccess();
+      // A live region would read every token, so both platforms announce the finished answer once.
+      const answer = last?.role === 'assistant' ? displayMessageText(last).trim() : '';
+      const questions = last
+        ? extractPendingApprovals(last).map((approval) =>
+            t('Approve {toolName}?', { toolName: humanizeToolName(approval.toolName) }),
+          )
+        : [];
+      const spoken = [answer, ...questions].filter(Boolean).join(' ');
+      if (spoken) AccessibilityInfo.announceForAccessibility(spoken);
     }
     wasStreaming.current = chat.streaming;
     // Latest message is read only on the streaming edge, not tracked as a dep.
@@ -512,7 +543,9 @@ export function CoachChat({
   if (chat.error && chat.displayMessages.length === 0) {
     return (
       <View className="flex-1 items-center justify-center bg-surface px-6">
-        <Text className="text-center text-base text-text-primary">{chat.error}</Text>
+        <Text accessibilityLiveRegion="polite" className="text-center text-base text-text-primary">
+          {chat.error}
+        </Text>
         <Button
           className="mt-4 self-stretch"
           label={t('Try again')}
@@ -548,6 +581,12 @@ export function CoachChat({
           : t('Waiting for reply…')
       : null);
 
+  const connectionLabel = chat.isRealtimeConnected
+    ? t('Live connection')
+    : chat.realtimeUnavailable
+      ? t('Live connection unavailable — replies arrive by polling')
+      : t('Polling connection');
+
   return (
     <View ref={containerRef} className="flex-1 bg-surface" style={{ paddingBottom: overlap }}>
       <View className="border-b border-border px-5 pb-3 pt-2">
@@ -558,6 +597,7 @@ export function CoachChat({
             accessibilityLabel={t('Switch chats. Current: {roomName}', {
               roomName: chat.roomName || 'Coach Watts',
             })}
+            accessibilityValue={{ text: [connectionLabel, statusLine].filter(Boolean).join(', ') }}
             onPress={() => {
               void chat.refreshRooms();
               chat.setRoomListOpen(true);
@@ -568,17 +608,11 @@ export function CoachChat({
                 className={`h-2.5 w-2.5 rounded-full ${
                   chat.isRealtimeConnected ? 'bg-success' : 'bg-text-muted'
                 }`}
-                accessibilityLabel={
-                  chat.isRealtimeConnected
-                    ? t('Live connection')
-                    : chat.realtimeUnavailable
-                      ? t('Live connection unavailable — replies arrive by polling')
-                      : t('Polling connection')
-                }
+                accessibilityLabel={connectionLabel}
               />
               <Text
                 className="min-w-0 flex-shrink text-2xl font-semibold text-text-primary"
-                numberOfLines={1}
+                numberOfLines={2}
               >
                 {chat.roomName || 'Coach Watts'}
               </Text>
@@ -587,6 +621,8 @@ export function CoachChat({
             {statusLine ? <Text className="mt-1 text-sm text-text-muted">{statusLine}</Text> : null}
           </Pressable>
           <Pressable
+            accessibilityRole="button"
+            hitSlop={4}
             className="rounded-xl border border-border-strong px-3 py-2 active:opacity-80"
             onPress={() => void chat.createRoom()}
           >
@@ -603,14 +639,23 @@ export function CoachChat({
         </Text>
       </View>
 
-      {chat.notice ? <Text className="px-5 pt-2 text-sm text-modify">{chat.notice}</Text> : null}
+      {chat.notice ? (
+        <Text accessibilityLiveRegion="polite" className="px-5 pt-2 text-sm text-modify">
+          {chat.notice}
+        </Text>
+      ) : null}
 
       {chat.isReadOnly ? (
         <View className="mx-5 mt-3 rounded-xl border border-border-strong bg-card px-4 py-3">
           <Text className="text-sm text-text-muted">
             {t('This chat is read-only. Start a new chat to keep talking with Coach.')}
           </Text>
-          <Pressable className="mt-2" hitSlop={8} onPress={() => void chat.createRoom()}>
+          <Pressable
+            accessibilityRole="button"
+            className="mt-2"
+            hitSlop={8}
+            onPress={() => void chat.createRoom()}
+          >
             <Text className="text-sm font-semibold text-brand">{t('New chat')}</Text>
           </Pressable>
         </View>
@@ -630,6 +675,8 @@ export function CoachChat({
           <View className="mt-5">
             {COACH_STARTER_PROMPTS.map((prompt) => (
               <Pressable
+                accessibilityRole="button"
+                accessibilityState={{ disabled: chat.isReadOnly }}
                 key={prompt.id}
                 className="mb-3 rounded-2xl border border-border-strong bg-card px-4 py-3 active:opacity-80"
                 disabled={chat.isReadOnly}
@@ -680,17 +727,23 @@ export function CoachChat({
       ) : null}
 
       {chat.sendError ? (
-        <Text className="px-5 pb-2 text-sm text-danger">{chat.sendError}</Text>
+        <Text accessibilityLiveRegion="polite" className="px-5 pb-2 text-sm text-danger">
+          {chat.sendError}
+        </Text>
       ) : null}
 
       {dictation.error ? (
-        <Text className="px-5 pb-2 text-sm text-danger">{dictation.error}</Text>
+        <Text accessibilityLiveRegion="polite" className="px-5 pb-2 text-sm text-danger">
+          {dictation.error}
+        </Text>
       ) : null}
 
       {chat.recoverableTurnId ? (
         <View className="flex-row gap-3 px-5 pb-2">
           {chat.recoverableStatus === 'INTERRUPTED' ? (
             <Pressable
+              hitSlop={4}
+              accessibilityRole="button"
               className="rounded-lg border border-border-strong px-3 py-2 active:opacity-80"
               onPress={() => void chat.resumeTurn()}
             >
@@ -698,6 +751,8 @@ export function CoachChat({
             </Pressable>
           ) : null}
           <Pressable
+            hitSlop={4}
+            accessibilityRole="button"
             className="rounded-lg border border-border-strong px-3 py-2 active:opacity-80"
             onPress={() => void chat.retryTurn()}
           >
@@ -711,6 +766,8 @@ export function CoachChat({
           {chat.pendingAttachments.map((attachment) => (
             <View key={attachment.id} className="relative">
               <Image
+                accessible
+                accessibilityLabel={t('Attached photo')}
                 source={{ uri: attachment.localUri }}
                 className="h-16 w-16 rounded-xl border border-border-strong"
               />
@@ -722,7 +779,7 @@ export function CoachChat({
               <Pressable
                 disabled={chat.sending}
                 className="absolute -right-1 -top-1 h-5 w-5 items-center justify-center rounded-full bg-border-strong"
-                hitSlop={8}
+                hitSlop={12}
                 accessibilityRole="button"
                 accessibilityLabel={t('Remove attachment')}
                 onPress={() => chat.removeAttachment(attachment.id)}
@@ -747,6 +804,7 @@ export function CoachChat({
           <ChatGlyph icon="plus" size={20} />
         </Pressable>
         <TextInput
+          accessibilityLabel={chat.isReadOnly ? t('Read-only chat') : t('Message Coach Watts')}
           testID="coach-composer"
           className="max-h-28 min-h-11 flex-1 rounded-2xl border border-border-strong bg-card px-4 py-2.5 text-base leading-5 text-text-primary"
           placeholder={chat.isReadOnly ? t('Read-only chat') : t('Message Coach Watts')}
@@ -777,6 +835,7 @@ export function CoachChat({
           disabled={!canDictate}
           accessibilityRole="button"
           accessibilityLabel={dictation.isRecording ? t('Stop dictation') : t('Dictate message')}
+          accessibilityState={{ disabled: !canDictate, busy: dictation.isTranscribing }}
           onPress={() => void dictation.toggleRecording()}
         >
           {dictation.isTranscribing ? (
@@ -786,7 +845,10 @@ export function CoachChat({
             // Empty composer = brand fill, so ink. Otherwise the spinner sits on
             // `bg-card` and needs the per-theme brand foreground.
             // Allowlisted in `spinnerUsage.test.ts`.
-            <ActivityIndicator color={composerEmpty ? theme.onBrand : theme.brandOnSurface} />
+            <ActivityIndicator
+              accessibilityLabel={t('Loading')}
+              color={composerEmpty ? theme.onBrand : theme.brandOnSurface}
+            />
           ) : (
             <ChatGlyph
               icon={dictation.isRecording ? 'stop' : 'microphone'}
@@ -810,6 +872,7 @@ export function CoachChat({
           disabled={!canSend}
           accessibilityRole="button"
           accessibilityLabel={t('Send message')}
+          accessibilityState={{ disabled: !canSend, busy: chat.sending }}
           onPress={() => {
             hapticLight();
             void chat.send();

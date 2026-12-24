@@ -65,7 +65,12 @@ export default function GoalDetailScreen() {
       ) : isError && !data ? (
         <View className="flex-1 bg-surface px-6 pt-6">
           <Text className="text-danger">{friendlyError(error, t('Failed to load goal'))}</Text>
-          <AnimatedPressable className="mt-4" hitSlop={8} onPress={() => void refetch()}>
+          <AnimatedPressable
+            accessibilityRole="button"
+            className="mt-4"
+            hitSlop={8}
+            onPress={() => void refetch()}
+          >
             <Text className="text-sm font-semibold text-brand">{t('Try again')}</Text>
           </AnimatedPressable>
         </View>
@@ -73,6 +78,7 @@ export default function GoalDetailScreen() {
         <View className="flex-1 bg-surface px-6 pt-6">
           <Text className="text-base text-text-muted">{t('This goal was not found.')}</Text>
           <AnimatedPressable
+            accessibilityRole="button"
             className="mt-4"
             hitSlop={8}
             onPress={() => router.replace(APP_HREFS.goalsList as Href)}
@@ -87,7 +93,9 @@ export default function GoalDetailScreen() {
           <Text className="text-xs font-semibold uppercase tracking-widest text-text-muted">
             {data.typeLabel}
           </Text>
-          <Text className="mt-2 text-2xl font-bold text-text-primary">{data.title}</Text>
+          <Text accessibilityRole="header" className="mt-2 text-2xl font-bold text-text-primary">
+            {data.title}
+          </Text>
 
           <View className="mt-2 flex-row flex-wrap items-center gap-2">
             {data.statusLabel ? (
@@ -133,7 +141,10 @@ export default function GoalDetailScreen() {
 
           {data.linkedEvents.length > 0 ? (
             <View className="mt-6">
-              <Text className="mb-2 text-xs font-semibold uppercase tracking-widest text-text-muted">
+              <Text
+                accessibilityRole="header"
+                className="mb-2 text-xs font-semibold uppercase tracking-widest text-text-muted"
+              >
                 {t('Linked events')}
               </Text>
               {data.linkedEvents.map((event) => (
@@ -141,6 +152,7 @@ export default function GoalDetailScreen() {
                   key={event.id}
                   accessibilityRole="button"
                   accessibilityLabel={event.title}
+                  accessibilityValue={{ text: event.dateLabel ?? undefined }}
                   className="flex-row items-center gap-3 border-b border-border/80 py-3"
                   onPress={() => {
                     hapticLight();

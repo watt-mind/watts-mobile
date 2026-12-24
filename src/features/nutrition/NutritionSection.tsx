@@ -1,4 +1,5 @@
 /* Hallmark · genre: modern-minimal · design-system: docs/DESIGN.md · designed-as-app */
+import { useAnnounce } from '@/src/hooks/useAnnounce';
 import { useRouter } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { Alert, Pressable, Text, TextInput, View } from 'react-native';
@@ -45,6 +46,7 @@ import {
   type NutritionQuickLogForm,
 } from './types';
 import { t, tn, tTerm } from '@/src/i18n';
+import { useLargeText } from '@/src/hooks/useLargeText';
 
 const COLLAPSED_ENTRIES = 3;
 
@@ -59,7 +61,9 @@ function DayNotesEditor({
   const patchNotes = usePatchNutritionNotes();
   const [notesDraft, setNotesDraft] = useState(serverNotes ?? '');
   const [notesError, setNotesError] = useState<string | null>(null);
+  useAnnounce(notesError);
   const [notesSaved, setNotesSaved] = useState(false);
+  useAnnounce(notesSaved ? t('Notes saved.') : null);
 
   const onSaveNotes = async () => {
     setNotesError(null);
@@ -85,6 +89,7 @@ function DayNotesEditor({
         className="mt-2 min-h-[72px] rounded-xl border border-border-strong bg-surface px-3 py-2.5 text-base text-text-primary"
         placeholderTextColor={theme.textMuted}
         placeholder={t('Optional note for this day')}
+        accessibilityLabel={t('Day notes')}
         multiline
         value={notesDraft}
         onChangeText={(text) => {
@@ -94,12 +99,18 @@ function DayNotesEditor({
         }}
       />
       {notesError ? (
-        <Text className="mt-2 text-xs text-danger" testID="nutrition-day-notes-error">
+        <Text
+          accessibilityLiveRegion="polite"
+          className="mt-2 text-xs text-danger"
+          testID="nutrition-day-notes-error"
+        >
           {notesError}
         </Text>
       ) : null}
       {notesSaved ? (
-        <Text className="mt-2 text-xs font-semibold text-brand">{t('Notes saved.')}</Text>
+        <Text accessibilityLiveRegion="polite" className="mt-2 text-xs font-semibold text-brand">
+          {t('Notes saved.')}
+        </Text>
       ) : null}
       <Button
         className="mt-3"
@@ -151,16 +162,17 @@ function MacroTile({
   barClassName: string;
   onPress?: () => void;
 }) {
+  const { columnStyle } = useLargeText();
   const pct = goalProgressPct(value, goal);
 
   const body = (
     <>
-      <View className="flex-row items-center justify-between">
-        <Text className="text-[10px] font-bold uppercase tracking-wider text-text-muted">
+      <View className="flex-row flex-wrap items-center justify-between">
+        <Text className="text-[11px] font-bold uppercase tracking-wider text-text-muted">
           {tTerm(label)}
         </Text>
         {pct != null ? (
-          <Text className="text-[10px] font-semibold text-text-muted">{pct}%</Text>
+          <Text className="text-[11px] font-semibold text-text-muted">{pct}%</Text>
         ) : null}
       </View>
       <Text className={`mt-1 text-base font-extrabold ${accentClassName}`}>
@@ -174,14 +186,26 @@ function MacroTile({
   );
 
   if (!onPress) {
-    return <View className="flex-1 rounded-xl border border-border bg-card p-3">{body}</View>;
+    return (
+      <View
+        accessible
+        className="flex-1 rounded-xl border border-border bg-card p-3"
+        style={columnStyle}
+      >
+        {body}
+      </View>
+    );
   }
 
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={t('{label} analysis', { label: tTerm(label) })}
+      accessibilityValue={{
+        text: `${formatMacroGrams(value)}${goal != null ? ` / ${formatMacroGrams(goal)}${unit}` : unit}`,
+      }}
       className="flex-1 rounded-xl border border-border bg-card p-3 active:opacity-80"
+      style={columnStyle}
       onPress={() => {
         hapticLight();
         onPress();
@@ -210,6 +234,7 @@ function MacroField({
       <TextInput
         className="rounded-xl border border-border-strong bg-card px-3 py-2.5 text-base text-text-primary"
         placeholderTextColor={theme.textMuted}
+        accessibilityLabel={label}
         placeholder={placeholder}
         value={value}
         onChangeText={onChangeText}
@@ -382,7 +407,10 @@ export function NutritionSection({ entriesMode = 'full' }: NutritionSectionProps
 
   return (
     <View className="mt-4">
-      <Text className="mb-1 text-xs font-semibold uppercase tracking-widest text-text-muted">
+      <Text
+        accessibilityRole="header"
+        className="mb-1 text-xs font-semibold uppercase tracking-widest text-text-muted"
+      >
         {t('Nutrition Tracker')}
       </Text>
       <Text className="text-sm text-text-muted">
@@ -417,7 +445,7 @@ export function NutritionSection({ entriesMode = 'full' }: NutritionSectionProps
           <Text className="text-xs font-bold text-text-primary">
             {isToday ? t('Today') : selectedDate === yesterdayYmd ? t('Yesterday') : selectedDate}
           </Text>
-          <Text className="text-[10px] text-text-muted">{selectedDate}</Text>
+          <Text className="text-[11px] text-text-muted">{selectedDate}</Text>
         </Pressable>
 
         <Pressable
@@ -445,7 +473,7 @@ export function NutritionSection({ entriesMode = 'full' }: NutritionSectionProps
           <Text className="text-sm text-danger">
             {friendlyError(error, t('Could not load nutrition'))}
           </Text>
-          <Pressable className="mt-2" onPress={() => void refetch()}>
+          <Pressable accessibilityRole="button" className="mt-2" onPress={() => void refetch()}>
             <Text className="font-semibold text-brand">{t('Retry')}</Text>
           </Pressable>
         </View>
@@ -465,11 +493,14 @@ export function NutritionSection({ entriesMode = 'full' }: NutritionSectionProps
                   <Pressable
                     accessibilityRole="button"
                     accessibilityLabel={t('Calories analysis')}
+                    accessibilityValue={{
+                      text: `${today.calories}${today.caloriesGoal != null ? ` / ${t('{kcal} kcal', { kcal: today.caloriesGoal })}` : ` ${t('kcal')}`}`,
+                    }}
                     className="flex-1 rounded-xl border border-border bg-card p-3.5 active:opacity-80"
                     onPress={() => openExplain('Calories')}
                   >
                     <View className="flex-row items-center justify-between">
-                      <Text className="text-[10px] font-bold uppercase tracking-wide text-text-muted">
+                      <Text className="text-[11px] font-bold uppercase tracking-wide text-text-muted">
                         {t('Calories')}
                       </Text>
                       <AppIcon name="fire" size={14} tintColor={theme.modifyOnSurface} />
@@ -488,9 +519,9 @@ export function NutritionSection({ entriesMode = 'full' }: NutritionSectionProps
                     />
                   </Pressable>
                 ) : (
-                  <View className="flex-1 rounded-xl border border-border bg-card p-3.5">
+                  <View accessible className="flex-1 rounded-xl border border-border bg-card p-3.5">
                     <View className="flex-row items-center justify-between">
-                      <Text className="text-[10px] font-bold uppercase tracking-wide text-text-muted">
+                      <Text className="text-[11px] font-bold uppercase tracking-wide text-text-muted">
                         {t('Calories')}
                       </Text>
                       <AppIcon name="fire" size={14} tintColor={theme.modifyOnSurface} />
@@ -503,9 +534,9 @@ export function NutritionSection({ entriesMode = 'full' }: NutritionSectionProps
                 )}
 
                 {/* Water Card */}
-                <View className="flex-1 rounded-xl border border-border bg-card p-3.5">
+                <View accessible className="flex-1 rounded-xl border border-border bg-card p-3.5">
                   <View className="flex-row items-center justify-between">
-                    <Text className="text-[10px] font-bold uppercase tracking-wide text-text-muted">
+                    <Text className="text-[11px] font-bold uppercase tracking-wide text-text-muted">
                       {t('Hydration')}
                     </Text>
                     <AppIcon name="drop" size={14} tintColor={NutritionAccents.hydration} />
@@ -524,7 +555,7 @@ export function NutritionSection({ entriesMode = 'full' }: NutritionSectionProps
               </View>
 
               {/* Macros Breakdown Row */}
-              <View className="flex-row gap-2.5">
+              <View className="flex-row flex-wrap gap-2.5">
                 <MacroTile
                   label="Carbs"
                   value={today.carbs}
@@ -596,6 +627,11 @@ export function NutritionSection({ entriesMode = 'full' }: NutritionSectionProps
                       item.id ? `nutrition-entry-${item.id}` : `nutrition-entry-noid-${index}`
                     }
                     accessibilityRole={canAct ? 'button' : undefined}
+                    accessibilityValue={
+                      canAct
+                        ? { text: t('{calories} kcal', { calories: item.calories }) }
+                        : undefined
+                    }
                     accessibilityLabel={
                       canAct ? `${item.name}, ${apiMealTypeLabel(item.mealType)}` : undefined
                     }
@@ -722,9 +758,9 @@ export function NutritionSection({ entriesMode = 'full' }: NutritionSectionProps
             return (
               <Pressable
                 key={option.value}
-                accessibilityRole="button"
+                accessibilityRole="radio"
                 accessibilityLabel={option.label}
-                accessibilityState={{ selected }}
+                accessibilityState={{ checked: selected }}
                 className={`flex-1 items-center justify-center rounded-xl border py-2.5 ${
                   selected ? 'border-brand bg-brand/10' : 'border-border bg-surface'
                 }`}
@@ -732,10 +768,10 @@ export function NutritionSection({ entriesMode = 'full' }: NutritionSectionProps
               >
                 <Text className="text-base">{meta.icon}</Text>
                 <Text
-                  className={`mt-1 text-[11px] font-semibold ${
+                  className={`mt-1 text-center text-[11px] font-semibold ${
                     selected ? 'text-brand' : 'text-text-muted'
                   }`}
-                  numberOfLines={1}
+                  numberOfLines={2}
                 >
                   {option.label}
                 </Text>
@@ -750,6 +786,7 @@ export function NutritionSection({ entriesMode = 'full' }: NutritionSectionProps
             className="rounded-xl border border-border-strong bg-surface px-3 py-2.5 text-base text-text-primary"
             placeholderTextColor={theme.textMuted}
             placeholder={t('e.g. Oatmeal with blueberries & whey')}
+            accessibilityLabel={t('Item Description (optional)')}
             value={form.name}
             onChangeText={update('name')}
           />

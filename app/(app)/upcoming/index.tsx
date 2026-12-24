@@ -24,6 +24,7 @@ import { humanizeWorkoutType } from '@/src/lib/humanizeWorkoutType';
 import { APP_HREFS } from '@/src/linking/appHrefs';
 import { useThemeColors } from '@/src/theme/useThemeColors';
 import { t } from '@/src/i18n';
+import { useLargeText } from '@/src/hooks/useLargeText';
 
 /** Root-stack lists opened from tabs/deep links often omit the native back chevron. */
 function goBackFromUpcomingList() {
@@ -35,6 +36,7 @@ function goBackFromUpcomingList() {
 }
 
 function PlannedRow({ item, mark }: { item: PlannedListItem; mark: ComplianceMark | undefined }) {
+  const { lineLimit } = useLargeText();
   // Date lives in the section header — keep type · duration · TSS only.
   const meta = [
     humanizeWorkoutType(item.type),
@@ -47,6 +49,7 @@ function PlannedRow({ item, mark }: { item: PlannedListItem; mark: ComplianceMar
 
   return (
     <Pressable
+      accessibilityRole="button"
       className="mb-3 rounded-xl border border-border bg-card px-4 py-3.5 active:opacity-80"
       onPress={() => router.push(APP_HREFS.plannedDetail(item.id) as Href)}
     >
@@ -54,7 +57,10 @@ function PlannedRow({ item, mark }: { item: PlannedListItem; mark: ComplianceMar
         <SportIcon type={item.type} size={32} />
         <View className="min-w-0 flex-1">
           <View className="flex-row items-center">
-            <Text className="shrink text-base font-semibold text-text-primary" numberOfLines={1}>
+            <Text
+              className="shrink text-base font-semibold text-text-primary"
+              numberOfLines={lineLimit(2)}
+            >
               {item.title}
             </Text>
             <ComplianceMarkView mark={mark} />
@@ -135,7 +141,12 @@ export default function UpcomingPlannedScreen() {
             <Text className="text-base text-danger">
               {friendlyError(error, t('Failed to load upcoming workouts'))}
             </Text>
-            <Pressable className="mt-3" hitSlop={8} onPress={() => void refetch()}>
+            <Pressable
+              accessibilityRole="button"
+              className="mt-3"
+              hitSlop={8}
+              onPress={() => void refetch()}
+            >
               <Text className="text-sm font-semibold text-brand">{t('Retry')}</Text>
             </Pressable>
           </View>
@@ -177,6 +188,7 @@ export default function UpcomingPlannedScreen() {
                 {t('No upcoming planned workouts in the next two weeks.')}
               </Text>
               <Pressable
+                accessibilityRole="button"
                 className="mt-3"
                 hitSlop={8}
                 onPress={() => router.push(APP_HREFS.plan as Href)}
@@ -186,7 +198,10 @@ export default function UpcomingPlannedScreen() {
             </View>
           }
           renderSectionHeader={({ section }) => (
-            <Text className="mb-2 mt-4 text-xs font-semibold uppercase tracking-widest text-text-muted">
+            <Text
+              accessibilityRole="header"
+              className="mb-2 mt-4 text-xs font-semibold uppercase tracking-widest text-text-muted"
+            >
               {section.title}
             </Text>
           )}

@@ -51,7 +51,9 @@ export default function AppearanceSettingsScreen() {
           contentContainerClassName="px-6 pt-4"
           contentContainerStyle={{ paddingBottom: tabBottomPad }}
         >
-          <Text className="text-2xl font-semibold text-text-primary">{t('Appearance')}</Text>
+          <Text accessibilityRole="header" className="text-2xl font-semibold text-text-primary">
+            {t('Appearance')}
+          </Text>
           <Text className="mt-2 text-sm text-text-muted">
             {t('Choose how Coach Watts looks on this device. System follows your phone’s setting.')}
           </Text>
@@ -63,8 +65,8 @@ export default function AppearanceSettingsScreen() {
               return (
                 <Pressable
                   key={option.value}
-                  accessibilityRole="button"
-                  accessibilityState={{ selected }}
+                  accessibilityRole="radio"
+                  accessibilityState={{ checked: selected }}
                   className={`px-4 py-4 ${isLast ? '' : 'border-b border-border/80'} active:opacity-80`}
                   onPress={() => {
                     hapticLight();

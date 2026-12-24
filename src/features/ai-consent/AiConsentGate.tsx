@@ -1,4 +1,5 @@
 /* Hallmark · genre: modern-minimal · design-system: docs/DESIGN.md · designed-as-app */
+import { useAnnounce } from '@/src/hooks/useAnnounce';
 import { useState, type ReactNode } from 'react';
 import { Linking, Pressable, ScrollView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -20,6 +21,7 @@ function AiConsentScreen({ identity }: { identity: string }) {
   const { instanceUrl, user, signOut } = useAuth();
   const [busy, setBusy] = useState<'agree' | 'signOut' | null>(null);
   const [error, setError] = useState<string | null>(null);
+  useAnnounce(error);
 
   const run = async (action: 'agree' | 'signOut', task: () => Promise<void>, failure: string) => {
     setError(null);
@@ -65,7 +67,11 @@ function AiConsentScreen({ identity }: { identity: string }) {
           )}
         </Text>
 
-        {error ? <Text className="mt-4 text-sm text-danger">{error}</Text> : null}
+        {error ? (
+          <Text accessibilityLiveRegion="polite" className="mt-4 text-sm text-danger">
+            {error}
+          </Text>
+        ) : null}
 
         <Button
           testID="ai-consent-agree"
@@ -126,7 +132,10 @@ function AccountUnreachable() {
       testID="ai-consent-unreachable"
       className="flex-1 items-center justify-center bg-surface px-6"
     >
-      <Text className="text-center text-2xl font-semibold text-text-primary">
+      <Text
+        accessibilityRole="header"
+        className="text-center text-2xl font-semibold text-text-primary"
+      >
         {t('Can’t reach Coach Watts')}
       </Text>
       <Text className="mt-3 text-center text-base leading-6 text-text-muted">

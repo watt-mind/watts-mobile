@@ -1,4 +1,5 @@
 /* Hallmark · genre: modern-minimal · design-system: docs/DESIGN.md · designed-as-app */
+import { useAnnounce } from '@/src/hooks/useAnnounce';
 import { type Href, router } from 'expo-router';
 import { useEffect } from 'react';
 import { Pressable, Text, View } from 'react-native';
@@ -40,6 +41,7 @@ export function QuotaLimitCard({ info, surface, onDismiss, compact = false, clas
 
   const usage = quotaUsageLine(info);
   const reset = quotaResetLine(info);
+  useAnnounce(quotaHeadline(info));
 
   useEffect(() => {
     trackPaywallEvent('paywall_quota_blocked', { surface, feature: info.feature });
@@ -63,7 +65,10 @@ export function QuotaLimitCard({ info, surface, onDismiss, compact = false, clas
         className ?? ''
       }`}
     >
-      <Text className="text-xs font-semibold uppercase tracking-wide text-modify">
+      <Text
+        accessibilityRole="header"
+        className="text-xs font-semibold uppercase tracking-wide text-modify"
+      >
         {t('Plan limit')}
       </Text>
       <Text className={`mt-2 font-semibold text-text-primary ${compact ? 'text-base' : 'text-lg'}`}>

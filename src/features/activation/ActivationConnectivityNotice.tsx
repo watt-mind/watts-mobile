@@ -1,3 +1,4 @@
+import { useAnnounce } from '@/src/hooks/useAnnounce';
 import { Text } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -11,18 +12,19 @@ import { t } from '@/src/i18n';
  */
 export function ActivationConnectivityNotice() {
   const isOnline = useIsOnline();
+  const message = t('You’re offline — setup steps may fail until you reconnect.');
+  useAnnounce(isOnline ? null : message);
   if (isOnline) return null;
 
   return (
     <SafeAreaView
       testID="activation-offline-notice"
       accessibilityRole="alert"
+      accessibilityLiveRegion="polite"
       edges={['top']}
       className="border-b border-modify/40 bg-modify/10"
     >
-      <Text className="px-6 py-2 text-sm text-modify">
-        {t('You’re offline — setup steps may fail until you reconnect.')}
-      </Text>
+      <Text className="px-6 py-2 text-sm text-modify">{message}</Text>
     </SafeAreaView>
   );
 }

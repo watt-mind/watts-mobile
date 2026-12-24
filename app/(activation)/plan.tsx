@@ -35,7 +35,7 @@ export default function ActivationPlanScreen() {
           contentContainerStyle={{ paddingBottom: 40 + overlap }}
           keyboardShouldPersistTaps="handled"
         >
-          <Text className="text-2xl font-semibold text-text-primary">
+          <Text accessibilityRole="header" className="text-2xl font-semibold text-text-primary">
             {t('Build a starter plan')}
           </Text>
           <Text className="mb-6 mt-2 text-base text-text-muted">

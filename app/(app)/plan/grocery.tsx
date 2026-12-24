@@ -54,7 +54,12 @@ export default function PlanGroceryScreen() {
               <Text className="text-base text-danger">
                 {friendlyError(grocery.error, t('Failed to load grocery list'))}
               </Text>
-              <Pressable className="mt-3" hitSlop={8} onPress={() => void grocery.refetch()}>
+              <Pressable
+                accessibilityRole="button"
+                className="mt-3"
+                hitSlop={8}
+                onPress={() => void grocery.refetch()}
+              >
                 <Text className="text-sm font-semibold text-brand">{t('Retry')}</Text>
               </Pressable>
             </View>

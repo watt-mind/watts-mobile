@@ -70,7 +70,7 @@ export function GoalsLiteSection() {
               <Text className="text-sm font-semibold text-brand">{t('View Goals')}</Text>
             </AnimatedPressable>
             <AnimatedPressable
-              accessibilityRole="button"
+              accessibilityRole="link"
               accessibilityLabel={t('Manage goals on web')}
               hitSlop={8}
               onPress={openWebGoals}
@@ -84,6 +84,11 @@ export function GoalsLiteSection() {
           <AnimatedPressable
             accessibilityRole="button"
             accessibilityLabel={t('Open goal {title}', { title: primary.title })}
+            accessibilityValue={{
+              text: [primary.typeLabel, primary.targetDateLabel, primary.statusLabel]
+                .filter(Boolean)
+                .join(', '),
+            }}
             onPress={openPrimaryDetail}
           >
             <Text className="text-lg font-semibold text-text-primary">{primary.title}</Text>

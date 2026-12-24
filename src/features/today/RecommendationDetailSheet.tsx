@@ -119,7 +119,7 @@ export function RecommendationDetailSheet({
       <SafeAreaView className="flex-1 bg-surface" edges={PAGE_SHEET_EDGES}>
         <View className="flex-row items-start justify-between border-b border-border px-5 py-4">
           <View className="min-w-0 flex-1 pr-3">
-            <Text className="text-xl font-semibold text-text-primary">
+            <Text accessibilityRole="header" className="text-xl font-semibold text-text-primary">
               {t('Today’s Training Recommendation')}
             </Text>
             <Text className="mt-1 text-sm leading-5 text-text-muted">
@@ -128,7 +128,12 @@ export function RecommendationDetailSheet({
               )}
             </Text>
           </View>
-          <Pressable onPress={onClose} className="active:opacity-70" hitSlop={8}>
+          <Pressable
+            accessibilityRole="button"
+            onPress={onClose}
+            className="active:opacity-70"
+            hitSlop={8}
+          >
             <Text className="text-sm font-semibold text-brand">{t('Close')}</Text>
           </Pressable>
         </View>
