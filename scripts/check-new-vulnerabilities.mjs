@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 /**
- * Fails when a change leaves the app with more high or critical advisories than before.
+ * Fails when a change leaves the app with more high or critical advisories than before,
+ * or with more critical ones.
  * Usage: node scripts/check-new-vulnerabilities.mjs <base> <head>
  *
  * Both sides are checked against today's advisories, so a newly published one never fails
@@ -14,7 +15,7 @@ import { join } from 'node:path';
 
 const FILES = ['package.json', 'pnpm-lock.yaml', 'pnpm-workspace.yaml'];
 
-/** The high and critical advisories of one commit, as "<package> <link>". */
+/** The high and critical advisories of one commit, as "<severity> <package> <link>". */
 function advisories(commit) {
   const dir = mkdtempSync(join(tmpdir(), 'audit-'));
   try {
@@ -43,8 +44,8 @@ function advisories(commit) {
       Object.values(report.advisories)
         .filter(({ severity }) => severity === 'high' || severity === 'critical')
         .map(
-          ({ module_name, github_advisory_id }) =>
-            `${module_name} https://github.com/advisories/${github_advisory_id}`,
+          ({ severity, module_name, github_advisory_id }) =>
+            `${severity} ${module_name} https://github.com/advisories/${github_advisory_id}`,
         ),
     );
   } finally {
@@ -73,7 +74,8 @@ console.log(`High or critical advisories: ${before.size} before, ${after.size} n
 const added = [...after].filter((advisory) => !before.has(advisory));
 if (added.length > 0) console.log(`New ones:\n${added.join('\n')}`);
 
-if (after.size > before.size) {
+const critical = (list) => [...list].filter((advisory) => advisory.startsWith('critical ')).length;
+if (after.size > before.size || critical(after) > critical(before)) {
   console.log('::error::This change adds more high or critical vulnerabilities than it removes.');
   process.exit(1);
 }
