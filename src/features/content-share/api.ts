@@ -12,7 +12,7 @@ export async function generateShareToken(
     headers: {
       'Content-Type': 'application/json',
     },
-    body: JSON.stringify(payload),
+    body: JSON.stringify({ resourceType: payload.type, resourceId: payload.id }),
   });
 
   if (!response.ok) {
