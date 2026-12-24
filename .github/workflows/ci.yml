@@ -58,6 +58,9 @@ jobs:
         run: pnpm format:check
 
       - name: Lint
+        # The type-aware rules need more than the 2 GB that Node allows by default.
+        env:
+          NODE_OPTIONS: --max-old-space-size=3072
         run: pnpm lint
 
       - name: Typecheck
