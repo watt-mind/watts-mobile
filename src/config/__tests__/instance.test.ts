@@ -1,9 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { validateInstanceReachability } from '../instance';
+
 vi.mock('@/src/storage/secureStorage', () => ({ getItemAsync: vi.fn(), setItemAsync: vi.fn() }));
 vi.mock('../env', () => ({ DEFAULT_INSTANCE_URL: 'https://coachwatts.com' }));
-
-import { validateInstanceReachability } from '../instance';
 
 const fetchMock = vi.fn();
 
