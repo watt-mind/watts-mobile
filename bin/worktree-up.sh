@@ -10,6 +10,7 @@
 # Idempotent: re-running against an existing worktree refreshes dependencies
 # and launch configuration without touching uncommitted work.
 
+# shellcheck source=bin/worktree-common.sh
 source "$(dirname "${BASH_SOURCE[0]}")/worktree-common.sh"
 
 # ---------------------------------------------------------------- arguments ---

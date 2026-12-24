@@ -66,13 +66,13 @@ Other:
 
 function parseArgs(argv) {
   const opts = {
-    versionCode: null,
-    envFile: null,
+    versionCode: /** @type {number | null} */ (null),
+    envFile: /** @type {string | null} */ (null),
     skipPrebuild: false,
     clean: true,
     dryRun: false,
     uploadInternal: false,
-    aab: null,
+    aab: /** @type {string | null} */ (null),
     serviceAccount: DEFAULT_SERVICE_ACCOUNT,
     draft: false,
   };
@@ -387,6 +387,7 @@ async function main() {
     console.log(`  serviceAccount: ${opts.serviceAccount}`);
   }
 
+  /** @type {string | null} */
   let versionName = null;
   let outPath = opts.aab;
 
@@ -449,7 +450,7 @@ async function main() {
     outPath = join(OUT_DIR, outName);
     copyFileSync(DEFAULT_AAB, outPath);
   } else {
-    if (!existsSync(outPath)) {
+    if (!outPath || !existsSync(outPath)) {
       throw new Error(`--aab not found: ${outPath}`);
     }
     if (opts.dryRun) {
@@ -500,7 +501,9 @@ try {
   await main();
 } catch (err) {
   const message = err instanceof Error ? err.message : String(err);
-  const details = err?.errors?.[0]?.message || err?.response?.data?.error?.message;
+  const { errors, response } =
+    /** @type {import('googleapis').Common.GaxiosError & { errors?: Error[] }} */ (err ?? {});
+  const details = errors?.[0]?.message || response?.data?.error?.message;
   console.error(`\n${message}`);
   if (details && details !== message) console.error(details);
   process.exit(1);

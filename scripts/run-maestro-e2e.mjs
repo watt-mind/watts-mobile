@@ -86,8 +86,9 @@ if (lan) {
       await ensureLanForward(lan);
       await sleep(200);
     } catch (error) {
-      if (error && typeof error === 'object' && error.code !== 'EADDRINUSE') {
-        console.warn('run-maestro-e2e: LAN forward failed', error.message ?? error);
+      const { code, message } = /** @type {NodeJS.ErrnoException} */ (error);
+      if (code !== 'EADDRINUSE') {
+        console.warn('run-maestro-e2e: LAN forward failed', message);
       }
     }
   }

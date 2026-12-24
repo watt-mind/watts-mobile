@@ -83,7 +83,7 @@ jobs:
           pnpm exec expo start --non-interactive &
           echo "METRO_PID=$!" >> "$GITHUB_ENV"
           # Wait until packager answers
-          for i in $(seq 1 30); do
+          for _ in $(seq 1 30); do
             if curl -sf http://127.0.0.1:8081/status >/dev/null; then
               echo "Metro ready"
               exit 0
@@ -122,7 +122,7 @@ jobs:
           if [ -n "${METRO_PID:-}" ]; then kill "$METRO_PID" || true; fi
           pnpm exec expo start --non-interactive &
           echo "METRO_PID=$!" >> "$GITHUB_ENV"
-          for i in $(seq 1 30); do
+          for _ in $(seq 1 30); do
             if curl -sf http://127.0.0.1:8081/status >/dev/null; then
               break
             fi

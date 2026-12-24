@@ -36,7 +36,7 @@ module.exports = defineConfig([
   },
   {
     // `vi.mock` factories come before the imports they replace.
-    files: ['**/__tests__/**'],
+    files: ['**/*.test.ts', '**/*.test.tsx'],
     rules: { 'import/first': 'off' },
   },
 ]);

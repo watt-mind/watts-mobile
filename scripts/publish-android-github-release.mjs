@@ -62,13 +62,13 @@ function parseArgs(argv) {
   const opts = {
     profile: 'preview',
     local: false,
-    apk: null,
-    buildId: null,
+    apk: /** @type {string | null} */ (null),
+    buildId: /** @type {string | null} */ (null),
     skipBuild: false,
-    tag: null,
-    title: null,
-    notes: null,
-    notesFile: null,
+    tag: /** @type {string | null} */ (null),
+    title: /** @type {string | null} */ (null),
+    notes: /** @type {string | null} */ (null),
+    notesFile: /** @type {string | null} */ (null),
     draft: false,
     prerelease: true,
     dryRun: false,
@@ -143,6 +143,7 @@ function parseArgs(argv) {
 
 function run(command, args, { capture = false, allowFail = false, inheritStderr = false } = {}) {
   // capture+inheritStderr: keep JSON on stdout, stream progress/logs on stderr (eas --json).
+  /** @type {import('node:child_process').StdioOptions} */
   const stdio = capture ? ['ignore', 'pipe', inheritStderr ? 'inherit' : 'pipe'] : 'inherit';
   const result = spawnSync(command, args, {
     cwd: ROOT,
@@ -188,7 +189,7 @@ function runJson(command, args, { inheritStderr = false } = {}) {
 
 function requireBin(bin, installHint) {
   const check = spawnSync(bin, ['--version'], { encoding: 'utf8' });
-  if (check.error?.code === 'ENOENT' || check.status !== 0) {
+  if (check.error || check.status !== 0) {
     throw new Error(`Missing \`${bin}\`. ${installHint}`);
   }
 }
