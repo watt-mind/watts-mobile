@@ -4,7 +4,7 @@ import { router, type Href } from 'expo-router';
 import type { SFSymbol } from 'expo-symbols';
 import * as WebBrowser from 'expo-web-browser';
 import { useState, type ReactNode } from 'react';
-import { Alert, Pressable, RefreshControl, ScrollView, Text, View } from 'react-native';
+import { Alert, Platform, Pressable, RefreshControl, ScrollView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-screens/experimental';
 
 import { useAuth } from '@/src/auth/AuthContext';
@@ -35,10 +35,9 @@ function appVersionLabel(): string {
   const version = Constants.expoConfig?.version ?? '0.1.0';
   const build =
     Constants.nativeBuildVersion ??
-    Constants.expoConfig?.ios?.buildNumber ??
-    (Constants.expoConfig?.android?.versionCode != null
-      ? String(Constants.expoConfig.android.versionCode)
-      : undefined);
+    (Platform.OS === 'android'
+      ? Constants.expoConfig?.android?.versionCode
+      : Constants.expoConfig?.ios?.buildNumber);
   return build ? `v${version} (${build})` : `v${version}`;
 }
 

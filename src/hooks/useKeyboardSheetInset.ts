@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Keyboard, LayoutAnimation, Platform } from 'react-native';
 import type { KeyboardEvent } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { initialWindowMetrics, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 /**
  * Bottom padding needed to clear the keyboard for a container anchored to the
@@ -16,7 +16,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
  *
  * Anchored containers need no measurement: the keyboard covers `endCoordinates.height`
  * up from the screen bottom, and SafeAreaView has already inset the container by
- * `insets.bottom`, so the remaining overlap is simply the difference. Pass
+ * the home indicator, so the remaining overlap is simply the difference. Pass
  * `hasSafeArea: false` for a sheet that has no SafeAreaView at its bottom.
  */
 export function useKeyboardSheetInset({ hasSafeArea = true }: { hasSafeArea?: boolean } = {}) {
@@ -62,5 +62,7 @@ export function useKeyboardSheetInset({ hasSafeArea = true }: { hasSafeArea?: bo
     // Android leaves the navigation bar out of the keyboard's height.
     return keyboardHeight > 0 && !hasSafeArea ? keyboardHeight + insets.bottom : keyboardHeight;
   }
-  return Math.max(0, keyboardHeight - insets.bottom);
+  // Not `insets.bottom`: below a tab screen it includes the tab bar, which a Modal covers.
+  const homeIndicator = hasSafeArea ? (initialWindowMetrics?.insets.bottom ?? 0) : 0;
+  return Math.max(0, keyboardHeight - homeIndicator);
 }
