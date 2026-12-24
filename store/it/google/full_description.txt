@@ -1,4 +1,4 @@
-Coach Watts è il tuo compagno di allenamento basato sull’IA per ciclismo, corsa, triathlon e tutti gli sport di resistenza.
+Coach Watts è il tuo compagno di allenamento basato sull’IA per ciclismo, corsa, triathlon e tutti gli sport di endurance.
 
 Attiva il tuo profilo atleta, guarda il consiglio di allenamento del giorno, registra benessere e recupero, tieni traccia dell’alimentazione negli allenamenti e chatta direttamente con il tuo coach IA, tutto dal telefono.
 
@@ -27,4 +27,4 @@ Coach Watts usa Google Gemini per le risposte dell’IA. L’app chiede il tuo p
 Cosa trovi sul web: analisi approfondite, modelli di piano personalizzati e gestione dei team sono su coachwatts.com.
 
 AVVERTENZA
-Coach Watts è un compagno per l’allenamento di resistenza, non un dispositivo medico. Non diagnostica, tratta, previene o cura alcuna malattia o condizione medica.
+Coach Watts è un compagno per l’allenamento di endurance, non un dispositivo medico. Non diagnostica, tratta, previene o cura alcuna malattia o condizione medica.

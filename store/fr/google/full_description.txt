@@ -16,7 +16,7 @@ Notez chaque jour la qualité de votre sommeil, votre disponibilité, vos sensat
 • SYNCHRONISATION AVEC SANTÉ CONNECT (HEALTH CONNECT)
 Si vous le souhaitez, synchronisez vos données quotidiennes de bien-être (sommeil, fréquence cardiaque au repos, HRV, poids, pas, calories actives) et vos séances (courbes de fréquence cardiaque, de puissance, de cadence et de vitesse, et parcours GPS) depuis Santé Connect directement vers votre compte Coach Watts.
 
-• CHAT AVEC LE COACH IA
+• DISCUSSION AVEC LE COACH IA
 Demandez à votre coach comment réaliser une séance, gérer votre allure, planifier votre nutrition ou ajuster votre récupération.
 
 • JOURNAL DE NUTRITION ET DE RAVITAILLEMENT
