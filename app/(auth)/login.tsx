@@ -1,7 +1,7 @@
 /* Hallmark · genre: modern-minimal · design-system: docs/DESIGN.md · designed-as-app */
 import { Link } from 'expo-router';
 import { type ReactNode, useEffect, useState } from 'react';
-import { Image, Linking, Pressable, ScrollView, Text, View } from 'react-native';
+import { Image, Pressable, ScrollView, Text, View } from 'react-native';
 import Animated, {
   useAnimatedStyle,
   useSharedValue,
@@ -16,6 +16,7 @@ import { getRedirectUri, isExpoGoRuntime } from '@/src/auth/oauth';
 import { useAuth } from '@/src/auth/AuthContext';
 import { Button } from '@/src/components/Button';
 import { Wordmark } from '@/src/components/Wordmark';
+import { openLegalPage } from '@/src/features/account/openLegalPage';
 import { PRIVACY_POLICY_URL, TERMS_OF_SERVICE_URL } from '@/src/features/account/paths';
 import { AuthAtmosphere } from '@/src/features/auth/AuthAtmosphere';
 import { useReduceMotion } from '@/src/hooks/useReduceMotion';
@@ -194,7 +195,7 @@ export default function LoginScreen() {
                 terms: (text) => (
                   <Text
                     className="font-medium text-brand"
-                    onPress={() => void Linking.openURL(TERMS_OF_SERVICE_URL)}
+                    onPress={() => void openLegalPage(TERMS_OF_SERVICE_URL)}
                     accessibilityRole="link"
                   >
                     {text}
@@ -203,7 +204,7 @@ export default function LoginScreen() {
                 privacy: (text) => (
                   <Text
                     className="font-medium text-brand"
-                    onPress={() => void Linking.openURL(PRIVACY_POLICY_URL)}
+                    onPress={() => void openLegalPage(PRIVACY_POLICY_URL)}
                     accessibilityRole="link"
                   >
                     {text}

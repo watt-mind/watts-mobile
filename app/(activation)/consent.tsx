@@ -2,11 +2,12 @@
 import { useAnnounce } from '@/src/hooks/useAnnounce';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
-import { Linking, Pressable, ScrollView, Switch, Text, View } from 'react-native';
+import { Pressable, ScrollView, Switch, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { friendlyError } from '@/src/api/errors';
 import { Button } from '@/src/components/Button';
+import { openLegalPage } from '@/src/features/account/openLegalPage';
 import { PRIVACY_POLICY_URL, TERMS_OF_SERVICE_URL } from '@/src/features/account/paths';
 import { AccountExit } from '@/src/features/activation/AccountExit';
 import { trackActivationEvent } from '@/src/features/activation/analytics';
@@ -92,7 +93,7 @@ export default function ActivationConsentScreen() {
                   terms: (text) => (
                     <Text
                       className="text-brand"
-                      onPress={() => void Linking.openURL(TERMS_OF_SERVICE_URL)}
+                      onPress={() => void openLegalPage(TERMS_OF_SERVICE_URL)}
                     >
                       {text}
                     </Text>
@@ -100,7 +101,7 @@ export default function ActivationConsentScreen() {
                   privacy: (text) => (
                     <Text
                       className="text-brand"
-                      onPress={() => void Linking.openURL(PRIVACY_POLICY_URL)}
+                      onPress={() => void openLegalPage(PRIVACY_POLICY_URL)}
                     >
                       {text}
                     </Text>

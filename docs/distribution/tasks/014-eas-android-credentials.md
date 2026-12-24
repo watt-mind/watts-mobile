@@ -1,6 +1,6 @@
 # 014 — Android signing & production env (local)
 
-**Area:** build · **Priority:** medium · **Status:** in-progress
+**Area:** build · **Priority:** medium · **Status:** done (versionCode 8 signed and accepted by Play, 2026-12-24)
 
 **Depends on:** [010](./010-google-play-developer-account.md), [005](./005-eas-credentials-and-secrets.md) (shared local Sentry / Maps env)
 

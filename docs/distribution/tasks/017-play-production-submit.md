@@ -1,6 +1,6 @@
 # 017 — Promote to Play production / review
 
-**Area:** review · **Priority:** medium · **Status:** in-progress (versionCode 7 promotion gated on auth smoke)
+**Area:** review · **Priority:** medium · **Status:** done (versionCode 8 in Google review since 2026-12-24)
 
 **Depends on:** [012](./012-play-data-safety-and-content.md), [013](./013-play-listing-assets.md), [016](./016-play-internal-test-smoke.md)
 

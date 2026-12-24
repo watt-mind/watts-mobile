@@ -1,6 +1,6 @@
 # 009 — Submit for App Review
 
-**Area:** review · **Priority:** high · **Status:** blocked on replacement build and auth matrix
+**Area:** review · **Priority:** high · **Status:** done (0.1.1 (8) waiting for review since 2026-12-24)
 
 **Depends on:** [003](./003-privacy-and-compliance.md), [004](./004-listing-metadata-assets.md), [007](./007-testflight-smoke.md), [008](./008-reviewer-demo-account.md)
 

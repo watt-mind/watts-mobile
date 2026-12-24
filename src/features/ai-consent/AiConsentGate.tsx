@@ -1,13 +1,14 @@
 /* Hallmark · genre: modern-minimal · design-system: docs/DESIGN.md · designed-as-app */
 import { useAnnounce } from '@/src/hooks/useAnnounce';
 import { useState, type ReactNode } from 'react';
-import { Linking, Pressable, ScrollView, Text, View } from 'react-native';
+import { Pressable, ScrollView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { useAuth } from '@/src/auth/AuthContext';
 import { Button } from '@/src/components/Button';
 import { Spinner } from '@/src/components/Spinner';
 import { confirmAccountDeletion } from '@/src/features/account/confirmAccountDeletion';
+import { openLegalPage } from '@/src/features/account/openLegalPage';
 import { PRIVACY_POLICY_URL } from '@/src/features/account/paths';
 
 import { AiConsentDetails } from './AiConsentDetails';
@@ -58,7 +59,7 @@ function AiConsentScreen({ identity }: { identity: string }) {
                 <Text
                   accessibilityRole="link"
                   className="text-brand"
-                  onPress={() => void Linking.openURL(PRIVACY_POLICY_URL)}
+                  onPress={() => void openLegalPage(PRIVACY_POLICY_URL)}
                 >
                   {text}
                 </Text>

@@ -1,6 +1,6 @@
 # 004 — Listing metadata & assets
 
-**Area:** listing · **Priority:** high · **Status:** in-progress
+**Area:** listing · **Priority:** high · **Status:** done (0.1.1 submitted 2026-12-24)
 
 **Depends on:** [002](./002-app-store-connect-app.md); screenshots need a **TestFlight / production** build ([006](./006-ios-production-build.md) → [007](./007-testflight-smoke.md))
 
