@@ -1,6 +1,8 @@
 /* Hallmark · genre: modern-minimal · design-system: docs/DESIGN.md · designed-as-app */
 import type { ReactNode } from 'react';
-import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, View } from 'react-native';
+import { Modal, Pressable, ScrollView, View } from 'react-native';
+
+import { SheetKeyboardView } from './SheetKeyboardView';
 
 type Props = {
   visible: boolean;
@@ -30,7 +32,7 @@ export function BottomSheet({
 }: Props) {
   const body = (
     <View
-      className="max-h-[85%] rounded-t-3xl border-t border-border-strong bg-surface px-6 pb-10 pt-3"
+      className="max-h-[85%] shrink rounded-t-3xl border-t border-border-strong bg-surface px-6 pb-10 pt-3"
       testID={testID}
     >
       <View
@@ -59,13 +61,7 @@ export function BottomSheet({
           accessibilityRole="button"
           accessibilityLabel="Dismiss"
         />
-        {keyboard ? (
-          <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-            {body}
-          </KeyboardAvoidingView>
-        ) : (
-          body
-        )}
+        {keyboard ? <SheetKeyboardView style={{ flexShrink: 1 }}>{body}</SheetKeyboardView> : body}
       </View>
     </Modal>
   );

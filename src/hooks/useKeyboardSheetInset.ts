@@ -4,7 +4,7 @@ import type { KeyboardEvent } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 /**
- * Bottom padding needed to clear the iOS keyboard for a container anchored to the
+ * Bottom padding needed to clear the keyboard for a container anchored to the
  * screen bottom — a fullScreen/pageSheet Modal, or a bottom sheet.
  *
  * Prefer this over useKeyboardOverlap (and over KeyboardAvoidingView) inside a Modal:
@@ -23,6 +23,17 @@ export function useKeyboardSheetInset() {
   const [keyboardHeight, setKeyboardHeight] = useState(0);
 
   useEffect(() => {
+    if (Platform.OS === 'android') {
+      // The reported height leaves out the navigation bar, as `insets.bottom` does on iOS.
+      const show = Keyboard.addListener('keyboardDidShow', (event) =>
+        setKeyboardHeight(event.endCoordinates.height),
+      );
+      const hide = Keyboard.addListener('keyboardDidHide', () => setKeyboardHeight(0));
+      return () => {
+        show.remove();
+        hide.remove();
+      };
+    }
     if (Platform.OS !== 'ios') return;
 
     const update = (event: KeyboardEvent, next: number) => {
@@ -46,5 +57,5 @@ export function useKeyboardSheetInset() {
     };
   }, []);
 
-  return Math.max(0, keyboardHeight - insets.bottom);
+  return Platform.OS === 'android' ? keyboardHeight : Math.max(0, keyboardHeight - insets.bottom);
 }

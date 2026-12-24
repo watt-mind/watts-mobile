@@ -59,6 +59,13 @@ export function WellnessCheckinSheet({
 }: WellnessCheckinSheetProps) {
   const theme = useThemeColors();
   const keyboardInset = useKeyboardSheetInset();
+  const scrollRef = useRef<ScrollView>(null);
+  // The typed fields are the last ones, and the shrunken sheet would leave them out of view.
+  useEffect(() => {
+    if (keyboardInset === 0) return;
+    const frame = requestAnimationFrame(() => scrollRef.current?.scrollToEnd({ animated: true }));
+    return () => cancelAnimationFrame(frame);
+  }, [keyboardInset]);
   const saveMutation = useSaveWellnessCheckin();
   const wasVisibleRef = useRef(false);
   const offlineCloseTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -208,7 +215,8 @@ export function WellnessCheckinSheet({
         <View
           testID="wellness-checkin-sheet"
           className="rounded-t-3xl bg-surface px-6 pb-10 pt-4"
-          style={{ maxHeight: '85%' }}
+          // Shrinks above the keyboard; without it the save button runs out at the bottom.
+          style={{ maxHeight: '85%', flexShrink: 1 }}
         >
           <View className="mb-4 h-1 w-10 self-center rounded-full bg-border-strong" />
 
@@ -223,7 +231,7 @@ export function WellnessCheckinSheet({
             </Pressable>
           </View>
 
-          <ScrollView keyboardShouldPersistTaps="handled" className="flex-shrink">
+          <ScrollView ref={scrollRef} keyboardShouldPersistTaps="handled" className="flex-shrink">
             {/* Health Sync Trigger */}
             <Pressable
               accessibilityRole="button"
