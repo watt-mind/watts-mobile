@@ -12,6 +12,7 @@ import { wellnessDayWebPath } from './mapWellnessOverview';
 import type { WellnessBarSeries, WellnessOverviewMetric } from './types';
 import { useWellnessOverviewQuery } from './useWellnessOverview';
 import { openInstanceWeb } from '@/src/features/account/openInstanceWeb';
+import { PAGE_SHEET_EDGES } from '@/src/lib/pageSheetEdges';
 import { dateLocale, t } from '@/src/i18n';
 
 function formatOverviewDate(dateKey: string): string {
@@ -129,7 +130,7 @@ export function WellnessOverviewSheet({
       presentationStyle="pageSheet"
       onRequestClose={onClose}
     >
-      <SafeAreaView className="flex-1 bg-surface" edges={['top', 'bottom']}>
+      <SafeAreaView className="flex-1 bg-surface" edges={PAGE_SHEET_EDGES}>
         <View className="flex-row items-start justify-between border-b border-border px-5 py-4">
           <View className="min-w-0 flex-1 pr-3">
             <Text className="text-xl font-semibold text-text-primary">

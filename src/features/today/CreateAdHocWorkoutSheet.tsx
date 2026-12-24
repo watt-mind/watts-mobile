@@ -7,6 +7,7 @@ import { Button } from '@/src/components/Button';
 import { useKeyboardSheetInset } from '@/src/hooks/useKeyboardSheetInset';
 import type { AdHocWorkoutRequest } from '@/src/features/today/adHocApi';
 import { validateAdHocForm } from '@/src/features/today/adHocForm';
+import { PAGE_SHEET_EDGES } from '@/src/lib/pageSheetEdges';
 import { useThemeColors } from '@/src/theme/useThemeColors';
 import { t, tTerm } from '@/src/i18n';
 
@@ -119,7 +120,7 @@ export function CreateAdHocWorkoutSheet({
       presentationStyle="pageSheet"
       onRequestClose={close}
     >
-      <SafeAreaView className="flex-1 bg-surface" edges={['top', 'bottom']}>
+      <SafeAreaView className="flex-1 bg-surface" edges={PAGE_SHEET_EDGES}>
         {/* The notes field sits at the end of the scroll content and the footer is pinned, so
             both are covered by the keyboard without this. Both KeyboardAvoidingView and
             useKeyboardOverlap under-measure inside a pageSheet (window vs screen coords),

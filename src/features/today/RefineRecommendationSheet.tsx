@@ -5,6 +5,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Button } from '@/src/components/Button';
 import { useKeyboardSheetInset } from '@/src/hooks/useKeyboardSheetInset';
+import { PAGE_SHEET_EDGES } from '@/src/lib/pageSheetEdges';
 import { useThemeColors } from '@/src/theme/useThemeColors';
 import { t } from '@/src/i18n';
 
@@ -42,7 +43,7 @@ export function RefineRecommendationSheet({
       presentationStyle="pageSheet"
       onRequestClose={close}
     >
-      <SafeAreaView className="flex-1 bg-surface" edges={['top', 'bottom']}>
+      <SafeAreaView className="flex-1 bg-surface" edges={PAGE_SHEET_EDGES}>
         {/* autoFocus opens the keyboard immediately, which would cover the pinned footer.
             Both KeyboardAvoidingView and useKeyboardOverlap under-measure inside a pageSheet
             (window vs screen coords), so use src/hooks/useKeyboardSheetInset.ts. */}

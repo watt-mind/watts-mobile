@@ -1,5 +1,5 @@
 /* Hallmark · genre: modern-minimal · design-system: docs/DESIGN.md · designed-as-app */
-import { useMemo, useState } from 'react';
+import { memo, useMemo, useState } from 'react';
 import { Text, type TextStyle, View } from 'react-native';
 import Svg, { Line, Polyline, Rect, Text as SvgText } from 'react-native-svg';
 
@@ -34,6 +34,10 @@ import { t, tTerm, tn } from '@/src/i18n';
 const TERRAIN_HEIGHT = 132;
 const TERRAIN_PAD = { left: 32, right: 12, top: 23, bottom: 18 } as const;
 const TABULAR_NUMBERS: TextStyle = { fontVariant: ['tabular-nums'] };
+
+function terrainInnerWidth(width: number): number {
+  return Math.max(width - TERRAIN_PAD.left - TERRAIN_PAD.right, 1);
+}
 
 /** Athlete display preferences (CW-491) — source terrain data is always metric/°C. */
 type TerrainUnits = {
@@ -120,6 +124,140 @@ function visibleClimbs(climbs: readonly DerivedClimb[]): DerivedClimb[] {
     .sort((left, right) => left.startIndex - right.startIndex);
 }
 
+type TerrainShapesProps = { analysis: TerrainAnalysis; units: TerrainUnits; width: number };
+
+/** Everything in the chart that a selection doesn't change: a column per point of width. */
+const TerrainProfileShapes = memo(function TerrainProfileShapes({
+  analysis,
+  units,
+  width,
+}: TerrainShapesProps) {
+  const theme = useThemeColors();
+  const palette = gradientColors(theme);
+  const profile = analysis.profile;
+  const first = profile[0]!;
+  const last = profile[profile.length - 1]!;
+  const innerWidth = terrainInnerWidth(width);
+  const plotHeight = TERRAIN_HEIGHT - TERRAIN_PAD.top - TERRAIN_PAD.bottom;
+  const columns = bucketTerrainProfile(profile, innerWidth);
+  const { min: minAltitude, max: maxAltitude } = extent(
+    profile.map((point) => point.smoothedAltitudeM),
+  );
+  const localRange = Math.max(40, maxAltitude - minAltitude);
+  const baseline = minAltitude - localRange * 0.1;
+  const altitudeSpan = Math.max(maxAltitude - baseline, 1) * 1.06;
+  const toY = (altitude: number) =>
+    TERRAIN_PAD.top + plotHeight - ((altitude - baseline) / altitudeSpan) * plotHeight;
+  const columnWidth = Math.max(innerWidth / Math.max(Math.floor(innerWidth), 1) + 0.35, 1);
+  const startKm = first.distanceM / 1_000;
+  const endKm = last.distanceM / 1_000;
+  const midKm = (startKm + endKm) / 2;
+  const kmDigits = endKm - startKm < 25 ? 1 : 0;
+  const contourPoints = columns
+    .map(
+      (column) =>
+        `${TERRAIN_PAD.left + column.columnIndex + columnWidth / 2},${toY(column.maxAltitudeM)}`,
+    )
+    .join(' ');
+
+  return (
+    <>
+      {columns.map((column) => {
+        const x = TERRAIN_PAD.left + column.columnIndex;
+        const y = toY(column.maxAltitudeM);
+        return (
+          <Rect
+            key={column.columnIndex}
+            x={x}
+            y={y}
+            width={columnWidth}
+            height={Math.max(TERRAIN_PAD.top + plotHeight - y, 1)}
+            fill={gradientColor(column.meanGradientPct, palette)}
+          />
+        );
+      })}
+      <Polyline
+        points={contourPoints}
+        fill="none"
+        stroke={theme.textBody}
+        strokeWidth={1.5}
+        strokeLinejoin="round"
+        strokeLinecap="round"
+      />
+      <Line
+        x1={TERRAIN_PAD.left}
+        x2={width - TERRAIN_PAD.right}
+        y1={TERRAIN_PAD.top + plotHeight}
+        y2={TERRAIN_PAD.top + plotHeight}
+        stroke={theme.borderStrong}
+        strokeWidth={1}
+      />
+      <SvgText x={2} y={TERRAIN_PAD.top + 8} fill={theme.textBody} fontSize={9}>
+        {formatAltitudeAxisM(maxAltitude, units.distanceUnits)}{' '}
+        {elevationUnitLabel(units.distanceUnits)}
+      </SvgText>
+      <SvgText x={2} y={TERRAIN_PAD.top + plotHeight} fill={theme.textBody} fontSize={9}>
+        {formatAltitudeAxisM(minAltitude, units.distanceUnits)}{' '}
+        {elevationUnitLabel(units.distanceUnits)}
+      </SvgText>
+      {[
+        { value: startKm, anchor: 'start' as const, x: TERRAIN_PAD.left },
+        { value: midKm, anchor: 'middle' as const, x: TERRAIN_PAD.left + innerWidth / 2 },
+        { value: endKm, anchor: 'end' as const, x: width - TERRAIN_PAD.right },
+      ].map((tick) => (
+        <SvgText
+          key={tick.anchor}
+          x={tick.x}
+          y={TERRAIN_HEIGHT - 2}
+          fill={theme.textBody}
+          fontSize={9}
+          textAnchor={tick.anchor}
+        >
+          {formatAxisDistanceKm(tick.value, units.distanceUnits, kmDigits)}
+        </SvgText>
+      ))}
+    </>
+  );
+});
+
+/** The bracket and the number of one climb above the profile. */
+const ClimbMarker = memo(function ClimbMarker({
+  number,
+  startX,
+  endX,
+  selected,
+}: {
+  number: number;
+  startX: number;
+  endX: number;
+  selected: boolean;
+}) {
+  const theme = useThemeColors();
+  const color = selected ? theme.brandOnSurface : theme.textBody;
+  return (
+    <>
+      <Line
+        x1={startX}
+        x2={Math.max(startX + 1.5, endX)}
+        y1={TERRAIN_PAD.top - 8}
+        y2={TERRAIN_PAD.top - 8}
+        stroke={color}
+        strokeWidth={selected ? 3 : 2}
+      />
+      <SvgText
+        x={(startX + endX) / 2}
+        y={10}
+        fill={color}
+        fontSize={10}
+        fontWeight="600"
+        textAnchor="middle"
+      >
+        {number}
+      </SvgText>
+    </>
+  );
+});
+
 function TerrainStrip({
   analysis,
   selectedClimb,
@@ -136,24 +274,11 @@ function TerrainStrip({
   const first = profile[0]!;
   const last = profile[profile.length - 1]!;
   const distanceSpan = Math.max(last.distanceM - first.distanceM, 1);
-  const innerWidth = Math.max(width - TERRAIN_PAD.left - TERRAIN_PAD.right, 1);
-  const plotHeight = TERRAIN_HEIGHT - TERRAIN_PAD.top - TERRAIN_PAD.bottom;
-  const columns = bucketTerrainProfile(profile, innerWidth);
-  const { min: minAltitude, max: maxAltitude } = extent(
-    profile.map((point) => point.smoothedAltitudeM),
-  );
-  const localRange = Math.max(40, maxAltitude - minAltitude);
-  const baseline = minAltitude - localRange * 0.1;
-  const altitudeSpan = Math.max(maxAltitude - baseline, 1) * 1.06;
-  const toY = (altitude: number) =>
-    TERRAIN_PAD.top + plotHeight - ((altitude - baseline) / altitudeSpan) * plotHeight;
+  const innerWidth = terrainInnerWidth(width);
   const toX = (distanceM: number) =>
     TERRAIN_PAD.left + ((distanceM - first.distanceM) / distanceSpan) * innerWidth;
-  const columnWidth = Math.max(innerWidth / Math.max(Math.floor(innerWidth), 1) + 0.35, 1);
   const startKm = first.distanceM / 1_000;
   const endKm = last.distanceM / 1_000;
-  const midKm = (startKm + endKm) / 2;
-  const kmDigits = endKm - startKm < 25 ? 1 : 0;
   const accessibilityLabel = tn(
     analysis.climbs.length,
     'Terrain profile from {start} to {end} with {count} climb',
@@ -163,12 +288,6 @@ function TerrainStrip({
       end: spokenDistanceKm(endKm, units.distanceUnits),
     },
   );
-  const contourPoints = columns
-    .map(
-      (column) =>
-        `${TERRAIN_PAD.left + column.columnIndex + columnWidth / 2},${toY(column.maxAltitudeM)}`,
-    )
-    .join(' ');
 
   return (
     <View className="mt-6">
@@ -182,94 +301,15 @@ function TerrainStrip({
         >
           {width > 0 ? (
             <Svg width={width} height={TERRAIN_HEIGHT}>
-              {columns.map((column) => {
-                const x = TERRAIN_PAD.left + column.columnIndex;
-                const y = toY(column.maxAltitudeM);
-                return (
-                  <Rect
-                    key={column.columnIndex}
-                    x={x}
-                    y={y}
-                    width={columnWidth}
-                    height={Math.max(TERRAIN_PAD.top + plotHeight - y, 1)}
-                    fill={gradientColor(column.meanGradientPct, palette)}
-                  />
-                );
-              })}
-              <Polyline
-                points={contourPoints}
-                fill="none"
-                stroke={theme.textBody}
-                strokeWidth={1.5}
-                strokeLinejoin="round"
-                strokeLinecap="round"
-              />
-              {analysis.climbs.map((climb) => {
-                const startX = toX(profile[climb.startIndex]!.distanceM);
-                const endX = toX(profile[climb.endIndex]!.distanceM);
-                const selected = selectedClimb === climb.index;
-                const color = selected ? theme.brandOnSurface : theme.textBody;
-                return (
-                  <Line
-                    key={`bracket-${climb.index}`}
-                    x1={startX}
-                    x2={Math.max(startX + 1.5, endX)}
-                    y1={TERRAIN_PAD.top - 8}
-                    y2={TERRAIN_PAD.top - 8}
-                    stroke={color}
-                    strokeWidth={selected ? 3 : 2}
-                  />
-                );
-              })}
-              {analysis.climbs.map((climb) => {
-                const startX = toX(profile[climb.startIndex]!.distanceM);
-                const endX = toX(profile[climb.endIndex]!.distanceM);
-                const selected = selectedClimb === climb.index;
-                return (
-                  <SvgText
-                    key={`number-${climb.index}`}
-                    x={(startX + endX) / 2}
-                    y={10}
-                    fill={selected ? theme.brandOnSurface : theme.textBody}
-                    fontSize={10}
-                    fontWeight="600"
-                    textAnchor="middle"
-                  >
-                    {climb.index + 1}
-                  </SvgText>
-                );
-              })}
-              <Line
-                x1={TERRAIN_PAD.left}
-                x2={width - TERRAIN_PAD.right}
-                y1={TERRAIN_PAD.top + plotHeight}
-                y2={TERRAIN_PAD.top + plotHeight}
-                stroke={theme.borderStrong}
-                strokeWidth={1}
-              />
-              <SvgText x={2} y={TERRAIN_PAD.top + 8} fill={theme.textBody} fontSize={9}>
-                {formatAltitudeAxisM(maxAltitude, units.distanceUnits)}{' '}
-                {elevationUnitLabel(units.distanceUnits)}
-              </SvgText>
-              <SvgText x={2} y={TERRAIN_PAD.top + plotHeight} fill={theme.textBody} fontSize={9}>
-                {formatAltitudeAxisM(minAltitude, units.distanceUnits)}{' '}
-                {elevationUnitLabel(units.distanceUnits)}
-              </SvgText>
-              {[
-                { value: startKm, anchor: 'start' as const, x: TERRAIN_PAD.left },
-                { value: midKm, anchor: 'middle' as const, x: TERRAIN_PAD.left + innerWidth / 2 },
-                { value: endKm, anchor: 'end' as const, x: width - TERRAIN_PAD.right },
-              ].map((tick) => (
-                <SvgText
-                  key={tick.anchor}
-                  x={tick.x}
-                  y={TERRAIN_HEIGHT - 2}
-                  fill={theme.textBody}
-                  fontSize={9}
-                  textAnchor={tick.anchor}
-                >
-                  {formatAxisDistanceKm(tick.value, units.distanceUnits, kmDigits)}
-                </SvgText>
+              <TerrainProfileShapes analysis={analysis} units={units} width={width} />
+              {analysis.climbs.map((climb) => (
+                <ClimbMarker
+                  key={climb.index}
+                  number={climb.index + 1}
+                  startX={toX(profile[climb.startIndex]!.distanceM)}
+                  endX={toX(profile[climb.endIndex]!.distanceM)}
+                  selected={selectedClimb === climb.index}
+                />
               ))}
             </Svg>
           ) : null}

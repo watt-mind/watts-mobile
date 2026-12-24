@@ -6,6 +6,7 @@ import { AnimatedPressable } from '@/src/components/AnimatedPressable';
 import { AppSymbol } from '@/src/components/AppSymbol';
 import { ScoreChip } from '@/src/components/ScoreChip';
 import { hapticLight } from '@/src/lib/haptics';
+import { PAGE_SHEET_EDGES } from '@/src/lib/pageSheetEdges';
 import { useThemeColors } from '@/src/theme/useThemeColors';
 
 import { AthleteStatusBadge } from './AthleteStatusBadge';
@@ -153,7 +154,7 @@ export function AthleteReportSheet({
       presentationStyle="pageSheet"
       onRequestClose={onClose}
     >
-      <SafeAreaView className="flex-1 bg-surface" edges={['top', 'bottom']}>
+      <SafeAreaView className="flex-1 bg-surface" edges={PAGE_SHEET_EDGES}>
         <View className="flex-row items-start justify-between border-b border-border px-6 py-4">
           <View className="min-w-0 flex-1 pr-3">
             <Text className="text-xl font-semibold text-text-primary">

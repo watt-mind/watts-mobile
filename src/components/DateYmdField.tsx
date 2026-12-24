@@ -154,8 +154,15 @@ export function DateYmdField({
         <BottomSheet
           visible={open}
           onClose={closePicker}
-          scroll={false}
           testID={testID ? `${testID}-sheet` : undefined}
+          footer={
+            <Button
+              className="mt-4"
+              label={t('Done')}
+              onPress={confirmDraft}
+              testID={testID ? `${testID}-done` : undefined}
+            />
+          }
         >
           <Text className="mb-3 text-base font-semibold text-text-primary">{label}</Text>
           <DateTimePicker
@@ -168,12 +175,6 @@ export function DateYmdField({
             onValueChange={(_event, selected) => {
               if (selected) setDraftYmd(localDateYmd(selected));
             }}
-          />
-          <Button
-            className="mt-4"
-            label={t('Done')}
-            onPress={confirmDraft}
-            testID={testID ? `${testID}-done` : undefined}
           />
         </BottomSheet>
       ) : null}

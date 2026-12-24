@@ -1,7 +1,7 @@
 /* Hallmark · genre: modern-minimal · design-system: docs/DESIGN.md · designed-as-app */
 import { Stack } from 'expo-router';
-import { useMemo, useState } from 'react';
-import { Pressable, ScrollView, Text, View } from 'react-native';
+import { memo, useCallback, useMemo, useState } from 'react';
+import { FlatList, Pressable, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-screens/experimental';
 
 import { Button } from '@/src/components/Button';
@@ -77,6 +77,52 @@ function FilterChip({
   );
 }
 
+const HistoryRow = memo(function HistoryRow({
+  item,
+  busy,
+  onRetry,
+}: {
+  item: SyncLedgerItem;
+  busy: boolean;
+  onRetry: (id: string) => Promise<void>;
+}) {
+  // `pending` items are queued server-side and can stall — let the
+  // user force another attempt instead of stranding them (CW-463).
+  const canRetry =
+    item.status === 'failed' || item.status === 'needs_sync' || item.status === 'pending';
+  const isBusy = busy || item.status === 'syncing';
+  return (
+    <View className="mb-3 rounded-xl border border-border bg-card/60 px-4 py-3.5">
+      <View className="flex-row items-start justify-between">
+        <View className="mr-3 flex-1">
+          <Text className="text-sm font-semibold text-text-primary">{item.title}</Text>
+          <Text className="mt-1 text-xs capitalize text-text-muted">
+            {item.kind} · {item.platform.replace('_', ' ')}
+          </Text>
+          <Text className="mt-1 text-xs text-text-muted">{formatWhen(item)}</Text>
+          {item.lastError ? (
+            <Text className="mt-1.5 text-xs text-danger" numberOfLines={2}>
+              {item.lastError}
+            </Text>
+          ) : null}
+        </View>
+        <Text className={`text-xs font-semibold ${statusColor(item.status)}`}>
+          {formatLedgerStatusLabel(item.status)}
+        </Text>
+      </View>
+      {canRetry ? (
+        <View className="mt-3">
+          {isBusy ? (
+            <Spinner />
+          ) : (
+            <Button label={t('Retry')} variant="secondary" onPress={() => void onRetry(item.id)} />
+          )}
+        </View>
+      ) : null}
+    </View>
+  );
+});
+
 export default function HealthSyncHistoryScreen() {
   const theme = useThemeColors();
   const items = useSyncLedger();
@@ -89,7 +135,7 @@ export default function HealthSyncHistoryScreen() {
 
   const visible = useMemo(() => filterLedgerByAttention(items, filter), [items, filter]);
 
-  const handleRetry = async (id: string) => {
+  const handleRetry = useCallback(async (id: string) => {
     hapticLight();
     setBusyId(id);
     setActionError(null);
@@ -104,7 +150,7 @@ export default function HealthSyncHistoryScreen() {
     } finally {
       setBusyId(null);
     }
-  };
+  }, []);
 
   const handleSyncNow = async () => {
     hapticLight();
@@ -198,8 +244,15 @@ export default function HealthSyncHistoryScreen() {
           ) : null}
         </View>
 
-        <ScrollView className="flex-1" contentContainerClassName="px-6 pb-12 pt-2">
-          {visible.length === 0 ? (
+        <FlatList
+          className="flex-1"
+          contentContainerClassName="px-6 pb-12 pt-2"
+          data={visible}
+          keyExtractor={(item) => item.id}
+          renderItem={({ item }) => (
+            <HistoryRow item={item} busy={busyId === item.id} onRetry={handleRetry} />
+          )}
+          ListEmptyComponent={
             <View className="mt-10 items-center px-4">
               <Text className="text-center text-base font-semibold text-text-primary">
                 {t('No sync history yet')}
@@ -210,55 +263,8 @@ export default function HealthSyncHistoryScreen() {
                 )}
               </Text>
             </View>
-          ) : (
-            visible.map((item) => {
-              // `pending` items are queued server-side and can stall — let the
-              // user force another attempt instead of stranding them (CW-463).
-              const canRetry =
-                item.status === 'failed' ||
-                item.status === 'needs_sync' ||
-                item.status === 'pending';
-              const isBusy = busyId === item.id || item.status === 'syncing';
-              return (
-                <View
-                  key={item.id}
-                  className="mb-3 rounded-xl border border-border bg-card/60 px-4 py-3.5"
-                >
-                  <View className="flex-row items-start justify-between">
-                    <View className="mr-3 flex-1">
-                      <Text className="text-sm font-semibold text-text-primary">{item.title}</Text>
-                      <Text className="mt-1 text-xs capitalize text-text-muted">
-                        {item.kind} · {item.platform.replace('_', ' ')}
-                      </Text>
-                      <Text className="mt-1 text-xs text-text-muted">{formatWhen(item)}</Text>
-                      {item.lastError ? (
-                        <Text className="mt-1.5 text-xs text-danger" numberOfLines={2}>
-                          {item.lastError}
-                        </Text>
-                      ) : null}
-                    </View>
-                    <Text className={`text-xs font-semibold ${statusColor(item.status)}`}>
-                      {formatLedgerStatusLabel(item.status)}
-                    </Text>
-                  </View>
-                  {canRetry ? (
-                    <View className="mt-3">
-                      {isBusy ? (
-                        <Spinner />
-                      ) : (
-                        <Button
-                          label={t('Retry')}
-                          variant="secondary"
-                          onPress={() => void handleRetry(item.id)}
-                        />
-                      )}
-                    </View>
-                  ) : null}
-                </View>
-              );
-            })
-          )}
-        </ScrollView>
+          }
+        />
       </SafeAreaView>
     </>
   );
