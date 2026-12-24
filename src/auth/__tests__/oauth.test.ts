@@ -239,7 +239,8 @@ describe('loginWithPkce', () => {
 
   it('treats an OAuth access_denied callback as cancellation', async () => {
     authSession.result = {
-      type: 'success',
+      type: 'error',
+      error: { code: 'access_denied' },
       params: { error: 'access_denied', error_description: 'The user denied the request' },
     };
 
@@ -250,9 +251,24 @@ describe('loginWithPkce', () => {
     expect(global.fetch).not.toHaveBeenCalled();
   });
 
+  it('rejects a callback whose state does not match without exchanging its code', async () => {
+    authSession.result = {
+      type: 'error',
+      error: { code: 'state_mismatch' },
+      params: { code: 'foreign-code' },
+    };
+
+    await expect(loginWithPkce('https://coachwatts.com')).rejects.toMatchObject({
+      code: 'invalid_callback',
+      stage: 'callback',
+    });
+    expect(global.fetch).not.toHaveBeenCalled();
+  });
+
   it('classifies a provider callback error without exposing its description', async () => {
     authSession.result = {
-      type: 'success',
+      type: 'error',
+      error: { code: 'server_error' },
       params: { error: 'server_error', error_description: 'private provider detail' },
     };
 
