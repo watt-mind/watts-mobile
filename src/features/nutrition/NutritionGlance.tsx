@@ -157,7 +157,10 @@ export function NutritionGlance() {
         <View className="mt-3 rounded-2xl border border-border bg-card/60 p-4">
           {!today || (today.isEmpty && !hasGoals) ? (
             <Pressable className="active:opacity-70" onPress={openNutritionLog}>
-              <Text className="text-sm text-text-muted">{t('No meals logged yet today.')}</Text>
+              <Text className="text-sm text-text-muted">
+                {/* Offline, the query waits: no error, no loading and no data. */}
+                {today ? t('No meals logged yet today.') : t('Could not load nutrition')}
+              </Text>
             </Pressable>
           ) : (
             <>

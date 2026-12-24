@@ -439,7 +439,8 @@ export function NutritionSection({ entriesMode = 'full' }: NutritionSectionProps
 
       {isLoading && !today ? <Spinner className="mt-4" /> : null}
 
-      {isError ? (
+      {/* Offline, the query waits: no error, no loading and no data. */}
+      {isError || (!today && !isLoading) ? (
         <View className="mt-3 rounded-xl border border-danger/40 bg-tint-error p-3">
           <Text className="text-sm text-danger">
             {friendlyError(error, t('Could not load nutrition'))}

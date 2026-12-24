@@ -1,6 +1,6 @@
 /* Hallmark · genre: modern-minimal · design-system: docs/DESIGN.md · designed-as-app */
 import { useEffect, useRef, useState } from 'react';
-import { Modal, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
+import { Modal, Pressable, ScrollView, Text, View } from 'react-native';
 
 import { friendlyError } from '@/src/api/errors';
 import { Button } from '@/src/components/Button';
@@ -29,15 +29,13 @@ import { WellnessScoreCard } from '@/src/features/log/WellnessScoreCard';
 import { localDateYmd } from '@/src/lib/date';
 import { hapticError, hapticLight, hapticSuccess } from '@/src/lib/haptics';
 import { useKeyboardSheetInset } from '@/src/hooks/useKeyboardSheetInset';
+import { useScrollToFocusedField } from '@/src/hooks/useScrollToFocusedField';
 import { useThemeColors } from '@/src/theme/useThemeColors';
 
 import type { WeightUnits } from '@/src/features/profile/types';
 import { t } from '@/src/i18n';
 
 type SubjectiveKey = 'mood' | 'stress' | 'fatigue' | 'soreness';
-
-/** Room above a focused field for its own heading. */
-const FIELD_HEADING = 72;
 
 const OFFLINE_SAVE_CLOSE_MS = 1600;
 
@@ -63,19 +61,8 @@ export function WellnessCheckinSheet({
 }: WellnessCheckinSheetProps) {
   const theme = useThemeColors();
   const keyboardInset = useKeyboardSheetInset({ hasSafeArea: false });
-  const scrollRef = useRef<ScrollView>(null);
-  const contentRef = useRef<View>(null);
   // The typed fields come last, and the shrunken sheet would leave them out of view.
-  useEffect(() => {
-    if (keyboardInset === 0) return;
-    const frame = requestAnimationFrame(() => {
-      if (!contentRef.current) return;
-      TextInput.State.currentlyFocusedInput()?.measureLayout(contentRef.current, (_x, y) =>
-        scrollRef.current?.scrollTo({ y: Math.max(0, y - FIELD_HEADING), animated: true }),
-      );
-    });
-    return () => cancelAnimationFrame(frame);
-  }, [keyboardInset]);
+  const { scrollRef, contentRef } = useScrollToFocusedField(keyboardInset);
   const saveMutation = useSaveWellnessCheckin();
   const wasVisibleRef = useRef(false);
   const offlineCloseTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
