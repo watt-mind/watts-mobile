@@ -1,0 +1,44 @@
+#!/bin/bash
+# Temporary: screenshots of the app on the iPhone Duo simulator. Removed before merge.
+set -u
+udid=$1
+out=$2
+bundle=com.coachwatts.app
+mkdir -p "$out"
+
+picture() {
+  xcrun simctl io "$udid" screenshot --display="$1" "$2" >/dev/null 2>&1
+}
+
+# Retakes both displays (1 outer, 3 inner) until two rounds are the same.
+shoot() {
+  local before='' now=''
+  for _ in 1 2 3 4 5 6 7 8 9 10 11 12; do
+    sleep 2
+    picture 1 "$out/$1-outer.png"
+    picture 3 "$out/$1-inner.png"
+    now=$(cat "$out/$1"-*.png 2>/dev/null | md5 -q)
+    [ "$now" = "$before" ] && return
+    before=$now
+  done
+  echo "$1 never settled"
+}
+
+restart_app() {
+  xcrun simctl terminate "$udid" "$bundle" 2>/dev/null
+  xcrun simctl launch "$udid" "$bundle"
+}
+
+xcrun simctl io "$udid" enumerate | tee "$out/displays.txt"
+touch /tmp/duo-signed-out
+restart_app
+shoot login
+
+rm /tmp/duo-signed-out
+restart_app
+shoot first
+for path in today plan log coach more activities activities/done-1 planned/planned-1 events scan-meal; do
+  xcrun simctl openurl "$udid" "coachwatts://$path"
+  shoot "${path//\//-}"
+done
+exit 0

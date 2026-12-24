@@ -1,0 +1,93 @@
+# Temporary: runs the app on the iPhone Duo simulator. Removed before merge.
+name: iPhone Duo check (temporary)
+
+on:
+  push:
+    branches: [claude/project-thread-gvlp5g]
+    paths: ['.github/duo-check/**', '.github/workflows/duo-check.yml']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: duo-check
+  cancel-in-progress: true
+
+jobs:
+  duo:
+    runs-on: xcode-27
+    timeout-minutes: 100
+    env:
+      SENTRY_DISABLE_AUTO_UPLOAD: 'true'
+      EXPO_PUBLIC_SENTRY_ENVIRONMENT: e2e
+      EXPO_PUBLIC_E2E_AUTH: '1'
+      EXPO_PUBLIC_E2E_INSTANCE_URL: http://127.0.0.1:3199
+      EXPO_PUBLIC_E2E_ACCESS_TOKEN: stub-token
+      EXPO_PUBLIC_OAUTH_CLIENT_ID: e2e00000-0000-4000-8000-000000000001
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v4.2.2
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v4.2.0
+        with:
+          node-version: 22
+
+      - name: Find a built app
+        id: cache
+        uses: actions/cache/restore@v4
+        with:
+          path: build-output/CoachWatts.app
+          key: duo-app-${{ hashFiles('app/**', 'src/**', 'assets/**', 'patches/**', 'app.json', 'app.config.ts', 'pnpm-lock.yaml') }}
+
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        if: steps.cache.outputs.cache-hit != 'true'
+        with:
+          version: 10.28.0
+
+      - name: Build the app for the simulator
+        if: steps.cache.outputs.cache-hit != 'true'
+        run: |
+          set -o pipefail
+          pnpm install --frozen-lockfile
+          pnpm exec expo prebuild --platform ios
+          workspace=$(ls -d ios/*.xcworkspace)
+          scheme=$(basename "$workspace" .xcworkspace)
+          mkdir -p build-output
+          xcodebuild -workspace "$workspace" -scheme "$scheme" -configuration Release \
+            -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath build ARCHS=arm64 ONLY_ACTIVE_ARCH=YES build \
+            > build-output/xcodebuild.log 2>&1 || {
+              grep -nE 'error:|BUILD FAILED' build-output/xcodebuild.log | head -40
+              tail -60 build-output/xcodebuild.log
+              exit 1
+            }
+          app=$(ls -d build/Build/Products/Release-iphonesimulator/*.app | head -1)
+          cp -R "$app" build-output/CoachWatts.app
+
+      - uses: actions/cache/save@v4
+        if: steps.cache.outputs.cache-hit != 'true'
+        with:
+          path: build-output/CoachWatts.app
+          key: ${{ steps.cache.outputs.cache-primary-key }}
+
+      - name: Take screenshots on the iPhone Duo
+        timeout-minutes: 30
+        run: |
+          node .github/duo-check/stub-api.mjs > stub.log 2>&1 &
+          xcrun simctl list devices available
+          udid=$(xcrun simctl list devices available | grep 'iPhone Duo' | grep -oE '[0-9A-F-]{36}' | head -1)
+          xcrun simctl boot "$udid"
+          xcrun simctl bootstatus "$udid" -b
+          xcrun simctl spawn "$udid" defaults write com.apple.launchservices.schemeapproval \
+            'com.apple.CoreSimulator.CoreSimulatorBridge-->coachwatts' com.coachwatts.app
+          xcrun simctl install "$udid" build-output/CoachWatts.app
+          .github/duo-check/shoot.sh "$udid" shots
+          cp stub.log shots/
+          cp ~/Library/Logs/DiagnosticReports/*.ips shots/ 2>/dev/null || true
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: duo-shots
+          path: shots
+          retention-days: 7
