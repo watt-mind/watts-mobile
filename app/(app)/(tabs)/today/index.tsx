@@ -41,7 +41,12 @@ import { useActiveRecoveryQuery } from '@/src/features/recovery/useRecovery';
 import { AnalysisReadyCard } from '@/src/features/today/analysis-ready-card';
 import { AllowanceHint } from '@/src/features/subscriptions/AllowanceHint';
 import { QuotaLimitCard } from '@/src/features/subscriptions/QuotaLimitCard';
-import { parseQuotaError, type QuotaInfo } from '@/src/features/subscriptions/quota';
+import {
+  parseQuotaError,
+  quotaHeadline,
+  quotaResetLine,
+  type QuotaInfo,
+} from '@/src/features/subscriptions/quota';
 import { useRefreshQuotaAllowances } from '@/src/features/subscriptions/useQuotaAllowances';
 import { AnalyzeReadinessPanel } from '@/src/features/today/AnalyzeReadinessPanel';
 import { ComingUpStrip } from '@/src/features/today/coming-up-strip';
@@ -81,6 +86,19 @@ import { humanizeWorkoutType } from '@/src/lib/humanizeWorkoutType';
 import { APP_HREFS } from '@/src/linking/appHrefs';
 import { useThemeColors } from '@/src/theme/useThemeColors';
 import { dateLocale, t } from '@/src/i18n';
+
+type RequestState = 'idle' | 'generating' | 'error' | 'quota';
+
+/** A failed request, for the sheet that started it: what the screen shows is behind the sheet. */
+function sheetError(
+  state: RequestState,
+  message: string | null,
+  quota: QuotaInfo | null,
+): string | null {
+  if (state === 'error') return message;
+  if (state !== 'quota' || !quota) return null;
+  return [quotaHeadline(quota), quotaResetLine(quota)].filter(Boolean).join('\n');
+}
 
 function openPlannedWorkout(id: string) {
   router.push(APP_HREFS.plannedDetail(id) as Href);
@@ -240,7 +258,7 @@ export default function TodayScreen() {
   const checkinCompleted = isDailyCheckinCompleted(dailyCheckinQuery.data);
 
   const [actionError, setActionError] = useState<string | null>(null);
-  const [genState, setGenState] = useState<'idle' | 'generating' | 'error' | 'quota'>('idle');
+  const [genState, setGenState] = useState<RequestState>('idle');
   const [genError, setGenError] = useState<string | null>(null);
   const [genQuota, setGenQuota] = useState<QuotaInfo | null>(null);
   const refreshAllowances = useRefreshQuotaAllowances();
@@ -248,9 +266,14 @@ export default function TodayScreen() {
   const [refineOpen, setRefineOpen] = useState(false);
   const [moreOpen, setMoreOpen] = useState(false);
   const [adhocOpen, setAdhocOpen] = useState(false);
-  const [adhocState, setAdhocState] = useState<'idle' | 'generating' | 'error' | 'quota'>('idle');
+  const [adhocState, setAdhocState] = useState<RequestState>('idle');
   const [adhocError, setAdhocError] = useState<string | null>(null);
   const [adhocQuota, setAdhocQuota] = useState<QuotaInfo | null>(null);
+  // A new key empties the sheet. It changes once the generation is done, so that the text
+  // survives until then.
+  const [refineDraft, setRefineDraft] = useState(0);
+  const [adhocDraft, setAdhocDraft] = useState(0);
+  const lastFeedbackRef = useRef<string | undefined>(undefined);
   const generateMutation = useGenerateTodayRecommendation();
   const adhocMutation = useGenerateAdHocWorkout();
   const pollRef = useRef<ReturnType<typeof setInterval> | null>(null);
@@ -309,8 +332,10 @@ export default function TodayScreen() {
     refreshAllowances();
     setGenError(null);
     try {
-      const trimmed = userFeedback?.trim();
-      const res = await generateMutation.mutateAsync(trimmed || undefined);
+      const trimmed = userFeedback?.trim() || undefined;
+      lastFeedbackRef.current = trimmed;
+      const res = await generateMutation.mutateAsync(trimmed);
+      setRefineOpen(false);
       if (res.jobId) {
         let attempts = 0;
         const maxAttempts = 30;
@@ -328,6 +353,7 @@ export default function TodayScreen() {
               if (!status.isRunning) {
                 clearGeneratePoll(myToken);
                 setGenState('idle');
+                setRefineDraft((key) => key + 1);
                 void refetch();
               } else if (attempts >= maxAttempts) {
                 clearGeneratePoll(myToken);
@@ -349,6 +375,7 @@ export default function TodayScreen() {
         }, 2500);
       } else {
         setGenState('idle');
+        setRefineDraft((key) => key + 1);
         void refetch();
       }
     } catch (err: unknown) {
@@ -390,15 +417,25 @@ export default function TodayScreen() {
     }
   };
 
-  const onRefineSubmit = (feedback: string) => {
+  const openRefine = () => {
+    // An older failure of the analysis is not about this sheet.
+    if (genState === 'error') setGenState('idle');
+    setRefineOpen(true);
+  };
+
+  const closeRefine = () => {
     setRefineOpen(false);
-    void onGenerate(feedback);
+    if (genState === 'error') setGenState('idle');
+  };
+
+  const closeAdhoc = () => {
+    setAdhocOpen(false);
+    if (adhocState === 'error') setAdhocState('idle');
   };
 
   const onAdhocSubmit = async (payload: AdHocWorkoutRequest) => {
     clearAdhocPoll();
     if (adhocBusy || generatingBusy) return;
-    setAdhocOpen(false);
     adhocFailRef.current = 0;
     setAdhocState('generating');
     refreshAllowances();
@@ -406,6 +443,7 @@ export default function TodayScreen() {
     const priorPlannedId = data?.plannedWorkout?.id ?? null;
     try {
       const res = await adhocMutation.mutateAsync(payload);
+      setAdhocOpen(false);
       let attempts = 0;
       const maxAttempts = 30;
       clearAdhocPoll();
@@ -430,6 +468,7 @@ export default function TodayScreen() {
             if (!stillRunning || appeared) {
               clearAdhocPoll();
               setAdhocState('idle');
+              setAdhocDraft((key) => key + 1);
               void refetch();
               hapticSuccess();
               return;
@@ -714,7 +753,9 @@ export default function TodayScreen() {
             errorMessage={genError ?? t('The analysis didn’t finish. Try again.')}
             quotaInfo={genQuota}
             generatingPending={generateMutation.isPending}
-            onAnalyze={() => void onGenerate()}
+            onAnalyze={() =>
+              void onGenerate(genState === 'error' ? lastFeedbackRef.current : undefined)
+            }
             onOpenWeb={() => void openWeb()}
             onDismissQuota={() => {
               generateMutation.reset();
@@ -771,6 +812,7 @@ export default function TodayScreen() {
                   setAdhocState('idle');
                   setAdhocOpen(true);
                 }}
+                disabled={actionsBusy}
               />
               <Button
                 label={t('Open Coach Watts')}
@@ -886,7 +928,7 @@ export default function TodayScreen() {
                   <Button
                     variant="secondary"
                     label={t('Refine')}
-                    onPress={() => setRefineOpen(true)}
+                    onPress={openRefine}
                     disabled={actionsBusy}
                   />
                 </View>
@@ -1045,15 +1087,19 @@ export default function TodayScreen() {
         onAccept={() => void onAccept()}
       />
       <RefineRecommendationSheet
+        key={`refine-${refineDraft}`}
         visible={refineOpen}
         submitting={generatingBusy}
-        onClose={() => setRefineOpen(false)}
-        onSubmit={onRefineSubmit}
+        error={sheetError(genState, genError, genQuota)}
+        onClose={closeRefine}
+        onSubmit={(feedback) => void onGenerate(feedback)}
       />
       <CreateAdHocWorkoutSheet
+        key={`adhoc-${adhocDraft}`}
         visible={adhocOpen}
         submitting={adhocBusy}
-        onClose={() => setAdhocOpen(false)}
+        error={sheetError(adhocState, adhocError, adhocQuota)}
+        onClose={closeAdhoc}
         onSubmit={(payload) => void onAdhocSubmit(payload)}
       />
       <MoreActionsSheet

@@ -57,8 +57,10 @@ export function useLogNutritionItem() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (payload: NutritionUploadPayload) => logNutritionItem(payload),
-    onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: ['nutrition'] });
+    // Fail at once without a connection: a paused request would keep the sheet busy.
+    networkMode: 'always',
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ['nutrition'] });
     },
   });
 }

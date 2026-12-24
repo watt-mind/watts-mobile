@@ -1,6 +1,6 @@
 /* Hallmark · genre: modern-minimal · design-system: docs/DESIGN.md · designed-as-app */
 import { useState } from 'react';
-import { Modal, Pressable, Text, TextInput, View } from 'react-native';
+import { Modal, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Button } from '@/src/components/Button';
@@ -11,11 +11,13 @@ import { t } from '@/src/i18n';
 export function RefineRecommendationSheet({
   visible,
   submitting = false,
+  error = null,
   onClose,
   onSubmit,
 }: {
   visible: boolean;
   submitting?: boolean;
+  error?: string | null;
   onClose: () => void;
   onSubmit: (feedback: string) => void;
 }) {
@@ -23,11 +25,12 @@ export function RefineRecommendationSheet({
   const keyboardInset = useKeyboardSheetInset();
   const [feedback, setFeedback] = useState('');
 
-  const [prevVisible, setPrevVisible] = useState(visible);
-  if (visible !== prevVisible) {
-    setPrevVisible(visible);
-    if (visible) setFeedback('');
-  }
+  // Closing drops the text, except while a request can still fail or after it did.
+  const close = () => {
+    if (!submitting && !error) setFeedback('');
+    onClose();
+  };
+  const closeLabel = submitting ? t('Close') : t('Cancel');
 
   const trimmed = feedback.trim();
   const submitLabel = trimmed ? t('Refine Plan') : t('Refresh Data');
@@ -37,7 +40,7 @@ export function RefineRecommendationSheet({
       visible={visible}
       animationType="slide"
       presentationStyle="pageSheet"
-      onRequestClose={onClose}
+      onRequestClose={close}
     >
       <SafeAreaView className="flex-1 bg-surface" edges={['top', 'bottom']}>
         {/* autoFocus opens the keyboard immediately, which would cover the pinned footer.
@@ -55,17 +58,16 @@ export function RefineRecommendationSheet({
                 )}
               </Text>
             </View>
-            <Pressable
-              onPress={onClose}
-              className="active:opacity-70"
-              hitSlop={8}
-              disabled={submitting}
-            >
-              <Text className="text-sm font-semibold text-brand">{t('Cancel')}</Text>
+            <Pressable onPress={close} className="active:opacity-70" hitSlop={8}>
+              <Text className="text-sm font-semibold text-brand">{closeLabel}</Text>
             </Pressable>
           </View>
 
-          <View className="flex-1 px-5 pt-5">
+          <ScrollView
+            className="flex-1"
+            contentContainerClassName="px-5 pb-5 pt-5"
+            keyboardShouldPersistTaps="handled"
+          >
             <Text className="text-xs font-semibold uppercase tracking-wide text-text-muted">
               {t('Your Feedback (Optional)')}
             </Text>
@@ -85,16 +87,16 @@ export function RefineRecommendationSheet({
               editable={!submitting}
               autoFocus
             />
-          </View>
+          </ScrollView>
 
           <View className="gap-3 border-t border-border px-5 py-4">
+            {error ? (
+              <Text accessibilityLiveRegion="polite" className="text-sm leading-5 text-danger">
+                {error}
+              </Text>
+            ) : null}
             <Button label={submitLabel} onPress={() => onSubmit(trimmed)} loading={submitting} />
-            <Button
-              variant="secondary"
-              label={t('Cancel')}
-              onPress={onClose}
-              disabled={submitting}
-            />
+            <Button variant="secondary" label={closeLabel} onPress={close} />
           </View>
         </View>
       </SafeAreaView>

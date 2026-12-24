@@ -69,11 +69,13 @@ function ChipRow<T extends string>({
 export function CreateAdHocWorkoutSheet({
   visible,
   submitting = false,
+  error = null,
   onClose,
   onSubmit,
 }: {
   visible: boolean;
   submitting?: boolean;
+  error?: string | null;
   onClose: () => void;
   onSubmit: (payload: AdHocWorkoutRequest) => void;
 }) {
@@ -84,15 +86,16 @@ export function CreateAdHocWorkoutSheet({
   const [durationText, setDurationText] = useState('60');
   const [formError, setFormError] = useState<string | null>(null);
 
-  const [prevVisible, setPrevVisible] = useState(visible);
-  if (visible !== prevVisible) {
-    setPrevVisible(visible);
-    if (visible) {
+  // Closing drops the form, except while a request can still fail or after it did.
+  const close = () => {
+    if (!submitting && !error) {
       setForm(DEFAULT_FORM);
       setDurationText('60');
-      setFormError(null);
     }
-  }
+    setFormError(null);
+    onClose();
+  };
+  const closeLabel = submitting ? t('Close') : t('Cancel');
 
   const submit = () => {
     const result = validateAdHocForm({
@@ -114,7 +117,7 @@ export function CreateAdHocWorkoutSheet({
       visible={visible}
       animationType="slide"
       presentationStyle="pageSheet"
-      onRequestClose={onClose}
+      onRequestClose={close}
     >
       <SafeAreaView className="flex-1 bg-surface" edges={['top', 'bottom']}>
         {/* The notes field sits at the end of the scroll content and the footer is pinned, so
@@ -131,13 +134,8 @@ export function CreateAdHocWorkoutSheet({
                 {t('Create a custom workout for today instantly.')}
               </Text>
             </View>
-            <Pressable
-              onPress={onClose}
-              className="active:opacity-70"
-              hitSlop={8}
-              disabled={submitting}
-            >
-              <Text className="text-sm font-semibold text-brand">{t('Cancel')}</Text>
+            <Pressable onPress={close} className="active:opacity-70" hitSlop={8}>
+              <Text className="text-sm font-semibold text-brand">{closeLabel}</Text>
             </Pressable>
           </View>
 
@@ -213,13 +211,13 @@ export function CreateAdHocWorkoutSheet({
           </ScrollView>
 
           <View className="gap-3 border-t border-border px-5 py-4">
+            {error ? (
+              <Text accessibilityLiveRegion="polite" className="text-sm leading-5 text-danger">
+                {error}
+              </Text>
+            ) : null}
             <Button label={t('Generate Workout')} onPress={submit} loading={submitting} />
-            <Button
-              variant="secondary"
-              label={t('Cancel')}
-              onPress={onClose}
-              disabled={submitting}
-            />
+            <Button variant="secondary" label={closeLabel} onPress={close} />
           </View>
         </View>
       </SafeAreaView>
