@@ -1,0 +1,30 @@
+Coach Watts è il tuo compagno di allenamento basato sull’IA per ciclismo, corsa, triathlon e tutti gli sport di resistenza.
+
+Attiva il tuo profilo atleta, guarda il consiglio di allenamento del giorno, registra benessere e recupero, tieni traccia dell’alimentazione negli allenamenti e chatta direttamente con il tuo coach IA, tutto dal telefono.
+
+FUNZIONI PRINCIPALI
+
+• IL CONSIGLIO DI ALLENAMENTO DI OGGI
+Guarda la sessione consigliata per oggi, in base a fatica, qualità del sonno, carico degli ultimi allenamenti e recupero.
+
+• PIANO DI ALLENAMENTO ADATTIVO
+Guarda il blocco di allenamento attuale, gli allenamenti pianificati e i prossimi eventi obiettivo. Adatta o ripianifica i tuoi allenamenti ovunque ti trovi.
+
+• CHECK-IN DI BENESSERE E RECUPERO
+Registra ogni giorno qualità del sonno, prontezza, sensazioni, fatica e ciò che influisce sul recupero (malattia, stress, sonno disturbato), per dare al tuo coach IA un quadro completo.
+
+• SINCRONIZZAZIONE CON CONNESSIONE SALUTE (HEALTH CONNECT)
+Se vuoi, sincronizza i dati giornalieri di benessere (sonno, frequenza cardiaca a riposo, HRV, peso, passi, calorie attive) e gli allenamenti (dati di frequenza cardiaca, potenza, cadenza e velocità, e percorsi GPS) da Connessione Salute direttamente sul tuo account Coach Watts.
+
+• CHAT CON IL COACH IA
+Chiedi al tuo coach come svolgere un allenamento, gestire il ritmo, pianificare la nutrizione o modificare il recupero.
+
+• DIARIO DI NUTRIZIONE E ALIMENTAZIONE
+Stima rapidamente i carboidrati e l’energia che assumi negli allenamenti chiave e nella vita di tutti i giorni.
+
+Coach Watts usa Google Gemini per le risposte dell’IA. L’app chiede il tuo permesso prima di condividere i dati e puoi revocarlo in qualsiasi momento.
+
+Cosa trovi sul web: analisi approfondite, modelli di piano personalizzati e gestione dei team sono su coachwatts.com.
+
+AVVERTENZA
+Coach Watts è un compagno per l’allenamento di resistenza, non un dispositivo medico. Non diagnostica, tratta, previene o cura alcuna malattia o condizione medica.
