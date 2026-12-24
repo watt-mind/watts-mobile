@@ -73,7 +73,7 @@ export function RefineRecommendationSheet({
               {t('The coach will re-evaluate your data. Add context to guide the new plan.')}
             </Text>
             <TextInput
-              className="mt-3 min-h-[140px] rounded-xl border border-border-strong bg-card px-3 py-3 text-base text-text-primary"
+              className="mt-3 h-[140px] min-h-[56px] shrink rounded-xl border border-border-strong bg-card px-3 py-3 text-base text-text-primary"
               placeholder={t(
                 "e.g. 'I'm feeling extra tired today', 'I want to do a harder session'. Leave empty for a quick refresh.",
               )}
