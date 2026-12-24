@@ -1,6 +1,6 @@
 # 005 — iOS signing & production env (local)
 
-**Area:** build · **Priority:** high · **Status:** open
+**Area:** build · **Priority:** high · **Status:** done (build 8 signed on the release Mac and accepted by Apple, 2026-12-24)
 
 **Depends on:** [001](./001-apple-developer-account.md)
 

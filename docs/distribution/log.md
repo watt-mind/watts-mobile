@@ -14,6 +14,15 @@ Format:
 
 ---
 
+## 2026-12-24 — 0.1.1 submitted to Apple (build 8) and Google Play (versionCode 8)
+
+- With the product owner's explicit go, iOS **0.1.1 (8)** was resubmitted at 22:51 UTC with a reply to the August rejection. Status: **Waiting for Review**. After approval it is released by hand.
+- Android **0.1.1 / versionCode 8** went to Production at 100% at about 23:04 UTC, in one review with a new English full description and six phone screenshots. Managed publishing is off, so it goes live by itself once Google approves it. Google's quick checks passed, and the changes are in review.
+- Tested on build 8: launch and Sign in with Apple on a real iPhone, Terms and Privacy links, cold and warm links on the iOS 26.5 simulator.
+- **Not tested:** the Google demo account in build 8. Google may ask for an extra check there, so Apple's notes also describe Sign in with Apple with the reviewer's own account.
+- Versions up to versionCode 7: it was sent to Production review on 2026-08-29 with 100% rollout in 177 countries / regions and without a test on a physical Android device, which the product owner accepted (CW-730).
+- For the version after 0.1.1: Terms and Privacy open inside the app, because a device that looks like an Apple review device refused to open them in the system browser (CW-1269).
+
 ## 2026-12-24 — iOS build 7 crashes at launch on iOS 27, fixed in build 8
 
 - TestFlight build **0.1.1 (7)** stops about 0.1 seconds after launch on iOS 27.2.1. The crash log ends in `UIApplicationEvaluateRuntimeIssueForNoSceneLifecycleAdoption`: an app built with the iOS 27 SDK (Xcode 27) must use the UIScene life cycle.
