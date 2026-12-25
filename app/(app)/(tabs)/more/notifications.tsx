@@ -149,7 +149,7 @@ export default function NotificationsScreen() {
       {isLoading && !data ? (
         <ListSkeleton rows={8} />
       ) : isError && !data ? (
-        <View className="flex-1 bg-surface px-6 pt-6">
+        <View className="content-column flex-1 bg-surface px-6 pt-6">
           <View className="rounded-2xl border border-danger/40 bg-tint-error p-4">
             <Text className="text-base text-danger">
               {friendlyError(error, t('Failed to load notifications'))}
@@ -167,7 +167,7 @@ export default function NotificationsScreen() {
       ) : (
         <FlatList
           className="flex-1 bg-surface"
-          contentContainerClassName="px-6 pt-4"
+          contentContainerClassName="content-column px-6 pt-4"
           contentContainerStyle={{ paddingBottom: tabBottomPad }}
           data={rows}
           keyExtractor={(item) => item.id}

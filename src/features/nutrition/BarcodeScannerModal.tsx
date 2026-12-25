@@ -166,8 +166,12 @@ function NativeScannerContent({
         >
           {/* Header overlay */}
           <View
-            className="flex-row items-center justify-between bg-black/50 px-6 pb-4"
-            style={{ paddingTop: insets.top + 12 }}
+            className="flex-row items-center justify-between bg-black/50 pb-4"
+            style={{
+              paddingTop: insets.top + 12,
+              paddingLeft: insets.left + 24,
+              paddingRight: insets.right + 24,
+            }}
           >
             <View className="flex-1 pr-3">
               <Text
@@ -194,7 +198,10 @@ function NativeScannerContent({
           </View>
 
           {/* Viewfinder Target Frame */}
-          <View className="flex-1 items-center justify-center px-8">
+          <View
+            className="flex-1 items-center justify-center"
+            style={{ paddingLeft: insets.left + 32, paddingRight: insets.right + 32 }}
+          >
             <View className="relative h-56 w-full max-w-xs overflow-hidden rounded-2xl border-2 border-brand/80 bg-transparent">
               {/* Corner markers */}
               <View className="absolute left-0 top-0 h-6 w-6 border-l-4 border-t-4 border-brand" />
@@ -248,7 +255,10 @@ function NativeScannerContent({
           </View>
 
           {/* Bottom Actions */}
-          <View className="items-center bg-black/50 px-6 pb-12 pt-4">
+          <View
+            className="items-center bg-black/50 pb-12 pt-4"
+            style={{ paddingLeft: insets.left + 24, paddingRight: insets.right + 24 }}
+          >
             <Pressable
               accessibilityRole="button"
               onPress={onClose}

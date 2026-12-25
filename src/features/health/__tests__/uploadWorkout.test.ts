@@ -36,7 +36,7 @@ class FakeFile {
     this.exists = true;
   }
 
-  write(bytes: Uint8Array) {
+  writeSync(bytes: Uint8Array) {
     this.contents = bytes;
   }
 

@@ -5,6 +5,7 @@ import { Modal, Pressable, ScrollView, useWindowDimensions, View } from 'react-n
 import { t } from '@/src/i18n';
 
 import { SheetKeyboardView } from './SheetKeyboardView';
+import { SheetBody } from '@/src/components/SheetBody';
 
 type Props = {
   visible: boolean;
@@ -32,7 +33,7 @@ export function BottomSheet({
   // A percentage would refer to the keyboard wrapper, which is only as tall as the sheet.
   const maxHeight = useWindowDimensions().height * 0.85;
   const body = (
-    <View
+    <SheetBody
       className="shrink rounded-t-3xl border-t border-border-strong bg-surface px-6 pb-10 pt-3"
       style={{ maxHeight }}
       testID={testID}
@@ -48,7 +49,7 @@ export function BottomSheet({
         {children}
       </ScrollView>
       {footer}
-    </View>
+    </SheetBody>
   );
 
   return (

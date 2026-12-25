@@ -6,6 +6,7 @@ import { Button } from '@/src/components/Button';
 import { AccountExit } from '@/src/features/activation/AccountExit';
 import { openInstanceWeb } from '@/src/features/account/openInstanceWeb';
 import { t } from '@/src/i18n';
+import { SafeAreaView } from 'react-native-safe-area-context';
 
 type Props = {
   error: unknown;
@@ -23,7 +24,7 @@ export function ActivationUnavailable({ error, isFetching, onRetry, onDismiss }:
   const { instanceUrl } = useAuth();
 
   return (
-    <View className="flex-1 items-center justify-center bg-surface px-6">
+    <SafeAreaView className="flex-1 items-center justify-center bg-surface px-6">
       <Text
         accessibilityRole="header"
         className="text-center text-2xl font-semibold text-text-primary"
@@ -55,6 +56,6 @@ export function ActivationUnavailable({ error, isFetching, onRetry, onDismiss }:
         />
         <AccountExit />
       </View>
-    </View>
+    </SafeAreaView>
   );
 }

@@ -18,7 +18,7 @@ export default function NewGoalScreen() {
       <View ref={containerRef} testID="goal-create-screen" className="flex-1 bg-surface">
         <ScrollView
           className="flex-1"
-          contentContainerClassName="px-6 pt-4"
+          contentContainerClassName="content-column px-6 pt-4"
           contentContainerStyle={{ paddingBottom: 40 + overlap }}
           keyboardShouldPersistTaps="handled"
         >

@@ -555,7 +555,7 @@ export default function TodayScreen() {
         style={{ flex: 1, backgroundColor: theme.surface }}
       >
         <SkeletonScreen>
-          <View className="flex-1 bg-surface px-6 pt-4">
+          <View className="content-column flex-1 bg-surface px-6 pt-4">
             <Skeleton className="h-4 w-28" />
             <Skeleton className="mt-2 h-7 w-48" />
             <Skeleton className="mt-6 h-44 rounded-2xl" />
@@ -623,7 +623,7 @@ export default function TodayScreen() {
     >
       <ScrollView
         className="flex-1 bg-surface"
-        contentContainerClassName="px-6 pt-4"
+        contentContainerClassName="content-column px-6 pt-4"
         contentContainerStyle={{ paddingBottom: tabBottomPad }}
         refreshControl={
           <RefreshControl

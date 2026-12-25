@@ -2,6 +2,7 @@ import { Stack } from 'expo-router';
 
 import { useThemeColors } from '@/src/theme/useThemeColors';
 import { t } from '@/src/i18n';
+import { screenSides } from '@/src/components/ScreenSides';
 
 /** Keep Settings root under child routes so deep links still get a back target. */
 export const unstable_settings = {
@@ -13,6 +14,7 @@ export default function SettingsStackLayout() {
 
   return (
     <Stack
+      screenLayout={screenSides}
       screenOptions={{
         headerShown: true,
         headerStyle: { backgroundColor: theme.surface },

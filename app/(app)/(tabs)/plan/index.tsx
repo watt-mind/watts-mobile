@@ -25,7 +25,7 @@ function PlanModeSegment({
   onChange: (mode: PlanSegment) => void;
 }) {
   return (
-    <View testID="plan-mode" className="flex-row items-center gap-4 px-6 pt-3">
+    <View testID="plan-mode" className="content-column flex-row items-center gap-4 px-6 pt-3">
       {(['training', 'nutrition'] as const).map((value) => {
         const selected = mode === value;
         const label = value === 'training' ? t('Training') : t('Nutrition');
@@ -94,6 +94,7 @@ export default function PlanTabScreen() {
       <PlanModeSegment mode={mode} onChange={setMode} />
       <ScrollView
         className="flex-1"
+        contentContainerClassName="content-column"
         contentContainerStyle={{ paddingBottom: tabBottomPad }}
         refreshControl={
           <RefreshControl refreshing={refreshing} onRefresh={() => void refetchAll()} />

@@ -264,7 +264,7 @@ export default function RecoveryEventScreen() {
 
   if (isEdit && !isLoading && !existing) {
     return (
-      <View className="flex-1 items-center justify-center bg-surface px-6">
+      <View className="content-column flex-1 items-center justify-center bg-surface px-6">
         <Text className="text-center text-base text-text-muted">
           {t('This recovery event is no longer available.')}
         </Text>
@@ -282,7 +282,7 @@ export default function RecoveryEventScreen() {
 
   if (isEdit && existing && !existing.editable) {
     return (
-      <View className="flex-1 bg-surface px-6 pt-4">
+      <View className="content-column flex-1 bg-surface px-6 pt-4">
         <Text accessibilityRole="header" className="text-2xl font-semibold text-text-primary">
           {existing.label}
         </Text>
@@ -313,7 +313,7 @@ export default function RecoveryEventScreen() {
       <View ref={containerRef} className="flex-1 bg-surface">
         <ScrollView
           className="flex-1"
-          contentContainerClassName="px-6 pt-4"
+          contentContainerClassName="content-column px-6 pt-4"
           contentContainerStyle={{ paddingBottom: 48 + overlap }}
           keyboardShouldPersistTaps="handled"
         >

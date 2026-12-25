@@ -109,7 +109,7 @@ export default function CoachIdentityScreen() {
         {loading ? (
           <DetailSkeleton />
         ) : loadError ? (
-          <View className="flex-1 bg-surface px-6 pt-6">
+          <View className="content-column flex-1 bg-surface px-6 pt-6">
             <Text className="text-danger">
               {friendlyError(
                 profileQuery.error ?? aiQuery.error,
@@ -129,7 +129,7 @@ export default function CoachIdentityScreen() {
         ) : (
           <ScrollView
             className="flex-1 bg-surface"
-            contentContainerClassName="px-6 pt-4"
+            contentContainerClassName="content-column px-6 pt-4"
             contentContainerStyle={{ paddingBottom: tabBottomPad }}
             keyboardShouldPersistTaps="handled"
           >

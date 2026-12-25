@@ -86,7 +86,7 @@ export function MonthlyProgressSheet({
           </Pressable>
         </View>
 
-        <ScrollView className="flex-1" contentContainerClassName="px-5 pb-10 pt-5">
+        <ScrollView className="flex-1" contentContainerClassName="content-column px-5 pb-10 pt-5">
           <Text
             accessibilityRole="header"
             className="text-xs uppercase tracking-wide text-text-muted"

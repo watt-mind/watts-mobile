@@ -72,7 +72,7 @@ export default function ActivationConsentScreen() {
 
   return (
     <SafeAreaView className="flex-1 bg-surface" edges={['bottom']}>
-      <ScrollView contentContainerClassName="px-6 pb-10 pt-2">
+      <ScrollView contentContainerClassName="content-column px-6 pb-10 pt-2">
         <Text accessibilityRole="header" className="text-2xl font-semibold text-text-primary">
           {t('Before we coach you')}
         </Text>

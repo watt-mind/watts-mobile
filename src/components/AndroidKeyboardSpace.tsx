@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Keyboard, Platform, View } from 'react-native';
+import type { ViewInstance } from 'react-native';
 
 /**
  * Shrinks the whole app by the height of the Android keyboard. Edge-to-edge windows are no
@@ -10,7 +11,7 @@ import { Keyboard, Platform, View } from 'react-native';
  * A `Modal` has its own window and needs `useKeyboardSheetInset` or `SheetKeyboardView`.
  */
 export function AndroidKeyboardSpace({ children }: { children: ReactNode }) {
-  const rootRef = useRef<View>(null);
+  const rootRef = useRef<ViewInstance>(null);
   const [overlap, setOverlap] = useState(0);
 
   useEffect(() => {

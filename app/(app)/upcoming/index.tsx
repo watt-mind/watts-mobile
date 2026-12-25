@@ -1,10 +1,9 @@
 /* Hallmark · genre: modern-minimal · design-system: docs/DESIGN.md · designed-as-app */
 import { router, Stack, type Href } from 'expo-router';
 import { useMemo, useState } from 'react';
-import { Platform, Pressable, RefreshControl, SectionList, Text, View } from 'react-native';
+import { Pressable, RefreshControl, SectionList, Text, View } from 'react-native';
 
 import { friendlyError } from '@/src/api/errors';
-import { AppIcon } from '@/src/components/AppIcon';
 import { OfflineBanner } from '@/src/components/OfflineBanner';
 import { ListSkeleton } from '@/src/components/Skeleton';
 import { SportIcon } from '@/src/components/SportIcon';
@@ -25,15 +24,6 @@ import { APP_HREFS } from '@/src/linking/appHrefs';
 import { useThemeColors } from '@/src/theme/useThemeColors';
 import { t } from '@/src/i18n';
 import { useLargeText } from '@/src/hooks/useLargeText';
-
-/** Root-stack lists opened from tabs/deep links often omit the native back chevron. */
-function goBackFromUpcomingList() {
-  if (router.canGoBack()) {
-    router.back();
-    return;
-  }
-  router.replace(APP_HREFS.today as Href);
-}
 
 function PlannedRow({ item, mark }: { item: PlannedListItem; mark: ComplianceMark | undefined }) {
   const { lineLimit } = useLargeText();
@@ -114,29 +104,12 @@ export default function UpcomingPlannedScreen() {
         options={{
           title: t('Upcoming workouts'),
           headerShown: true,
-          headerLeft: () => (
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={t('Back')}
-              hitSlop={12}
-              onPress={goBackFromUpcomingList}
-              style={{
-                minWidth: 44,
-                minHeight: 44,
-                alignItems: 'center',
-                justifyContent: 'center',
-                marginLeft: Platform.OS === 'ios' ? -6 : 0,
-              }}
-            >
-              <AppIcon name="caret-left" size={22} tintColor={theme.textPrimary} />
-            </Pressable>
-          ),
         }}
       />
       {isLoading && !data ? (
         <ListSkeleton />
       ) : isError && !data ? (
-        <View className="flex-1 bg-surface px-6 pt-6">
+        <View className="content-column flex-1 bg-surface px-6 pt-6">
           <View className="rounded-xl border border-danger/40 bg-tint-error p-4">
             <Text className="text-base text-danger">
               {friendlyError(error, t('Failed to load upcoming workouts'))}
@@ -154,7 +127,7 @@ export default function UpcomingPlannedScreen() {
       ) : (
         <SectionList
           className="flex-1 bg-surface"
-          contentContainerClassName="px-6 pb-10 pt-4"
+          contentContainerClassName="content-column px-6 pb-10 pt-4"
           sections={sections}
           keyExtractor={(item) => item.id}
           stickySectionHeadersEnabled={false}

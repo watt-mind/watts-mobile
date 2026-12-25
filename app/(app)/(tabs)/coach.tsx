@@ -28,7 +28,7 @@ export default function CoachScreen() {
   return (
     <SafeAreaView
       testID="coach-screen"
-      edges={{ top: true, bottom: true }}
+      edges={{ top: true, bottom: true, left: true, right: true }}
       style={{ flex: 1, backgroundColor: theme.surface }}
     >
       <CoachChat

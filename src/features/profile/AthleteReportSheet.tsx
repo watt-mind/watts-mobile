@@ -183,7 +183,7 @@ export function AthleteReportSheet({
           </AnimatedPressable>
         </View>
 
-        <ScrollView className="flex-1" contentContainerClassName="px-6 pb-10 pt-5">
+        <ScrollView className="flex-1" contentContainerClassName="content-column px-6 pb-10 pt-5">
           {!report ? (
             <Text className="text-sm text-text-muted">{t('No report loaded.')}</Text>
           ) : (

@@ -2,6 +2,7 @@
 import { Redirect, Stack, router, useLocalSearchParams, type Href } from 'expo-router';
 import { useEffect, useRef } from 'react';
 import { Pressable, RefreshControl, ScrollView, Text, View } from 'react-native';
+import type { ScrollViewInstance } from 'react-native';
 import { SafeAreaView } from 'react-native-screens/experimental';
 
 import { useAuth } from '@/src/auth/AuthContext';
@@ -79,7 +80,7 @@ function Paywall() {
     acquisitionSuppressed: Boolean(summary.data?.acquisitionSuppressed),
   });
   const offerings = useStoreOfferings(showPlans);
-  const scrollRef = useRef<ScrollView>(null);
+  const scrollRef = useRef<ScrollViewInstance>(null);
 
   useEffect(() => {
     trackPaywallEvent('paywall_viewed', { source, feature });
@@ -105,7 +106,7 @@ function Paywall() {
         <ScrollView
           ref={scrollRef}
           className="flex-1 bg-surface"
-          contentContainerClassName="px-6 pb-12 pt-5"
+          contentContainerClassName="content-column px-6 pb-12 pt-5"
           refreshControl={
             <RefreshControl
               refreshing={summary.isRefetching || offerings.isRefetching}

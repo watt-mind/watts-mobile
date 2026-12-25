@@ -125,7 +125,7 @@ export default function AthleteMetricsScreen() {
       {isLoading && !data ? (
         <AthleteScreenSkeleton />
       ) : isError && !data ? (
-        <View className="flex-1 bg-surface px-6 pt-6">
+        <View className="content-column flex-1 bg-surface px-6 pt-6">
           <View className="rounded-xl border border-danger/40 bg-tint-error px-4 py-4">
             <Text className="text-sm text-danger">
               {friendlyError(error, t('Failed to load profile'))}
@@ -154,7 +154,7 @@ export default function AthleteMetricsScreen() {
         <View ref={containerRef} testID="athlete-screen" className="flex-1 bg-surface">
           <ScrollView
             className="flex-1"
-            contentContainerClassName="px-6 pt-4"
+            contentContainerClassName="content-column px-6 pt-4"
             contentContainerStyle={{ paddingBottom: 40 + overlap }}
             keyboardShouldPersistTaps="handled"
           >
@@ -335,7 +335,7 @@ function LinkRow({
 function AthleteScreenSkeleton() {
   return (
     <SkeletonScreen>
-      <View className="flex-1 bg-surface px-6 pt-4">
+      <View className="content-column flex-1 bg-surface px-6 pt-4">
         <Skeleton className="h-8 w-2/3" />
         <Skeleton className="mt-2 h-4 w-20" />
         <View className="mt-5 flex-row gap-4">

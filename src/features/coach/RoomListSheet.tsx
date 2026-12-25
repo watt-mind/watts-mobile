@@ -94,7 +94,7 @@ export function RoomListSheet({
         </Pressable>
 
         {loading && rooms.length === 0 ? (
-          <View className="flex-1 px-5 pt-1">
+          <View className="content-column flex-1 px-5 pt-1">
             {Array.from({ length: 5 }, (_, i) => (
               <Skeleton key={i} className="mb-3 h-16 rounded-2xl" />
             ))}
@@ -102,6 +102,7 @@ export function RoomListSheet({
         ) : (
           <FlatList
             className="flex-1"
+            contentContainerClassName="content-column"
             contentContainerStyle={{ paddingBottom: 32 }}
             data={rooms}
             keyExtractor={(item) => item.roomId}

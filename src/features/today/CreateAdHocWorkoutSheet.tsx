@@ -2,6 +2,7 @@
 import { useAnnounce } from '@/src/hooks/useAnnounce';
 import { useRef, useState } from 'react';
 import { Modal, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
+import type { ScrollViewInstance } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Button } from '@/src/components/Button';
@@ -87,7 +88,7 @@ export function CreateAdHocWorkoutSheet({
 }) {
   const theme = useThemeColors();
   const keyboardInset = useKeyboardSheetInset();
-  const scrollRef = useRef<ScrollView>(null);
+  const scrollRef = useRef<ScrollViewInstance>(null);
   const [form, setForm] = useState<AdHocWorkoutRequest>(DEFAULT_FORM);
   const [durationText, setDurationText] = useState('60');
   const [formError, setFormError] = useState<string | null>(null);
@@ -155,7 +156,7 @@ export function CreateAdHocWorkoutSheet({
           <ScrollView
             ref={scrollRef}
             className="flex-1"
-            contentContainerClassName="px-5 pb-10 pt-5"
+            contentContainerClassName="content-column px-5 pb-10 pt-5"
             keyboardShouldPersistTaps="handled"
           >
             <Text
@@ -241,14 +242,16 @@ export function CreateAdHocWorkoutSheet({
             ) : null}
           </ScrollView>
 
-          <View className="gap-3 border-t border-border px-5 py-4">
-            {error ? (
-              <Text accessibilityLiveRegion="polite" className="text-sm leading-5 text-danger">
-                {error}
-              </Text>
-            ) : null}
-            <Button label={t('Generate Workout')} onPress={submit} loading={submitting} />
-            <Button variant="secondary" label={closeLabel} onPress={close} />
+          <View className="border-t border-border">
+            <View className="content-column gap-3 px-5 py-4">
+              {error ? (
+                <Text accessibilityLiveRegion="polite" className="text-sm leading-5 text-danger">
+                  {error}
+                </Text>
+              ) : null}
+              <Button label={t('Generate Workout')} onPress={submit} loading={submitting} />
+              <Button variant="secondary" label={closeLabel} onPress={close} />
+            </View>
           </View>
         </View>
       </SafeAreaView>

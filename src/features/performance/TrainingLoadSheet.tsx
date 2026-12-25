@@ -56,7 +56,7 @@ export function TrainingLoadSheet({ visible, onClose }: { visible: boolean; onCl
           </Pressable>
         </View>
 
-        <ScrollView className="flex-1" contentContainerClassName="px-5 pb-10 pt-5">
+        <ScrollView className="flex-1" contentContainerClassName="content-column px-5 pb-10 pt-5">
           <View className="flex-row gap-2">
             {PERIODS.map((period) => {
               const selected = period === days;
