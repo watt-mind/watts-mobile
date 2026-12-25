@@ -27,6 +27,7 @@ import { useAthleteProfileQuery } from '@/src/features/profile/useProfile';
 import { hapticError, hapticLight, hapticSuccess } from '@/src/lib/haptics';
 import { useThemeColors } from '@/src/theme/useThemeColors';
 import { t } from '@/src/i18n';
+import { SheetBody } from '@/src/components/SheetBody';
 
 const METRIC_CATEGORIES = [
   { id: 'all', label: t('All Metrics') },
@@ -128,7 +129,7 @@ export function MeasurementSheet({ visible, onClose }: MeasurementSheetProps) {
             accessibilityRole="button"
             accessibilityLabel={t('Dismiss')}
           />
-          <View
+          <SheetBody
             className="rounded-t-3xl bg-surface px-6 pb-10 pt-4"
             style={{ maxHeight: '85%', minHeight: 0, flexShrink: 1 }}
           >
@@ -347,7 +348,7 @@ export function MeasurementSheet({ visible, onClose }: MeasurementSheetProps) {
                 onPress={() => void onSave()}
               />
             </ScrollView>
-          </View>
+          </SheetBody>
         </View>
       </SheetKeyboardView>
     </Modal>

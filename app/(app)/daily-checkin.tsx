@@ -22,6 +22,7 @@ import { useKeyboardOverlap } from '@/src/hooks/useKeyboardOverlap';
 import { hapticLight, hapticError, hapticSuccess } from '@/src/lib/haptics';
 import { useThemeColors } from '@/src/theme/useThemeColors';
 import { t } from '@/src/i18n';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 const POLL_MS = 2500;
 const MAX_POLL_ATTEMPTS = 30; // ~75s
@@ -34,6 +35,7 @@ export default function DailyCheckinScreen() {
   const generateMutation = useGenerateDailyCheckin();
   const submitMutation = useSubmitDailyCheckin();
   const { containerRef, overlap } = useKeyboardOverlap();
+  const insets = useSafeAreaInsets();
   const generateCheckin = generateMutation.mutate;
 
   const [answerOverrides, setAnswerOverrides] = useState<Record<string, 'YES' | 'NO'>>({});
@@ -133,7 +135,7 @@ export default function DailyCheckinScreen() {
 
     if (timedOut && isGenerating) {
       return (
-        <View className="flex-1 items-center justify-center bg-surface p-6">
+        <View className="content-column flex-1 items-center justify-center bg-surface p-6">
           <Text accessibilityRole="header" className="text-lg font-semibold text-text-primary">
             {t('Still preparing…')}
           </Text>
@@ -154,7 +156,7 @@ export default function DailyCheckinScreen() {
       const quota = parseQuotaError(displayErr, 'DAILY_CHECKIN');
       if (quota) {
         return (
-          <View className="flex-1 justify-center bg-surface p-6">
+          <View className="content-column flex-1 justify-center bg-surface p-6">
             <QuotaLimitCard
               info={quota}
               surface="daily_checkin"
@@ -168,7 +170,7 @@ export default function DailyCheckinScreen() {
         );
       }
       return (
-        <View className="flex-1 items-center justify-center bg-surface p-6">
+        <View className="content-column flex-1 items-center justify-center bg-surface p-6">
           <Text accessibilityRole="header" className="text-lg font-semibold text-text-primary">
             {t('Could not prepare check-in')}
           </Text>
@@ -205,7 +207,7 @@ export default function DailyCheckinScreen() {
 
     if (!checkin?.questions || checkin.questions.length === 0) {
       return (
-        <View className="flex-1 items-center justify-center bg-surface p-6">
+        <View className="content-column flex-1 items-center justify-center bg-surface p-6">
           <Text className="text-base font-semibold text-text-primary">
             {t('Nothing to check in today')}
           </Text>
@@ -339,45 +341,51 @@ export default function DailyCheckinScreen() {
         accessibilityViewIsModal={Platform.OS === 'ios'}
         accessibilityRole="summary"
         accessibilityLabel={t('Daily Coach Check-In')}
-        className="h-[88%] rounded-t-3xl bg-surface px-6 pt-4"
-        style={{ paddingBottom: 40 + overlap }}
+        className="h-[88%] rounded-t-3xl bg-surface pt-4"
+        style={{
+          paddingBottom: 40 + overlap,
+          paddingLeft: 24 + insets.left,
+          paddingRight: 24 + insets.right,
+        }}
       >
-        <View className="mb-4 h-1 w-10 self-center rounded-full bg-border-strong" />
+        <View className="content-column min-h-0 flex-1">
+          <View className="mb-4 h-1 w-10 self-center rounded-full bg-border-strong" />
 
-        <View className="mb-4 flex-row items-start justify-between">
-          <View className="min-w-0 flex-1 pr-3">
-            <Text accessibilityRole="header" className="text-xl font-bold text-text-primary">
-              {t('Daily Coach Check-In')}
-            </Text>
-            <Text className="mt-0.5 text-xs leading-4 text-text-muted">
-              {t("Answer a few quick questions to tailor today's training.")}
-            </Text>
+          <View className="mb-4 flex-row items-start justify-between">
+            <View className="min-w-0 flex-1 pr-3">
+              <Text accessibilityRole="header" className="text-xl font-bold text-text-primary">
+                {t('Daily Coach Check-In')}
+              </Text>
+              <Text className="mt-0.5 text-xs leading-4 text-text-muted">
+                {t("Answer a few quick questions to tailor today's training.")}
+              </Text>
+            </View>
+            <Pressable
+              testID="daily-checkin-cancel"
+              accessibilityRole="button"
+              accessibilityLabel={t('Cancel daily check-in')}
+              hitSlop={8}
+              className="p-1 active:opacity-70"
+              onPress={() => router.back()}
+            >
+              <Text className="text-base font-semibold text-text-muted">{t('Cancel')}</Text>
+            </Pressable>
           </View>
-          <Pressable
-            testID="daily-checkin-cancel"
-            accessibilityRole="button"
-            accessibilityLabel={t('Cancel daily check-in')}
-            hitSlop={8}
-            className="p-1 active:opacity-70"
-            onPress={() => router.back()}
-          >
-            <Text className="text-base font-semibold text-text-muted">{t('Cancel')}</Text>
-          </Pressable>
+
+          <View className="min-h-0 flex-1">{renderContent()}</View>
+
+          {hasQuestions ? (
+            <View className="border-t border-border bg-surface pt-3">
+              <Button
+                testID="daily-checkin-submit"
+                label={t('Submit Check-In')}
+                disabled={!allAnswered}
+                loading={submitMutation.isPending}
+                onPress={onSubmit}
+              />
+            </View>
+          ) : null}
         </View>
-
-        <View className="min-h-0 flex-1">{renderContent()}</View>
-
-        {hasQuestions ? (
-          <View className="border-t border-border bg-surface pt-3">
-            <Button
-              testID="daily-checkin-submit"
-              label={t('Submit Check-In')}
-              disabled={!allAnswered}
-              loading={submitMutation.isPending}
-              onPress={onSubmit}
-            />
-          </View>
-        ) : null}
       </View>
     </View>
   );

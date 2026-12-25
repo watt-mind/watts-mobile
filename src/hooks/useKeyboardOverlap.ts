@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import { Keyboard, LayoutAnimation, Platform, View } from 'react-native';
-import type { KeyboardEvent } from 'react-native';
+import { Keyboard, LayoutAnimation, Platform } from 'react-native';
+import type { KeyboardEvent, ViewInstance } from 'react-native';
 
 /**
  * Returns the number of points the iOS keyboard overlaps the referenced
@@ -12,8 +12,8 @@ import type { KeyboardEvent } from 'react-native';
  *
  * Always 0 on Android, where `AndroidKeyboardSpace` shrinks the whole app instead.
  */
-export function useKeyboardOverlap<T extends View>() {
-  const containerRef = useRef<T>(null);
+export function useKeyboardOverlap() {
+  const containerRef = useRef<ViewInstance>(null);
   const [overlap, setOverlap] = useState(0);
 
   useEffect(() => {

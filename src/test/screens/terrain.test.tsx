@@ -21,7 +21,7 @@ vi.mock('react-native', async (original) => {
   // Nothing has a size in the test DOM.
   const View = ({ onLayout, ...props }: import('react-native').ViewProps) => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    useEffect(() => onLayout?.({ nativeEvent: { layout: { width: 390 } } } as never), []);
+    useEffect(() => void onLayout?.({ nativeEvent: { layout: { width: 390 } } } as never), []);
     return <web.View {...props} />;
   };
   return { ...web, View };

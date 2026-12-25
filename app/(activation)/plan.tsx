@@ -31,7 +31,7 @@ export default function ActivationPlanScreen() {
     <SafeAreaView className="flex-1 bg-surface" edges={['bottom']}>
       <View ref={containerRef} className="flex-1">
         <ScrollView
-          contentContainerClassName="px-6 pt-2"
+          contentContainerClassName="content-column px-6 pt-2"
           contentContainerStyle={{ paddingBottom: 40 + overlap }}
           keyboardShouldPersistTaps="handled"
         >

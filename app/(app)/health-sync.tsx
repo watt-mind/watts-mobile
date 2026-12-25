@@ -264,7 +264,10 @@ export default function HealthSyncSettingsScreen() {
         {loading ? (
           <DetailSkeleton />
         ) : (
-          <ScrollView className="flex-1 bg-surface" contentContainerClassName="px-6 pb-12 pt-4">
+          <ScrollView
+            className="flex-1 bg-surface"
+            contentContainerClassName="content-column px-6 pb-12 pt-4"
+          >
             <Text className="text-sm leading-5 text-text-muted">
               {t(
                 'Connect {store} to prefill check-ins and optionally sync wellness metrics and workouts to your Coach Watts instance.',

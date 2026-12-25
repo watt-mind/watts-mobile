@@ -38,7 +38,7 @@ function AiConsentScreen({ identity }: { identity: string }) {
 
   return (
     <SafeAreaView testID="ai-consent-screen" className="flex-1 bg-surface">
-      <ScrollView contentContainerClassName="mx-auto w-full max-w-xl px-6 pb-10 pt-10">
+      <ScrollView contentContainerClassName="content-column px-6 pb-10 pt-10">
         <Text accessibilityRole="header" className="text-2xl font-semibold text-text-primary">
           {AI_CONSENT_TITLE}
         </Text>

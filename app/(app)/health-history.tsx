@@ -188,7 +188,7 @@ export default function HealthSyncHistoryScreen() {
     <>
       <Stack.Screen options={{ title: t('Sync history'), headerShown: true }} />
       <SafeAreaView edges={{ bottom: true }} style={{ flex: 1, backgroundColor: theme.surface }}>
-        <View className="px-6 pb-2 pt-4">
+        <View className="content-column px-6 pb-2 pt-4">
           <View className="mb-3 flex-row items-center">
             <FilterChip
               label={t('All')}
@@ -255,7 +255,7 @@ export default function HealthSyncHistoryScreen() {
 
         <FlatList
           className="flex-1"
-          contentContainerClassName="px-6 pb-12 pt-2"
+          contentContainerClassName="content-column px-6 pb-12 pt-2"
           data={visible}
           keyExtractor={(item) => item.id}
           renderItem={({ item }) => (

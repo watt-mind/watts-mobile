@@ -174,7 +174,7 @@ export default function HealthRecentWorkoutsScreen() {
     <>
       <Stack.Screen options={{ title: t('Recent workouts'), headerShown: true }} />
       <SafeAreaView edges={{ bottom: true }} style={{ flex: 1, backgroundColor: theme.surface }}>
-        <View className="px-6 pb-2 pt-4">
+        <View className="content-column px-6 pb-2 pt-4">
           <Text className="text-sm leading-5 text-text-muted">
             {t(
               'Workouts on this phone from {platformLabel}, and whether they are in Coach Watts.',
@@ -235,7 +235,7 @@ export default function HealthRecentWorkoutsScreen() {
         ) : (
           <ScrollView
             className="flex-1"
-            contentContainerClassName="px-6 pb-12 pt-2"
+            contentContainerClassName="content-column px-6 pb-12 pt-2"
             refreshControl={
               <RefreshControl
                 refreshing={manualRefreshing}

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef } from 'react';
 import { TextInput } from 'react-native';
-import type { ScrollView, View } from 'react-native';
+import type { ScrollViewInstance, ViewInstance } from 'react-native';
 
 /** Room above a focused field for its own heading. */
 const FIELD_HEADING = 72;
@@ -14,8 +14,8 @@ const FIELD_HEADING = 72;
  * already be open, because the inset doesn't change then.
  */
 export function useScrollToFocusedField(keyboardInset: number) {
-  const scrollRef = useRef<ScrollView>(null);
-  const contentRef = useRef<View>(null);
+  const scrollRef = useRef<ScrollViewInstance>(null);
+  const contentRef = useRef<ViewInstance>(null);
 
   const scrollToFocused = useCallback(
     () =>

@@ -1,4 +1,4 @@
-import { NativeTabs } from 'expo-router/unstable-native-tabs';
+import { NativeTabs } from 'expo-router/native-tabs';
 
 import { useUnreadNotificationsCount } from '@/src/features/notifications/useNotifications';
 import { useThemeColors } from '@/src/theme/useThemeColors';

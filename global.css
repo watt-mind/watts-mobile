@@ -105,3 +105,14 @@
   }
 }
 /* colors:end */
+
+@layer components {
+  /**
+   * Content of a screen or sheet: full width on a phone, a centered column where the window is
+   * wider (unfolded iPhone Duo). Set it on scroll content, not on the ScrollView, so that the
+   * whole width keeps scrolling.
+   */
+  .content-column {
+    @apply mx-auto w-full max-w-[640px];
+  }
+}

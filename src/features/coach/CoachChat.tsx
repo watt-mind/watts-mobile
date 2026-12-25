@@ -67,6 +67,7 @@ import { useCoachDictation } from './useCoachDictation';
 import { useTypingFloor } from './useTypingFloor';
 import { QuotaLimitCard } from '@/src/features/subscriptions/QuotaLimitCard';
 import { t } from '@/src/i18n';
+import { SheetBody } from '@/src/components/SheetBody';
 
 function ChatGlyph({ icon, size = 18, tint }: { icon: IconName; size?: number; tint?: string }) {
   const theme = useThemeColors();
@@ -340,47 +341,51 @@ function AttachSheet({
       <Pressable accessible={false} className="flex-1 justify-end bg-black/50" onPress={onClose}>
         <Pressable
           accessible={false}
-          className="rounded-t-3xl border-t border-border-strong bg-card px-5 pb-10 pt-4"
+          className="rounded-t-3xl border-t border-border-strong bg-card"
           onPress={(event) => event.stopPropagation()}
         >
-          <View className="mb-4 items-center">
-            <View className="h-1 w-10 rounded-full bg-border-strong" />
-          </View>
-          <Text accessibilityRole="header" className="text-lg font-semibold text-text-primary">
-            {t('Attach photo')}
-          </Text>
-          <Text className="mt-1 text-sm text-text-muted">
-            {t('Send a meal or context photo to Coach.')}
-          </Text>
-          <Pressable
-            accessibilityRole="button"
-            className="mt-5 rounded-xl border border-border-strong px-4 py-3.5 active:opacity-80"
-            onPress={() => {
-              onClose();
-              onCamera();
-            }}
-          >
-            <Text className="text-base font-semibold text-text-primary">{t('Camera')}</Text>
-          </Pressable>
-          <Pressable
-            accessibilityRole="button"
-            className="mt-2 rounded-xl border border-border-strong px-4 py-3.5 active:opacity-80"
-            onPress={() => {
-              onClose();
-              onLibrary();
-            }}
-          >
-            <Text className="text-base font-semibold text-text-primary">{t('Photo library')}</Text>
-          </Pressable>
-          <Pressable
-            accessibilityRole="button"
-            className="mt-3 px-4 py-3 active:opacity-80"
-            onPress={onClose}
-          >
-            <Text className="text-center text-base font-semibold text-text-muted">
-              {t('Cancel')}
+          <SheetBody className="px-5 pb-10 pt-4">
+            <View className="mb-4 items-center">
+              <View className="h-1 w-10 rounded-full bg-border-strong" />
+            </View>
+            <Text accessibilityRole="header" className="text-lg font-semibold text-text-primary">
+              {t('Attach photo')}
             </Text>
-          </Pressable>
+            <Text className="mt-1 text-sm text-text-muted">
+              {t('Send a meal or context photo to Coach.')}
+            </Text>
+            <Pressable
+              accessibilityRole="button"
+              className="mt-5 rounded-xl border border-border-strong px-4 py-3.5 active:opacity-80"
+              onPress={() => {
+                onClose();
+                onCamera();
+              }}
+            >
+              <Text className="text-base font-semibold text-text-primary">{t('Camera')}</Text>
+            </Pressable>
+            <Pressable
+              accessibilityRole="button"
+              className="mt-2 rounded-xl border border-border-strong px-4 py-3.5 active:opacity-80"
+              onPress={() => {
+                onClose();
+                onLibrary();
+              }}
+            >
+              <Text className="text-base font-semibold text-text-primary">
+                {t('Photo library')}
+              </Text>
+            </Pressable>
+            <Pressable
+              accessibilityRole="button"
+              className="mt-3 px-4 py-3 active:opacity-80"
+              onPress={onClose}
+            >
+              <Text className="text-center text-base font-semibold text-text-muted">
+                {t('Cancel')}
+              </Text>
+            </Pressable>
+          </SheetBody>
         </Pressable>
       </Pressable>
     </Modal>
@@ -542,7 +547,7 @@ export function CoachChat({
 
   if (chat.error && chat.displayMessages.length === 0) {
     return (
-      <View className="flex-1 items-center justify-center bg-surface px-6">
+      <View className="content-column flex-1 items-center justify-center bg-surface px-6">
         <Text accessibilityLiveRegion="polite" className="text-center text-base text-text-primary">
           {chat.error}
         </Text>
@@ -589,81 +594,95 @@ export function CoachChat({
 
   return (
     <View ref={containerRef} className="flex-1 bg-surface" style={{ paddingBottom: overlap }}>
-      <View className="border-b border-border px-5 pb-3 pt-2">
-        <View className="flex-row items-center justify-between gap-3">
-          <Pressable
-            className="min-w-0 flex-1 active:opacity-80"
-            accessibilityRole="button"
-            accessibilityLabel={t('Switch chats. Current: {roomName}', {
-              roomName: chat.roomName || 'Coach Watts',
-            })}
-            accessibilityValue={{ text: [connectionLabel, statusLine].filter(Boolean).join(', ') }}
-            onPress={() => {
-              void chat.refreshRooms();
-              chat.setRoomListOpen(true);
-            }}
-          >
-            <View className="flex-row items-center gap-2">
-              <View
-                className={`h-2.5 w-2.5 rounded-full ${
-                  chat.isRealtimeConnected ? 'bg-success' : 'bg-text-muted'
-                }`}
-                accessibilityLabel={connectionLabel}
-              />
-              <Text
-                className="min-w-0 flex-shrink text-2xl font-semibold text-text-primary"
-                numberOfLines={2}
-              >
-                {chat.roomName || 'Coach Watts'}
-              </Text>
-              <ChatGlyph icon="caret-down" size={14} tint={theme.textMuted} />
-            </View>
-            {statusLine ? <Text className="mt-1 text-sm text-text-muted">{statusLine}</Text> : null}
-          </Pressable>
-          <Pressable
-            accessibilityRole="button"
-            hitSlop={4}
-            className="rounded-xl border border-border-strong px-3 py-2 active:opacity-80"
-            onPress={() => void chat.createRoom()}
-          >
-            <Text className="text-sm font-semibold text-text-primary">{t('New')}</Text>
-          </Pressable>
+      <View className="border-b border-border">
+        <View className="content-column px-5 pb-3 pt-2">
+          <View className="flex-row items-center justify-between gap-3">
+            <Pressable
+              className="min-w-0 flex-1 active:opacity-80"
+              accessibilityRole="button"
+              accessibilityLabel={t('Switch chats. Current: {roomName}', {
+                roomName: chat.roomName || 'Coach Watts',
+              })}
+              accessibilityValue={{
+                text: [connectionLabel, statusLine].filter(Boolean).join(', '),
+              }}
+              onPress={() => {
+                void chat.refreshRooms();
+                chat.setRoomListOpen(true);
+              }}
+            >
+              <View className="flex-row items-center gap-2">
+                <View
+                  className={`h-2.5 w-2.5 rounded-full ${
+                    chat.isRealtimeConnected ? 'bg-success' : 'bg-text-muted'
+                  }`}
+                  accessibilityLabel={connectionLabel}
+                />
+                <Text
+                  className="min-w-0 flex-shrink text-2xl font-semibold text-text-primary"
+                  numberOfLines={2}
+                >
+                  {chat.roomName || 'Coach Watts'}
+                </Text>
+                <ChatGlyph icon="caret-down" size={14} tint={theme.textMuted} />
+              </View>
+              {statusLine ? (
+                <Text className="mt-1 text-sm text-text-muted">{statusLine}</Text>
+              ) : null}
+            </Pressable>
+            <Pressable
+              accessibilityRole="button"
+              hitSlop={4}
+              className="rounded-xl border border-border-strong px-3 py-2 active:opacity-80"
+              onPress={() => void chat.createRoom()}
+            >
+              <Text className="text-sm font-semibold text-text-primary">{t('New')}</Text>
+            </Pressable>
+          </View>
         </View>
       </View>
 
-      <View className="border-b border-border bg-surface px-5 py-2">
-        <Text className="text-xs leading-4 text-text-muted">
-          {t(
-            'Coach Watts provides general fitness guidance, not medical advice. Consult a healthcare provider for medical concerns.',
-          )}
-        </Text>
+      <View className="border-b border-border bg-surface">
+        <View className="content-column px-5 py-2">
+          <Text className="text-xs leading-4 text-text-muted">
+            {t(
+              'Coach Watts provides general fitness guidance, not medical advice. Consult a healthcare provider for medical concerns.',
+            )}
+          </Text>
+        </View>
       </View>
 
       {chat.notice ? (
-        <Text accessibilityLiveRegion="polite" className="px-5 pt-2 text-sm text-modify">
+        <Text
+          accessibilityLiveRegion="polite"
+          className="content-column px-5 pt-2 text-sm text-modify"
+        >
           {chat.notice}
         </Text>
       ) : null}
 
       {chat.isReadOnly ? (
-        <View className="mx-5 mt-3 rounded-xl border border-border-strong bg-card px-4 py-3">
-          <Text className="text-sm text-text-muted">
-            {t('This chat is read-only. Start a new chat to keep talking with Coach.')}
-          </Text>
-          <Pressable
-            accessibilityRole="button"
-            className="mt-2"
-            hitSlop={8}
-            onPress={() => void chat.createRoom()}
-          >
-            <Text className="text-sm font-semibold text-brand">{t('New chat')}</Text>
-          </Pressable>
+        <View className="content-column">
+          <View className="mx-5 mt-3 rounded-xl border border-border-strong bg-card px-4 py-3">
+            <Text className="text-sm text-text-muted">
+              {t('This chat is read-only. Start a new chat to keep talking with Coach.')}
+            </Text>
+            <Pressable
+              accessibilityRole="button"
+              className="mt-2"
+              hitSlop={8}
+              onPress={() => void chat.createRoom()}
+            >
+              <Text className="text-sm font-semibold text-brand">{t('New chat')}</Text>
+            </Pressable>
+          </View>
         </View>
       ) : null}
 
       {empty ? (
         <ScrollView
-          className="flex-1 px-5 pt-6"
+          className="flex-1"
+          contentContainerClassName="content-column px-5 pt-6"
           keyboardDismissMode="on-drag"
           keyboardShouldPersistTaps="handled"
         >
@@ -694,7 +713,8 @@ export function CoachChat({
       ) : (
         <FlatList
           ref={listRef}
-          className="flex-1 px-4"
+          className="flex-1"
+          contentContainerClassName="content-column px-4"
           data={listMessages}
           keyExtractor={(item) => item.id}
           renderItem={({ item }) => (
@@ -721,25 +741,31 @@ export function CoachChat({
       )}
 
       {chat.sendQuota ? (
-        <View className="px-5 pb-2">
+        <View className="content-column px-5 pb-2">
           <QuotaLimitCard compact info={chat.sendQuota} surface="coach_chat" />
         </View>
       ) : null}
 
       {chat.sendError ? (
-        <Text accessibilityLiveRegion="polite" className="px-5 pb-2 text-sm text-danger">
+        <Text
+          accessibilityLiveRegion="polite"
+          className="content-column px-5 pb-2 text-sm text-danger"
+        >
           {chat.sendError}
         </Text>
       ) : null}
 
       {dictation.error ? (
-        <Text accessibilityLiveRegion="polite" className="px-5 pb-2 text-sm text-danger">
+        <Text
+          accessibilityLiveRegion="polite"
+          className="content-column px-5 pb-2 text-sm text-danger"
+        >
           {dictation.error}
         </Text>
       ) : null}
 
       {chat.recoverableTurnId ? (
-        <View className="flex-row gap-3 px-5 pb-2">
+        <View className="content-column flex-row gap-3 px-5 pb-2">
           {chat.recoverableStatus === 'INTERRUPTED' ? (
             <Pressable
               hitSlop={4}
@@ -762,7 +788,7 @@ export function CoachChat({
       ) : null}
 
       {chat.pendingAttachments.length > 0 ? (
-        <View className="flex-row flex-wrap gap-2 px-4 pb-2">
+        <View className="content-column flex-row flex-wrap gap-2 px-4 pb-2">
           {chat.pendingAttachments.map((attachment) => (
             <View key={attachment.id} className="relative">
               <Image
@@ -791,102 +817,108 @@ export function CoachChat({
         </View>
       ) : null}
 
-      <View className="flex-row items-center gap-2 border-t border-border px-4 py-3">
-        <Pressable
-          className={`h-11 w-11 shrink-0 items-center justify-center rounded-full border border-border-strong ${
-            chat.isReadOnly || composerBusy ? 'opacity-40' : 'active:opacity-80'
-          }`}
-          disabled={chat.isReadOnly || composerBusy}
-          accessibilityRole="button"
-          accessibilityLabel={t('Attach photo')}
-          onPress={openAttachMenu}
-        >
-          <ChatGlyph icon="plus" size={20} />
-        </Pressable>
-        <TextInput
-          accessibilityLabel={chat.isReadOnly ? t('Read-only chat') : t('Message Coach Watts')}
-          testID="coach-composer"
-          className="max-h-28 min-h-11 flex-1 rounded-2xl border border-border-control bg-card px-4 py-2.5 text-base leading-5 text-text-primary"
-          placeholder={chat.isReadOnly ? t('Read-only chat') : t('Message Coach Watts')}
-          placeholderTextColor={theme.textMuted}
-          value={chat.input}
-          onChangeText={(value) => {
-            dictation.clearError();
-            chat.setInput(value);
-          }}
-          multiline
-          editable={!composerBusy && !chat.isReadOnly}
-          // Android adds extra font padding that makes the field taller than the
-          // circular action buttons unless we opt out and center the text.
-          style={
-            Platform.OS === 'android'
-              ? { textAlignVertical: 'center', includeFontPadding: false }
-              : undefined
-          }
-        />
-        <Pressable
-          className={`h-11 w-11 shrink-0 items-center justify-center rounded-full ${
-            dictation.isRecording
-              ? 'bg-danger'
-              : composerEmpty
-                ? 'bg-brand-action'
-                : 'border border-border-strong bg-card'
-          } ${canDictate ? 'active:opacity-80' : 'opacity-40'}`}
-          disabled={!canDictate}
-          accessibilityRole="button"
-          accessibilityLabel={dictation.isRecording ? t('Stop dictation') : t('Dictate message')}
-          accessibilityState={{ disabled: !canDictate, busy: dictation.isTranscribing }}
-          onPress={() => void dictation.toggleRecording()}
-        >
-          {dictation.isTranscribing ? (
-            // Not `<Spinner />`: this button changes its own fill, so the spinner
-            // is on a fill in one state and a surface in the other — the
-            // `Button.tsx` situation, which no surface-foreground tone can express.
-            // Empty composer = brand fill, so ink. Otherwise the spinner sits on
-            // `bg-card` and needs the per-theme brand foreground.
-            // Allowlisted in `spinnerUsage.test.ts`.
-            <ActivityIndicator
-              accessibilityLabel={t('Loading')}
-              color={composerEmpty ? theme.onBrand : theme.brandOnSurface}
-            />
-          ) : (
-            <ChatGlyph
-              icon={dictation.isRecording ? 'stop' : 'microphone'}
-              size={18}
-              tint={
-                dictation.isRecording
-                  ? // White reads well on `bg-danger` in both themes.
-                    theme.onBrand
-                  : composerEmpty
-                    ? theme.onBrand
-                    : theme.textPrimary
-              }
-            />
-          )}
-        </Pressable>
-        <AnimatedPressable
-          testID="coach-send"
-          className={`h-11 w-11 shrink-0 items-center justify-center rounded-full ${
-            canSend ? 'bg-brand-action' : 'bg-border-strong'
-          }`}
-          disabled={!canSend}
-          accessibilityRole="button"
-          accessibilityLabel={t('Send message')}
-          accessibilityState={{ disabled: !canSend, busy: chat.sending }}
-          onPress={() => {
-            hapticLight();
-            void chat.send();
-          }}
-        >
-          {chat.sending ? (
-            // `canSend` requires `!composerBusy`, and `chat.sending` sets that —
-            // so while this spinner is up the button is `bg-border-strong`, never
-            // `bg-brand`. It is on a surface, not a fill.
-            <Spinner />
-          ) : (
-            <ChatGlyph icon="arrow-up" size={18} tint={canSend ? theme.onBrand : theme.textMuted} />
-          )}
-        </AnimatedPressable>
+      <View className="border-t border-border">
+        <View className="content-column flex-row items-center gap-2 px-4 py-3">
+          <Pressable
+            className={`h-11 w-11 shrink-0 items-center justify-center rounded-full border border-border-strong ${
+              chat.isReadOnly || composerBusy ? 'opacity-40' : 'active:opacity-80'
+            }`}
+            disabled={chat.isReadOnly || composerBusy}
+            accessibilityRole="button"
+            accessibilityLabel={t('Attach photo')}
+            onPress={openAttachMenu}
+          >
+            <ChatGlyph icon="plus" size={20} />
+          </Pressable>
+          <TextInput
+            accessibilityLabel={chat.isReadOnly ? t('Read-only chat') : t('Message Coach Watts')}
+            testID="coach-composer"
+            className="max-h-28 min-h-11 flex-1 rounded-2xl border border-border-control bg-card px-4 py-2.5 text-base leading-5 text-text-primary"
+            placeholder={chat.isReadOnly ? t('Read-only chat') : t('Message Coach Watts')}
+            placeholderTextColor={theme.textMuted}
+            value={chat.input}
+            onChangeText={(value) => {
+              dictation.clearError();
+              chat.setInput(value);
+            }}
+            multiline
+            editable={!composerBusy && !chat.isReadOnly}
+            // Android adds extra font padding that makes the field taller than the
+            // circular action buttons unless we opt out and center the text.
+            style={
+              Platform.OS === 'android'
+                ? { textAlignVertical: 'center', includeFontPadding: false }
+                : undefined
+            }
+          />
+          <Pressable
+            className={`h-11 w-11 shrink-0 items-center justify-center rounded-full ${
+              dictation.isRecording
+                ? 'bg-danger'
+                : composerEmpty
+                  ? 'bg-brand-action'
+                  : 'border border-border-strong bg-card'
+            } ${canDictate ? 'active:opacity-80' : 'opacity-40'}`}
+            disabled={!canDictate}
+            accessibilityRole="button"
+            accessibilityLabel={dictation.isRecording ? t('Stop dictation') : t('Dictate message')}
+            accessibilityState={{ disabled: !canDictate, busy: dictation.isTranscribing }}
+            onPress={() => void dictation.toggleRecording()}
+          >
+            {dictation.isTranscribing ? (
+              // Not `<Spinner />`: this button changes its own fill, so the spinner
+              // is on a fill in one state and a surface in the other — the
+              // `Button.tsx` situation, which no surface-foreground tone can express.
+              // Empty composer = brand fill, so ink. Otherwise the spinner sits on
+              // `bg-card` and needs the per-theme brand foreground.
+              // Allowlisted in `spinnerUsage.test.ts`.
+              <ActivityIndicator
+                accessibilityLabel={t('Loading')}
+                color={composerEmpty ? theme.onBrand : theme.brandOnSurface}
+              />
+            ) : (
+              <ChatGlyph
+                icon={dictation.isRecording ? 'stop' : 'microphone'}
+                size={18}
+                tint={
+                  dictation.isRecording
+                    ? // White reads well on `bg-danger` in both themes.
+                      theme.onBrand
+                    : composerEmpty
+                      ? theme.onBrand
+                      : theme.textPrimary
+                }
+              />
+            )}
+          </Pressable>
+          <AnimatedPressable
+            testID="coach-send"
+            className={`h-11 w-11 shrink-0 items-center justify-center rounded-full ${
+              canSend ? 'bg-brand-action' : 'bg-border-strong'
+            }`}
+            disabled={!canSend}
+            accessibilityRole="button"
+            accessibilityLabel={t('Send message')}
+            accessibilityState={{ disabled: !canSend, busy: chat.sending }}
+            onPress={() => {
+              hapticLight();
+              void chat.send();
+            }}
+          >
+            {chat.sending ? (
+              // `canSend` requires `!composerBusy`, and `chat.sending` sets that —
+              // so while this spinner is up the button is `bg-border-strong`, never
+              // `bg-brand`. It is on a surface, not a fill.
+              <Spinner />
+            ) : (
+              <ChatGlyph
+                icon="arrow-up"
+                size={18}
+                tint={canSend ? theme.onBrand : theme.textMuted}
+              />
+            )}
+          </AnimatedPressable>
+        </View>
       </View>
 
       <AttachSheet

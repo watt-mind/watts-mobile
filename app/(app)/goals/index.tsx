@@ -74,7 +74,7 @@ export default function GoalsListScreen() {
       {isLoading && !data ? (
         <ListSkeleton />
       ) : isError && !data ? (
-        <View className="flex-1 bg-surface px-6 pt-6">
+        <View className="content-column flex-1 bg-surface px-6 pt-6">
           <Text className="text-danger">{friendlyError(error, t('Failed to load goals'))}</Text>
           <AnimatedPressable
             accessibilityRole="button"
@@ -88,7 +88,7 @@ export default function GoalsListScreen() {
       ) : (
         <ScrollView
           className="flex-1 bg-surface"
-          contentContainerClassName="px-6 pb-10 pt-4"
+          contentContainerClassName="content-column px-6 pb-10 pt-4"
           refreshControl={
             <RefreshControl
               refreshing={manualRefreshing}

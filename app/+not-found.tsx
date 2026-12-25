@@ -7,7 +7,7 @@ export default function NotFoundScreen() {
   return (
     <>
       <Stack.Screen options={{ title: t('Not found') }} />
-      <View className="flex-1 items-center justify-center bg-surface px-6">
+      <View className="content-column flex-1 items-center justify-center bg-surface px-6">
         <Text accessibilityRole="header" className="text-xl font-semibold text-text-primary">
           {t('Screen not found')}
         </Text>

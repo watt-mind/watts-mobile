@@ -161,7 +161,7 @@ export default function NotificationSettingsScreen() {
         {isLoading ? (
           <DetailSkeleton />
         ) : isError ? (
-          <View className="flex-1 bg-surface px-6 pt-6">
+          <View className="content-column flex-1 bg-surface px-6 pt-6">
             <Text className="text-danger">
               {friendlyError(error, t('Failed to load preferences'))}
             </Text>
@@ -170,7 +170,7 @@ export default function NotificationSettingsScreen() {
         ) : (
           <ScrollView
             className="flex-1 bg-surface"
-            contentContainerClassName="px-6 pt-4"
+            contentContainerClassName="content-column px-6 pt-4"
             contentContainerStyle={{ paddingBottom: tabBottomPad }}
           >
             <Text accessibilityRole="header" className="text-2xl font-semibold text-text-primary">

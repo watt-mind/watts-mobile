@@ -6,4 +6,6 @@ import { Platform } from 'react-native';
  * Modal full screen, under the status bar.
  */
 export const PAGE_SHEET_EDGES =
-  Platform.OS === 'ios' ? (['bottom'] as const) : (['top', 'bottom'] as const);
+  Platform.OS === 'ios'
+    ? (['bottom', 'left', 'right'] as const)
+    : (['top', 'bottom', 'left', 'right'] as const);

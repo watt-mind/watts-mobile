@@ -27,7 +27,7 @@ export default function NutritionSettingsScreen() {
         {isLoading && !data ? (
           <DetailSkeleton />
         ) : isError && !data ? (
-          <View className="flex-1 items-center justify-center bg-surface px-6">
+          <View className="content-column flex-1 items-center justify-center bg-surface px-6">
             <Text className="text-center text-base text-text-primary">
               {friendlyError(error, t('Failed to load nutrition settings'))}
             </Text>

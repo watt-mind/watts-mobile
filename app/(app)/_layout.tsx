@@ -10,6 +10,7 @@ import { OfflineWellnessFlush } from '@/src/features/log/OfflineWellnessFlush';
 import { ScanMealQuickActionBridge } from '@/src/linking/ScanMealQuickActionBridge';
 import { useThemeColors } from '@/src/theme/useThemeColors';
 import { t } from '@/src/i18n';
+import { screenSidesExcept } from '@/src/components/ScreenSides';
 
 /**
  * Keep the tabs under every pushed (app) route so a direct push into this stack
@@ -22,6 +23,8 @@ export const unstable_settings = {
 
 /** The health screen is named for the platform integration the athlete recognises. */
 const HEALTH_PLATFORM_TITLE = Platform.OS === 'ios' ? 'Apple Health' : 'Health Connect';
+
+const screenLayout = screenSidesExcept('(tabs)', 'daily-checkin');
 
 export default function AppLayout() {
   const { status } = useAuth();
@@ -47,6 +50,7 @@ export default function AppLayout() {
         <HealthSyncRunner />
         <ScanMealQuickActionBridge />
         <Stack
+          screenLayout={screenLayout}
           screenOptions={{
             headerShown: false,
             headerStyle: { backgroundColor: theme.surface },

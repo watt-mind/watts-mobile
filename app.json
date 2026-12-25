@@ -85,6 +85,9 @@
     },
     "plugins": [
       "expo-router",
+      "expo-asset",
+      "expo-font",
+      "expo-status-bar",
       [
         "expo-localization",
         {
@@ -204,16 +207,15 @@
       "react-native-health-connect",
       "./plugins/withHealthConnectPermissionDelegate",
       "./plugins/withAndroidReleaseSigning",
+      "./plugins/withAndroidGradleMemory",
       "./plugins/withAndroidReleaseManifestPermissionStrip",
       "expo-background-task",
       [
         "expo-build-properties",
         {
           "android": {
-            "minSdkVersion": 26
-          },
-          "ios": {
-            "enableSceneSupport": true
+            "minSdkVersion": 26,
+            "enableMinifyInReleaseBuilds": false
           }
         }
       ]

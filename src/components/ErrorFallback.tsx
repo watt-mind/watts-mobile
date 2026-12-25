@@ -6,6 +6,7 @@ import type { ErrorBoundaryProps } from 'expo-router';
 import { Button } from '@/src/components/Button';
 import { useThemeColors } from '@/src/theme/useThemeColors';
 import { t } from '@/src/i18n';
+import { SafeAreaView } from 'react-native-safe-area-context';
 
 function captureOnce(error: Error) {
   try {
@@ -31,7 +32,7 @@ export function ErrorFallback({ error, retry }: ErrorBoundaryProps) {
   }, [error]);
 
   return (
-    <View className="flex-1 bg-surface px-6" style={{ backgroundColor: theme.surface }}>
+    <SafeAreaView className="flex-1 bg-surface px-6" style={{ backgroundColor: theme.surface }}>
       <View className="flex-1 justify-center">
         <Text className="text-sm font-semibold uppercase tracking-widest text-brand">
           {t('Coach Watts')}
@@ -56,6 +57,6 @@ export function ErrorFallback({ error, retry }: ErrorBoundaryProps) {
 
         <Button className="mt-8" label={t('Try again')} onPress={() => void retry()} />
       </View>
-    </View>
+    </SafeAreaView>
   );
 }

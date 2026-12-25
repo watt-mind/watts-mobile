@@ -4,7 +4,6 @@ import { useEffect, useRef, useState } from 'react';
 import {
   Alert,
   Image,
-  InteractionManager,
   Keyboard,
   Modal,
   Platform,
@@ -91,6 +90,7 @@ import { useReduceMotion } from '@/src/hooks/useReduceMotion';
 import { CAMERA_BLOCKED, PHOTOS_BLOCKED, requestAccess } from '@/src/lib/permissionAccess';
 import { useThemeColors } from '@/src/theme/useThemeColors';
 import { t } from '@/src/i18n';
+import { SheetBody } from '@/src/components/SheetBody';
 
 /** Delay past fullScreenModal + system picker presentation so the first open isn't cancelled. */
 const AUTO_OPEN_PICKER_DELAY_MS = 450;
@@ -1020,9 +1020,7 @@ export function LogMealSheet({
 
   const launchPhotoSourceAfterAlert = (launch: () => void) => {
     // Alert dismissal + system picker back-to-back often no-ops on the first try.
-    InteractionManager.runAfterInteractions(() => {
-      setTimeout(launch, 100);
-    });
+    setTimeout(launch, 100);
   };
 
   /**
@@ -1060,34 +1058,29 @@ export function LogMealSheet({
     if (!visible) return;
 
     let cancelled = false;
-    let openTimeout: ReturnType<typeof setTimeout> | undefined;
-
-    const interaction = InteractionManager.runAfterInteractions(() => {
-      openTimeout = setTimeout(
-        () => {
-          if (cancelled) return;
-          resetSheetState();
-          void loadHistory();
-          if (autoOpenPicker) {
-            // Read the saved photo preference from storage rather than relying
-            // on the first render's values: the store only starts hydrating
-            // once the component has mounted, so a quick action launched from
-            // a cold start would otherwise always fall back to "Ask every
-            // time" — exactly the fast path the preference exists for.
-            void loadPhotoMealSettings().then((settings) => {
-              if (cancelled) return;
-              handleChoosePhotoSource(settings);
-            });
-          }
-        },
-        autoOpenPicker ? AUTO_OPEN_PICKER_DELAY_MS : 0,
-      );
-    });
+    const openTimeout = setTimeout(
+      () => {
+        if (cancelled) return;
+        resetSheetState();
+        void loadHistory();
+        if (autoOpenPicker) {
+          // Read the saved photo preference from storage rather than relying
+          // on the first render's values: the store only starts hydrating
+          // once the component has mounted, so a quick action launched from
+          // a cold start would otherwise always fall back to "Ask every
+          // time" — exactly the fast path the preference exists for.
+          void loadPhotoMealSettings().then((settings) => {
+            if (cancelled) return;
+            handleChoosePhotoSource(settings);
+          });
+        }
+      },
+      autoOpenPicker ? AUTO_OPEN_PICKER_DELAY_MS : 0,
+    );
 
     return () => {
       cancelled = true;
-      interaction.cancel?.();
-      if (openTimeout) clearTimeout(openTimeout);
+      clearTimeout(openTimeout);
     };
     // Reset and optionally start capture only on visibility/route-entry edges.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -1772,7 +1765,7 @@ export function LogMealSheet({
     return (
       <SafeAreaView className="flex-1 bg-surface" edges={['top', 'bottom']}>
         <KeepScreenOpen active={logMutation.isPending} />
-        <View ref={screenContainerRef} className="flex-1 bg-surface px-6 pt-3">
+        <View ref={screenContainerRef} className="content-column flex-1 bg-surface px-6 pt-3">
           {content}
         </View>
       </SafeAreaView>
@@ -1794,13 +1787,13 @@ export function LogMealSheet({
             className="absolute inset-0 bg-black/60"
             onPress={handleClose}
           />
-          <View
+          <SheetBody
             testID="log-meal-sheet"
             className="rounded-t-3xl bg-surface px-6 pb-10 pt-4"
             style={{ maxHeight: '88%', minHeight: 0, flexShrink: 1 }}
           >
             {content}
-          </View>
+          </SheetBody>
         </SheetKeyboardView>
       </Modal>
 
