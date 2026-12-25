@@ -94,6 +94,22 @@ const COACH_TOOLS = [
   'Delete Wellness Event',
 ];
 
+/** Training load status and its explanation, from the server's `getFormStatus`. */
+const FORM_STATUSES = [
+  'No Fitness',
+  'Performance',
+  'Maintenance',
+  'Productive',
+  'Cautionary',
+  'Overreaching',
+  'Resting too long; fitness declining',
+  'Fresh and ready to race; peak form',
+  'Neutral zone; maintaining fitness',
+  'Optimal training zone; building fitness',
+  'High fatigue; injury risk increasing',
+  'Severe fatigue; rest needed immediately',
+];
+
 export const KNOWN_TERMS: string[] = [
   ...MACROS,
   ...INTENSITIES,
@@ -101,6 +117,7 @@ export const KNOWN_TERMS: string[] = [
   ...SPORTS,
   ...MEALS,
   ...COACH_TOOLS,
+  ...FORM_STATUSES,
   ...AI_PERSONAS,
   ...PERFORMANCE_METRICS,
   ...CONSISTENCY_METRICS,

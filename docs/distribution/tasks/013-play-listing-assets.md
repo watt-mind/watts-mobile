@@ -48,5 +48,5 @@ Publishing outcome (2026-08-29): the service account could upload but not commit
 ## Done when
 
 - Main store listing has required graphics + text for the locales we ship (EN-US first).
-- The first three phone screenshots are Today, Plan, and Coach; every screenshot is visually distinct, uses real Android app UI, and contains no iPhone/device frame.
-- `scripts/play-listing-upload.mjs` validates screenshot dimensions and content hashes, then deletes the old phone-screenshot set before uploading the ordered replacement set.
+- The first three phone screenshots are Today, Plan, and Coach; every screenshot is visually distinct, shows the app itself, and contains no iPhone frame or iPhone status bar.
+- `pnpm store:pictures` checks and sends the pictures of every language; see [store/README.md](../../../store/README.md).

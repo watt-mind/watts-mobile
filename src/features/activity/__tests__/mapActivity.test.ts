@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
+import { activateLocale } from '@/src/i18n';
+
 import {
   celsiusToDisplayTemperature,
   elevationUnitLabel,
@@ -833,6 +835,17 @@ describe('terrain axis distance (CW-491)', () => {
     expect(formatAxisDistanceKm(12.4, 'Kilometers', 0)).toBe('12 km');
     expect(formatAxisDistanceKm(80.4672, 'Miles', 0)).toBe('50 mi');
     expect(formatAxisDistanceKm(80.4672, 'Miles', 1)).toBe('50.0 mi');
+  });
+
+  it('writes a decimal comma where the language uses one', () => {
+    activateLocale('de', 'de-DE');
+    try {
+      expect(formatAxisDistanceKm(12.4, 'Kilometers', 1)).toBe('12,4 km');
+      expect(formatClimbDistanceKm(9.6, 'Kilometers')).toBe('9,6 km');
+      expect(formatTemperatureC(18.5, 'Celsius')).toBe('18,5°C');
+    } finally {
+      activateLocale('en', 'en-US');
+    }
   });
 });
 

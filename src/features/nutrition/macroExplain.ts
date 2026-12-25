@@ -13,7 +13,7 @@ import type {
   NutritionDayTotals,
 } from './types';
 import { GOAL_PROFILE_OPTIONS, PAL_MULTIPLIERS } from './nutritionSettingsOptions';
-import { t, tTerm } from '@/src/i18n';
+import { localizeDecimal, t, tTerm } from '@/src/i18n';
 
 export type MacroExplainRow = {
   label: string;
@@ -221,7 +221,7 @@ function buildMacroRows(
       description: t('Based on your Fuel State {fuelState} activity intensity.', {
         fuelState: fuelState || 1,
       }),
-      value: `${base.toFixed(1)} g/kg`,
+      value: `${localizeDecimal(base.toFixed(1))} g/kg`,
     });
     items.push({
       label: t('Sensitivity Factor'),

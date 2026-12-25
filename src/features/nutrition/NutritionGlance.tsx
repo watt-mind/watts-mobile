@@ -85,7 +85,7 @@ function MacroColumn({
       className={`flex-1 ${onPress ? 'active:opacity-70' : ''}`}
       style={columnStyle}
     >
-      <View className="flex-row flex-wrap items-center justify-between">
+      <View className="grow flex-row flex-wrap content-start items-center justify-between gap-x-1">
         <Text className="text-xs font-semibold text-text-muted">{tTerm(label)}</Text>
         {pct != null ? <Text className="text-xs font-medium text-text-muted">{pct}%</Text> : null}
       </View>
@@ -175,7 +175,7 @@ export function NutritionGlance() {
                   text: `${today.calories}${today.caloriesGoal != null ? ` / ${t('{kcal} kcal', { kcal: today.caloriesGoal })}` : ` ${t('kcal')}`}`,
                 }}
                 disabled={!canExplainMetric(today, 'Calories')}
-                className="flex-row items-center justify-between gap-2 active:opacity-70"
+                className="flex-row flex-wrap items-center justify-between gap-x-2 gap-y-1 active:opacity-70"
                 onPress={() => openExplain('Calories')}
               >
                 <Text className="text-2xl font-semibold text-text-primary">

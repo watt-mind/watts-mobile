@@ -35,8 +35,8 @@
     "release:android:github": "node scripts/publish-android-github-release.mjs",
     "release:android:github:local": "node scripts/publish-android-github-release.mjs --local",
     "release:android:internal": "node scripts/android-internal-release.mjs",
+    "store:pictures": "node scripts/store-pictures.mjs",
     "store:texts": "node scripts/store-texts.mjs",
-    "release:android:listing-upload": "node scripts/play-listing-upload.mjs",
     "prepare": "husky"
   },
   "lint-staged": {

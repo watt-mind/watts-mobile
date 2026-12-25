@@ -1,7 +1,7 @@
 import type { StreamSeries } from '@/src/features/activity/chartTypes';
 
 import type { PmcPayload, PmcPoint, PmcSummary } from './types';
-import { dateLocale, t } from '@/src/i18n';
+import { dateLocale, t, tTerm } from '@/src/i18n';
 
 function asFiniteNumber(value: unknown): number | null {
   if (typeof value !== 'number' || !Number.isFinite(value)) return null;
@@ -50,14 +50,14 @@ export function mapPmcPayload(json: unknown): PmcPayload {
     avgTSS: asFiniteNumber(summaryRaw.avgTSS),
     formStatus:
       typeof summaryRaw.formStatus === 'string' && summaryRaw.formStatus
-        ? summaryRaw.formStatus
+        ? tTerm(summaryRaw.formStatus)
         : t('Unknown'),
     formColor:
       typeof summaryRaw.formColor === 'string' && summaryRaw.formColor
         ? summaryRaw.formColor
         : 'gray',
     formDescription:
-      typeof summaryRaw.formDescription === 'string' ? summaryRaw.formDescription : '',
+      typeof summaryRaw.formDescription === 'string' ? tTerm(summaryRaw.formDescription) : '',
     lastUpdated: typeof summaryRaw.lastUpdated === 'string' ? summaryRaw.lastUpdated : null,
   };
 

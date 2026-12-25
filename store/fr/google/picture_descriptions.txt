@@ -1,0 +1,7 @@
+Coach Watts, votre coach d’endurance IA, au-dessus des barres colorées d’une séance d’intervalles
+Écran du jour : après une nuit courte, le coach propose une sortie facile et reporte les intervalles à vendredi
+Discussion avec le coach IA après une mauvaise nuit, avec un nouveau plan pour aujourd’hui, vendredi et samedi
+Plan pour un gran fondo avec les phases base, développement, pic et course, et les séances de la semaine
+Séance avec ses étapes en barres colorées : durée, puissance cible et cadence de chacune
+Calories, glucides, protéines, lipides et hydratation du jour, puis sommeil, HRV et charge d’entraînement
+Profil d’altitude d’une sortie avec trois montées, coloré selon la pente, et détails de chaque montée
