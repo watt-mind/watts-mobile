@@ -5,8 +5,10 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 const api = vi.hoisted(() => ({
   fetchTodayNutrition: vi.fn(),
   quickAddHydration: vi.fn(async () => ({})),
+  logNutritionItem: vi.fn(async (_payload: { items: { logged_at: string }[] }) => {}),
   patchNutritionNotes: vi.fn(async () => {}),
 }));
+const fetchSettings = vi.hoisted(() => vi.fn());
 const Nothing = vi.hoisted(() => () => null);
 
 vi.mock('expo-router', () => ({ useRouter: () => ({ push: vi.fn() }) }));
@@ -19,7 +21,7 @@ vi.mock('@/src/components/ActionSheet', () => ({ showActionSheet: vi.fn() }));
 vi.mock('@/src/components/Spinner', () => ({ Spinner: Nothing }));
 vi.mock('@/src/features/nutrition/api', () => api);
 vi.mock('@/src/features/nutrition/nutritionSettingsApi', () => ({
-  fetchNutritionSettings: async () => ({}),
+  fetchNutritionSettings: fetchSettings,
 }));
 vi.mock('@/src/features/nutrition/EditNutritionItemSheet', () => ({
   EditNutritionItemSheet: Nothing,
@@ -42,6 +44,7 @@ beforeEach(() => {
   vi.useFakeTimers();
   vi.setSystemTime(new Date(2026, 11, 24, 23, 59));
   api.fetchTodayNutrition.mockImplementation(async (date: string) => emptyNutritionDay(date));
+  fetchSettings.mockResolvedValue({});
 });
 afterEach(() => vi.useRealTimers());
 
@@ -131,4 +134,52 @@ it('confirms saved notes only while they are what the editor shows', async () =>
   fireEvent.click(screen.getByText('Save notes'));
   await act(() => vi.advanceTimersByTimeAsync(100));
   expect(screen.getByText('Notes saved.')).toBeTruthy();
+});
+
+it('shows the confirmation of water and of a meal only on their day', async () => {
+  show();
+  await act(() => vi.advanceTimersByTimeAsync(0));
+  let finish!: (value: object) => void;
+  api.quickAddHydration.mockReturnValueOnce(new Promise((resolve) => (finish = resolve)));
+  fireEvent.click(screen.getByLabelText(/^Add 250.* hydration$/));
+  fireEvent.change(screen.getByLabelText('Item Description (optional)'), {
+    target: { value: 'Oats' },
+  });
+  fireEvent.click(screen.getByText('Log meal'));
+  await act(() => vi.advanceTimersByTimeAsync(100));
+  expect(screen.getByText('Logged — totals updated.')).toBeTruthy();
+
+  await act(() => vi.advanceTimersByTimeAsync(2 * 60_000));
+  await act(async () => finish({}));
+  await act(() => vi.advanceTimersByTimeAsync(100));
+  expect(screen.queryByText(/^Added 250/)).toBeNull();
+  expect(screen.queryByText('Logged — totals updated.')).toBeNull();
+  fireEvent.click(screen.getByLabelText('Previous day'));
+  expect(screen.getByText(/^Added 250/)).toBeTruthy();
+  expect(screen.getByText('Logged — totals updated.')).toBeTruthy();
+});
+
+it.each([
+  ['the scheduled time once it is known', 1000, 9],
+  ['the usual time when the schedule takes too long', 60_000, 7],
+])('logs breakfast of an earlier day at %s', async (_name, delay, hour) => {
+  fetchSettings.mockImplementation(
+    () =>
+      new Promise((resolve) =>
+        setTimeout(() => resolve({ mealPattern: [{ name: 'Breakfast', time: '09:00' }] }), delay),
+      ),
+  );
+  show();
+  fireEvent.click(screen.getByLabelText('Previous day'));
+  fireEvent.click(screen.getByLabelText('Breakfast'));
+  fireEvent.change(screen.getByLabelText('Item Description (optional)'), {
+    target: { value: 'Oats' },
+  });
+  fireEvent.click(screen.getByText('Log meal'));
+  await act(() => vi.advanceTimersByTimeAsync(500));
+  expect(api.logNutritionItem).not.toHaveBeenCalled();
+  await act(() => vi.advanceTimersByTimeAsync(3000));
+  expect(api.logNutritionItem).toHaveBeenCalledOnce();
+  const { logged_at } = api.logNutritionItem.mock.calls[0]![0].items[0]!;
+  expect(new Date(logged_at)).toEqual(new Date(2026, 11, 23, hour));
 });

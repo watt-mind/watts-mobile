@@ -137,10 +137,10 @@ describe('toNutritionSettingsPayload / helpers', () => {
   it('normalizes meal names and volumes on save payload', () => {
     const payload = toNutritionSettingsPayload({
       ...DEFAULT_NUTRITION_SETTINGS_FORM,
-      mealPattern: [{ name: '  ', time: '' }],
+      mealPattern: [{ name: ' Brunch ', time: ' 10:30' }],
       quickAddVolumes: [900, 300, 600],
     });
-    expect(payload.mealPattern[0]).toEqual({ name: 'Meal', time: '08:00' });
+    expect(payload.mealPattern[0]).toEqual({ name: 'Brunch', time: '10:30' });
     expect(payload.quickAddVolumes).toEqual([300, 600, 900]);
   });
 

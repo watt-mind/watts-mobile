@@ -73,3 +73,28 @@ it('does not call a change saved that was made during the save', async () => {
   expect(screen.getByText('Unsaved changes')).toBeTruthy();
   expect(screen.queryByText('Nutrition settings saved.')).toBeNull();
 });
+
+it('does not call the settings saved while a field was cleared during the save', async () => {
+  let finish!: (value: unknown) => void;
+  save.mockReturnValueOnce(new Promise((resolve) => (finish = resolve)));
+  show();
+  type('Sweat rate', '1,2');
+  fireEvent.click(screen.getByText('Save nutrition settings'));
+  await waitFor(() => expect(save).toHaveBeenCalled());
+  type('Sweat rate', '');
+  finish(mapNutritionSettingsResponse({ settings: save.mock.lastCall?.[0] }));
+  await waitFor(() => expect(screen.queryByText('Saving…')).toBeNull());
+  expect(screen.getByLabelText<HTMLInputElement>('Sweat rate').value).toBe('');
+  expect(screen.getByText('Unsaved changes')).toBeTruthy();
+  expect(screen.queryByText('Nutrition settings saved.')).toBeNull();
+});
+
+it('asks for the name and the time of a meal instead of making them up', async () => {
+  show();
+  type('Meal 1 name', ' ');
+  type('Meal 2 time', '');
+  fireEvent.click(screen.getByText('Save nutrition settings'));
+  expect(await screen.findByText('Check these fields: Meal 1 name, Meal 2 time')).toBeTruthy();
+  expect(save).not.toHaveBeenCalled();
+  expect(screen.getByLabelText<HTMLInputElement>('Meal 2 time').value).toBe('');
+});

@@ -1,0 +1,61 @@
+import {
+  onlineManager,
+  useMutation,
+  useQueryClient,
+  type QueryClient,
+} from '@tanstack/react-query';
+
+import { localDateYmd } from '@/src/lib/date';
+import { settleWithin } from '@/src/lib/settleWithin';
+
+import { fetchTodayNutrition, logNutritionItem } from './api';
+import { toNutritionUploadPayload, type MealSchedule } from './mapNutrition';
+import { fetchNutritionSettings } from './nutritionSettingsApi';
+import type { NutritionSettingsState } from './nutritionSettingsTypes';
+import type { NutritionDayTotals, NutritionQuickLogForm } from './types';
+import { NUTRITION_SETTINGS_KEY } from './useNutritionSettings';
+
+/** The usual hours of the meals are close enough, so a slow connection must not hold up a save. */
+const SCHEDULE_LIMIT_MS = 3000;
+
+/** When the athlete eats on an earlier day, as far as it is known soon. */
+async function loadMealSchedule(queryClient: QueryClient, date: string): Promise<MealSchedule> {
+  const dayKey = ['nutrition', 'day', date];
+  if (onlineManager.isOnline()) {
+    const requests = [
+      queryClient.ensureQueryData({ queryKey: dayKey, queryFn: () => fetchTodayNutrition(date) }),
+      queryClient.ensureQueryData({
+        queryKey: NUTRITION_SETTINGS_KEY,
+        queryFn: fetchNutritionSettings,
+      }),
+    ];
+    await settleWithin(Promise.allSettled(requests), SCHEDULE_LIMIT_MS);
+  }
+  return {
+    windows: queryClient.getQueryData<NutritionDayTotals>(dayKey)?.fuelingPlan?.windows,
+    mealPattern:
+      queryClient.getQueryData<NutritionSettingsState>(NUTRITION_SETTINGS_KEY)?.mealPattern,
+  };
+}
+
+export type MealToLog = {
+  form: NutritionQuickLogForm;
+  date: string;
+  /** When it was saved: without a connection, the request goes out later. */
+  now: Date;
+};
+
+export function useLogNutritionItem() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ form, date, now }: MealToLog) => {
+      const isEarlierDay = date !== localDateYmd(now);
+      const schedule = isEarlierDay ? await loadMealSchedule(queryClient, date) : undefined;
+      await logNutritionItem(toNutritionUploadPayload(form, date, now, schedule));
+    },
+    // Not awaited: offline, the refetch would keep the sheet busy.
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ['nutrition'] });
+    },
+  });
+}
