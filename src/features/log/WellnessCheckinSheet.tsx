@@ -79,6 +79,10 @@ export function WellnessCheckinSheet({
     units: weightUnits,
     opened: initialValues ?? emptyLogForm(),
   }));
+  const latestValues = useRef(values);
+  useEffect(() => {
+    latestValues.current = values;
+  }, [values]);
   const [error, setError] = useState<string | null>(null);
   useAnnounce(error);
   const [saveNotice, setSaveNotice] = useState<string | null>(null);
@@ -210,12 +214,24 @@ export function WellnessCheckinSheet({
       });
       if (!isSameForm()) return;
       hapticSuccess();
+      const isUnchanged = () => isSameForm() && latestValues.current === values;
+      if (!isUnchanged()) {
+        // Edited while the rest was saved: that edit still needs a save.
+        setDraft((prev) => ({
+          ...prev,
+          opened: {
+            ...values,
+            weight: convertWeightText(values.weight, draft.units, prev.units),
+          },
+        }));
+        return;
+      }
       if (result.queuedOffline) {
         setSaveNotice(t('Saved offline — will sync when you’re back online.'));
         if (offlineCloseTimer.current) clearTimeout(offlineCloseTimer.current);
         offlineCloseTimer.current = setTimeout(() => {
           offlineCloseTimer.current = null;
-          if (isSameForm()) onClose();
+          if (isUnchanged()) onClose();
         }, OFFLINE_SAVE_CLOSE_MS);
         return;
       }

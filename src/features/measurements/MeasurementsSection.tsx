@@ -1,5 +1,5 @@
 import { useAnnounce } from '@/src/hooks/useAnnounce';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Alert, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 
 import { friendlyError } from '@/src/api/errors';
@@ -206,6 +206,10 @@ export function MeasurementsSection() {
   const deleteMutation = useSoftDeleteBodyMeasurement();
 
   const [form, setForm] = useState<MeasurementFormValues>(emptyMeasurementForm(DEFAULT_METRIC_KEY));
+  const latestForm = useRef(form);
+  useEffect(() => {
+    latestForm.current = form;
+  }, [form]);
   const [formError, setFormError] = useState<string | null>(null);
   useAnnounce(formError);
   const [justSaved, setJustSaved] = useState(false);
@@ -246,6 +250,8 @@ export function MeasurementsSection() {
     try {
       await createMutation.mutateAsync(payload);
       hapticSuccess();
+      // The next entry can be typed in already.
+      if (latestForm.current !== form) return;
       setForm(emptyMeasurementForm(form.metricKey));
       setJustSaved(true);
     } catch (err) {

@@ -99,8 +99,8 @@ export const HC_STAGE_LIGHT = 4;
 export const HC_STAGE_DEEP = 5;
 export const HC_STAGE_REM = 6;
 
-/** Stages counting toward time asleep. AWAKE / OUT_OF_BED / AWAKE_IN_BED are excluded. */
-const HC_ASLEEP_STAGES = new Set([HC_STAGE_SLEEPING, HC_STAGE_LIGHT, HC_STAGE_DEEP, HC_STAGE_REM]);
+/** Detailed stages counting toward time asleep; AWAKE / OUT_OF_BED / AWAKE_IN_BED do not. */
+const HC_ASLEEP_STAGES = new Set([HC_STAGE_LIGHT, HC_STAGE_DEEP, HC_STAGE_REM]);
 
 type HcSleepStage = { startTime?: string; endTime?: string; stage?: number };
 
@@ -166,8 +166,8 @@ function isKnownStage(stage: HcSleepStage): boolean {
  *
  * Every bucket merges overlapping intervals rather than summing raw durations —
  * two apps writing the same night (watch + phone) would otherwise double-count.
- * A session without stages counts with its whole span, less what another session's stages
- * say about that time.
+ * A session without stages counts with its whole span, and a generic SLEEPING stage says no
+ * more than that: both count less what more detailed stages say about that time.
  */
 export function bucketHealthConnectSleep(sessions: HcSleepSession[]): SleepStageBucket | null {
   if (!sessions.length) return null;
@@ -178,11 +178,16 @@ export function bucketHealthConnectSleep(sessions: HcSleepSession[]): SleepStage
     const stages = (session.stages ?? []).filter(isKnownStage);
     if (stages.length === 0) unstaged.push({ start: session.start, end: session.end });
     for (const stage of stages) {
-      const bucket = byStage.get(stage.stage!) ?? [];
-      bucket.push({
+      const interval = {
         start: new Date(stage.startTime!).getTime(),
         end: new Date(stage.endTime!).getTime(),
-      });
+      };
+      if (stage.stage === HC_STAGE_SLEEPING) {
+        unstaged.push(interval);
+        continue;
+      }
+      const bucket = byStage.get(stage.stage!) ?? [];
+      bucket.push(interval);
       byStage.set(stage.stage!, bucket);
     }
   }
@@ -194,8 +199,7 @@ export function bucketHealthConnectSleep(sessions: HcSleepSession[]): SleepStage
     .flatMap(([, intervals]) => intervals)
     .concat(unstaged.flatMap((span) => unstagedRest(span, staged)));
 
-  // Merge across stage types too, so an overlap between e.g. a generic SLEEPING
-  // block and a staged DEEP block from another source is counted once.
+  // Merge across stage types too, so an overlap between two sources is counted once.
   const sleepSecs = sleepSecsFromIntervals(asleepIntervals);
   if (sleepSecs <= 0) return null;
 

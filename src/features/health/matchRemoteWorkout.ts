@@ -25,6 +25,14 @@ export function platformWorkoutExternalId(session: PlatformWorkoutSession): stri
   return `health_${session.platform}_${session.platformSessionId}`.slice(0, 500);
 }
 
+/** The copy uploaded from this phone, not one from another source. */
+export function isOwnRemoteCopy(
+  session: PlatformWorkoutSession,
+  remote: RemoteWorkoutMatchCandidate,
+): boolean {
+  return remote.externalId === platformWorkoutExternalId(session);
+}
+
 /** Recorded on this platform as a different session, so it can't be the same workout. */
 function isOtherPlatformSession(
   session: PlatformWorkoutSession,

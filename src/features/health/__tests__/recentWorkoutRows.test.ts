@@ -72,6 +72,21 @@ describe('recentWorkoutRows', () => {
       },
     );
 
+    it('shows a queued first upload as pending although its workout is on the server', () => {
+      const ledger: SyncLedgerItem = {
+        id: 'workout:sess-123',
+        kind: 'workout',
+        platform: 'healthkit',
+        title: 'Cycling',
+        status: 'pending',
+        attemptCount: 1,
+      };
+      const own = { ...sampleRemote, externalId: 'health_healthkit_sess-123' };
+      expect(resolveRecentWorkoutStatus(sampleSession, ledger, [own], NOW)).toBe('pending');
+      const other = { ...sampleRemote, externalId: 'garmin-1' };
+      expect(resolveRecentWorkoutStatus(sampleSession, ledger, [other], NOW)).toBe('synced');
+    });
+
     it('honours a fresh syncing attempt even when the workout is already on the server', () => {
       const ledger: SyncLedgerItem = {
         id: 'w:healthkit:sess-123',

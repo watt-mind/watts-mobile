@@ -25,8 +25,8 @@ export type SyncLedgerItem = {
   /** Queued by the server round after round without a result; only a manual retry uploads it again. */
   abandoned?: boolean;
   /**
-   * A newer file for a workout the server already has is not confirmed yet. The workout
-   * being there says nothing about it; uploading the same file again does.
+   * This phone sent a file, first or newer, that the server has not confirmed as stored. The
+   * workout being there says nothing about it; uploading the same file again does.
    */
   refreshPending?: boolean;
   /** Uploads in a row that the server queued, since the last success. */

@@ -11,12 +11,13 @@ import {
   completeLedgerPending,
   completeLedgerFailure,
   completeLedgerSuccess,
+  isUploadUnconfirmed,
   isWorkoutLedgerConverged,
   seedNeedsSync,
   wellnessLedgerId,
   workoutLedgerId,
 } from './ledgerHelpers';
-import { getLedgerItem, saveLedgerItem } from './ledger';
+import { getLedgerItem, loadSyncLedger, saveLedgerItem } from './ledger';
 import { localDateYmd } from '@/src/lib/date';
 import {
   mapSampleToWellnessPayload,
@@ -24,11 +25,7 @@ import {
   wellnessContentFingerprint,
   wellnessHistoryTitle,
 } from './mapToWellnessPayload';
-import {
-  matchRemoteWorkout,
-  platformWorkoutExternalId,
-  workoutHistoryTitle,
-} from './matchRemoteWorkout';
+import { isOwnRemoteCopy, matchRemoteWorkout, workoutHistoryTitle } from './matchRemoteWorkout';
 import { readPlatformWellness, readPlatformWorkouts } from './readers';
 import { isUnsyncedRecentStatus } from './recentWorkoutRows';
 import { findPlatformWorkoutSession, listRecentPlatformWorkoutsWithStatus } from './recentWorkouts';
@@ -159,9 +156,11 @@ export type SyncPassResult = {
 /** Stop auto-retrying an item after this many failed attempts (manual retry still works). */
 const MAX_AUTO_SYNC_ATTEMPTS = 5;
 const QUEUED_RETRY_AFTER_MS = 30 * 60 * 1000;
+/** The first upload is usually processed by the time its workout is on the server. */
+const FIRST_CONFIRM_AFTER_MS = 5 * 60 * 1000;
 /** Changed data gets new automatic attempts this long after the last failed one. */
 const FAILED_RETRY_AFTER_MS = 30 * 60 * 1000;
-/** Give up on a workout the server keeps queueing without an id after this many rounds. */
+/** After this many queued rounds, one last upload asks for the result before giving up. */
 const MAX_PENDING_UPLOAD_ROUNDS = 3;
 
 function emptyResult(partial: Partial<SyncPassResult> & { skipped: boolean }): SyncPassResult {
@@ -278,6 +277,17 @@ async function syncWellnessSampleLocked(
   }
 }
 
+function queuedRoundsOf(item: SyncLedgerItem | undefined): number {
+  return item?.queuedRounds ?? (item?.status === 'pending' ? item.attemptCount : 0);
+}
+
+/** The server still gets time to process the last upload. */
+function isQueuedRecently(item: SyncLedgerItem, waitMs = QUEUED_RETRY_AFTER_MS): boolean {
+  if (!item.lastAttemptAt) return false;
+  const queuedAt = new Date(item.lastAttemptAt).getTime();
+  return Number.isFinite(queuedAt) && Date.now() - queuedAt < waitMs;
+}
+
 type WorkoutSyncStatus = 'synced' | 'pending' | 'abandoned' | 'failed' | 'skipped' | 'cancelled';
 
 /**
@@ -318,10 +328,10 @@ async function syncWorkoutSessionLocked(
   if (generation !== undefined && !isHealthSyncGenerationCurrent(generation)) return 'cancelled';
 
   const matched = matchRemoteWorkout(session, remotes);
+  const isOwnCopy = matched != null && isOwnRemoteCopy(session, matched);
   // Only the copy uploaded from this phone can be refreshed, not one from another source.
-  const refresh = refreshExisting || existing?.refreshPending === true;
-  const refreshMatched = refresh && matched?.externalId === platformWorkoutExternalId(session);
-  if (matched && !refreshMatched) {
+  const refresh = refreshExisting || isUploadUnconfirmed(existing);
+  if (matched && !(refresh && isOwnCopy)) {
     const item = completeLedgerSuccess(
       existing ??
         seedNeedsSync('workout', {
@@ -342,34 +352,12 @@ async function syncWorkoutSessionLocked(
   if (!force && existing?.status === 'failed' && existing.abandoned) return 'abandoned';
 
   if (!force && existing?.status === 'pending') {
-    if (existing.lastAttemptAt) {
-      const queuedAt = new Date(existing.lastAttemptAt).getTime();
-      if (Number.isFinite(queuedAt) && Date.now() - queuedAt < QUEUED_RETRY_AFTER_MS) {
-        return 'pending';
-      }
-    }
-    // A queued item that never resolves must not pin the watermark forever:
-    // give up after a bounded number of rounds, record why, and let the pass
-    // move on (manual Retry still forces another attempt) — see CW-463.
-    if ((existing.queuedRounds ?? existing.attemptCount) >= MAX_PENDING_UPLOAD_ROUNDS) {
-      const abandoned = completeLedgerFailure(
-        existing,
-        existing.refreshPending
-          ? t(
-              'Server accepted the workout but did not process it ({attemptCount} attempts). Tap Retry to try again.',
-              { attemptCount: existing.attemptCount },
-            )
-          : t(
-              'Server accepted the workout but never returned an id ({attemptCount} attempts). Tap Retry to try again.',
-              { attemptCount: existing.attemptCount },
-            ),
-      );
-      if (generation !== undefined && !isHealthSyncGenerationCurrent(generation))
-        return 'cancelled';
-      await saveLedgerItem({ ...abandoned, abandoned: true });
-      return 'abandoned';
+    const isFirstConfirmation = isOwnCopy && queuedRoundsOf(existing) <= 1;
+    if (isQueuedRecently(existing, isFirstConfirmation ? FIRST_CONFIRM_AFTER_MS : undefined)) {
+      return 'pending';
     }
   }
+  const isLastRound = !force && queuedRoundsOf(existing) >= MAX_PENDING_UPLOAD_ROUNDS;
 
   if (!force && existing?.status === 'failed' && existing.attemptCount >= MAX_AUTO_SYNC_ATTEMPTS) {
     // Preserve the failure and block watermark advancement without issuing
@@ -393,12 +381,10 @@ async function syncWorkoutSessionLocked(
     await saveLedgerItem(item);
   }
 
-  if (refreshMatched) {
-    // A refresh the athlete asks for starts its own rounds.
-    if (refreshExisting) item = { ...item, attemptCount: 0, queuedRounds: 0 };
-    item = { ...item, refreshPending: true };
-  }
-  item = beginLedgerAttempt(item);
+  // An upload the athlete asks for starts its own rounds.
+  if (refreshExisting || item.abandoned) item = { ...item, attemptCount: 0, queuedRounds: 0 };
+  // Set before the upload: its answer can get lost.
+  item = beginLedgerAttempt({ ...item, refreshPending: true });
   if (generation !== undefined && !isHealthSyncGenerationCurrent(generation)) return 'cancelled';
   await saveLedgerItem(item);
 
@@ -406,9 +392,7 @@ async function syncWorkoutSessionLocked(
     const result = await uploadPlatformWorkout(session, { refreshExisting: refresh });
     if (generation !== undefined && !isHealthSyncGenerationCurrent(generation)) return 'cancelled';
     if (result.queued) {
-      if (result.remoteWorkoutId) {
-        item = { ...item, refreshPending: true };
-      } else if (result.duplicate) {
+      if (result.duplicate && !result.remoteWorkoutId) {
         // The server already holds this workout — it just did not hand back an
         // id (e.g. the duplicate belongs to another source). Treat it as
         // converged instead of re-uploading it every 30 min forever (CW-463).
@@ -418,6 +402,24 @@ async function syncWorkoutSessionLocked(
         return 'synced';
       }
       item = completeLedgerPending(item);
+      // A queued item that never resolves must not pin the watermark forever:
+      // give up after a bounded number of rounds, record why, and let the pass
+      // move on (manual Retry still forces another attempt) — see CW-463.
+      if (isLastRound) {
+        const { attemptCount } = item;
+        const message =
+          isOwnCopy || result.remoteWorkoutId
+            ? t(
+                'Server accepted the workout but did not process it ({attemptCount} attempts). Tap Retry to try again.',
+                { attemptCount },
+              )
+            : t(
+                'Server accepted the workout but never returned an id ({attemptCount} attempts). Tap Retry to try again.',
+                { attemptCount },
+              );
+        await saveLedgerItem({ ...completeLedgerFailure(item, message), abandoned: true });
+        return 'abandoned';
+      }
       await saveLedgerItem(item);
       // A manual sync can reach further back than the next pass, which has to follow this up.
       await rewindWatermark('workout', new Date(session.startedAt), session.platform);
@@ -433,6 +435,69 @@ async function syncWorkoutSessionLocked(
     item = completeLedgerFailure(item, message);
     await saveLedgerItem(item);
     return 'failed';
+  }
+}
+
+function countWorkout(result: SyncPassResult, status: WorkoutSyncStatus): void {
+  if (status === 'skipped' || status === 'cancelled') return;
+  result.workoutsAttempted += 1;
+  if (status === 'synced') result.workoutsSynced += 1;
+  else if (status === 'pending') result.workoutsPending += 1;
+  // An abandoned item is terminal and recorded on its own ledger row —
+  // it deliberately does not block watermark advancement (CW-463).
+  else if (status === 'abandoned') result.workoutsAbandoned += 1;
+  else result.workoutsFailed += 1;
+}
+
+/** A read that lacks the workout counts as a round, since a denied read looks the same. */
+async function recordMissingWorkout(id: string, generation: number): Promise<WorkoutSyncStatus> {
+  return ledgerItemLock(id, async () => {
+    const item = await getLedgerItem(id);
+    if (!isHealthSyncGenerationCurrent(generation)) return 'cancelled';
+    if (!item || !isUploadUnconfirmed(item)) return 'skipped';
+    if (queuedRoundsOf(item) < MAX_PENDING_UPLOAD_ROUNDS) {
+      await saveLedgerItem(completeLedgerPending(item));
+      return 'pending';
+    }
+    const failed = completeLedgerFailure(item, t('Workout no longer on device'));
+    await saveLedgerItem({ ...failed, abandoned: true });
+    return 'abandoned';
+  });
+}
+
+/** Confirm uploads of workouts that the read window of the pass no longer reaches. */
+async function confirmOlderWorkouts(
+  platform: HealthPlatform,
+  readIds: ReadonlySet<string>,
+  { force, fullResync }: PassRequest,
+  generation: number,
+  result: SyncPassResult,
+): Promise<void> {
+  const due = (await loadSyncLedger()).filter(
+    (item) =>
+      item.kind === 'workout' &&
+      item.platform === platform &&
+      !readIds.has(item.id) &&
+      // `syncing` is an attempt that the app did not live to finish.
+      (item.status === 'pending' || (item.status === 'syncing' && item.refreshPending)) &&
+      (force || !isQueuedRecently(item)),
+  );
+  if (due.length === 0) return;
+
+  const lookbackDays = Math.max(...due.map((item) => retryLookbackDays(item.startedAt)));
+  const sessions = await readPlatformWorkouts({ lookbackDays });
+  const sessionById = new Map(sessions.map((s) => [workoutLedgerId(s.platformSessionId), s]));
+  const remotes = await fetchRemoteWorkoutsForMatch(lookbackDays);
+  for (const { id } of due) {
+    const session = sessionById.get(id);
+    const status = session
+      ? await syncWorkoutSession(session, remotes, force, generation, fullResync)
+      : await recordMissingWorkout(id, generation);
+    if (status === 'cancelled') {
+      result.signedOutMidPass = true;
+      return;
+    }
+    countWorkout(result, status);
   }
 }
 
@@ -615,18 +680,11 @@ async function performHealthSyncPass(
           );
         }
         const status = await syncWorkoutSession(session, remotes, force, generation, fullResync);
-        if (status === 'skipped') continue;
         if (status === 'cancelled') {
           result.signedOutMidPass = true;
           return result;
         }
-        result.workoutsAttempted += 1;
-        if (status === 'synced') result.workoutsSynced += 1;
-        else if (status === 'pending') result.workoutsPending += 1;
-        // An abandoned item is terminal and recorded on its own ledger row —
-        // it deliberately does not block watermark advancement (CW-463).
-        else if (status === 'abandoned') result.workoutsAbandoned += 1;
-        else result.workoutsFailed += 1;
+        countWorkout(result, status);
       }
       // Same rule as wellness: only advance once the read actually returned
       // sessions, not merely "nothing failed" — an empty read may just mean
@@ -640,6 +698,10 @@ async function performHealthSyncPass(
         isHealthSyncGenerationCurrent(generation)
       ) {
         await advanceWatermark('workout', platform, passEndedAt, rewindsBefore, generation);
+      }
+      if (platform) {
+        const readIds = new Set(sessions.map((s) => workoutLedgerId(s.platformSessionId)));
+        await confirmOlderWorkouts(platform, readIds, options, generation, result);
       }
     } catch (err) {
       result.workoutPassError = true;
