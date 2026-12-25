@@ -36,6 +36,9 @@ vi.mock('@/src/features/nutrition/useNutrition', async () => {
     useTodayNutritionQuery: () => ({ data: undefined, refetch: async () => undefined }),
   };
 });
+vi.mock('@/src/features/nutrition/useNutritionSettings', () => ({
+  useNutritionSettingsQuery: () => ({ data: undefined }),
+}));
 vi.mock('@/src/features/nutrition/BarcodeScannerModal', () => ({ BarcodeScannerModal: Nothing }));
 vi.mock('@/src/features/nutrition/PortionCalculatorModal', () => ({
   PortionCalculatorModal: Nothing,
@@ -179,5 +182,20 @@ describe('saving a meal', () => {
     expect(screen.queryByText(/^Save Meal for/)).toBeNull();
     fireEvent.click(screen.getByText('Quick Log'));
     expect(screen.getByText(/^Save Meal for/)).toBeTruthy();
+  });
+
+  it('confirms the day it was saved for, also after midnight', async () => {
+    vi.useFakeTimers({ toFake: ['Date', 'setInterval', 'clearInterval'] });
+    vi.setSystemTime(new Date(2026, 11, 24, 23, 59, 50));
+    let finish!: (value: unknown) => void;
+    api.logNutritionItem.mockReturnValue(new Promise((resolve) => (finish = resolve)));
+    show();
+    await act(async () => new Promise((resolve) => setTimeout(resolve, 10)));
+    fireEvent.change(screen.getByPlaceholderText(/Greek yogurt/), { target: { value: 'Apple' } });
+    fireEvent.click(screen.getByText(/^Save Meal for/));
+    await act(async () => vi.advanceTimersByTime(60_000));
+    await act(async () => finish({}));
+    expect(await screen.findByText('Apple is now part of yesterday.')).toBeTruthy();
+    vi.useRealTimers();
   });
 });

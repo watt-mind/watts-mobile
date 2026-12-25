@@ -5,6 +5,7 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 const api = vi.hoisted(() => ({
   fetchTodayNutrition: vi.fn(),
   quickAddHydration: vi.fn(async () => ({})),
+  patchNutritionNotes: vi.fn(async () => {}),
 }));
 const Nothing = vi.hoisted(() => () => null);
 
@@ -17,6 +18,9 @@ vi.mock('@/src/features/profile/useProfile', () => ({
 vi.mock('@/src/components/ActionSheet', () => ({ showActionSheet: vi.fn() }));
 vi.mock('@/src/components/Spinner', () => ({ Spinner: Nothing }));
 vi.mock('@/src/features/nutrition/api', () => api);
+vi.mock('@/src/features/nutrition/nutritionSettingsApi', () => ({
+  fetchNutritionSettings: async () => ({}),
+}));
 vi.mock('@/src/features/nutrition/EditNutritionItemSheet', () => ({
   EditNutritionItemSheet: Nothing,
 }));
@@ -84,4 +88,47 @@ it('takes day notes once the saved ones have arrived, and keeps what is typed', 
     await vi.advanceTimersByTimeAsync(1100);
   });
   expect(screen.getByDisplayValue('Breakfast, still hungry')).toBeTruthy();
+});
+
+it('adds water to the new day in the first seconds after midnight', async () => {
+  vi.setSystemTime(new Date(2026, 11, 24, 23, 59, 50));
+  show();
+  await act(() => vi.advanceTimersByTimeAsync(14_000));
+  fireEvent.click(screen.getByLabelText(/^Add 250.* hydration$/));
+  await act(() => vi.advanceTimersByTimeAsync(0));
+  expect(api.quickAddHydration).toHaveBeenLastCalledWith({ date: '2026-12-25', volumeMl: 250 });
+});
+
+it('keeps unsaved notes with their day when the next one starts', async () => {
+  show();
+  await act(() => vi.advanceTimersByTimeAsync(0));
+  fireEvent.change(screen.getByTestId('nutrition-day-notes-input'), {
+    target: { value: 'Hungry' },
+  });
+  await act(() => vi.advanceTimersByTimeAsync(2 * 60_000));
+  expect(screen.queryByDisplayValue('Hungry')).toBeNull();
+  fireEvent.click(screen.getByLabelText('Previous day'));
+  await act(() => vi.advanceTimersByTimeAsync(0));
+  expect(screen.getByDisplayValue('Hungry')).toBeTruthy();
+});
+
+it('confirms saved notes only while they are what the editor shows', async () => {
+  show();
+  await act(() => vi.advanceTimersByTimeAsync(0));
+  const type = (value: string) =>
+    fireEvent.change(screen.getByTestId('nutrition-day-notes-input'), { target: { value } });
+  let finish!: () => void;
+  api.patchNutritionNotes.mockReturnValueOnce(new Promise((resolve) => (finish = resolve)));
+  type('Hungry');
+  fireEvent.click(screen.getByText('Save notes'));
+  await act(() => vi.advanceTimersByTimeAsync(0));
+  type('Hungry after lunch');
+  await act(async () => finish());
+  await act(() => vi.advanceTimersByTimeAsync(100));
+  expect(screen.queryByText('Notes saved.')).toBeNull();
+  expect(screen.getByDisplayValue('Hungry after lunch')).toBeTruthy();
+
+  fireEvent.click(screen.getByText('Save notes'));
+  await act(() => vi.advanceTimersByTimeAsync(100));
+  expect(screen.getByText('Notes saved.')).toBeTruthy();
 });

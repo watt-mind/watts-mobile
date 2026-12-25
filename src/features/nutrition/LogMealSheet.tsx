@@ -62,6 +62,7 @@ import {
   type NutritionQuickLogForm,
 } from '@/src/features/nutrition/types';
 import { useLogNutritionItem, useTodayNutritionQuery } from '@/src/features/nutrition/useNutrition';
+import { useNutritionSettingsQuery } from '@/src/features/nutrition/useNutritionSettings';
 import { useSelectedDay } from '@/src/features/nutrition/useSelectedDay';
 import {
   deviceMediaLibraryPort,
@@ -84,6 +85,7 @@ import { usePhotoMealSettings } from '@/src/features/nutrition/usePhotoMealSetti
 import { KeepScreenOpen } from '@/src/features/nutrition/KeepScreenOpen';
 import { NutritionTargetsCard } from '@/src/features/nutrition/NutritionTargetsCard';
 import { hapticError, hapticLight, hapticSuccess } from '@/src/lib/haptics';
+import { parseDecimal } from '@/src/lib/parseDecimal';
 import { SheetKeyboardView } from '@/src/components/SheetKeyboardView';
 import { useKeyboardOverlap } from '@/src/hooks/useKeyboardOverlap';
 import { useReduceMotion } from '@/src/hooks/useReduceMotion';
@@ -104,9 +106,9 @@ const MEAL_ICONS: Record<MealSlot, { label: string; icon: string }> = {
 };
 
 function MacroRatioBar({ form }: { form: NutritionQuickLogForm }) {
-  const carbs = parseFloat(form.carbs) || 0;
-  const protein = parseFloat(form.protein) || 0;
-  const fat = parseFloat(form.fat) || 0;
+  const carbs = parseDecimal(form.carbs) ?? 0;
+  const protein = parseDecimal(form.protein) ?? 0;
+  const fat = parseDecimal(form.fat) ?? 0;
 
   const carbsCal = carbs * 4;
   const proteinCal = protein * 4;
@@ -204,6 +206,8 @@ type CapturedPhoto = {
 };
 
 type LoggedMealSnapshot = {
+  /** The day it was saved for. The sheet can move on to the next one at midnight. */
+  date: string;
   name: string;
   photoUri: string | null;
   coachInsight: string | null;
@@ -400,14 +404,12 @@ function SuccessContributionTile({
 function LoggedMealSuccess({
   meal,
   day,
-  selectedDateYmd,
   isRefreshing,
   onDone,
   onLogAnother,
 }: {
   meal: LoggedMealSnapshot;
   day: ReturnType<typeof useTodayNutritionQuery>['data'];
-  selectedDateYmd: string;
   isRefreshing: boolean;
   onDone: () => void;
   onLogAnother: () => void;
@@ -462,7 +464,7 @@ function LoggedMealSuccess({
           <Text className="mt-3 text-center text-sm text-text-muted">
             {t('{name} is now part of {saveMealDateLabel}.', {
               name: meal.name || t('Your meal'),
-              saveMealDateLabel: saveMealDateLabel(selectedDateYmd).toLowerCase(),
+              saveMealDateLabel: saveMealDateLabel(meal.date).toLowerCase(),
             })}
           </Text>
         </Animated.View>
@@ -513,7 +515,7 @@ function LoggedMealSuccess({
           day={day}
           isLoading={isRefreshing && !day}
           showHydration
-          selectedDate={selectedDateYmd}
+          selectedDate={meal.date}
           showDateHeader
         />
       </View>
@@ -560,6 +562,7 @@ export function LogMealSheet({
   const {
     today,
     selectedDay: selectedDateYmd,
+    dayOfChange,
     showPreviousDay,
     showNextDay,
     showToday,
@@ -599,8 +602,11 @@ export function LogMealSheet({
   const [modalStage, setModalStage] = useState<NutritionModalStage>('sheet');
   const [selectedSearchItem, setSelectedSearchItem] = useState<FoodItemResult | null>(null);
 
-  const nutritionQuery = useTodayNutritionQuery(selectedDateYmd, {
+  const nutritionQuery = useTodayNutritionQuery(loggedMeal?.date ?? selectedDateYmd, {
     enabled: visible,
+  });
+  const settingsQuery = useNutritionSettingsQuery({
+    enabled: visible && selectedDateYmd !== today,
   });
   const { data: dayNutrition, isLoading: isNutritionLoading, isFetching } = nutritionQuery;
 
@@ -797,9 +803,10 @@ export function LogMealSheet({
     setMode('compose');
   };
 
-  const enterLogged = async (mealName: string) => {
+  const enterLogged = async (mealName: string, date: string) => {
     photoRequestRef.current += 1;
     setLoggedMeal({
+      date,
       name: mealName.trim(),
       // A photo whose analysis failed is not of this meal.
       photoUri: mode === 'review' ? (capturedPhoto?.uri ?? null) : null,
@@ -844,16 +851,22 @@ export function LogMealSheet({
     }
     setError(null);
     const mealName = form.name;
+    const date = dayOfChange();
     savingRef.current = true;
     try {
-      await logMutation.mutateAsync(toNutritionUploadPayload(form, selectedDateYmd));
+      await logMutation.mutateAsync(
+        toNutritionUploadPayload(form, date, new Date(), {
+          windows: dayNutrition?.fuelingPlan?.windows,
+          mealPattern: settingsQuery.data?.mealPattern,
+        }),
+      );
 
       // Same parsing as the upload above (CW-519) — raw Number() dropped comma decimals.
       const updatedHistory = await saveMealToHistory(toMealHistoryEntry(form));
       setHistoryItems(updatedHistory);
 
       savingRef.current = false;
-      await enterLogged(mealName);
+      await enterLogged(mealName, date);
     } catch (err) {
       savingRef.current = false;
       hapticError();
@@ -1160,7 +1173,6 @@ export function LogMealSheet({
           <LoggedMealSuccess
             meal={loggedMeal}
             day={dayNutrition}
-            selectedDateYmd={selectedDateYmd}
             isRefreshing={isFetching}
             onDone={handleClose}
             onLogAnother={handleLogAnother}

@@ -19,6 +19,8 @@ export function useSelectedDay() {
   return {
     today,
     selectedDay,
+    /** The day a change belongs to. `today` can lag behind the clock for some seconds. */
+    dayOfChange: () => pickedDay ?? localDateYmd(),
     showPreviousDay: () => step(-1),
     showNextDay: () => step(1),
     showToday: () => setPickedDay(null),

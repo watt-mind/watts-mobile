@@ -154,7 +154,6 @@ export function matchesMealToWindow(
   // Meals locked before windows had stable keys stored the bare type. Those can only have referred
   // to the first window of that type on the day, so match them there and nowhere else.
   if (mealType === windowType && key === `${windowType}#1`) return true;
-  if (windowType === 'DAILY_BASE' && mealType === 'DAILY_BASE') return true;
 
   return false;
 }
@@ -271,10 +270,15 @@ function windowsForDay(
         (raw): raw is Record<string, unknown> => raw != null && typeof raw === 'object',
       )
     : [];
+  const assigned = new Set<NutritionPlanMealApi>();
   const summaryWindows = rawWindows.map((window, index): NutritionPlanWindowView => {
     const type = String(window.type ?? 'MEAL');
     const slotName = slotNameFromWindow(window) || null;
-    const matching = dayMeals.find((meal) => matchesMealToWindow(meal, window, rawWindows));
+    // Windows can share a key, for example two slots of the same name. A meal is eaten once.
+    const matching = dayMeals.find(
+      (meal) => !assigned.has(meal) && matchesMealToWindow(meal, window, rawWindows),
+    );
+    if (matching) assigned.add(matching);
     const fromMeal = matching ? targetsFromMeal(matching) : null;
     const targets = {
       carbs: fromMeal?.carbs || asNumber(window.targetCarbs),
@@ -328,7 +332,9 @@ function windowsForDay(
 
   // Compared with the raw windows: only those carry the sessions they belong to.
   const unmatched = dayMeals.filter(
-    (meal) => !rawWindows.some((window) => matchesMealToWindow(meal, window, rawWindows)),
+    (meal) =>
+      mealHasSelection(meal) &&
+      !rawWindows.some((window) => matchesMealToWindow(meal, window, rawWindows)),
   );
   return [...summaryWindows, ...unmatched.map(windowFromMeal)].sort(compareWindows);
 }
