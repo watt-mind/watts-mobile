@@ -35,6 +35,8 @@ export type PendingChatApproval = {
 };
 
 export type ChatMessageMetadata = {
+  /** Set by the app: approvals of this message that already have an answer. */
+  answeredApprovalIds?: string[];
   turnId?: string | null;
   turnStatus?: string | null;
   turnFailureReason?: string | null;

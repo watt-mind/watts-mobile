@@ -51,6 +51,43 @@ describe('mapMessages', () => {
     expect(messageText(hydrated[1])).toBe('Hi there');
   });
 
+  it.each([
+    { type: 'tool-approval-response', toolCallId: 'call-1', approvalId: 'call-1', approved: true },
+    { type: 'tool-result', toolCallId: 'call-1', result: { success: true } },
+  ])('asks only for approvals without an answer when a chat is reopened ($type)', (answer) => {
+    const draft = (toolCallId: string) => ({
+      type: 'tool-create_planned_workout',
+      toolCallId,
+      state: 'approval-requested',
+      input: { title: 'Easy ride' },
+      approval: { id: toolCallId },
+    });
+    const pending = (toolCallId: string) => ({
+      toolCallId,
+      toolName: 'create_planned_workout',
+      args: { title: 'Easy ride' },
+    });
+    const stored = [
+      {
+        id: 'a1',
+        role: 'assistant',
+        content: 'Shall I add these?',
+        parts: [draft('call-1'), draft('call-2'), { type: 'text', text: 'Shall I add these?' }],
+        metadata: { pendingApprovals: [pending('call-1'), pending('call-2')] },
+      },
+    ];
+    const openIds = (messages: CoachUIMessage[]) =>
+      extractPendingApprovals(messages[0]!).map((approval) => approval.toolCallId);
+
+    const open = hydrateCoachMessages(stored);
+    expect(openIds(open)).toEqual(['call-1', 'call-2']);
+
+    const reloaded = hydrateCoachMessages([...stored, { id: 't1', role: 'tool', parts: [answer] }]);
+    expect(openIds(reloaded)).toEqual(['call-2']);
+    expect(openIds(mergeLoadedMessages(open, reloaded))).toEqual(['call-2']);
+    expect(messageText(reloaded[0])).toBe('Shall I add these?');
+  });
+
   it('applies assistant text deltas without losing prior text', () => {
     const initial: CoachUIMessage[] = [
       {
