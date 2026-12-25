@@ -104,6 +104,29 @@ export function defaultSelectedGoalId(
   return goalIds[0] ?? null;
 }
 
+/** What the form needs to generate a saved draft again: the settings that the draft was made with. */
+export function settingsOfDraft(plan: PlanInitializeResult['plan']) {
+  const blocks = plan?.blocks ?? [];
+  const weeks = blocks.flatMap((block) => block.weeks ?? []);
+  // The server keeps the volume only in the weeks: loading weeks have all of it, others a part.
+  const loading = weeks.filter((week) => !week.isRecovery);
+  const minutes = Math.max(0, ...loading.map((week) => week.volumeTargetMinutes ?? 0));
+  const sports = Array.isArray(plan?.activityTypes)
+    ? plan.activityTypes.filter((sport): sport is string => typeof sport === 'string')
+    : [];
+  return {
+    goalId: plan?.goalId ?? null,
+    endYmd: localDateKey(plan?.targetDate),
+    durationWeeks: weeks.length > 0 ? clampDurationWeeks(weeks.length) : null,
+    volumeHours: minutes > 0 ? clampVolumeHours(minutes / 60) : null,
+    sports: sports.length > 0 ? sports : null,
+    strategy: PLAN_STRATEGY_OPTIONS.find(({ id }) => id === plan?.strategy)?.id ?? null,
+    recoveryRhythm: plan?.recoveryRhythm ?? null,
+    startingPhase: STARTING_PHASE_OPTIONS.find(({ id }) => id === blocks[0]?.type)?.id ?? null,
+    customInstructions: plan?.customInstructions ?? '',
+  };
+}
+
 export function mapPhaseGlance(
   blocks: NonNullable<PlanInitializeResult['plan']>['blocks'] | undefined,
 ): PhaseGlance[] {

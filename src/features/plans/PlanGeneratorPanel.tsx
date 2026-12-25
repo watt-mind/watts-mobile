@@ -55,6 +55,7 @@ import {
   recommendStrategy,
   RECOVERY_RHYTHM_OPTIONS,
   resolvePlanEndDateYmd,
+  settingsOfDraft,
   STARTING_PHASE_OPTIONS,
   trainingDaysOf,
   VOLUME_HOUR_CHIPS,
@@ -299,7 +300,9 @@ export function PlanGeneratorPanel({
   const [customInstructions, setCustomInstructions] = useState('');
   const [strategyRationale, setStrategyRationale] = useState<string | null>(null);
   const [startYmd, setStartYmd] = useState(() => localDateYmd());
-  const [preferDurationEnd, setPreferDurationEnd] = useState(false);
+  /** Null until the athlete chooses; then a resumed draft keeps its own end. */
+  const [preferDurationEnd, setPreferDurationEnd] = useState<boolean | null>(null);
+  const [resumedEndYmd, setResumedEndYmd] = useState<string | null>(null);
   const [durationWeeks, setDurationWeeks] = useState(12);
   const [phase, setPhase] = useState<'form' | 'working' | 'preview'>('form');
   const [formStep, setFormStep] = useState<FormStep>('goal');
@@ -360,8 +363,9 @@ export function PlanGeneratorPanel({
     [goals, selectedGoalId],
   );
 
-  const endMode: PlanEndMode = selectedGoal?.planEndDateKey
-    ? preferDurationEnd
+  const goalEndYmd = selectedGoal?.planEndDateKey;
+  const endMode: PlanEndMode = goalEndYmd
+    ? (preferDurationEnd ?? (resumedEndYmd != null && resumedEndYmd !== goalEndYmd))
       ? 'duration'
       : 'goal'
     : 'duration';
@@ -610,8 +614,24 @@ export function PlanGeneratorPanel({
 
   const resumeDraft = (result: PlanInitializeResult) => {
     const start = localDateKey(result.plan?.startDate);
+    const startsOn = start && start > localDateYmd() ? start : localDateYmd();
     setLastFailure(null);
-    showPlan(result, start && start > localDateYmd() ? start : localDateYmd());
+    // The form may be used to change this plan, so it has to start from the settings of the plan.
+    const settings = settingsOfDraft(result.plan);
+    setSelectedGoalIdOverride(settings.goalId);
+    setDayChanges({});
+    setStartYmd(startsOn);
+    setPreferDurationEnd(null);
+    setResumedEndYmd(settings.endYmd);
+    if (settings.durationWeeks) setDurationWeeks(settings.durationWeeks);
+    if (settings.volumeHours) setVolumeHours(settings.volumeHours);
+    if (settings.sports) setSports(settings.sports);
+    if (settings.strategy) setStrategy(settings.strategy);
+    setStrategyRationale(null);
+    if (settings.recoveryRhythm) setRecoveryRhythm(settings.recoveryRhythm);
+    if (settings.startingPhase) setStartingPhase(settings.startingPhase);
+    setCustomInstructions(settings.customInstructions);
+    showPlan(result, startsOn);
     setPhase('preview');
   };
 
