@@ -2461,5 +2461,15 @@
   "✓ Added {fluid} to today's total": "✓ {fluid} hozzáadva a mai összeghez",
   "✓ Goal Reached": "✓ Cél teljesítve",
   "✓ Measurement Saved": "✓ Mérés mentve",
-  "✨ Suggest AI meal": "✨ AI-ételjavaslat"
+  "✨ Suggest AI meal": "✨ AI-ételjavaslat",
+  "No Fitness": "Csökkenő fittség",
+  "Productive": "Fejlődés",
+  "Cautionary": "Óvatosan",
+  "Overreaching": "Túlterhelés",
+  "Resting too long; fitness declining": "Túl hosszú pihenő; csökken a fittség",
+  "Fresh and ready to race; peak form": "Friss és versenyre kész; csúcsforma",
+  "Neutral zone; maintaining fitness": "Semleges zóna; a fittség szinten marad",
+  "Optimal training zone; building fitness": "Optimális edzészóna; nő a fittség",
+  "High fatigue; injury risk increasing": "Nagy fáradtság; nő a sérülésveszély",
+  "Severe fatigue; rest needed immediately": "Nagyon nagy fáradtság; azonnal pihenj"
 }

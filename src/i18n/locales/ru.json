@@ -2523,5 +2523,15 @@
   "✓ Added {fluid} to today's total": "✓ Добавлено за сегодня: {fluid}",
   "✓ Goal Reached": "✓ Цель достигнута",
   "✓ Measurement Saved": "✓ Замер сохранён",
-  "✨ Suggest AI meal": "✨ Предложить блюдо от ИИ"
+  "✨ Suggest AI meal": "✨ Предложить блюдо от ИИ",
+  "No Fitness": "Спад тренированности",
+  "Productive": "Продуктивно",
+  "Cautionary": "Осторожно",
+  "Overreaching": "Перегрузка",
+  "Resting too long; fitness declining": "Слишком долгий отдых; тренированность снижается",
+  "Fresh and ready to race; peak form": "Вы отдохнули и готовы к гонке; пик формы",
+  "Neutral zone; maintaining fitness": "Нейтральная зона; тренированность сохраняется",
+  "Optimal training zone; building fitness": "Оптимальная зона тренировок; тренированность растёт",
+  "High fatigue; injury risk increasing": "Высокая усталость; риск травмы растёт",
+  "Severe fatigue; rest needed immediately": "Очень сильная усталость; немедленно отдохните"
 }

@@ -2430,5 +2430,15 @@
   "✓ Added {fluid} to today's total": "✓ 今日の合計に{fluid}を追加しました",
   "✓ Goal Reached": "✓ 目標達成",
   "✓ Measurement Saved": "✓ 測定値を保存しました",
-  "✨ Suggest AI meal": "✨ AIに食事を提案してもらう"
+  "✨ Suggest AI meal": "✨ AIに食事を提案してもらう",
+  "No Fitness": "フィットネス低下",
+  "Productive": "向上中",
+  "Cautionary": "注意",
+  "Overreaching": "過負荷",
+  "Resting too long; fitness declining": "休みすぎです。フィットネスが低下しています",
+  "Fresh and ready to race; peak form": "疲れがなくレースに最適な状態です",
+  "Neutral zone; maintaining fitness": "ニュートラルゾーン。フィットネスを維持しています",
+  "Optimal training zone; building fitness": "最適なトレーニングゾーン。フィットネスが向上しています",
+  "High fatigue; injury risk increasing": "疲労が高く、けがのリスクが上がっています",
+  "Severe fatigue; rest needed immediately": "疲労が非常に高い状態です。すぐに休みましょう"
 }

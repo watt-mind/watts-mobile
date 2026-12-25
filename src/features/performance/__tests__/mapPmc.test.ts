@@ -1,4 +1,6 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
+
+import { activateLocale } from '@/src/i18n';
 
 import {
   calculateLoadTrend,
@@ -37,6 +39,29 @@ describe('mapPmcPayload', () => {
     const chart = mapPmcChartSeries(payload.data);
     expect(chart.series.map((s) => s.key)).toEqual(['ctl', 'atl', 'tsb']);
     expect(chart.series[0]?.points).toHaveLength(2);
+  });
+});
+
+describe('form status from the server', () => {
+  afterEach(() => activateLocale('en', 'en-US'));
+
+  it('shows in the reader’s language', () => {
+    activateLocale('de', 'de-DE');
+    const { summary } = mapPmcPayload({
+      summary: {
+        formStatus: 'Productive',
+        formDescription: 'Optimal training zone; building fitness',
+      },
+    });
+    expect(summary.formStatus).toBe('Produktiv');
+    expect(summary.formDescription).toBe('Optimaler Trainingsbereich; Fitness steigt');
+  });
+
+  it('keeps a status it does not know', () => {
+    activateLocale('de', 'de-DE');
+    expect(mapPmcPayload({ summary: { formStatus: 'New status' } }).summary.formStatus).toBe(
+      'New status',
+    );
   });
 });
 

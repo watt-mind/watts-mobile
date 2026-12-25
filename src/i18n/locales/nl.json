@@ -2461,5 +2461,15 @@
   "✓ Added {fluid} to today's total": "✓ {fluid} toegevoegd aan het totaal van vandaag",
   "✓ Goal Reached": "✓ Doel bereikt",
   "✓ Measurement Saved": "✓ Meting opgeslagen",
-  "✨ Suggest AI meal": "✨ AI-maaltijd voorstellen"
+  "✨ Suggest AI meal": "✨ AI-maaltijd voorstellen",
+  "No Fitness": "Dalende fitheid",
+  "Productive": "Productief",
+  "Cautionary": "Voorzichtig",
+  "Overreaching": "Overbelasting",
+  "Resting too long; fitness declining": "Te lang gerust; fitheid daalt",
+  "Fresh and ready to race; peak form": "Fris en klaar om te racen; topvorm",
+  "Neutral zone; maintaining fitness": "Neutrale zone; fitheid blijft gelijk",
+  "Optimal training zone; building fitness": "Optimale trainingszone; fitheid stijgt",
+  "High fatigue; injury risk increasing": "Hoge vermoeidheid; meer kans op blessures",
+  "Severe fatigue; rest needed immediately": "Extreme vermoeidheid; neem direct rust"
 }

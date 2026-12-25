@@ -10,7 +10,7 @@ import type { RecoveryContextItem } from '@/src/features/recovery/types';
 import { WellnessOverviewSheet } from '@/src/features/wellness/WellnessOverviewSheet';
 import { localDateYmd } from '@/src/lib/date';
 import { useThemeColors } from '@/src/theme/useThemeColors';
-import { t, tn } from '@/src/i18n';
+import { localizeDecimal, t, tn } from '@/src/i18n';
 import { useLargeText } from '@/src/hooks/useLargeText';
 
 function staleCaption(
@@ -132,7 +132,7 @@ export function WellnessSection({
     );
   }
 
-  const sleepVal = profile?.recentSleep != null ? profile.recentSleep.toFixed(1) : null;
+  const sleepVal = profile?.recentSleep != null ? localizeDecimal(profile.recentSleep.toFixed(1)) : null;
   const hrvVal = profile?.recentHRV ?? null;
   const rhrVal = profile?.restingHr ?? null;
   const hasAnyMetric = sleepVal != null || hrvVal != null || rhrVal != null;

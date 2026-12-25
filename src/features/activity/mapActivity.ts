@@ -37,7 +37,7 @@ import {
   type ZoneProfileSnapshot,
 } from './structureIntensity';
 import { mpsToPaceLabel } from '@/src/lib/pace';
-import { dateLocale, t, tTerm, tn } from '@/src/i18n';
+import { localizeDecimal, dateLocale, t, tTerm, tn } from '@/src/i18n';
 
 export type { ChartTargetRefs, StructureChartBlock };
 export {
@@ -229,7 +229,7 @@ export function activityDetailQueryKey(
 
 /** "3.2 km" / "2.0 mi" — one decimal, matching the climb ledger. */
 export function formatClimbDistanceKm(km: number, units: DistanceDisplayUnits): string {
-  return `${kmToDisplayDistance(km, units).toFixed(1)} ${distanceUnitLabel(units)}`;
+  return `${localizeDecimal(kmToDisplayDistance(km, units).toFixed(1))} ${distanceUnitLabel(units)}`;
 }
 
 /** "412 m" / "1,352 ft". */
@@ -243,7 +243,7 @@ export function formatAxisDistanceKm(
   units: DistanceDisplayUnits,
   digits: number,
 ): string {
-  return `${kmToDisplayDistance(km, units).toFixed(digits)} ${distanceUnitLabel(units)}`;
+  return `${localizeDecimal(kmToDisplayDistance(km, units).toFixed(digits))} ${distanceUnitLabel(units)}`;
 }
 
 /** Bare axis number in the display unit, no unit suffix ("1352"). */
@@ -253,7 +253,7 @@ export function formatAltitudeAxisM(meters: number, units: DistanceDisplayUnits)
 
 /** "18.5°C" / "65.3°F". */
 export function formatTemperatureC(celsius: number, units: TemperatureDisplayUnits): string {
-  return `${celsiusToDisplayTemperature(celsius, units).toFixed(1)}${temperatureUnitLabel(units)}`;
+  return `${localizeDecimal(celsiusToDisplayTemperature(celsius, units).toFixed(1))}${temperatureUnitLabel(units)}`;
 }
 
 /** Screen-reader form: "18.5 degrees Celsius" / "65.3 degrees Fahrenheit". */

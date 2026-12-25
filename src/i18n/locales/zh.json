@@ -2430,5 +2430,15 @@
   "✓ Added {fluid} to today's total": "✓ 已将 {fluid} 计入今日总量",
   "✓ Goal Reached": "✓ 目标达成",
   "✓ Measurement Saved": "✓ 测量已保存",
-  "✨ Suggest AI meal": "✨ AI 推荐餐食"
+  "✨ Suggest AI meal": "✨ AI 推荐餐食",
+  "No Fitness": "体能下降",
+  "Productive": "高效提升",
+  "Cautionary": "注意",
+  "Overreaching": "过度负荷",
+  "Resting too long; fitness declining": "休息过久，体能正在下降",
+  "Fresh and ready to race; peak form": "精力充沛，适合比赛，处于巅峰状态",
+  "Neutral zone; maintaining fitness": "中性区间，体能保持稳定",
+  "Optimal training zone; building fitness": "最佳训练区间，体能正在提升",
+  "High fatigue; injury risk increasing": "疲劳较高，受伤风险上升",
+  "Severe fatigue; rest needed immediately": "严重疲劳，需要立即休息"
 }

@@ -2461,5 +2461,15 @@
   "✓ Added {fluid} to today's total": "✓ {fluid} zur Tagesmenge hinzugefügt",
   "✓ Goal Reached": "✓ Ziel erreicht",
   "✓ Measurement Saved": "✓ Messung gespeichert",
-  "✨ Suggest AI meal": "✨ KI-Mahlzeit vorschlagen"
+  "✨ Suggest AI meal": "✨ KI-Mahlzeit vorschlagen",
+  "No Fitness": "Kaum Fitness",
+  "Productive": "Produktiv",
+  "Cautionary": "Vorsicht",
+  "Overreaching": "Überlastung",
+  "Resting too long; fitness declining": "Zu lange Pause; Fitness sinkt",
+  "Fresh and ready to race; peak form": "Frisch und bereit fürs Rennen; Topform",
+  "Neutral zone; maintaining fitness": "Neutraler Bereich; Fitness bleibt erhalten",
+  "Optimal training zone; building fitness": "Optimaler Trainingsbereich; Fitness steigt",
+  "High fatigue; injury risk increasing": "Hohe Ermüdung; Verletzungsrisiko steigt",
+  "Severe fatigue; rest needed immediately": "Sehr starke Ermüdung; sofort ausruhen"
 }
