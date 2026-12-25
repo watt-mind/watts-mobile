@@ -24,9 +24,19 @@ shoot() {
   echo "$1 never settled"
 }
 
+# Starts the app from Metro and waits until it asks the stub who is signed in.
 restart_app() {
+  local before after
+  before=$(grep -c userinfo "$out/stub.log")
   xcrun simctl terminate "$udid" "$bundle" 2>/dev/null
-  xcrun simctl launch "$udid" "$bundle"
+  xcrun simctl openurl "$udid" \
+    'exp+coach-watts-app://expo-development-client/?url=http%3A%2F%2F127.0.0.1%3A8081'
+  for _ in $(seq 90); do
+    after=$(grep -c userinfo "$out/stub.log")
+    [ "$after" -gt "$before" ] && return
+    sleep 2
+  done
+  echo 'the app never reached the stub'
 }
 
 xcrun simctl io "$udid" enumerate | tee "$out/displays.txt"
