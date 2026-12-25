@@ -72,7 +72,7 @@ jobs:
         env:
           MAESTRO_VERSION: 2.14.0
 
-      - name: Take screenshots on the iPhone Duo
+      - name: Take screenshots on an iPhone 17
         timeout-minutes: 60
         env:
           MAESTRO_CLI_NO_ANALYTICS: '1'
@@ -88,7 +88,7 @@ jobs:
           CI=1 pnpm exec expo start --dev-client --localhost > shots/metro.log 2>&1 &
           node .github/duo-check/stub-api.mjs > shots/stub.log 2>&1 &
           xcrun simctl list devices available
-          udid=$(xcrun simctl list devices available | grep 'iPhone Duo' | grep -oE '[0-9A-F-]{36}' | head -1)
+          udid=$(xcrun simctl list devices available | grep 'iPhone 17 (' | grep -oE '[0-9A-F-]{36}' | head -1)
           xcrun simctl boot "$udid"
           xcrun simctl bootstatus "$udid" -b
           for scheme in coachwatts exp+coach-watts-app; do
@@ -99,12 +99,63 @@ jobs:
           # The first bundle takes minutes, longer than the app waits for it.
           curl -s --retry 60 --retry-delay 2 --retry-connrefused -o /dev/null -w 'bundle %{http_code}\n' \
             'http://127.0.0.1:8081/index.bundle?platform=ios&dev=true'
-          .github/duo-check/shoot.sh "$udid" shots
+          .github/duo-check/phone.sh "$udid" shots
           cp ~/Library/Logs/DiagnosticReports/*.ips shots/ 2>/dev/null || true
 
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: duo-shots
+          name: iphone-shots
+          path: shots
+          retention-days: 7
+
+  android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    env:
+      SENTRY_DISABLE_AUTO_UPLOAD: 'true'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v4.2.2
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v4.2.0
+        with:
+          node-version: 22
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          version: 10.28.0
+      - run: pnpm install --frozen-lockfile
+
+      - name: Build the release and the development app
+        run: |
+          export JAVA_HOME="$JAVA_HOME_17_X64"
+          pnpm exec expo prebuild --platform android
+          mkdir -p apks
+          cd android
+          ./gradlew assembleRelease -PreactNativeArchitectures=x86_64 --no-daemon --console=plain
+          cp app/build/outputs/apk/release/app-release.apk ../apks/release.apk
+          ./gradlew assembleDebug -PreactNativeArchitectures=x86_64 --no-daemon --console=plain
+          cp app/build/outputs/apk/debug/app-debug.apk ../apks/debug.apk
+
+      - name: Take screenshots on the Android emulator
+        timeout-minutes: 45
+        env:
+          EXPO_PUBLIC_E2E_AUTH: '1'
+          EXPO_PUBLIC_E2E_INSTANCE_URL: http://127.0.0.1:3199
+          EXPO_PUBLIC_E2E_ACCESS_TOKEN: stub-token
+          EXPO_PUBLIC_OAUTH_CLIENT_ID: e2e00000-0000-4000-8000-000000000001
+        run: |
+          mkdir -p shots
+          sudo chmod 666 /dev/kvm
+          sed -i 's/Notifications.requestPermissionsAsync()/Notifications.getPermissionsAsync()/' \
+            src/features/notifications/pushToken.ts
+          CI=1 pnpm exec expo start --dev-client --localhost > shots/metro.log 2>&1 &
+          node .github/duo-check/stub-api.mjs > shots/stub.log 2>&1 &
+          .github/duo-check/android.sh shots
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: android-shots
           path: shots
           retention-days: 7
