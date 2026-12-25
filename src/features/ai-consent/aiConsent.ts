@@ -1,5 +1,10 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
+import {
+  assertAuthSessionCurrent,
+  getAuthSessionGeneration,
+} from '@/src/auth/authSessionGeneration';
+
 import { fetchAccountAiConsent, saveAccountAiConsent } from './aiConsentApi';
 
 /**
@@ -53,7 +58,22 @@ export function getAiConsentState(identity: string | null): AiConsentState {
 async function storeLocally(identity: string, granted: boolean): Promise<void> {
   if (granted) await AsyncStorage.setItem(storageKey(identity), String(AI_CONSENT_VERSION));
   else await AsyncStorage.removeItem(storageKey(identity));
+}
+
+/** What was answered since the start counts more than storage, where saving it may have failed. */
+async function isGranted(identity: string): Promise<boolean> {
+  const state = getAiConsentState(identity);
+  return state === 'unknown' ? isGrantStored(identity) : state === 'granted';
+}
+
+/** The account's own answer holds even when this device can't save it; the next lookup tries again. */
+async function followAccount(identity: string, granted: boolean): Promise<void> {
   setState(identity, granted ? 'granted' : 'missing');
+  try {
+    await storeLocally(identity, granted);
+  } catch (error) {
+    console.warn('Could not save the AI permission on this device', error);
+  }
 }
 
 /** Counts answers given here, so an older lookup can't undo one. */
@@ -81,32 +101,38 @@ export async function loadAiConsent(
  * is the signed-in account.
  */
 export async function syncAiConsent(identity: string): Promise<void> {
+  const session = getAuthSessionGeneration();
   const answersBefore = answers;
   const account = await fetchAccountAiConsent();
   if (answers !== answersBefore) return;
-  const grantedHere = await isGrantStored(identity);
+  const grantedHere = await isGranted(identity);
   if (answers !== answersBefore) return;
+  assertAuthSessionCurrent(session);
 
-  if (account?.granted === false) return storeLocally(identity, false);
+  if (account?.granted === false) return followAccount(identity, false);
   if (account?.granted === true && account.version === String(AI_CONSENT_VERSION)) {
-    return storeLocally(identity, true);
+    return followAccount(identity, true);
   }
   setState(identity, grantedHere ? 'granted' : 'missing');
   // Agreed here before the account could store it.
   if (account && grantedHere) await saveAccountAiConsent(true, String(AI_CONSENT_VERSION));
 }
 
+/** Call only while `identity` is the signed-in account: the answer goes to that account. */
 export async function grantAiConsent(identity: string): Promise<void> {
+  const session = getAuthSessionGeneration();
   answers += 1;
   await saveAccountAiConsent(true, String(AI_CONSENT_VERSION));
+  assertAuthSessionCurrent(session);
   await storeLocally(identity, true);
+  setState(identity, 'granted');
 }
 
 /** The account comes first: if that fails, the athlete must still be able to try again. */
 export async function withdrawAiConsent(identity: string): Promise<void> {
   answers += 1;
   await saveAccountAiConsent(false, String(AI_CONSENT_VERSION));
-  await storeLocally(identity, false);
+  await followAccount(identity, false);
 }
 
 export async function rememberIdentity(identity: string): Promise<void> {
@@ -138,15 +164,15 @@ export async function loadLastIdentity(instanceUrl: string): Promise<string | nu
 export async function isCurrentAccountGranted(): Promise<boolean> {
   try {
     const identity = await AsyncStorage.getItem(LAST_IDENTITY_KEY);
-    if (identity === null || !(await isGrantStored(identity))) return false;
+    if (identity === null || !(await isGranted(identity))) return false;
     const answersBefore = answers;
     const account = await fetchAccountAiConsent();
     // Someone else may have signed in, or answered here, while the account was asked.
     if ((await AsyncStorage.getItem(LAST_IDENTITY_KEY)) !== identity) return false;
     if (account?.granted === false && answers === answersBefore) {
-      await storeLocally(identity, false);
+      await followAccount(identity, false);
     }
-    return await isGrantStored(identity);
+    return await isGranted(identity);
   } catch {
     return false;
   }

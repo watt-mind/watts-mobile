@@ -34,7 +34,15 @@ export default function SportProfileEditorScreen() {
   const params = useLocalSearchParams<{ id?: string }>();
   const profileId = typeof params.id === 'string' ? decodeURIComponent(params.id) : '';
   const { instanceUrl } = useAuth();
-  const { data: profiles, isLoading, isError, error, refetch } = useSportProfilesQuery();
+  const {
+    data: profiles,
+    isLoading,
+    isPaused,
+    isError,
+    error,
+    failureReason,
+    refetch,
+  } = useSportProfilesQuery();
   const { containerRef, overlap } = useKeyboardOverlap();
 
   const profile = useMemo(
@@ -49,10 +57,10 @@ export default function SportProfileEditorScreen() {
       <Stack.Screen options={{ title, headerShown: true }} />
       {isLoading && !profiles ? (
         <DetailSkeleton />
-      ) : isError && !profiles ? (
+      ) : (isError || isPaused) && !profiles ? (
         <View className="content-column flex-1 bg-surface px-6 pt-6">
           <Text className="text-danger">
-            {friendlyError(error, t('Failed to load sport profiles'))}
+            {friendlyError(error ?? failureReason, t('Failed to load sport profiles'))}
           </Text>
           <Pressable
             accessibilityRole="button"

@@ -34,7 +34,8 @@ export default function ActivationGoalScreen() {
             onCreated={async (goal) => {
               trackActivationEvent('activation_goal_created', { type: String(goal.type) });
               await advance({ mobileActivationStep: 'plan', primaryGoalId: goal.id });
-              router.replace('/(activation)/plan');
+              // Back to the plan step when it is open below, for another goal.
+              router.dismissTo('/(activation)/plan');
             }}
           />
         </ScrollView>

@@ -5,6 +5,7 @@ import { useCallback, useEffect, useRef } from 'react';
 import { AppState, Platform, type AppStateStatus } from 'react-native';
 
 import { useAuth } from '@/src/auth/AuthContext';
+import { activationIdentity } from '@/src/features/activation/connectLater';
 
 import { invalidateQueriesForPush } from './invalidateFromPush';
 import {
@@ -62,38 +63,43 @@ function navigateFromPushData(data: Record<string, unknown> | undefined, isAuthe
 }
 
 export function PushNotificationsBootstrap() {
-  const { status } = useAuth();
+  const { status, instanceUrl, user } = useAuth();
+  // Null after a start without a connection, until the server says who is signed in.
+  const identity = activationIdentity(instanceUrl, user);
   const queryClient = useQueryClient();
   const handledResponseIds = useRef(new Set<string>());
   const lastRegistrationStateRef = useRef<'failed' | 'skipped' | 'succeeded' | null>(null);
   const registrationInFlightRef = useRef(false);
   const unreadCount = useUnreadNotificationsCount();
 
-  const attemptPushRegistration = useCallback((cancelledRef: { current: boolean }) => {
-    if (registrationInFlightRef.current) return;
-    registrationInFlightRef.current = true;
-    void (async () => {
-      try {
-        // A removal that failed at the last sign-out comes first: registering reclaims the device.
-        await retryPendingPushUnregistration();
-        const result = await registerPushForAuthenticatedSession();
-        if (cancelledRef.current) return;
-        if (result.state === 'failed') {
-          console.warn('Push device registration failed:', result.error);
-          captureRegistrationFailure(result.error);
-          lastRegistrationStateRef.current = 'failed';
-        } else {
-          lastRegistrationStateRef.current = result.state === 'skipped' ? 'skipped' : 'succeeded';
+  const attemptPushRegistration = useCallback(
+    (account: string, cancelledRef: { current: boolean }) => {
+      if (registrationInFlightRef.current) return;
+      registrationInFlightRef.current = true;
+      void (async () => {
+        try {
+          // A removal that failed at the last sign-out comes first: registering reclaims the device.
+          await retryPendingPushUnregistration(account);
+          const result = await registerPushForAuthenticatedSession(account);
+          if (cancelledRef.current) return;
+          if (result.state === 'failed') {
+            console.warn('Push device registration failed:', result.error);
+            captureRegistrationFailure(result.error);
+            lastRegistrationStateRef.current = 'failed';
+          } else {
+            lastRegistrationStateRef.current = result.state === 'skipped' ? 'skipped' : 'succeeded';
+          }
+        } catch (error) {
+          // Offline, for example. The next return to the app tries again.
+          console.warn('Push device registration failed:', error);
+          if (!cancelledRef.current) lastRegistrationStateRef.current = 'failed';
+        } finally {
+          registrationInFlightRef.current = false;
         }
-      } catch (error) {
-        // Offline, for example. The next return to the app tries again.
-        console.warn('Push device registration failed:', error);
-        if (!cancelledRef.current) lastRegistrationStateRef.current = 'failed';
-      } finally {
-        registrationInFlightRef.current = false;
-      }
-    })();
-  }, []);
+      })();
+    },
+    [],
+  );
 
   useEffect(() => {
     if (status !== 'authenticated' || Platform.OS === 'web') {
@@ -103,14 +109,14 @@ export function PushNotificationsBootstrap() {
   }, [status, unreadCount]);
 
   useEffect(() => {
-    if (status !== 'authenticated' || Platform.OS === 'web') {
+    if (status !== 'authenticated' || !identity || Platform.OS === 'web') {
       return;
     }
 
     const cancelledRef = { current: false };
 
     // Attempt registration on this auth transition / app launch.
-    attemptPushRegistration(cancelledRef);
+    attemptPushRegistration(identity, cancelledRef);
 
     // Retry on subsequent foregrounds until it succeeds — registration can
     // fail transiently (network, backend outage) and should not require a
@@ -123,9 +129,34 @@ export function PushNotificationsBootstrap() {
         const permitted =
           lastRegistrationStateRef.current !== 'skipped' ||
           (await getPushPermissionState()) === 'granted';
-        if (permitted && !cancelledRef.current) attemptPushRegistration(cancelledRef);
+        if (permitted && !cancelledRef.current) attemptPushRegistration(identity, cancelledRef);
       })();
     });
+
+    return () => {
+      cancelledRef.current = true;
+      appStateSub.remove();
+    };
+  }, [status, identity, attemptPushRegistration]);
+
+  useEffect(() => {
+    if (status !== 'authenticated' || Platform.OS === 'web') {
+      return;
+    }
+
+    let active = true;
+
+    const openResponse = (response: Notifications.NotificationResponse) => {
+      // The system keeps the last response, and would hand it out again after the next sign-in.
+      void Notifications.clearLastNotificationResponseAsync();
+      const { identifier, content } = response.notification.request;
+      if (handledResponseIds.current.has(identifier)) return;
+      handledResponseIds.current.add(identifier);
+      const data = content.data as Record<string, unknown>;
+      // It may have arrived in the background, where nothing refreshed the screens.
+      void invalidateQueriesForPush(queryClient, data);
+      navigateFromPushData(data, status === 'authenticated');
+    };
 
     const receivedSub = Notifications.addNotificationReceivedListener((notification) => {
       void invalidateQueriesForPush(
@@ -134,37 +165,18 @@ export function PushNotificationsBootstrap() {
       );
     });
 
-    const responseSub = Notifications.addNotificationResponseReceivedListener((response) => {
-      const responseId = response.notification.request.identifier;
-      if (handledResponseIds.current.has(responseId)) {
-        return;
-      }
-      handledResponseIds.current.add(responseId);
-      navigateFromPushData(
-        response.notification.request.content.data as Record<string, unknown>,
-        status === 'authenticated',
-      );
-    });
+    const responseSub = Notifications.addNotificationResponseReceivedListener(openResponse);
 
     void Notifications.getLastNotificationResponseAsync().then((response) => {
-      if (!response || cancelledRef.current) return;
-      const responseId = response.notification.request.identifier;
-      if (handledResponseIds.current.has(responseId)) return;
-      handledResponseIds.current.add(responseId);
-      navigateFromPushData(
-        response.notification.request.content.data as Record<string, unknown>,
-        status === 'authenticated',
-      );
-      void Notifications.clearLastNotificationResponseAsync();
+      if (response && active) openResponse(response);
     });
 
     return () => {
-      cancelledRef.current = true;
-      appStateSub.remove();
+      active = false;
       receivedSub.remove();
       responseSub.remove();
     };
-  }, [status, queryClient, attemptPushRegistration]);
+  }, [status, queryClient]);
 
   return null;
 }

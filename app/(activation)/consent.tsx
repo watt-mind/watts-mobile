@@ -6,6 +6,11 @@ import { Pressable, ScrollView, Switch, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { friendlyError } from '@/src/api/errors';
+import {
+  assertAuthSessionCurrent,
+  getAuthSessionGeneration,
+  isAuthSessionCurrent,
+} from '@/src/auth/authSessionGeneration';
 import { Button } from '@/src/components/Button';
 import { openLegalPage } from '@/src/features/account/openLegalPage';
 import { PRIVACY_POLICY_URL, TERMS_OF_SERVICE_URL } from '@/src/features/account/paths';
@@ -54,16 +59,21 @@ export default function ActivationConsentScreen() {
   const onContinue = async () => {
     setError(null);
     setBusy(true);
+    // The athlete can sign out below while this is pending. The rest is then nobody's answer.
+    const session = getAuthSessionGeneration();
     try {
       await submitConsent({
         termsVersion: POLICY_VERSIONS.terms,
         privacyPolicyVersion: POLICY_VERSIONS.privacy,
       });
+      assertAuthSessionCurrent(session);
       if (identity) await grantAiConsent(identity);
+      assertAuthSessionCurrent(session);
       trackActivationEvent('activation_consent_completed');
       await advance({ mobileActivationStep: 'goal' });
       router.replace('/(activation)/goal');
     } catch (err) {
+      if (!isAuthSessionCurrent(session)) return;
       setError(friendlyError(err, t('Could not save consent')));
     } finally {
       setBusy(false);

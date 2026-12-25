@@ -121,15 +121,17 @@ export default function NotificationSettingsScreen() {
   const handleToggle = (key: keyof NotificationPreferences, newValue: boolean) => {
     if (!preferences) return;
     hapticLight();
-    const updated = { ...preferences, [key]: newValue };
-    updateMutation.mutate(updated, {
-      onSuccess: () => {
-        hapticSuccess();
+    updateMutation.mutate(
+      { [key]: newValue },
+      {
+        onSuccess: () => {
+          hapticSuccess();
+        },
+        onError: () => {
+          hapticError();
+        },
       },
-      onError: () => {
-        hapticError();
-      },
-    });
+    );
   };
 
   return (
@@ -223,32 +225,7 @@ export default function NotificationSettingsScreen() {
                     : undefined
                 }
               />
-              <PreferenceRow
-                title={t('Workout Analysis')}
-                description={t(
-                  'Receive AI insights and summary reports on your completed workouts.',
-                )}
-                value={preferences?.WORKOUT_ANALYSIS_READY ?? true}
-                onValueChange={(val) => handleToggle('WORKOUT_ANALYSIS_READY', val)}
-                disabled={updateMutation.isPending || osPermission === 'denied'}
-                disabledReason={
-                  osPermission === 'denied'
-                    ? t('Enable notifications in system settings first')
-                    : undefined
-                }
-              />
-              <PreferenceRow
-                title={t('Coach Messages')}
-                description={t('Receive alerts when the AI Coach replies to your discussions.')}
-                value={preferences?.COACH_MESSAGE ?? true}
-                onValueChange={(val) => handleToggle('COACH_MESSAGE', val)}
-                disabled={updateMutation.isPending || osPermission === 'denied'}
-                disabledReason={
-                  osPermission === 'denied'
-                    ? t('Enable notifications in system settings first')
-                    : undefined
-                }
-              />
+              {/* The server stores more types, but doesn't send their pushes yet. */}
             </View>
 
             {updateMutation.isError ? (

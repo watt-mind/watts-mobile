@@ -14,7 +14,7 @@ import {
 import { usePrimaryGoalQuery } from '@/src/features/goals/useGoals';
 import { PlanGeneratorPanel } from '@/src/features/plans/PlanGeneratorPanel';
 import { useKeyboardOverlap } from '@/src/hooks/useKeyboardOverlap';
-import { APP_HREFS } from '@/src/linking/appHrefs';
+import { consumeReturnHref } from '@/src/linking/pendingReturnPath';
 import { t } from '@/src/i18n';
 
 export default function ActivationPlanScreen() {
@@ -45,12 +45,12 @@ export default function ActivationPlanScreen() {
           </Text>
           <PlanGeneratorPanel
             preferredGoalId={preferredGoalId}
-            onCreateGoal={() => router.replace('/(activation)/goal')}
+            onCreateGoal={() => router.push('/(activation)/goal?another=1')}
             onContinueWithoutPlan={
               identity
                 ? () => {
                     skipPlanForNow(identity);
-                    router.replace(APP_HREFS.today as Href);
+                    void consumeReturnHref().then((href) => router.replace(href as Href));
                   }
                 : undefined
             }

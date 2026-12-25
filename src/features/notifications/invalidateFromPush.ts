@@ -31,7 +31,7 @@ export function workoutIdFromPushData(
 }
 
 /**
- * Inbox always refreshes on receive. Analysis-ready also refreshes activity
+ * Inbox always refreshes on receive, and Today when its recommendation is ready. Analysis-ready also refreshes activity
  * summary so an open detail screen picks up results without leaving.
  *
  * Query keys are inlined (same as useNotifications / useActivity) so this
@@ -41,16 +41,14 @@ export async function invalidateQueriesForPush(
   queryClient: QueryClient,
   data: Record<string, unknown> | undefined | null,
 ): Promise<void> {
-  await queryClient.invalidateQueries({ queryKey: ['notifications', 'inbox'] });
+  const queryKeys: string[][] = [['notifications', 'inbox']];
 
-  const type = typeof data?.type === 'string' ? data.type : null;
-  if (type !== 'WORKOUT_ANALYSIS_READY') return;
-
-  const workoutId = workoutIdFromPushData(data);
-  if (workoutId) {
-    await queryClient.invalidateQueries({ queryKey: ['activity', 'detail', workoutId] });
-  } else {
-    await queryClient.invalidateQueries({ queryKey: ['activity', 'detail'] });
+  if (data?.type === 'RECOMMENDATION_READY') queryKeys.push(['today']);
+  if (data?.type === 'WORKOUT_ANALYSIS_READY') {
+    const workoutId = workoutIdFromPushData(data);
+    queryKeys.push(workoutId ? ['activity', 'detail', workoutId] : ['activity', 'detail']);
+    queryKeys.push(['activity', 'recent']);
   }
-  await queryClient.invalidateQueries({ queryKey: ['activity', 'recent'] });
+
+  await Promise.all(queryKeys.map((queryKey) => queryClient.invalidateQueries({ queryKey })));
 }

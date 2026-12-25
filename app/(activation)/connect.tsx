@@ -14,15 +14,9 @@ import {
   useActivationStatus,
   useAdvanceActivationStatus,
 } from '@/src/features/activation/useActivationStatus';
-import { APP_HREFS, migrateLegacyAppHref } from '@/src/linking/appHrefs';
-import { consumePendingReturnPath } from '@/src/linking/pendingReturnPath';
+import { APP_HREFS } from '@/src/linking/appHrefs';
+import { consumeReturnHref } from '@/src/linking/pendingReturnPath';
 import { t } from '@/src/i18n';
-
-/** Resolve where to land after the wizard finishes: a preserved deep-link return path, else Today. */
-async function resolvePostActivationHref(): Promise<Href> {
-  const pending = await consumePendingReturnPath();
-  return (pending ? migrateLegacyAppHref(pending) : APP_HREFS.today) as Href;
-}
 
 export default function ActivationConnectScreen() {
   const router = useRouter();
@@ -51,7 +45,7 @@ export default function ActivationConnectScreen() {
       trackActivationEvent('activation_connect_skipped');
       // Soft activation is already done at connect; keep gate open while status refreshes.
       await advance({ softActivated: true, mobileActivationStep: 'connect' });
-      router.replace(await resolvePostActivationHref());
+      router.replace((await consumeReturnHref()) as Href);
     } catch (err) {
       setError(friendlyError(err, t('Could not continue')));
     } finally {
@@ -65,12 +59,12 @@ export default function ActivationConnectScreen() {
     try {
       if (!identity) throw new Error('Activation identity is unavailable');
       await setConnectLater(identity, false);
-      const refreshed = await refetchActivation();
       trackActivationEvent('activation_connect_completed');
-      if (refreshed.data?.fullyActivated) {
-        trackActivationEvent('activation_fully_activated');
-      }
-      router.replace(await resolvePostActivationHref());
+      // Setup is done either way, and without a connection this doesn't end.
+      void refetchActivation().then((refreshed) => {
+        if (refreshed.data?.fullyActivated) trackActivationEvent('activation_fully_activated');
+      });
+      router.replace((await consumeReturnHref()) as Href);
     } catch (err) {
       setError(friendlyError(err, t('Could not finish connection setup')));
     } finally {

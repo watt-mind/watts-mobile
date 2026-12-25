@@ -9,19 +9,28 @@ import type { DevicePlatform } from './types';
 import { t } from '@/src/i18n';
 
 const PUSH_TOKEN_KEY = 'watts.push.expoToken';
+/** The instance and account the token was registered for. */
+const PUSH_TOKEN_OWNER_KEY = 'watts.push.expoTokenOwner';
 
 export type PushPermissionState = 'granted' | 'denied' | 'undetermined';
 
-export async function getStoredPushToken(): Promise<string | null> {
-  return getItemAsync(PUSH_TOKEN_KEY);
+/** `identity` is null for a token that an older build stored. */
+export async function getStoredPushRegistration(): Promise<{
+  token: string;
+  identity: string | null;
+} | null> {
+  const token = await getItemAsync(PUSH_TOKEN_KEY);
+  return token ? { token, identity: await getItemAsync(PUSH_TOKEN_OWNER_KEY) } : null;
 }
 
-export async function storePushToken(token: string): Promise<void> {
+export async function storePushToken(token: string, identity: string): Promise<void> {
+  await setItemAsync(PUSH_TOKEN_OWNER_KEY, identity);
   await setItemAsync(PUSH_TOKEN_KEY, token);
 }
 
 export async function clearStoredPushToken(): Promise<void> {
   await deleteItemAsync(PUSH_TOKEN_KEY);
+  await deleteItemAsync(PUSH_TOKEN_OWNER_KEY);
 }
 
 /** Detach this device from APNs/FCM. The next registration attaches it again. */

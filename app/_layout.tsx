@@ -19,7 +19,6 @@ import { hideDevMenuFab } from '@/src/dev/hideDevMenuFab';
 import { AuthAtmosphere } from '@/src/features/auth/AuthAtmosphere';
 import { currentLocale } from '@/src/i18n';
 import { followDeviceLanguage } from '@/src/i18n/device';
-import { useDeepLinkReturn } from '@/src/linking/useDeepLinkReturn';
 import { RevenueCatIdentityBridge } from '@/src/features/subscriptions/RevenueCatIdentityBridge';
 import { ThemePreferenceBootstrap } from '@/src/theme/ThemePreferenceBootstrap';
 import { useThemeColors } from '@/src/theme/useThemeColors';
@@ -34,7 +33,6 @@ hideDevMenuFab();
 function RootNavigator() {
   const { status } = useAuth();
   const theme = useThemeColors();
-  useDeepLinkReturn();
   useEffect(() => followDeviceLanguage(currentLocale()), []);
 
   useEffect(() => {

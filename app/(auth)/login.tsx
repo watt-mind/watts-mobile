@@ -136,13 +136,14 @@ export default function LoginScreen() {
               </Text>
               <View className="mt-3 flex-row flex-wrap gap-4">
                 <Link href="/(auth)/instance" asChild>
-                  <Pressable accessibilityRole="button" hitSlop={8}>
+                  <Pressable accessibilityRole="button" hitSlop={8} disabled={busy}>
                     <Text className="text-sm font-medium text-brand">{t('Change URL')}</Text>
                   </Pressable>
                 </Link>
                 <Pressable
                   accessibilityRole="button"
                   hitSlop={8}
+                  disabled={busy}
                   onPress={async () => {
                     try {
                       setBusy(true);
@@ -218,7 +219,12 @@ export default function LoginScreen() {
         {isDefault ? (
           <EnterSection order={4} reduceMotion={reduceMotion}>
             <Link href="/(auth)/instance" asChild>
-              <Pressable accessibilityRole="button" className="mt-6 self-center" hitSlop={8}>
+              <Pressable
+                accessibilityRole="button"
+                className="mt-6 self-center"
+                hitSlop={8}
+                disabled={busy}
+              >
                 <Text className="text-sm font-medium text-brand">
                   {t('Use self-hosted instance')}
                 </Text>
