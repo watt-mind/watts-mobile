@@ -35,13 +35,6 @@ open_link() {
   adb shell "am start -W -a android.intent.action.VIEW -d '$1' $app" >/dev/null
 }
 
-adb install apks/release.apk
-adb shell monkey -p "$app" -c android.intent.category.LAUNCHER 1
-shoot release-start
-shoot release-login
-echo "release app process: $(adb shell pidof "$app")"
-adb uninstall "$app"
-
 curl -s --retry 60 --retry-delay 2 --retry-connrefused -o /dev/null -w 'bundle %{http_code}\n' \
   'http://127.0.0.1:8081/index.bundle?platform=android&dev=true'
 adb install apks/debug.apk
@@ -56,9 +49,19 @@ for _ in 1 2 3 4; do
   done
 done
 shoot first
+adb shell input keyevent KEYCODE_BACK
+shoot menu-closed
 for path in today plan log coach more activities activities/done-1 planned/planned-1 events; do
   open_link "coachwatts://$path"
   shoot "${path//\//-}"
 done
+open_link coachwatts://log
+shoot before
+adb shell uiautomator dump /sdcard/ui.xml >/dev/null
+point=$(adb exec-out cat /sdcard/ui.xml | grep -oE 'content-desc="Log meal[^"]*"[^>]*bounds="[^"]+"' | head -1 | grep -oE '[0-9]+' | tail -4 | tr '\n' ' ')
+echo "Log meal is at: $point"
+read -r x1 y1 x2 y2 <<<"$point"
+adb shell input tap $(((x1 + x2) / 2)) $(((y1 + y2) / 2))
+shoot sheet-meal
 adb logcat -d -b crash >"$out/crash.log"
 exit 0
