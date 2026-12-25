@@ -71,7 +71,7 @@ async function refreshOnceStructured(
 }
 
 /**
- * Resolves to the changed session too, as today's plan has it after the change.
+ * Resolves to the changed session too; with older servers, the one of today's plan after the change.
  * `onStructureFailed` hears of a session whose queued steps could not be created.
  */
 export function useAcceptRecommendation(onStructureFailed: (plannedId: string) => void) {
@@ -79,15 +79,20 @@ export function useAcceptRecommendation(onStructureFailed: (plannedId: string) =
 
   return useMutation({
     mutationFn: async (id: string) => {
-      const { structureGeneration, structureJobId } = await acceptRecommendation(id);
-      await invalidatePlannedWorkoutCaches(queryClient);
-      const plannedId =
-        queryClient.getQueryData<TodayViewModel>(todayQueryKey())?.plannedWorkout?.id;
+      const { structureGeneration, structureJobId, plannedWorkoutId } =
+        await acceptRecommendation(id);
+      const refreshed = invalidatePlannedWorkoutCaches(queryClient);
+      let plannedId = plannedWorkoutId;
+      if (!plannedId) {
+        await refreshed;
+        plannedId = queryClient.getQueryData<TodayViewModel>(todayQueryKey())?.plannedWorkout?.id;
+      }
       if (structureGeneration === 'queued' && plannedId) {
         void refreshOnceStructured(queryClient, plannedId, structureJobId).then((structured) => {
           if (!structured) onStructureFailed(plannedId);
         });
       }
+      await refreshed;
       return { structureGeneration, plannedId };
     },
   });

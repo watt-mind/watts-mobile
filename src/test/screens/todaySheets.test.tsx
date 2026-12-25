@@ -393,6 +393,30 @@ describe('accepting a changed session', () => {
     expect(alert).toHaveBeenCalledTimes(offers);
   });
 
+  it('follows the job of the session that the server names when Today does not load', async () => {
+    const alert = vi.spyOn(Alert, 'alert').mockImplementation(() => {});
+    alert.mockClear();
+    api.fetchTodayView.mockResolvedValue(recommendation);
+    api.acceptRecommendation.mockImplementation(async () => {
+      api.fetchTodayView.mockRejectedValue(new TypeError('Network request failed'));
+      return { structureGeneration: 'queued', structureJobId: 'run-1', plannedWorkoutId: 'p7' };
+    });
+    api.apiFetch.mockImplementation(
+      async (path: string) =>
+        new Response(
+          JSON.stringify(
+            path === '/api/plans/status?jobId=run-1' ? { status: 'FAILED' } : { id: 'p7' },
+          ),
+        ),
+    );
+    await openSheet('Accept recommendation');
+    await waitFor(() => expect(alert).toHaveBeenCalledOnce());
+    await act(async () => alert.mock.calls[0]![2]!.at(-1)!.onPress!());
+    expect(api.apiFetch).toHaveBeenCalledWith('/api/workouts/planned/p7/generate-structure', {
+      method: 'POST',
+    });
+  });
+
   it('refreshes the session once its queued steps are there', async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     try {

@@ -529,6 +529,19 @@ describe('mapPlanAdherence', () => {
     });
   });
 
+  it('shows no server notice as the summary when the allowance is used up', () => {
+    expect(
+      mapPlanAdherence({
+        id: 'w2',
+        planAdherence: {
+          analysisStatus: 'QUOTA_EXCEEDED',
+          plannedWorkoutId: 'pw-2',
+          summary: 'Workout analysis quota exceeded.',
+        },
+      }),
+    ).toMatchObject({ phase: 'failed', statusLabel: 'Adherence unavailable', summary: null });
+  });
+
   it('returns null when adherence is absent', () => {
     expect(mapPlanAdherence({ id: 'w3' })).toBeNull();
   });
@@ -644,6 +657,34 @@ describe('mapActivityAnalysis', () => {
     });
     expect(analysis.markdownFallback).toBe('Legacy markdown write-up.');
     expect(analysis.hasContent).toBe(true);
+  });
+
+  it('keeps the text of an outdated analysis, but not its scores and advice', () => {
+    const analysis = mapActivityAnalysis({
+      id: 'w9',
+      aiAnalysisStatus: 'OUTDATED',
+      overallScore: null,
+      aiAnalysisJson: {
+        executive_summary: 'No HR data.',
+        recommendations: [{ title: 'Wear a chest strap' }],
+        scores: { overall: 6 },
+      },
+    });
+    expect(analysis).toMatchObject({
+      phase: 'outdated',
+      statusLabel: expect.stringContaining('changed after this analysis'),
+      scores: [],
+      recommendations: [],
+      executiveSummary: 'No HR data.',
+    });
+  });
+
+  it.each([
+    ['OUTDATED', 'not_started'],
+    ['SKIPPED_UNSUPPORTED_TYPE', 'not_started'],
+    ['SKIPPED_EMPTY', 'no_data'],
+  ])('maps %s without an analysis', (aiAnalysisStatus, phase) => {
+    expect(mapActivityAnalysis({ id: 'w10', aiAnalysisStatus }).phase).toBe(phase);
   });
 
   it('marks analyzing and empty not_started states', () => {

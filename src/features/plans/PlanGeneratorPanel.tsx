@@ -28,6 +28,7 @@ import {
   fetchActivePlan,
   fetchAvailability,
   fetchDraftPlan,
+  fetchNewerPlan,
   fetchPlan,
   generateFirstWeekPreview,
   initializePlan,
@@ -248,7 +249,7 @@ export function PlanGeneratorPanel({
   useAnnounce(error);
   const [outOfAllowance, setOutOfAllowance] = useState(false);
   /** Another plan was created while this one was: replacing it takes a decision. */
-  const [newerPlan, setNewerPlan] = useState(false);
+  const [newerPlan, setNewerPlan] = useState<{ id?: string } | null>(null);
   const [lastAction, setLastAction] = useState<LastAction | null>(null);
   const [generateStartedAt, setGenerateStartedAt] = useState<number | null>(null);
   const [generateElapsedMs, setGenerateElapsedMs] = useState(0);
@@ -340,7 +341,7 @@ export function PlanGeneratorPanel({
   /** Runs a step of plan creation in the working phase; `step` gets the signal of Cancel. */
   const runWorking = async (step: (signal: AbortSignal) => Promise<void>) => {
     setError(null);
-    setNewerPlan(false);
+    setNewerPlan(null);
     setBusy(true);
     setPhase('working');
     setGenerateStartedAt(Date.now());
@@ -356,7 +357,7 @@ export function PlanGeneratorPanel({
       if (controller.signal.aborted) return;
       setPhase('form');
       setFormStep('approach');
-      setNewerPlan(err instanceof PlanConflictError);
+      setNewerPlan(err instanceof PlanConflictError ? { id: err.newerPlanId } : null);
       setError(friendlyError(err, t('Could not generate plan')));
       hapticError();
     } finally {
@@ -368,14 +369,25 @@ export function PlanGeneratorPanel({
     }
   };
 
-  /** Hands the athlete's active plan to the host; false when there is none. */
-  const openActivePlan = async (signal?: AbortSignal) => {
-    const { plan } = await fetchActivePlan();
-    if (!plan || signal?.aborted) return false;
+  /** Hands a plan that is active already to the host. */
+  const openActivePlan = async (id: string) => {
     void queryClient.invalidateQueries({ queryKey: DRAFT_QUERY_KEY });
     void invalidatePlannedWorkoutCaches(queryClient);
-    await onActivated(plan.id);
-    return true;
+    await onActivated(id);
+  };
+
+  /** The reviewed draft was discarded or replaced elsewhere: back to the start of the form. */
+  const dropDraft = (reason: PlanConflictError) => {
+    queryClient.setQueryData(DRAFT_QUERY_KEY, null);
+    void queryClient.invalidateQueries({ queryKey: DRAFT_QUERY_KEY });
+    void invalidatePlannedWorkoutCaches(queryClient);
+    setPlanId(null);
+    setLastAction(null);
+    setOutOfAllowance(false);
+    setPhase('form');
+    setFormStep('goal');
+    setError(reason.message);
+    hapticError();
   };
 
   /**
@@ -392,7 +404,13 @@ export function PlanGeneratorPanel({
     } catch (err) {
       if (signal.aborted) throw err;
       if (err instanceof PlanConflictError) {
-        if (!(await openActivePlan(signal))) throw err;
+        const { plan } = await fetchActivePlan();
+        if (signal.aborted) return;
+        if (plan?.id !== draft.planId) {
+          dropDraft(err);
+          return;
+        }
+        await openActivePlan(plan.id);
         Alert.alert(
           t('Your plan is already active'),
           t('It was activated in the meantime, so no preview was generated.'),
@@ -483,7 +501,7 @@ export function PlanGeneratorPanel({
   const resumeDraft = (draft: PlanInitializeResult) => {
     const start = localDateKey(draft.plan?.startDate);
     setError(null);
-    setNewerPlan(false);
+    setNewerPlan(null);
     setLastAction(null);
     showPlan(draft, start && start > localDateYmd() ? start : localDateYmd());
     setPhase('preview');
@@ -499,9 +517,10 @@ export function PlanGeneratorPanel({
     hapticLight();
     setBusy(true);
     try {
-      const draft = await fetchDraftPlan();
-      if (draft) resumeDraft(draft);
-      else if (!(await openActivePlan())) setError(t('Something went wrong'));
+      const newer = await fetchNewerPlan(newerPlan?.id);
+      if (!newer) setError(t('Something went wrong'));
+      else if (newer.plan?.status === 'ACTIVE') await openActivePlan(newer.planId);
+      else resumeDraft(newer);
     } catch (err) {
       setError(friendlyError(err, t('Something went wrong')));
       hapticError();
@@ -536,6 +555,10 @@ export function PlanGeneratorPanel({
       hapticSuccess();
       await onActivated(planId);
     } catch (err) {
+      if (err instanceof PlanConflictError) {
+        dropDraft(err);
+        return;
+      }
       setOutOfAllowance(parseQuotaError(err, 'WORKOUT_GENERATION') != null);
       setError(friendlyError(err, t('Could not activate plan')));
       hapticError();
@@ -1264,7 +1287,7 @@ export function PlanGeneratorPanel({
             label={t('Generate plan')}
             onPress={() => void onGenerate()}
             loading={busy}
-            disabled={!canGenerate || busy || newerPlan}
+            disabled={!canGenerate || busy || newerPlan != null}
             testID="plan-generator-generate"
           />
         </>

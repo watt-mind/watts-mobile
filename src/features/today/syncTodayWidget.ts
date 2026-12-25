@@ -46,7 +46,10 @@ export async function syncTodayWidget(data: TodayViewModel | undefined): Promise
     const midnight = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
     const today: TodaySessionWidgetProps = {
       heading: t('TODAY'),
-      actionLabel: data.actionLabel || (data.action === 'rest' ? t('Rest') : t('Train')),
+      actionLabel:
+        planned?.settledLabel ||
+        data.actionLabel ||
+        (data.action === 'rest' ? t('Rest') : t('Train')),
       sessionTitle:
         planned?.title ?? (data.action === 'rest' ? t('Recovery') : t('No planned workout')),
       metaLine: meta,

@@ -46,6 +46,11 @@ export class PlanConflictError extends ApiError {
     super(message, 409, body);
     this.name = 'PlanConflictError';
   }
+
+  /** The plan that got in the way; older servers leave it out. */
+  get newerPlanId(): string | undefined {
+    return (this.body as { data?: { newerPlanId?: string } } | undefined)?.data?.newerPlanId;
+  }
 }
 
 function planJobMessage(reason: string | undefined): string {
@@ -207,8 +212,27 @@ export async function fetchPlan(planId: string): Promise<PlanInitializeResult> {
   return { planId, plan };
 }
 
+/**
+ * The plan that got in the way of a new one: the one the server named, or else the newest of the
+ * athlete's draft and active plan. Null when there is neither any more.
+ */
+export async function fetchNewerPlan(planId?: string): Promise<PlanInitializeResult | null> {
+  if (planId) {
+    try {
+      const named = await fetchPlan(planId);
+      if (named.plan?.status === 'DRAFT' || named.plan?.status === 'ACTIVE') return named;
+    } catch (err) {
+      if (httpStatus(err) !== 404) throw err;
+    }
+  }
+  const [draft, { plan: active }] = await Promise.all([fetchDraftPlan(), fetchActivePlan()]);
+  const isActiveNewer =
+    active && (!draft || (active.createdAt ?? '') > (draft.plan?.createdAt ?? ''));
+  return isActiveNewer ? { planId: active.id, plan: { id: active.id, status: 'ACTIVE' } } : draft;
+}
+
 function noLongerDraft(body?: unknown): PlanConflictError {
-  return new PlanConflictError(t('This plan is no longer a draft.'), body);
+  return new PlanConflictError(t('This plan was discarded or replaced in the meantime.'), body);
 }
 
 async function requestWeekPreview(blockId: string, weekId: string): Promise<{ jobId?: string }> {
@@ -300,6 +324,8 @@ export type PlanActivation = {
   jobIds?: string[];
   /** Blocks whose job could not be started; older servers leave it out. */
   failedBlockIds?: string[];
+  /** Which block each job is for; older servers leave it out. */
+  blockJobs?: { blockId: string; jobId: string }[];
 };
 
 export async function activatePlan(planId: string, startDate?: string): Promise<PlanActivation> {
@@ -310,6 +336,8 @@ export async function activatePlan(planId: string, startDate?: string): Promise<
   });
   if (!response.ok) {
     const body = await readErrorBody(response);
+    // A draft that a new one replaced is not there any more.
+    if (response.status === 409 || response.status === 404) throw noLongerDraft(body);
     throw new ApiError(
       errorMessage(body, `Failed to activate plan (${response.status})`),
       response.status,

@@ -153,7 +153,17 @@ export type SummaryMetric = {
   value: string;
 };
 
-export type AnalysisPhase = 'ready' | 'analyzing' | 'failed' | 'quota' | 'not_started' | 'unknown';
+export type AnalysisPhase =
+  | 'ready'
+  | 'analyzing'
+  | 'failed'
+  | 'quota'
+  | 'not_started'
+  /** The workout changed after it. */
+  | 'outdated'
+  /** The workout has nothing to analyze. */
+  | 'no_data'
+  | 'unknown';
 
 export type AnalysisScore = {
   key: string;

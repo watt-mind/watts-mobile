@@ -318,6 +318,22 @@ describe('unfinishedAnalysis', () => {
   });
 });
 
+it('shows dismissed advice as none, not as an analysis under way', () => {
+  const raw = {
+    id: 'rec-1',
+    status: 'DISMISSED',
+    recommendation: null,
+    createdAt: new Date().toISOString(),
+    plannedWorkout: { id: 'p1', title: 'Tempo ride' },
+  } as ActivityRecommendationApi;
+  expect(unfinishedAnalysis(raw)).toBeNull();
+  expect(mapTodayPayload(raw)).toMatchObject({
+    recommendationId: null,
+    actionLabel: 'No recommendation yet',
+    plannedWorkout: { id: 'p1' },
+  });
+});
+
 describe('a recommendation whose workout moved to another day', () => {
   const advice = (plannedDate: string) =>
     ({

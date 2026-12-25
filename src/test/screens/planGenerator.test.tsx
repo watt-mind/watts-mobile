@@ -197,9 +197,41 @@ describe('generating a plan', () => {
     expect(writes()).toHaveLength(before);
   });
 
+  it.each([
+    ['refuses to activate it', { '/api/plans/p1/activate': 409 }, 'plan-generator-activate'],
+    ['has replaced it', { '/api/plans/p1/activate': 404 }, 'plan-generator-activate'],
+    ['refuses its preview', { [PREVIEW]: 409 }, 'plan-generator-retry'],
+  ])('drops a discarded draft when the server %s', async (_, refusals, button) => {
+    answer({
+      [PLANS]: () => json(initialized('p1')),
+      [PREVIEW]: () => new Response('{}', { status: 500 }),
+      '/api/plans/p1': () => json(initialized('p1').plan),
+      // The plan the athlete follows until a new one is activated.
+      '/api/plans/active': () => json({ plan: { id: 'older' } }),
+    });
+    await startGenerating();
+    generate();
+    await screen.findByText('Review your plan');
+
+    answer(
+      Object.fromEntries(
+        Object.entries(refusals).map(([path, status]) => [
+          path,
+          () => new Response('{}', { status }),
+        ]),
+      ),
+    );
+    fireEvent.click(screen.getByTestId(button));
+    await screen.findByText('This plan was discarded or replaced in the meantime.');
+    expect(screen.queryByText('Review your plan')).toBeNull();
+    expect(screen.queryByTestId('plan-generator-retry')).toBeNull();
+    expect(screen.queryByTestId('plan-generator-load-newer')).toBeNull();
+    expect(onActivated).not.toHaveBeenCalled();
+  });
+
   describe('when a newer plan was created in the meantime', () => {
-    async function conflict() {
-      answer({ [PLANS]: () => new Response('{}', { status: 409 }) });
+    async function conflict(body: object = {}) {
+      answer({ [PLANS]: () => new Response(JSON.stringify(body), { status: 409 }) });
       await startGenerating();
       generate();
       await screen.findByText(/A newer plan was created/);
@@ -233,6 +265,44 @@ describe('generating a plan', () => {
       answer({ '/api/plans/active': () => json({ plan: { id: 'p2' } }) });
       fireEvent.click(screen.getByTestId('plan-generator-load-newer'));
       await waitFor(() => expect(onActivated).toHaveBeenCalledWith('p2'));
+    });
+
+    it.each([
+      ['the server names', { data: { newerPlanId: 'p2', newerPlanStatus: 'ACTIVE' } }],
+      ['was created last', {}],
+    ])('leads to the active plan that %s, not to an older draft', async (_, body) => {
+      await conflict(body);
+      const draft = { ...initialized('p1').plan, status: 'DRAFT', createdAt: '2026-12-01T08:00Z' };
+      const active = {
+        ...initialized('p2').plan,
+        status: 'ACTIVE',
+        createdAt: '2026-12-02T08:00Z',
+      };
+      answer({
+        '/api/plans': () => json([draft]),
+        '/api/plans/p1': () => json(draft),
+        '/api/plans/p2': () => json(active),
+        '/api/plans/active': () => json({ plan: active }),
+      });
+      fireEvent.click(screen.getByTestId('plan-generator-load-newer'));
+      await waitFor(() => expect(onActivated).toHaveBeenCalledWith('p2'));
+    });
+
+    it('loads the newer draft while an older plan is active', async () => {
+      await conflict();
+      const draft = {
+        ...initialized('p2', [{ title: 'Newer ride' }]).plan,
+        status: 'DRAFT',
+        createdAt: '2026-12-02T08:00Z',
+      };
+      answer({
+        '/api/plans': () => json([draft]),
+        '/api/plans/p2': () => json(draft),
+        '/api/plans/active': () => json({ plan: { id: 'p1', createdAt: '2026-12-01T08:00Z' } }),
+      });
+      fireEvent.click(screen.getByTestId('plan-generator-load-newer'));
+      await screen.findByText('Newer ride');
+      expect(onActivated).not.toHaveBeenCalled();
     });
   });
 });
