@@ -19,9 +19,17 @@ export type ApprovalFailure = {
   message: string;
 };
 
-/** 4xx (except 408/429, which are retries of an unknown-outcome request). */
-function isDefiniteRejection(status: number): boolean {
-  if (status === 408 || status === 429) return false;
+/** Names the plan limit, unlike the 429 of a proxy. */
+export function isQuotaRefusal(error: unknown): boolean {
+  if (!(error instanceof ApiError) || error.status !== 429) return false;
+  return /quota[_ ]exceeded/i.test(`${error.message} ${JSON.stringify(error.body ?? null)}`);
+}
+
+/** 4xx, except 408 and a 429 that is not about the plan limit: their outcome is unknown. */
+function isDefiniteRejection(status: number, error: unknown): boolean {
+  // The plan limit is checked before anything runs.
+  if (status === 429) return isQuotaRefusal(error);
+  if (status === 408) return false;
   return status >= 400 && status < 500;
 }
 
@@ -50,7 +58,7 @@ export function classifyApprovalFailure(
   copy: { rejected: string; unknown: string },
 ): ApprovalFailure {
   const status = errorStatus(error);
-  if (status !== undefined && isDefiniteRejection(status)) {
+  if (status !== undefined && isDefiniteRejection(status, error)) {
     const message = error instanceof Error && error.message ? error.message : copy.rejected;
     return { resubmittable: true, message };
   }

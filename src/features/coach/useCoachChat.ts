@@ -30,13 +30,18 @@ import { CHAT_ROOMS_QUERY_KEY, chatMessagesQueryKey } from './chatQueryKeys';
 import { coachChatFetch, resolveChatMessagesApiUrl } from './coachFetch';
 import { feedbackOnSendStart } from './composerState';
 import {
+  activeTurnMessages,
   applyAssistantTextDelta,
+  applyTurnStatus,
+  dropStaleTurns,
   hasActiveTurn,
   hydrateCoachMessages,
   isActiveTurnStatus,
   isTerminalTurnStatus,
   mergeLoadedMessages,
+  messageText,
   displayMessageText,
+  restartTurn,
   upsertChatMessage,
   visibleCoachMessages,
 } from './mapMessages';
@@ -47,12 +52,17 @@ import {
   type MessageLoadRequest,
 } from './messageLoadCoalesce';
 import { buildCoachSeedContext, buildSessionCoachSeedContext, withSeedPrefix } from './seedContext';
-import { setSessionDiscuss, takeSessionDiscuss } from './sessionDiscussStore';
+import type { SessionDiscussContext } from './sessionDiscussStore';
 import { decideSessionOpen, findRoomById } from './sessionPolicy';
 import { shouldApplyStreamCallback } from './streamGeneration';
-import { classifyApprovalFailure } from './toolApproval';
+import { classifyApprovalFailure, isQuotaRefusal } from './toolApproval';
+import { describeTurnFailure, findRecoverableTurn } from './turnFailure';
 import {
+  AWAIT_TURN_LIMIT_MS,
   countAssistantMessages,
+  findFailedApprovalAnswer,
+  isAwaitedTurnLoaded,
+  type AwaitedTurn,
   shouldClearAwaitingTurnStart,
   shouldPollTurn,
   shouldStopTurnPolling,
@@ -110,7 +120,13 @@ type UseCoachChatResult = {
   recoverableStatus: string | null;
   refresh: () => Promise<void>;
   selectRoom: (roomId: string) => Promise<void>;
-  createRoom: () => Promise<void>;
+  /** Resolves to the id of the new room, or to null if it could not be created. */
+  createRoom: () => Promise<string | null>;
+  /**
+   * Sends a prompt on its own, without the draft in the composer, in a chat without messages.
+   * Resolves to false if that chat could not be created.
+   */
+  startDiscussion: (prompt: string, session: SessionDiscussContext | null) => Promise<boolean>;
   refreshRooms: () => Promise<void>;
   attachFromLibrary: () => Promise<void>;
   attachFromCamera: () => Promise<void>;
@@ -149,6 +165,13 @@ export function useCoachChat(options: UseCoachChatOptions = {}): UseCoachChatRes
 
   const roomIdRef = useRef<string | null>(null);
   const awaitingTurnStartRef = useRef(false);
+  const awaitedTurn = useRef<AwaitedTurn>({});
+  const awaitingSince = useRef(0);
+  const isReadOnlyRef = useRef(false);
+  /** The workout this chat is about, until its first message has arrived. */
+  const roomSession = useRef<SessionDiscussContext | null>(null);
+  const recoveryInFlight = useRef(false);
+  const [recovering, setRecovering] = useState(false);
   const messagesRef = useRef<CoachUIMessage[]>([]);
   const [undelivered] = useState(() =>
     createUndeliveredMessage(coachChatFetch as unknown as typeof globalThis.fetch),
@@ -181,8 +204,8 @@ export function useCoachChat(options: UseCoachChatOptions = {}): UseCoachChatRes
   const sendGeneration = useRef(0);
   const setMessagesRef = useRef<(messages: CoachUIMessage[]) => void>(() => {});
   const restartTurnPollingRef = useRef<(options?: { forceForMs?: number }) => void>(() => {});
-  const loadMessagesRef = useRef<(id: string, options?: { silent?: boolean }) => Promise<void>>(
-    async () => {},
+  const loadMessagesRef = useRef<(id: string, options?: { silent?: boolean }) => Promise<boolean>>(
+    async () => false,
   );
   const isRealtimeConnectedRef = useRef(false);
   const approvalInFlight = useRef(new Set<string>());
@@ -193,20 +216,14 @@ export function useCoachChat(options: UseCoachChatOptions = {}): UseCoachChatRes
     roomIdRef.current = roomId;
   }, [roomId]);
 
-  useEffect(() => {
-    awaitingTurnStartRef.current = awaitingTurnStart;
-  }, [awaitingTurnStart]);
-
   /**
-   * Flip the awaiting flag on the ref and the state together.
-   *
-   * The ref used to be synced only by the effect above, which does not run
-   * until after render — far too late for `restartTurnPolling()`, which
-   * `send()` calls synchronously in the same tick. The poll timer therefore
-   * read a stale `false` and never started (CW-488).
+   * Flip the awaiting flag on the ref and the state together: `send()` calls
+   * `restartTurnPolling()` in the same tick, before a render could sync the ref (CW-488).
    */
-  const setAwaitingTurn = useCallback((value: boolean) => {
+  const setAwaitingTurn = useCallback((value: boolean, turn: AwaitedTurn = {}) => {
     awaitingTurnStartRef.current = value;
+    awaitedTurn.current = turn;
+    awaitingSince.current = Date.now();
     setAwaitingTurnStart(value);
   }, []);
 
@@ -263,27 +280,30 @@ export function useCoachChat(options: UseCoachChatOptions = {}): UseCoachChatRes
       new DefaultChatTransport({
         api: apiUrl || 'http://127.0.0.1/api/chat/messages',
         fetch: undelivered.fetch,
-        body: () => ({
-          roomId,
-        }),
         headers: () => ({
           Accept: 'text/event-stream, application/json',
         }),
       }),
-    [apiUrl, roomId, undelivered],
+    [apiUrl, undelivered],
   );
 
   const { messages, setMessages, sendMessage, stop, status, clearError } = useChat<CoachUIMessage>({
     transport,
-    onFinish: () => {
+    onData: (part) => {
+      if (!shouldApplyStreamCallback(sendGeneration.current, roomGeneration.current)) return;
+      const turnId =
+        part.type === 'data-chat-turn' && (part.data as { turnId?: string } | null)?.turnId;
+      if (turnId && awaitingTurnStartRef.current) setAwaitingTurn(true, { turnId });
+    },
+    onFinish: ({ message }) => {
       // A stale callback from a room we've since switched away from — ignore it
       // so it can't resurrect the composer/typing state or write into the new
       // room's messages.
       if (!shouldApplyStreamCallback(sendGeneration.current, roomGeneration.current)) return;
-      setAwaitingTurn(false);
+      // Usually the stream only confirms that the turn is queued. Its answer arrives later.
+      if (message.role === 'assistant' && messageText(message).trim()) setAwaitingTurn(false);
       const id = roomIdRef.current;
       if (id) {
-        // No forced grace window here: the stream already delivered this turn.
         // The silent reload re-runs restartTurnPolling with fresh messages, so a
         // follow-up turn (e.g. a tool continuation) still starts the timer,
         // without polling for 15s after every ordinary reply.
@@ -312,7 +332,7 @@ export function useCoachChat(options: UseCoachChatOptions = {}): UseCoachChatRes
         setInput((current) => current || lost.text);
         setPendingAttachments((current) => (current.length > 0 ? current : lost.attachments));
         if (lost.seeded) setSeedUsed(false);
-        if (lost.session) setSessionDiscuss(lost.session);
+        roomSession.current = lost.session;
       })();
     },
   });
@@ -332,9 +352,10 @@ export function useCoachChat(options: UseCoachChatOptions = {}): UseCoachChatRes
     }
   }, []);
 
+  /** Resolves to true once this call has put the server's messages on the screen. */
   const loadMessages = useCallback(
-    async (id: string, options?: { silent?: boolean }) => {
-      if (!activeRef.current) return;
+    async (id: string, options?: { silent?: boolean }): Promise<boolean> => {
+      if (!activeRef.current) return false;
       const silent = options?.silent ?? false;
       const request: MessageLoadRequest = { roomId: id, silent };
 
@@ -344,7 +365,7 @@ export function useCoachChat(options: UseCoachChatOptions = {}): UseCoachChatRes
           visibleLoad.current = true;
           setLoading(true);
         }
-        return;
+        return false;
       }
 
       loadInFlight.current = true;
@@ -371,14 +392,22 @@ export function useCoachChat(options: UseCoachChatOptions = {}): UseCoachChatRes
             activeRoomId: roomIdRef.current,
           })
         ) {
-          return;
+          return false;
         }
         queryClient.setQueryData(chatMessagesQueryKey(targetId), loaded);
         const transformed = hydrateCoachMessages(loaded);
         const merged = mergeLoadedMessages(messagesRef.current, transformed);
         messagesRef.current = merged;
         setMessagesRef.current(merged);
+        const failedAnswer =
+          awaitingTurnStartRef.current && findFailedApprovalAnswer(loaded, awaitedTurn.current);
+        if (failedAnswer) {
+          const failure = describeTurnFailure(failedAnswer.metadata || {});
+          setSendError(failure.message);
+          setSendQuota(failure.quota);
+        }
         if (
+          isAwaitedTurnLoaded(loaded, awaitedTurn.current) ||
           shouldClearAwaitingTurnStart({
             hasActiveTurn: hasActiveTurn(merged),
             assistantCount: countAssistantMessages(merged),
@@ -392,6 +421,7 @@ export function useCoachChat(options: UseCoachChatOptions = {}): UseCoachChatRes
         }
         setError(null);
         restartTurnPollingRef.current();
+        return true;
       } catch (err) {
         if (
           !shouldApplyMessageLoad({
@@ -402,7 +432,7 @@ export function useCoachChat(options: UseCoachChatOptions = {}): UseCoachChatRes
             activeRoomId: roomIdRef.current,
           })
         ) {
-          return;
+          return false;
         }
         const cached = queryClient.getQueryData<StoredChatMessage[]>(
           chatMessagesQueryKey(targetId),
@@ -417,6 +447,7 @@ export function useCoachChat(options: UseCoachChatOptions = {}): UseCoachChatRes
         } else if (!targetSilent) {
           setError(friendlyError(err, t('Failed to load messages')));
         }
+        return false;
       } finally {
         loadInFlight.current = false;
         const followUp = resolveFollowUpLoad({
@@ -477,33 +508,28 @@ export function useCoachChat(options: UseCoachChatOptions = {}): UseCoachChatRes
         }
 
         const currentId = roomIdRef.current;
-        let nextHasActiveTurn = hasActiveTurn(messagesRef.current);
+        const generation = roomGeneration.current;
+        const activeBefore = activeTurnMessages(messagesRef.current);
 
-        try {
-          const roomState = await fetchRoomState(currentId);
-          nextHasActiveTurn = isActiveTurnStatus(roomState.activeTurnStatus);
-
-          if (
-            nextHasActiveTurn ||
-            awaitingTurnStartRef.current ||
-            hasActiveTurn(messagesRef.current)
-          ) {
-            await loadMessagesRef.current(currentId, { silent: true });
-            nextHasActiveTurn = hasActiveTurn(messagesRef.current);
-          }
-        } catch {
-          try {
-            await loadMessagesRef.current(currentId, { silent: true });
-            nextHasActiveTurn = hasActiveTurn(messagesRef.current);
-          } catch {
-            // ignore
+        // Without the state of the room, the messages themselves show how far the turn is.
+        const roomState = await fetchRoomState(currentId).catch(() => null);
+        const serverIsIdle = roomState !== null && !isActiveTurnStatus(roomState.activeTurnStatus);
+        if (!serverIsIdle || awaitingTurnStartRef.current || hasActiveTurn(messagesRef.current)) {
+          const isLoaded = await loadMessagesRef.current(currentId, { silent: true });
+          if (serverIsIdle && isLoaded && roomGeneration.current === generation) {
+            const settled = dropStaleTurns(messagesRef.current, activeBefore);
+            if (settled !== messagesRef.current) {
+              messagesRef.current = settled;
+              setMessagesRef.current(settled);
+            }
+            if (Date.now() - awaitingSince.current > AWAIT_TURN_LIMIT_MS) setAwaitingTurn(false);
           }
         }
 
         if (
           shouldStopTurnPolling({
             roomId: roomIdRef.current,
-            hasActiveTurn: nextHasActiveTurn,
+            hasActiveTurn: hasActiveTurn(messagesRef.current),
             awaitingTurnStart: awaitingTurnStartRef.current,
             assistantCount: countAssistantMessages(messagesRef.current),
             assistantBaseline: assistantBaseline.current,
@@ -516,7 +542,7 @@ export function useCoachChat(options: UseCoachChatOptions = {}): UseCoachChatRes
         }
       }, POLL_INTERVAL_MS);
     },
-    [stopTurnPolling],
+    [setAwaitingTurn, stopTurnPolling],
   );
 
   const cleanupWebSocket = useCallback(() => {
@@ -532,10 +558,9 @@ export function useCoachChat(options: UseCoachChatOptions = {}): UseCoachChatRes
       clearInterval(wsPingTimer.current);
       wsPingTimer.current = null;
     }
-    if (wsRef.current) {
-      wsRef.current.close();
-      wsRef.current = null;
-    }
+    const socket = wsRef.current;
+    wsRef.current = null;
+    socket?.close();
     setIsRealtimeConnected(false);
   }, []);
 
@@ -544,6 +569,8 @@ export function useCoachChat(options: UseCoachChatOptions = {}): UseCoachChatRes
   /** Count a failed attempt and schedule the next one, or give up. */
   const scheduleReconnect = useCallback(() => {
     if (!activeRef.current) return;
+    if (wsReconnectTimer.current) clearTimeout(wsReconnectTimer.current);
+    wsReconnectTimer.current = null;
     wsFailureCount.current += 1;
     if (shouldGiveUpReconnect(wsFailureCount.current)) {
       // Stop hammering the instance. Replies still arrive: every send arms the
@@ -551,7 +578,6 @@ export function useCoachChat(options: UseCoachChatOptions = {}): UseCoachChatRes
       setRealtimeUnavailable(true);
       return;
     }
-    if (wsReconnectTimer.current) clearTimeout(wsReconnectTimer.current);
     wsReconnectTimer.current = setTimeout(() => {
       wsReconnectTimer.current = null;
       if (activeRef.current) {
@@ -564,6 +590,7 @@ export function useCoachChat(options: UseCoachChatOptions = {}): UseCoachChatRes
     if (!activeRef.current || wsRef.current) return;
 
     const instanceBaseUrl = await getInstanceUrl();
+    if (!activeRef.current || wsRef.current) return;
     if (!instanceBaseUrl) {
       setUsingPollFallback(true);
       restartTurnPollingRef.current({ forceForMs: POLL_GRACE_MS });
@@ -584,6 +611,30 @@ export function useCoachChat(options: UseCoachChatOptions = {}): UseCoachChatRes
     wsRef.current = socket;
     setIsRealtimeConnected(false);
 
+    /** A timeout, an error and the close event can all report the end of the same socket. */
+    const handleClosed = () => {
+      if (wsRef.current !== socket) return;
+      wsRef.current = null;
+      setIsRealtimeConnected(false);
+      if (wsPingTimer.current) {
+        clearInterval(wsPingTimer.current);
+        wsPingTimer.current = null;
+      }
+      if (wsConnectTimeout.current) {
+        clearTimeout(wsConnectTimeout.current);
+        wsConnectTimeout.current = null;
+      }
+
+      if (hasActiveTurn(messagesRef.current) || awaitingTurnStartRef.current) {
+        setUsingPollFallback(true);
+        restartTurnPollingRef.current({ forceForMs: POLL_GRACE_MS });
+      }
+
+      // Exponential backoff with a cap, and a hard stop after
+      // WS_MAX_RECONNECT_ATTEMPTS consecutive failures (CW-494b).
+      scheduleReconnect();
+    };
+
     // A socket that never fires open/error/close (black-holed by a captive
     // portal or a proxy that accepts the TCP connection and then stalls) would
     // otherwise pin the chat in non-realtime mode for the whole session, since
@@ -591,24 +642,19 @@ export function useCoachChat(options: UseCoachChatOptions = {}): UseCoachChatRes
     if (wsConnectTimeout.current) clearTimeout(wsConnectTimeout.current);
     wsConnectTimeout.current = setTimeout(() => {
       wsConnectTimeout.current = null;
-      if (wsRef.current === socket && !isRealtimeConnectedRef.current) {
-        try {
-          socket.close();
-        } catch {
-          // ignore
-        }
-        // close() on a stalled socket may never call back — drop the ref here
-        // so the next attempt is not blocked by it.
-        if (wsRef.current === socket) {
-          wsRef.current = null;
-          scheduleReconnect();
-        }
+      try {
+        socket.close();
+      } catch {
+        // ignore
       }
+      // close() on a stalled socket may never call back.
+      handleClosed();
     }, WS_CONNECT_TIMEOUT_MS);
 
     socket.onopen = async () => {
       try {
         const token = await fetchWebsocketToken();
+        if (wsRef.current !== socket) return;
         socket.send(JSON.stringify({ type: 'authenticate', token }));
         if (wsPingTimer.current) clearInterval(wsPingTimer.current);
         wsPingTimer.current = setInterval(() => {
@@ -617,6 +663,7 @@ export function useCoachChat(options: UseCoachChatOptions = {}): UseCoachChatRes
           }
         }, WS_PING_MS);
       } catch {
+        if (wsRef.current !== socket) return;
         setUsingPollFallback(true);
         restartTurnPollingRef.current({ forceForMs: POLL_GRACE_MS });
         // onclose counts the failure and backs off — an instance with no
@@ -626,6 +673,7 @@ export function useCoachChat(options: UseCoachChatOptions = {}): UseCoachChatRes
     };
 
     socket.onmessage = (event) => {
+      if (wsRef.current !== socket) return;
       try {
         const data = JSON.parse(String(event.data)) as {
           type?: string;
@@ -633,7 +681,11 @@ export function useCoachChat(options: UseCoachChatOptions = {}): UseCoachChatRes
           turnId?: string;
           messageId?: string;
           textDelta?: string;
+          textLength?: number;
+          runId?: string;
           status?: string;
+          failureReason?: string | null;
+          quotaExceeded?: boolean;
           message?: StoredChatMessage;
         };
 
@@ -666,6 +718,8 @@ export function useCoachChat(options: UseCoachChatOptions = {}): UseCoachChatRes
               messageId: data.messageId,
               turnId: data.turnId,
               textDelta: data.textDelta,
+              textLength: data.textLength,
+              runId: data.runId,
               status: data.status,
             });
             messagesRef.current = next;
@@ -696,8 +750,17 @@ export function useCoachChat(options: UseCoachChatOptions = {}): UseCoachChatRes
         }
 
         if (data.type === 'chat_turn_status' && data.turnId) {
-          if (isTerminalTurnStatus(data.status)) {
-            setAwaitingTurn(false);
+          if (data.status && isTerminalTurnStatus(data.status)) {
+            const next = applyTurnStatus(messagesRef.current, data.turnId, data.status, {
+              reason: data.failureReason,
+              quotaExceeded: data.quotaExceeded,
+            });
+            messagesRef.current = next;
+            setMessagesRef.current(next);
+            // The load ends the wait for a turn that has no message on the screen.
+            if (next.some((message) => message.metadata?.turnId === data.turnId)) {
+              setAwaitingTurn(false);
+            }
             void loadMessagesRef.current(currentRoom, { silent: true });
           }
         }
@@ -706,27 +769,7 @@ export function useCoachChat(options: UseCoachChatOptions = {}): UseCoachChatRes
       }
     };
 
-    socket.onclose = () => {
-      wsRef.current = null;
-      setIsRealtimeConnected(false);
-      if (wsPingTimer.current) {
-        clearInterval(wsPingTimer.current);
-        wsPingTimer.current = null;
-      }
-      if (wsConnectTimeout.current) {
-        clearTimeout(wsConnectTimeout.current);
-        wsConnectTimeout.current = null;
-      }
-
-      if (hasActiveTurn(messagesRef.current) || awaitingTurnStartRef.current) {
-        setUsingPollFallback(true);
-        restartTurnPollingRef.current({ forceForMs: POLL_GRACE_MS });
-      }
-
-      // Exponential backoff with a cap, and a hard stop after
-      // WS_MAX_RECONNECT_ATTEMPTS consecutive failures (CW-494b).
-      scheduleReconnect();
-    };
+    socket.onclose = handleClosed;
 
     socket.onerror = () => {
       socket.close();
@@ -755,10 +798,15 @@ export function useCoachChat(options: UseCoachChatOptions = {}): UseCoachChatRes
       setRoomId(room.roomId);
       setRoomName(room.roomName || 'Coach Watts');
       setIsReadOnly(Boolean(room.isReadOnly));
+      isReadOnlyRef.current = Boolean(room.isReadOnly);
       roomIdRef.current = room.roomId;
+      roomSession.current = null;
+      recoveryInFlight.current = false;
+      setRecovering(false);
       // Invalidate any in-flight fetch for the previous room.
       loadGeneration.current += 1;
       setSeedUsed(false);
+      seedUsedRef.current = false;
       setPendingAttachments([]);
       setSendError(null);
       setSendQuota(null);
@@ -798,6 +846,8 @@ export function useCoachChat(options: UseCoachChatOptions = {}): UseCoachChatRes
       // `visible` while the owner re-renders mid-transition can orphan an empty,
       // undismissable sheet over the app (issue 060).
       setRoomListOpen(false);
+      // Opening it again would clear the composer.
+      if (nextRoomId === roomIdRef.current) return;
       const room = rooms.find((item) => item.roomId === nextRoomId);
       if (!room) {
         const loaded = await fetchChatRooms();
@@ -832,8 +882,10 @@ export function useCoachChat(options: UseCoachChatOptions = {}): UseCoachChatRes
       setRooms((prev) => [created, ...prev.filter((r) => r.roomId !== created.roomId)]);
       await applyActiveRoom(created);
       setNotice(null);
+      return created.roomId;
     } catch (err) {
       setSendError(friendlyError(err, t('Failed to create chat')));
+      return null;
     }
   }, [applyActiveRoom]);
 
@@ -842,7 +894,9 @@ export function useCoachChat(options: UseCoachChatOptions = {}): UseCoachChatRes
 
     async function bootstrap() {
       // Avoid re-bootstrapping the same target repeatedly (e.g. focus), but re-run when target changes.
-      if (bootstrappedForTarget.current === targetRoomId && roomIdRef.current) {
+      // A link without a room leaves the open one alone.
+      if (roomIdRef.current && (!targetRoomId || bootstrappedForTarget.current === targetRoomId)) {
+        bootstrappedForTarget.current = targetRoomId;
         return;
       }
       bootstrappedForTarget.current = targetRoomId;
@@ -925,19 +979,10 @@ export function useCoachChat(options: UseCoachChatOptions = {}): UseCoachChatRes
   const streaming = status === 'streaming' || hasActiveTurn(messages) || awaitingTurnStart;
   const sending = preparingSend || status === 'submitted' || status === 'streaming';
 
-  const recoverable = useMemo(() => {
-    const latest = [...messages]
-      .reverse()
-      .find(
-        (m) =>
-          m.role === 'assistant' &&
-          (m.metadata?.turnStatus === 'INTERRUPTED' || m.metadata?.turnStatus === 'FAILED'),
-      );
-    return {
-      turnId: (latest?.metadata?.turnId as string | undefined) || null,
-      status: latest?.metadata?.turnStatus || null,
-    };
-  }, [messages]);
+  const recoverable = useMemo(
+    () => (recovering || awaitingTurnStart ? null : findRecoverableTurn(messages)),
+    [awaitingTurnStart, messages, recovering],
+  );
 
   const ensureAttachmentsUploaded = useCallback(async (): Promise<PendingAttachment[]> => {
     const next = [...pendingAttachments];
@@ -979,15 +1024,19 @@ export function useCoachChat(options: UseCoachChatOptions = {}): UseCoachChatRes
     return next;
   }, [pendingAttachments]);
 
-  const send = useCallback(
-    async (rawText?: string) => {
+  const sendTurn = useCallback(
+    async (
+      rawText?: string,
+      /** A prompt of the app: it goes out alone and leaves the draft in the composer. */
+      discussion?: { session: SessionDiscussContext | null },
+    ) => {
       const text = (rawText ?? input).trim();
       if (!roomIdRef.current || !apiUrl) return;
-      if (isReadOnly) {
+      if (isReadOnlyRef.current) {
         setSendError(t('This chat is read-only. Start a new chat to continue.'));
         return;
       }
-      if (!text && pendingAttachments.length === 0) return;
+      if (!text && (discussion || pendingAttachments.length === 0)) return;
       // Checked on a ref: a second tap arrives before `sending` can re-render the button.
       const generation = roomGeneration.current;
       if (sendLock.current === generation) return;
@@ -1004,7 +1053,7 @@ export function useCoachChat(options: UseCoachChatOptions = {}): UseCoachChatRes
       let uploaded: PendingAttachment[] = [];
       try {
         setPreparingSend(true);
-        uploaded = await ensureAttachmentsUploaded();
+        if (!discussion) uploaded = await ensureAttachmentsUploaded();
       } catch (err) {
         releaseLock();
         if (roomGeneration.current === generation) {
@@ -1021,10 +1070,11 @@ export function useCoachChat(options: UseCoachChatOptions = {}): UseCoachChatRes
       }
 
       let outbound = text;
-      let session: ReturnType<typeof takeSessionDiscuss> = null;
+      let session: SessionDiscussContext | null = null;
       const seeded = !seedUsedRef.current && messagesRef.current.length === 0;
       if (!seedUsedRef.current && messagesRef.current.length === 0 && text) {
-        session = takeSessionDiscuss();
+        session = discussion?.session ?? roomSession.current;
+        roomSession.current = null;
         const sessionSeed = session ? buildSessionCoachSeedContext(session) : null;
         const today = queryClient.getQueryData<TodayViewModel>(todayQueryKey());
         const recoveryWindow =
@@ -1051,8 +1101,10 @@ export function useCoachChat(options: UseCoachChatOptions = {}): UseCoachChatRes
         });
       }
 
-      setInput('');
-      setPendingAttachments([]);
+      if (!discussion) {
+        setInput('');
+        setPendingAttachments([]);
+      }
       setAwaitingTurn(true);
       // Tag this stream with the room generation live right now, so a late
       // onFinish/onError firing after a room switch can recognize itself as
@@ -1066,22 +1118,24 @@ export function useCoachChat(options: UseCoachChatOptions = {}): UseCoachChatRes
       });
       restartTurnPolling({ forceForMs: POLL_GRACE_MS });
 
+      // Named here: a chat that was just created may not have been rendered yet.
+      const request = { body: { roomId: roomIdRef.current } };
       try {
         if (parts.length > 0) {
-          await sendMessage({
-            role: 'user',
-            parts,
-          } as Parameters<typeof sendMessage>[0]);
+          await sendMessage({ role: 'user', parts } as Parameters<typeof sendMessage>[0], request);
         } else {
-          await sendMessage({ text: outbound || ' ' });
+          await sendMessage({ text: outbound || ' ' }, request);
         }
       } catch (err) {
+        undelivered.take();
+        if (roomGeneration.current !== generation) return;
         setAwaitingTurn(false);
         setSendError(friendlyError(err, t('Failed to send message')));
-        undelivered.take();
-        if (session) setSessionDiscuss(session);
-        setInput(text);
-        setPendingAttachments(uploaded.map((item) => ({ ...item, uploading: false })));
+        roomSession.current = session;
+        setInput((current) => current || text);
+        setPendingAttachments((current) =>
+          current.length > 0 ? current : uploaded.map((item) => ({ ...item, uploading: false })),
+        );
       } finally {
         releaseLock();
       }
@@ -1091,7 +1145,6 @@ export function useCoachChat(options: UseCoachChatOptions = {}): UseCoachChatRes
       clearError,
       ensureAttachmentsUploaded,
       input,
-      isReadOnly,
       pendingAttachments.length,
       queryClient,
       restartTurnPolling,
@@ -1099,6 +1152,22 @@ export function useCoachChat(options: UseCoachChatOptions = {}): UseCoachChatRes
       setAwaitingTurn,
       undelivered,
     ],
+  );
+
+  const send = useCallback((text?: string) => sendTurn(text), [sendTurn]);
+
+  const startDiscussion = useCallback(
+    async (prompt: string, session: SessionDiscussContext | null) => {
+      if (messagesRef.current.length > 0 || isReadOnlyRef.current) {
+        const created = await createRoom();
+        if (!created) return false;
+        // The athlete opened another chat meanwhile.
+        if (roomIdRef.current !== created) return true;
+      }
+      await sendTurn(prompt, { session });
+      return true;
+    },
+    [createRoom, sendTurn],
   );
 
   const applyStarter = useCallback((text: string) => {
@@ -1136,8 +1205,11 @@ export function useCoachChat(options: UseCoachChatOptions = {}): UseCoachChatRes
       const currentRoomId = roomIdRef.current;
       if (!currentRoomId) return;
       if (approvalInFlight.current.has(approval.approvalId)) return;
+      const generation = roomGeneration.current;
+      const messageId = `approval-${approval.approvalId}-${Date.now()}`;
       approvalInFlight.current.add(approval.approvalId);
       setSendError(null);
+      setSendQuota(null);
 
       // Feedback BEFORE the request, not after it. The submission streams a
       // whole agent turn, so awaiting it first left the athlete looking at an
@@ -1145,12 +1217,13 @@ export function useCoachChat(options: UseCoachChatOptions = {}): UseCoachChatRes
       setSubmittedApprovalIds((prev) =>
         prev.includes(approval.approvalId) ? prev : [...prev, approval.approvalId],
       );
-      setAwaitingTurn(true);
+      setAwaitingTurn(true, { messageId });
       restartTurnPolling({ forceForMs: POLL_GRACE_MS });
 
       try {
         await submitChatToolApproval({
           roomId: currentRoomId,
+          messageId,
           approvalId: approval.approvalId,
           approved: approval.approved,
           reason: approval.reason,
@@ -1161,6 +1234,7 @@ export function useCoachChat(options: UseCoachChatOptions = {}): UseCoachChatRes
         }
       } catch (err) {
         approvalInFlight.current.delete(approval.approvalId);
+        if (roomGeneration.current !== generation) return;
         const failure = classifyApprovalFailure(err, {
           rejected: friendlyError(err, t('Tool approval failed')),
           unknown: t('Lost connection while confirming — checking whether it went through.'),
@@ -1169,6 +1243,12 @@ export function useCoachChat(options: UseCoachChatOptions = {}): UseCoachChatRes
           // The server answered and refused, so nothing ran: give the card back.
           setSubmittedApprovalIds((prev) => prev.filter((id) => id !== approval.approvalId));
           setAwaitingTurn(false);
+          pollGraceUntil.current = 0;
+          restartTurnPolling();
+        }
+        if (isQuotaRefusal(err)) {
+          setSendQuota(parseQuotaError(err, 'COACH_CHAT'));
+          return;
         }
         // Otherwise the write may already have landed — keep the card hidden and
         // let polling/reload show the real outcome instead of inviting a second,
@@ -1179,31 +1259,54 @@ export function useCoachChat(options: UseCoachChatOptions = {}): UseCoachChatRes
     [loadMessages, restartTurnPolling, setAwaitingTurn],
   );
 
-  const resumeTurn = useCallback(async () => {
-    if (!recoverable.turnId) return;
-    setSendError(null);
-    try {
-      await resumeChatTurn(recoverable.turnId);
-      setAwaitingTurn(true);
-      restartTurnPolling({ forceForMs: POLL_GRACE_MS });
-      if (roomIdRef.current) await loadMessages(roomIdRef.current, { silent: true });
-    } catch (err) {
-      setSendError(friendlyError(err, t('Resume failed')));
-    }
-  }, [loadMessages, recoverable.turnId, restartTurnPolling, setAwaitingTurn]);
-
-  const retryTurn = useCallback(async () => {
-    if (!recoverable.turnId) return;
-    setSendError(null);
-    try {
-      await retryChatTurn(recoverable.turnId);
-      setAwaitingTurn(true);
-      restartTurnPolling({ forceForMs: POLL_GRACE_MS });
-      if (roomIdRef.current) await loadMessages(roomIdRef.current, { silent: true });
-    } catch (err) {
-      setSendError(friendlyError(err, t('Retry failed')));
-    }
-  }, [loadMessages, recoverable.turnId, restartTurnPolling, setAwaitingTurn]);
+  const recoverTurn = useCallback(
+    async (action: 'resume' | 'retry') => {
+      const currentRoomId = roomIdRef.current;
+      const turnId = recoverable?.turnId;
+      if (!currentRoomId || !turnId || recoveryInFlight.current) return;
+      recoveryInFlight.current = true;
+      setRecovering(true);
+      setSendError(null);
+      setSendQuota(null);
+      const generation = roomGeneration.current;
+      try {
+        let awaited: AwaitedTurn = {};
+        if (action === 'resume') {
+          await resumeChatTurn(turnId);
+          awaited = { turnId };
+        } else {
+          awaited = { turnId: await retryChatTurn(turnId) };
+        }
+        if (roomGeneration.current !== generation) return;
+        if (action === 'resume') {
+          messagesRef.current = restartTurn(messagesRef.current, turnId);
+          setMessagesRef.current(messagesRef.current);
+        }
+        // A load that is under way may still show the turn as it was.
+        loadGeneration.current += 1;
+        setAwaitingTurn(true, awaited);
+        restartTurnPolling({ forceForMs: POLL_GRACE_MS });
+        await loadMessages(currentRoomId, { silent: true });
+      } catch (err) {
+        if (roomGeneration.current !== generation) return;
+        const quota = parseQuotaError(err, 'COACH_CHAT');
+        setSendQuota(quota);
+        if (!quota) {
+          setSendError(
+            friendlyError(err, action === 'resume' ? t('Resume failed') : t('Retry failed')),
+          );
+        }
+      } finally {
+        if (roomGeneration.current === generation) {
+          recoveryInFlight.current = false;
+          setRecovering(false);
+        }
+      }
+    },
+    [loadMessages, recoverable?.turnId, restartTurnPolling, setAwaitingTurn],
+  );
+  const resumeTurn = useCallback(() => recoverTurn('resume'), [recoverTurn]);
+  const retryTurn = useCallback(() => recoverTurn('retry'), [recoverTurn]);
 
   const refresh = useCallback(async () => {
     let currentApiUrl = apiUrl;
@@ -1263,16 +1366,17 @@ export function useCoachChat(options: UseCoachChatOptions = {}): UseCoachChatRes
     realtimeUnavailable,
     // Failed sends are in `sendError`: this one replaces an empty chat, composer included.
     error,
-    sendError,
-    sendQuota,
+    sendError: sendError ?? (sendQuota ? null : (recoverable?.failure?.message ?? null)),
+    sendQuota: sendQuota ?? (sendError ? null : (recoverable?.failure?.quota ?? null)),
     notice,
     submittedApprovalIds,
     send,
+    startDiscussion,
     applyStarter,
     resumeTurn,
     retryTurn,
-    recoverableTurnId: recoverable.turnId,
-    recoverableStatus: recoverable.status,
+    recoverableTurnId: recoverable?.turnId ?? null,
+    recoverableStatus: recoverable?.status ?? null,
     refresh,
     selectRoom,
     createRoom,
