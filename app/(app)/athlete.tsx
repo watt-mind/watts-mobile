@@ -4,9 +4,10 @@ import { useAnnounce } from '@/src/hooks/useAnnounce';
 import { useQueryClient } from '@tanstack/react-query';
 import { Stack, router, type Href } from 'expo-router';
 import { useState } from 'react';
-import { ScrollView, Text, TextInput, View } from 'react-native';
+import { Alert, ScrollView, Text, TextInput, View } from 'react-native';
 
 import { friendlyError } from '@/src/api/errors';
+import { isAuthCancellation } from '@/src/auth/authErrors';
 import { useAuth } from '@/src/auth/AuthContext';
 import { AnimatedPressable } from '@/src/components/AnimatedPressable';
 import { AppIcon, type IconName } from '@/src/components/AppIcon';
@@ -170,7 +171,10 @@ export default function AthleteMetricsScreen() {
                 onReauth={() =>
                   void updateAccess()
                     .then(() => queryClient.invalidateQueries())
-                    .catch(() => {})
+                    .catch((err: unknown) => {
+                      if (isAuthCancellation(err)) return;
+                      Alert.alert(friendlyError(err, t('Could not update access')));
+                    })
                 }
               />
             ) : null}

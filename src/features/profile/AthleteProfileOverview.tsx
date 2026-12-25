@@ -41,6 +41,8 @@ export function AthleteProfileOverview({
     queryKey: ATHLETE_PROFILE_REPORT_KEY,
     queryFn: fetchLatestAthleteProfileReport,
     staleTime: 30_000,
+    refetchInterval: ({ state }) =>
+      state.data?.status === 'PENDING' || state.data?.status === 'PROCESSING' ? 10_000 : false,
     retry: (count, error) => {
       const status = (error as { status?: number } | null)?.status;
       if (status === 401 || status === 403) return false;
@@ -79,9 +81,7 @@ export function AthleteProfileOverview({
       if (report?.status === 'FAILED') {
         hapticError();
         setSyncError(t('Profile generation failed. Try again or open Coach Watts.'));
-      } else if (report?.status !== 'COMPLETED') {
-        setSyncError(t('Still generating. Pull to refresh, or open Coach Watts in a minute.'));
-      } else {
+      } else if (report?.status === 'COMPLETED') {
         hapticSuccess();
       }
     } catch (err) {

@@ -2,7 +2,7 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import { expect, it, vi } from 'vitest';
 
 const { profile, ai, saveCoach, nutrition, prefs, update } = vi.hoisted(() => ({
-  ai: { available: false, query: {} as Record<string, unknown> },
+  ai: { available: false as boolean | undefined, query: {} as Record<string, unknown> },
   saveCoach: vi.fn(async () => {}),
   profile: { data: {} as Record<string, unknown> },
   nutrition: { query: {} as Record<string, unknown> },
@@ -69,6 +69,15 @@ it('offers no coach settings to save before the saved ones are known', async () 
   fireEvent.click(screen.getByText('Save'));
   expect(saveCoach).toHaveBeenCalledWith(expect.objectContaining({ ai: saved }));
   await screen.findByText('Coach persona saved.');
+});
+
+it('does not call the server too old when it could not be asked', () => {
+  profile.data = { nickname: 'Ada', aiContext: 'old' };
+  ai.available = undefined;
+  ai.query = {};
+  render(<CoachIdentityScreen />);
+  expect(screen.queryByText(/need a server update/)).toBeNull();
+  expect(screen.getByText('Try again')).toBeTruthy();
 });
 
 it('says why the nutrition settings are missing without a connection', () => {

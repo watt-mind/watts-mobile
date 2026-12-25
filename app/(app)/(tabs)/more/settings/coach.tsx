@@ -118,10 +118,10 @@ export default function CoachIdentityScreen() {
   const aiMissing = aiAvailable && !aiQuery.data;
   const loading =
     (profileQuery.isFetching && !profile) ||
-    availableQuery.isLoading ||
+    (availableQuery.data === undefined && availableQuery.isFetching) ||
     (aiMissing && aiQuery.isFetching);
 
-  const loadError = !profile || aiMissing;
+  const loadError = !profile || availableQuery.data === undefined || aiMissing;
 
   const pending = saveMutation.isPending;
 
@@ -135,7 +135,7 @@ export default function CoachIdentityScreen() {
           <View className="content-column flex-1 bg-surface px-6 pt-6">
             <Text className="text-danger">
               {friendlyError(
-                profileQuery.failureReason ?? aiQuery.failureReason,
+                profileQuery.failureReason ?? availableQuery.failureReason ?? aiQuery.failureReason,
                 t('Failed to load coach identity'),
               )}
             </Text>

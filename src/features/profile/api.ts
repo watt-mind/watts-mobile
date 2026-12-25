@@ -125,14 +125,18 @@ export async function patchAiSettingsLite(patch: AiSettingsLitePatch): Promise<A
   return parseAiSettingsLite(json.settings ?? json);
 }
 
-/** True when GET /api/settings/ai accepts Bearer (not cookie-only 401). */
+/**
+ * True when GET /api/settings/ai accepts Bearer. An older server answers a cookie-only 401, which
+ * says nothing about the session. Throws when the server didn't say.
+ */
 export async function isAiSettingsBearerAvailable(): Promise<boolean> {
-  try {
-    const response = await apiFetch('/api/settings/ai');
-    return response.ok;
-  } catch {
-    return false;
-  }
+  const response = await apiFetch('/api/settings/ai', { softUnauthorized: true });
+  if (response.ok) return true;
+  if ([401, 403, 404].includes(response.status)) return false;
+  throw new ApiError(
+    await readErrorMessage(response, `Failed to load AI settings (${response.status})`),
+    response.status,
+  );
 }
 
 // Currently unused in-app: account deletion is handed off to the authenticated web

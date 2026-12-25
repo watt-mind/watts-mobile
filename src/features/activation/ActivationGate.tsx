@@ -1,4 +1,5 @@
 import { Redirect, type Href } from 'expo-router';
+import { useState } from 'react';
 import { View } from 'react-native';
 
 import { useAuth } from '@/src/auth/AuthContext';
@@ -21,8 +22,12 @@ type Props = {
 export function ActivationGate({ children }: Props) {
   const { instanceUrl, user } = useAuth();
   const { data, isLoading, isError } = useActivationStatus(true);
+  const identity = activationIdentity(instanceUrl, user);
+  // A start without a connection opens the app before the account is known. The first status
+  // then loads behind it: the spinner would discard the open screens and what was typed there.
+  const [openedOffline] = useState(identity === null);
 
-  if (isLoading && !data) {
+  if (isLoading && !data && !openedOffline) {
     return (
       <View className="flex-1 items-center justify-center bg-surface">
         <Spinner />
@@ -34,8 +39,7 @@ export function ActivationGate({ children }: Props) {
     return <>{children}</>;
   }
 
-  const planSkipped =
-    data?.mobileActivationStep === 'plan' && isPlanSkipped(activationIdentity(instanceUrl, user));
+  const planSkipped = data?.mobileActivationStep === 'plan' && isPlanSkipped(identity);
 
   if (data && wizardRequired(data) && !planSkipped) {
     const href = activationHrefForStatus(data);

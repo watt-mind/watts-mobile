@@ -115,26 +115,25 @@ function SportProfileForm({
   const includePace = showThresholdPace(profile);
   // The unit the stored m/s value is rendered in and typed back against (CW-483).
   const paceUnit = paceUnitForSport(profile, athlete?.distanceUnits);
-  const [values, setValues] = useState(() => formFromSportProfile(profile, paceUnit));
+  // Only what was typed: the other fields follow the profile, which can still be refreshed.
+  const [edits, setEdits] = useState<Partial<SportThresholdFormValues>>({});
+  const values = { ...formFromSportProfile(profile, paceUnit), ...edits };
   const [formError, setFormError] = useState<string | null>(null);
   useAnnounce(formError);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
   useAnnounce(successMessage);
-  const [paceEdited, setPaceEdited] = useState(false);
   const [renderedPaceUnit, setRenderedPaceUnit] = useState(paceUnit);
 
-  // The athlete profile (and therefore the unit) can resolve after first render.
-  // Re-render the stored m/s value in the new unit so what is shown always matches
-  // the label — and so saving cannot re-parse a per-km string as per-mile. A pace the
+  // The athlete profile (and therefore the unit) can resolve after first render. A pace the
   // athlete already typed was meant in the old unit.
   if (paceUnit !== renderedPaceUnit) {
     setRenderedPaceUnit(paceUnit);
-    setValues((prev) => ({
-      ...prev,
-      thresholdPace: paceEdited
-        ? convertPaceText(prev.thresholdPace, renderedPaceUnit, paceUnit)
-        : formFromSportProfile(profile, paceUnit).thresholdPace,
-    }));
+    if (edits.thresholdPace !== undefined) {
+      setEdits({
+        ...edits,
+        thresholdPace: convertPaceText(edits.thresholdPace, renderedPaceUnit, paceUnit),
+      });
+    }
   }
 
   const patch = <K extends keyof SportThresholdFormValues>(
@@ -143,8 +142,7 @@ function SportProfileForm({
   ) => {
     setFormError(null);
     setSuccessMessage(null);
-    if (key === 'thresholdPace') setPaceEdited(true);
-    setValues((prev) => ({ ...prev, [key]: value }));
+    setEdits((prev) => ({ ...prev, [key]: value }));
   };
 
   const openWeb = async () => {
@@ -159,16 +157,17 @@ function SportProfileForm({
       setFormError(t('Enter valid numbers for each threshold you want to update.'));
       return;
     }
-    const body = toSportThresholdPatch(values, includePace && paceEdited, paceUnit);
+    const body = toSportThresholdPatch(values, includePace, paceUnit);
     if (!body) {
       hapticError();
       setFormError(t('Enter valid numbers for each threshold you want to update.'));
       return;
     }
+    const edited = Object.fromEntries(Object.entries(body).filter(([key]) => key in edits));
     try {
-      await saveMutation.mutateAsync({ profile, patch: body });
+      await saveMutation.mutateAsync({ profile, patch: edited });
       hapticSuccess();
-      setPaceEdited(false);
+      setEdits({});
       setSuccessMessage(t('Thresholds saved.'));
     } catch (err) {
       hapticError();
@@ -217,7 +216,8 @@ function SportProfileForm({
             label={thresholdPaceFieldLabel(paceUnit)}
             value={values.thresholdPace}
             onChangeText={(text) => patch('thresholdPace', text)}
-            keyboardType="decimal-pad"
+            // The decimal pad of iOS has no colon.
+            keyboardType="numbers-and-punctuation"
             editable={!saveMutation.isPending}
             placeholder={t('e.g. {example}', {
               example: paceUnit === 'per-100m' ? '1:45' : '5:15',
@@ -278,7 +278,7 @@ function Field({
   label: string;
   value: string;
   onChangeText: (text: string) => void;
-  keyboardType: 'decimal-pad' | 'number-pad';
+  keyboardType: 'numbers-and-punctuation' | 'number-pad';
   editable: boolean;
   placeholder?: string;
   helperText?: string;

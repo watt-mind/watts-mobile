@@ -38,7 +38,8 @@ export function usePatchAthleteMetrics() {
       queryClient.setQueryData<AthleteProfile>(ATHLETE_PROFILE_KEY, (cached) =>
         mergeSavedProfile(cached, profile),
       );
-      await queryClient.invalidateQueries({ queryKey: ATHLETE_PROFILE_KEY });
+      // The thresholds of the default sport profile change with these.
+      await queryClient.invalidateQueries({ queryKey: ['profile'] });
     },
   });
 }

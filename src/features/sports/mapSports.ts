@@ -177,8 +177,8 @@ export function convertPaceText(value: string, from: PaceUnit, to: PaceUnit): st
 }
 
 /**
- * Pass `includePace` only when the athlete changed the pace: the text is rounded to whole
- * seconds, so sending it back unchanged would move the stored threshold.
+ * Send only the fields that the athlete changed: a pace is shown in whole seconds, so sending it
+ * back unchanged would move the stored threshold.
  */
 export function toSportThresholdPatch(
   values: SportThresholdFormValues,
