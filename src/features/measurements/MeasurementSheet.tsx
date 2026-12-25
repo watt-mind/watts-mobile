@@ -203,7 +203,7 @@ export function MeasurementSheet({ visible, onClose }: MeasurementSheetProps) {
                         active
                           ? {
                               borderColor: theme.brand,
-                              backgroundColor: 'rgba(0, 220, 130, 0.1)',
+                              backgroundColor: `${theme.brand}1a`,
                             }
                           : {
                               borderColor: theme.borderStrong,
@@ -262,7 +262,7 @@ export function MeasurementSheet({ visible, onClose }: MeasurementSheetProps) {
                             active
                               ? {
                                   borderColor: theme.brand,
-                                  backgroundColor: 'rgba(0, 220, 130, 0.1)',
+                                  backgroundColor: `${theme.brand}1a`,
                                 }
                               : { borderColor: theme.borderStrong }
                           }

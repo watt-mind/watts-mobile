@@ -65,7 +65,7 @@ function SectionCard({
             {title}
           </Text>
           {badge ? (
-            <View className="rounded-md bg-brand/20 px-2 py-0.5">
+            <View className="rounded-md bg-brand/15 px-2 py-0.5">
               <Text className="text-xs font-semibold text-brand">{badge}</Text>
             </View>
           ) : null}

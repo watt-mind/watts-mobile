@@ -82,9 +82,11 @@ describe('every accent foreground', () => {
   it('keeps accent text readable on a chip tinted with the accent itself', () => {
     // `bg-brand/10` and the like: the tint sits on a card and moves its color toward the text.
     for (const theme of [Themes.light, Themes.dark]) {
-      expect(
-        contrastRatio(theme.brandOnSurface, mix(theme.brand, theme.card, 0.1)),
-      ).toBeGreaterThanOrEqual(AA_NORMAL);
+      for (const base of [theme.card, theme.surface]) {
+        expect(
+          contrastRatio(theme.brandOnSurface, mix(theme.brand, base, 0.15)),
+        ).toBeGreaterThanOrEqual(AA_NORMAL);
+      }
       expect(
         contrastRatio(theme.modifyOnSurface, mix(theme.modify, theme.card, 0.1)),
       ).toBeGreaterThanOrEqual(AA_NORMAL);
@@ -111,6 +113,14 @@ describe('marks and outlines', () => {
 });
 
 describe('text and icons on a filled color', () => {
+  it('keeps the number on a selected score readable, in any of its colours', () => {
+    for (const theme of [Themes.light, Themes.dark]) {
+      for (const token of FOREGROUND_TOKENS) {
+        expect(contrastRatio(theme.card, theme[token]), token).toBeGreaterThanOrEqual(AA_NORMAL);
+      }
+    }
+  });
+
   const { brandAction, onBrand, sports } = Themes.light;
 
   it('keeps button labels readable, and the fill the same in both themes', () => {
@@ -223,11 +233,7 @@ describe('token sources agree', () => {
   }
 
   it('global.css has the colours of colors.ts (write it with `pnpm colors`)', async () => {
-    const css = `@tailwind base;
-@tailwind components;
-@tailwind utilities;
-
-/* Generated from src/theme/colors.ts by \`pnpm colors\`. Change the colours there. */
+    const generated = `
 :root {
 ${variables(Themes.light, '  ')}
 }
@@ -238,6 +244,10 @@ ${variables(Themes.dark, '    ')}
   }
 }
 `;
+    const file = readFileSync('global.css', 'utf8');
+    const marked = /(\/\* colors:start.*\*\/)[^]*(\/\* colors:end \*\/)/;
+    expect(file).toMatch(marked);
+    const css = file.replace(marked, (_, start, end) => `${start}${generated}${end}`);
     await expect(css).toMatchFileSnapshot('../../../global.css');
   });
 

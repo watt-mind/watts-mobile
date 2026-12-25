@@ -119,7 +119,7 @@ function MetricPicker({ value, onChange }: { value: string; onChange: (next: str
                 active
                   ? {
                       borderColor: theme.brand,
-                      backgroundColor: 'rgba(0, 220, 130, 0.1)',
+                      backgroundColor: `${theme.brand}1a`,
                     }
                   : {
                       borderColor: theme.borderStrong,
@@ -416,7 +416,7 @@ export function MeasurementsSection() {
                       active
                         ? {
                             borderColor: theme.brand,
-                            backgroundColor: 'rgba(0, 220, 130, 0.1)',
+                            backgroundColor: `${theme.brand}1a`,
                           }
                         : { borderColor: theme.borderStrong }
                     }

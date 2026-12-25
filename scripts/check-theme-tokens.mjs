@@ -8,7 +8,7 @@
  *   1. Utility-class rule — Tailwind's own palette (`zinc-900`, `green-400`)
  *      and the classes that predate the dual-theme tokens (`text-white`,
  *      `text-ink`, `bg-surface-dark`).
- *   2. Hex-literal rule — ANY 3-, 4-, 6-, or 8-digit hex colour. Every accent
+ *   2. Literal rule — ANY 3-, 4-, 6-, or 8-digit hex colour, and `rgb()` / `rgba()`. Every accent
  *      already has a per-theme foreground token in `src/theme/colors.ts`
  *      (`successOnSurface`, `dangerOnSurface`, `brandOnSurface`, …) that is
  *      contrast-tested in `src/theme/__tests__/brandContrast.test.ts`. A raw
@@ -34,6 +34,9 @@ const classPattern =
 /** 3-, 4-, 6-, or 8-digit hex colour; the lookahead rejects longer runs. */
 const hexPattern =
   /#(?:[0-9a-fA-F]{8}|[0-9a-fA-F]{6}|[0-9a-fA-F]{4}|[0-9a-fA-F]{3})(?![0-9a-fA-F])/g;
+
+/** The same colours written as `rgb(0, 220, 130)` or `rgba(…)`. */
+const rgbPattern = /\brgba?\(\s*\d[^)]*\)/g;
 
 /**
  * Deliberate exceptions, each pinned to the exact literals it may use — a file
@@ -62,7 +65,7 @@ const allowlist = new Map([
   [
     'src/features/nutrition/BarcodeScannerModal.tsx',
     {
-      literals: ['#ffffff'],
+      literals: ['#ffffff', 'rgba(255, 255, 255, 0.7)', 'rgba(255, 255, 255, 0.8)'],
       reason:
         'Chrome over the live camera viewfinder. There is no theme surface ' +
         'behind the preview, so the overlay stays white in both themes.',
@@ -88,9 +91,9 @@ for (const root of roots) {
         violations.push(`${where}: raw palette class — ${line.trim()}`);
       }
 
-      for (const [literal] of line.matchAll(hexPattern)) {
+      for (const [literal] of [...line.matchAll(hexPattern), ...line.matchAll(rgbPattern)]) {
         if (allowed.has(literal.toLowerCase())) continue;
-        violations.push(`${where}: raw hex ${literal} — ${line.trim()}`);
+        violations.push(`${where}: raw colour ${literal} — ${line.trim()}`);
       }
     }
   }

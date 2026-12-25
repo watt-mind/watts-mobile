@@ -855,7 +855,7 @@ export function CoachChat({
               size={18}
               tint={
                 dictation.isRecording
-                  ? // `bg-danger` is the same in both themes, so the icon on it stays white.
+                  ? // White reads well on `bg-danger` in both themes.
                     theme.onBrand
                   : composerEmpty
                     ? theme.onBrand

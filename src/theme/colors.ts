@@ -3,7 +3,7 @@ import tokens from './tokens.json';
 /**
  * Every colour of the app. The values come from `tokens.json`, a copy of
  * `shared/colors/tokens.json` in the web app (coach), so change them there first.
- * `pnpm colors` writes `global.css` from this file. docs/DESIGN.md explains the names.
+ * `pnpm colors` writes the variables in `global.css` from this file. docs/DESIGN.md explains the names.
  */
 type Scheme = 'light' | 'dark';
 
@@ -18,6 +18,7 @@ function mix(top: string, base: string, opacity: number): string {
 
 function palette(scheme: Scheme) {
   const { surface, border, text, status, data, line, sportGlyph } = tokens[scheme];
+  const tint = scheme === 'dark' ? 0.2 : 0.1;
 
   return {
     surface: surface.canvas,
@@ -29,8 +30,8 @@ function palette(scheme: Scheme) {
     textPrimary: text.highlighted,
     textBody: text.default,
     textMuted: text.muted,
-    tintError: mix(status.error, surface.card, 0.1),
-    tintSuccess: mix(status.success, surface.card, 0.1),
+    tintError: mix(data.red, surface.card, tint),
+    tintSuccess: mix(data.green, surface.card, tint),
 
     /** Marks and tints: dots, underlines, selected outlines. As text use `brandOnSurface`. */
     brand: status.primary,

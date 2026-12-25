@@ -80,7 +80,7 @@ function selectStyles(theme: ReturnType<typeof useThemeColors>) {
   return {
     active: {
       borderColor: theme.brand,
-      backgroundColor: 'rgba(0, 220, 130, 0.1)',
+      backgroundColor: `${theme.brand}1a`,
     } as const,
     idle: {
       borderColor: theme.border,

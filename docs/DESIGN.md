@@ -14,7 +14,7 @@ UI conventions for this app. Brand tokens originate in coach-wattz `BRANDING.md`
 The palette is the web app's. To change a colour:
 
 1. Change it in `shared/colors/tokens.json` in the web repo (coach) and copy the file to [`src/theme/tokens.json`](../src/theme/tokens.json).
-2. Run `pnpm colors`. It writes [`global.css`](../global.css) from [`src/theme/colors.ts`](../src/theme/colors.ts), which gives the values their names in this app.
+2. Run `pnpm colors`. It writes the marked part of [`global.css`](../global.css) from [`src/theme/colors.ts`](../src/theme/colors.ts), which gives the values their names in this app.
 3. Run the tests. They check contrast, and name the files that have to repeat a colour because they cannot import the theme: `app.json`, `app/+html.tsx` and the iOS widget.
 
 In code, use the Tailwind class or `useThemeColors()`. There is no palette without a theme: a function outside React takes the theme, or returns the name of a colour (`SeriesColor`) that the chart looks up.
@@ -31,8 +31,8 @@ In code, use the Tailwind class or `useThemeColors()`. There is no palette witho
 | text-primary | `#e8ece9` | `#1f2923` | `text-text-primary` |
 | text-body | `#d0d6d2` | `#333d37` | `text-text-body` |
 | text-muted | `#a9b2ac` | `#535d57` | `text-text-muted` |
-| tint-error | `#2f2c2a` | `#f6ebec` | `bg-tint-error` |
-| tint-success | `#23302a` | `#e9f0ed` | `bg-tint-success` |
+| tint-error | `#3f2b2b` | `#f7ebed` | `bg-tint-error` |
+| tint-success | `#273b32` | `#eaf2ef` | `bg-tint-success` |
 
 **Cards** are opaque (`bg-card`, no `/80`): the page is tinted, so a see-through card looks dirty. Both themes use a hairline `border-border` and no shadow.
 
@@ -96,7 +96,7 @@ The same icons as the web app, drawn by the app itself so that iPhone and Androi
 `scripts/check-theme-tokens.mjs` walks every `.js/.jsx/.ts/.tsx` under `app/` and `src/` (skipping `src/theme/`, which owns the palette) and enforces two rules:
 
 1. **Utility classes** — Tailwind's own palette (`zinc-900`, `green-400`) and the retired `text-white`, `text-ink`, `bg-surface-dark`.
-2. **Hex literals** — **any** 3-, 4-, 6-, or 8-digit hex colour, not an enumerated list. Until CW-348 this rule named only four dark neutrals (`#09090b`, `#27272a`, `#18181b`, `#3f3f46`), so every accent hex slipped through and shipped light-mode text between 1.74:1 and 3.79:1 — the exact failure the `*OnSurface` tokens exist to prevent. The check reported "ok" the whole time.
+2. **Colour literals** — `rgb()` and `rgba()` with numbers, and **any** 3-, 4-, 6-, or 8-digit hex colour, not an enumerated list. Until CW-348 this rule named only four dark neutrals (`#09090b`, `#27272a`, `#18181b`, `#3f3f46`), so every accent hex slipped through and shipped light-mode text between 1.74:1 and 3.79:1 — the exact failure the `*OnSurface` tokens exist to prevent. The check reported "ok" the whole time.
 
 Comments are not scanned, since docs legitimately quote hex while explaining a token. Only *whole-line* `//`, `/* … */`, and JSX `{/* … */}` comments are skipped — a trailing `//` is never stripped, so `color: '#22c55e', // brand` is still caught.
 
@@ -108,7 +108,7 @@ Comments are not scanned, since docs legitimately quote hex while explaining a t
 | `app/(app)/invite.tsx` | `#000000` `#ffffff` | QR modules must stay pure black on pure white to hold the contrast scanners require. |
 | `src/features/nutrition/BarcodeScannerModal.tsx` | `#ffffff` | Chrome over the live camera viewfinder — no theme surface behind the preview. |
 
-The recurring shape of a legitimate exception is **ink on a theme-invariant fill** or **a colour that is never rendered**. If neither applies, use a token. Where the invariant fill is expressed in code rather than the allowlist — `CoachChat`'s dictation button paints `bg-danger` while recording — use `theme.onBrand`, which is the same in both themes.
+The recurring shape of a legitimate exception is **ink on a surface that is not part of the theme** or **a colour that is never rendered**. If neither applies, use a token. On a full-strength `bg-brand-action` or `bg-danger` use `theme.onBrand`. On a fill in a foreground shade, which is pale in dark mode, use `theme.card` (the score pills of `WellnessScoreCard`).
 
 ## Type scale
 

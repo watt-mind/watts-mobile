@@ -2,7 +2,7 @@
 @tailwind components;
 @tailwind utilities;
 
-/* Generated from src/theme/colors.ts by `pnpm colors`. Change the colours there. */
+/* colors:start, written from src/theme/colors.ts by `pnpm colors`. Change the colours there. */
 :root {
   --color-surface: 241 243 238; /* #f1f3ee */
   --color-card: 255 255 255; /* #ffffff */
@@ -12,8 +12,8 @@
   --color-text-primary: 31 41 35; /* #1f2923 */
   --color-text-body: 51 61 55; /* #333d37 */
   --color-text-muted: 83 93 87; /* #535d57 */
-  --color-tint-error: 246 235 236; /* #f6ebec */
-  --color-tint-success: 233 240 237; /* #e9f0ed */
+  --color-tint-error: 247 235 237; /* #f7ebed */
+  --color-tint-success: 234 242 239; /* #eaf2ef */
   --color-brand: 32 106 74; /* #206a4a */
   --color-brand-action: 32 106 74; /* #206a4a */
   --color-on-brand: 255 255 255; /* #ffffff */
@@ -63,8 +63,8 @@
     --color-text-primary: 232 236 233; /* #e8ece9 */
     --color-text-body: 208 214 210; /* #d0d6d2 */
     --color-text-muted: 169 178 172; /* #a9b2ac */
-    --color-tint-error: 47 44 42; /* #2f2c2a */
-    --color-tint-success: 35 48 42; /* #23302a */
+    --color-tint-error: 63 43 43; /* #3f2b2b */
+    --color-tint-success: 39 59 50; /* #273b32 */
     --color-brand: 108 189 150; /* #6cbd96 */
     --color-brand-action: 32 106 74; /* #206a4a */
     --color-on-brand: 255 255 255; /* #ffffff */
@@ -104,3 +104,4 @@
     --color-zone-neutral: 152 162 156; /* #98a29c */
   }
 }
+/* colors:end */
