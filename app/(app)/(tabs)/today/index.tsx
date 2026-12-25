@@ -19,7 +19,11 @@ import { OfflineBanner } from '@/src/components/OfflineBanner';
 import { Skeleton, SkeletonScreen } from '@/src/components/Skeleton';
 import { SportIcon } from '@/src/components/SportIcon';
 import {
+  ACTIVITY_GLANCE_PLANNED_KEY,
   ACTIVITY_GLANCE_WORKOUTS_KEY,
+  invalidatePlannedWorkoutCaches,
+} from '@/src/features/activity/plannedCaches';
+import {
   useCompletePlannedWorkout,
   useRecentActivityQuery,
   useSkipPlannedWorkout,
@@ -85,7 +89,7 @@ import { WeekGlanceStrip } from '@/src/features/today/week-glance-strip';
 import { hapticError, hapticLight, hapticSuccess } from '@/src/lib/haptics';
 import { humanizeWorkoutType } from '@/src/lib/humanizeWorkoutType';
 import { APP_HREFS } from '@/src/linking/appHrefs';
-import { localDateYmd } from '@/src/lib/date';
+import { localDateKey, localDateYmd } from '@/src/lib/date';
 import { useThemeColors } from '@/src/theme/useThemeColors';
 import { dateLocale, t } from '@/src/i18n';
 
@@ -267,12 +271,14 @@ export default function TodayScreen() {
   const [adhocOpen, setAdhocOpen] = useState(false);
   const [adhocState, setAdhocState] = useState<RequestState>('idle');
   const [adhocError, setAdhocError] = useState<string | null>(null);
+  /** The request went through, but how it ended is unknown. */
+  const [adhocUnconfirmed, setAdhocUnconfirmed] = useState(false);
   const [adhocQuota, setAdhocQuota] = useState<QuotaInfo | null>(null);
   // A new key empties the sheet. It changes once the generation is done, so that the text
   // survives until then.
   const [refineDraft, setRefineDraft] = useState(0);
   const [adhocDraft, setAdhocDraft] = useState(0);
-  /** For "Try again", on the same day only. */
+  /** The text of the last analysis until one succeeds, to send again on the same day. */
   const lastFeedbackRef = useRef<{ day: string; text?: string } | null>(null);
   const generateMutation = useGenerateTodayRecommendation();
   const adhocMutation = useGenerateAdHocWorkout();
@@ -320,6 +326,30 @@ export default function TodayScreen() {
     [],
   );
 
+  /** The job has ended. Only the recommendation itself tells whether it produced advice. */
+  const finishGenerate = async (token: number, recommendationId?: string) => {
+    const latest = await fetchTodayView();
+    if (genTokenRef.current !== token) return;
+    clearGeneratePoll(token);
+    queryClient.setQueryData(todayQueryKey(), latest);
+    const unfinishedState = unfinishedAnalysis(latest.raw as ActivityRecommendationApi | null);
+    if (unfinishedState === 'running') {
+      // The panel follows the analysis on the server from here.
+      setGenState('idle');
+      return;
+    }
+    const isOlderAdvice = recommendationId != null && latest.recommendationId !== recommendationId;
+    if (unfinishedState === 'failed' || !latest.recommendationId || isOlderAdvice) {
+      hapticError();
+      setGenState('error');
+      setGenError(t('The analysis didn’t finish. Try again.'));
+      return;
+    }
+    lastFeedbackRef.current = null;
+    setGenState('idle');
+    setRefineDraft((key) => key + 1);
+  };
+
   const onGenerate = async (userFeedback?: string) => {
     if (genState === 'generating' || generateMutation.isPending || adhocBusy) return;
     clearGeneratePoll();
@@ -355,10 +385,7 @@ export default function TodayScreen() {
               if (genTokenRef.current !== myToken) return;
               statusFailRef.current = 0;
               if (!status.isRunning) {
-                clearGeneratePoll(myToken);
-                setGenState('idle');
-                setRefineDraft((key) => key + 1);
-                void refetch();
+                await finishGenerate(myToken, res.recommendationId);
               } else if (attempts >= maxAttempts) {
                 clearGeneratePoll(myToken);
                 hapticError();
@@ -380,9 +407,7 @@ export default function TodayScreen() {
           })();
         }, 2500);
       } else {
-        setGenState('idle');
-        setRefineDraft((key) => key + 1);
-        void refetch();
+        await finishGenerate(myToken, res.recommendationId);
       }
     } catch (err: unknown) {
       hapticError();
@@ -439,6 +464,22 @@ export default function TodayScreen() {
     if (adhocState === 'error') setAdhocState('idle');
   };
 
+  /** Ids of today's planned workouts, fresh from the server; null when they did not load. */
+  const loadPlannedTodayIds = async (): Promise<string[] | null> => {
+    const result = await upcomingQuery.refetch();
+    if (!result.isSuccess) return null;
+    const today = localDateYmd();
+    return result.data.filter((item) => localDateKey(item.date) === today).map((item) => item.id);
+  };
+
+  const failAdhoc = (message: string | null, unconfirmed = false) => {
+    clearAdhocPoll();
+    hapticError();
+    setAdhocState('error');
+    setAdhocUnconfirmed(unconfirmed);
+    setAdhocError(message);
+  };
+
   const onAdhocSubmit = async (payload: AdHocWorkoutRequest) => {
     clearAdhocPoll();
     if (adhocBusy || generatingBusy) return;
@@ -446,8 +487,8 @@ export default function TodayScreen() {
     setAdhocState('generating');
     refreshAllowances();
     setAdhocError(null);
-    const priorPlannedId = data?.plannedWorkout?.id ?? null;
     try {
+      const priorIds = await loadPlannedTodayIds().catch(() => null);
       const res = await adhocMutation.mutateAsync(payload);
       setAdhocOpen(false);
       let attempts = 0;
@@ -460,42 +501,37 @@ export default function TodayScreen() {
           if (checking) return;
           checking = true;
           try {
-            let stillRunning = true;
-            if (res.jobId) {
-              const status = await fetchAdHocGenerateStatus(res.jobId);
-              stillRunning = status.isRunning;
+            const job = res.jobId ? await fetchAdHocGenerateStatus(res.jobId) : null;
+            let created = Boolean(job?.plannedWorkoutId) || job?.status === 'completed';
+            if (!created && job?.status !== 'failed') {
+              // Older servers don't say how the job ended: a new workout in the plan does.
+              const ids = await loadPlannedTodayIds();
+              created = priorIds != null && Boolean(ids?.some((id) => !priorIds.includes(id)));
             }
             adhocFailRef.current = 0;
 
-            const latest = await fetchTodayView();
-            void queryClient.setQueryData(todayQueryKey(), latest);
-            void upcomingQuery.refetch();
-
-            const nextId = latest.plannedWorkout?.id ?? null;
-            const appeared = Boolean(nextId && nextId !== priorPlannedId);
-
-            if (!stillRunning || appeared) {
+            if (created) {
               clearAdhocPoll();
               setAdhocState('idle');
               setAdhocDraft((key) => key + 1);
-              void refetch();
+              void invalidatePlannedWorkoutCaches(queryClient);
               hapticSuccess();
-              return;
-            }
-
-            if (attempts >= maxAttempts) {
-              clearAdhocPoll();
-              hapticError();
-              setAdhocState('error');
-              setAdhocError(t('That took too long. Try again, or continue in Coach Watts.'));
+            } else if (job?.status === 'failed') {
+              failAdhoc(null);
+            } else if (job && !job.isRunning) {
+              failAdhoc(
+                t(
+                  'We can’t tell whether your workout was created. Check your upcoming workouts before you try again.',
+                ),
+                true,
+              );
+            } else if (attempts >= maxAttempts) {
+              failAdhoc(t('That took too long. Try again, or continue in Coach Watts.'), true);
             }
           } catch {
             adhocFailRef.current += 1;
             if (adhocFailRef.current >= 3 || attempts >= maxAttempts) {
-              clearAdhocPoll();
-              hapticError();
-              setAdhocState('error');
-              setAdhocError(t('Couldn’t check generation status. Try again shortly.'));
+              failAdhoc(t('Couldn’t check generation status. Try again shortly.'), true);
             }
           } finally {
             checking = false;
@@ -503,16 +539,15 @@ export default function TodayScreen() {
         })();
       }, 2500);
     } catch (err: unknown) {
-      clearAdhocPoll();
-      hapticError();
       refreshAllowances();
       const quota = parseQuotaError(err, 'WORKOUT_GENERATION');
       if (quota) {
+        clearAdhocPoll();
+        hapticError();
         setAdhocState('quota');
         setAdhocQuota(quota);
       } else {
-        setAdhocState('error');
-        setAdhocError(friendlyError(err, t('Couldn’t start ad-hoc workout generation.')));
+        failAdhoc(friendlyError(err, t('Couldn’t start ad-hoc workout generation.')));
       }
     }
   };
@@ -534,6 +569,7 @@ export default function TodayScreen() {
         profileQuery.refetch(),
         dailyCheckinQuery.refetch(),
         queryClient.invalidateQueries({ queryKey: ACTIVITY_GLANCE_WORKOUTS_KEY }),
+        queryClient.invalidateQueries({ queryKey: ACTIVITY_GLANCE_PLANNED_KEY }),
         queryClient.invalidateQueries({ queryKey: DASHBOARD_PROFILE_KEY }),
         queryClient.invalidateQueries({ queryKey: ['wellness'] }),
         queryClient.invalidateQueries({ queryKey: pmcQueryKey(90) }),
@@ -763,8 +799,7 @@ export default function TodayScreen() {
             generatingPending={generateMutation.isPending}
             onAnalyze={() => {
               const last = lastFeedbackRef.current;
-              const retry = genState === 'error' && last?.day === localDateYmd();
-              void onGenerate(retry ? last.text : undefined);
+              void onGenerate(last?.day === localDateYmd() ? last.text : undefined);
             }}
             onOpenWeb={() => void openWeb()}
             onDismissQuota={() => {
@@ -809,7 +844,7 @@ export default function TodayScreen() {
         {adhocState === 'error' ? (
           <View className="mt-6 rounded-2xl border border-danger/40 bg-tint-error p-5">
             <Text accessibilityRole="header" className="text-lg font-semibold text-text-primary">
-              {t('Couldn’t generate workout')}
+              {adhocUnconfirmed ? t('Workout not confirmed') : t('Couldn’t generate workout')}
             </Text>
             <Text className="mt-2 text-sm leading-5 text-danger">
               {adhocError || t('Something went wrong. Try again, or continue in Coach Watts.')}
@@ -1076,7 +1111,7 @@ stale measurements (sections overlapping — issue 058). */}
             <View>
               <TrainingLoadGlance />
               <MonthlyProgressGlance />
-              <WeekGlanceStrip planned={upcomingQuery.data} />
+              <WeekGlanceStrip />
               <UpcomingEventsGlance />
               <ComingUpStrip excludePlannedId={planned?.id} />
               <RecentlyTeaser />

@@ -170,6 +170,16 @@ export function formHasInvalidNumbers(
   return false;
 }
 
+/** The same typed pace in another unit; text that is no pace stays as it is. */
+export function convertPaceText(value: string, from: PaceUnit, to: PaceUnit): string {
+  const mps = parsePaceToMps(value, from);
+  return mps === undefined ? value : mpsToPaceLabel(mps, '', to);
+}
+
+/**
+ * Pass `includePace` only when the athlete changed the pace: the text is rounded to whole
+ * seconds, so sending it back unchanged would move the stored threshold.
+ */
 export function toSportThresholdPatch(
   values: SportThresholdFormValues,
   includePace: boolean,

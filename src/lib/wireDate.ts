@@ -21,14 +21,14 @@
  *   zone, and the server's own `getUserLocalDate` normalizes to exactly this,
  *   so the day round-trips unchanged. (The events/goals endpoints type these
  *   fields as a plain string and just call `new Date(...)`, so a bare
- *   `YYYY-MM-DD` would also be accepted there — but `/api/plans/initialize`
- *   validates `z.string().datetime()` and would reject it, so a full ISO
- *   instant is used uniformly.)
+ *   `YYYY-MM-DD` would also be accepted there.)
  * - `ymdToLocalStartOfDayIso` / `ymdToLocalEndOfDayIso` — the instant of local
  *   midnight / local end of day. Use for endpoints that re-derive the calendar
- *   day from the instant using the athlete's stored timezone (plan
- *   `startDate`), where a UTC-anchored instant lands on the wrong day for
- *   negative offsets.
+ *   day from the instant using the athlete's stored timezone (plan `endDate`),
+ *   where a UTC-anchored instant lands on the wrong day for negative offsets.
+ *   It is only right while the phone is in that timezone, so the plan
+ *   `startDate` goes out as a plain `YYYY-MM-DD`, and as an instant only to
+ *   older servers that refuse one.
  *
  * All three throw `RangeError` on an unparseable `ymd`, exactly as the
  * `new Date(...).toISOString()` calls they replace did; callers validate the

@@ -9,6 +9,7 @@ import { useAuth } from '@/src/auth/AuthContext';
 import { Button } from '@/src/components/Button';
 import { DetailSkeleton } from '@/src/components/Skeleton';
 import {
+  convertPaceText,
   displaySportName,
   formFromSportProfile,
   formHasInvalidNumbers,
@@ -115,15 +116,16 @@ function SportProfileForm({
 
   // The athlete profile (and therefore the unit) can resolve after first render.
   // Re-render the stored m/s value in the new unit so what is shown always matches
-  // the label — and so saving cannot re-parse a per-km string as per-mile.
+  // the label — and so saving cannot re-parse a per-km string as per-mile. A pace the
+  // athlete already typed was meant in the old unit.
   if (paceUnit !== renderedPaceUnit) {
     setRenderedPaceUnit(paceUnit);
-    if (!paceEdited) {
-      setValues((prev) => ({
-        ...prev,
-        thresholdPace: formFromSportProfile(profile, paceUnit).thresholdPace,
-      }));
-    }
+    setValues((prev) => ({
+      ...prev,
+      thresholdPace: paceEdited
+        ? convertPaceText(prev.thresholdPace, renderedPaceUnit, paceUnit)
+        : formFromSportProfile(profile, paceUnit).thresholdPace,
+    }));
   }
 
   const patch = <K extends keyof SportThresholdFormValues>(
@@ -148,7 +150,7 @@ function SportProfileForm({
       setFormError(t('Enter valid numbers for each threshold you want to update.'));
       return;
     }
-    const body = toSportThresholdPatch(values, includePace, paceUnit);
+    const body = toSportThresholdPatch(values, includePace && paceEdited, paceUnit);
     if (!body) {
       hapticError();
       setFormError(t('Enter valid numbers for each threshold you want to update.'));
@@ -157,6 +159,7 @@ function SportProfileForm({
     try {
       await saveMutation.mutateAsync({ profile, patch: body });
       hapticSuccess();
+      setPaceEdited(false);
       setSuccessMessage(t('Thresholds saved.'));
     } catch (err) {
       hapticError();

@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { ApiError } from '@/src/api/errors';
+import { ApiError, friendlyError } from '@/src/api/errors';
 
 import { waitForPlanJob } from '../api';
 import { pollUntilDone } from '../jobPoller';
@@ -42,6 +42,25 @@ describe('waitForPlanJob', () => {
     await expect(
       waitForPlanJob('run-fail', { pollMs: 10, timeoutMs: 1_000 }),
     ).rejects.toBeInstanceOf(ApiError);
+  });
+
+  it.each([
+    ['a terminal status without `completed`', { status: 'CRASHED' }],
+    ['a job that ended without success', { completed: true, output: { success: false } }],
+  ])('throws on %s', async (_, body) => {
+    apiFetch.mockResolvedValue(new Response(JSON.stringify(body), { status: 200 }));
+    await expect(
+      waitForPlanJob('run-fail', { pollMs: 10, timeoutMs: 1_000 }),
+    ).rejects.toBeInstanceOf(ApiError);
+  });
+
+  it('says why when nothing was generated', async () => {
+    const output = { success: false, reason: 'NO_WORKOUTS_GENERATED' };
+    apiFetch.mockResolvedValue(
+      new Response(JSON.stringify({ status: 'COMPLETED', completed: true, output })),
+    );
+    const error = await waitForPlanJob('run-1', { pollMs: 10 }).catch((err: unknown) => err);
+    expect(friendlyError(error, 'fallback')).toMatch(/Check your training days/);
   });
 
   it('stops polling and rejects once the caller aborts (simulated unmount)', async () => {

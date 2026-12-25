@@ -22,7 +22,7 @@ function currentDateKey(): string {
 export function mapPlanBlock(block: PlanBlockApi, index: number): PlanBlockShell {
   return {
     id: block.id,
-    order: typeof block.order === 'number' ? block.order : index,
+    order: typeof block.order === 'number' ? block.order : index + 1,
     name: (block.name && String(block.name).trim()) || `Block ${index + 1}`,
     type: block.type ? String(block.type) : 'BASE',
     primaryFocus: block.primaryFocus ? String(block.primaryFocus) : null,
@@ -35,6 +35,7 @@ export function mapPlanBlock(block: PlanBlockApi, index: number): PlanBlockShell
       typeof block.recoveryWeekIndex === 'number' && block.recoveryWeekIndex > 0
         ? block.recoveryWeekIndex
         : null,
+    progressionLogic: block.progressionLogic ? String(block.progressionLogic) : null,
   };
 }
 
@@ -112,6 +113,15 @@ export function findCurrentWeekIndex(
   if (byId >= 0) return byId;
   if (!todayKey) return -1;
   return shell.weeks.findIndex((w) => weekContainsDate(w, todayKey));
+}
+
+/** The week to open the plan on: the current one, or the last one of a plan that ended. */
+export function initialWeekIndex(
+  shell: Pick<ActivePlanShell, 'weeks' | 'currentWeek'> | null | undefined,
+  todayKey: string = currentDateKey(),
+): number {
+  const current = findCurrentWeekIndex(shell, todayKey);
+  return current >= 0 ? current : Math.max(0, (shell?.weeks.length ?? 0) - 1);
 }
 
 export function mapActivePlanShell(

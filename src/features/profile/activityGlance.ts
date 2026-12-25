@@ -1,5 +1,5 @@
 import type { ActivityListItem, PlannedListItem } from '@/src/features/activity/types';
-import { localDateKey, weekRangeContaining } from '@/src/lib/date';
+import { instantDateKey, localDateKey, weekRangeContaining } from '@/src/lib/date';
 import { t } from '@/src/i18n';
 
 /** Weeks including the current week that look backward from “now”. */
@@ -135,7 +135,7 @@ export function computeActivityGlance(
   const plannedByDay = new Map<string, string[]>();
 
   for (const item of recent ?? []) {
-    const key = localDateKey(item.date);
+    const key = instantDateKey(item.date);
     if (!key || key < startKey || key > endKey) continue;
     const list = activitiesByDay.get(key) ?? [];
     list.push(item.id);

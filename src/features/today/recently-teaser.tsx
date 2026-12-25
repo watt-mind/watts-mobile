@@ -3,16 +3,13 @@ import { useMemo } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { SectionHeader } from '@/src/components/SectionHeader';
 
-import { formatActivityDate, formatDuration } from '@/src/features/activity/mapActivity';
+import { formatCompletedDate, formatDuration } from '@/src/features/activity/mapActivity';
 import { buildComplianceIndex, type ComplianceMark } from '@/src/features/activity/compliance';
 import { ComplianceMarkView } from '@/src/features/activity/ComplianceMark';
 import { SportIcon } from '@/src/components/SportIcon';
 import type { ActivityListItem } from '@/src/features/activity/types';
 import { humanizeWorkoutType } from '@/src/lib/humanizeWorkoutType';
-import {
-  useRecentActivityQuery,
-  useUpcomingPlannedQuery,
-} from '@/src/features/activity/useActivity';
+import { useRecentActivityQuery, useRecentPlannedQuery } from '@/src/features/activity/useActivity';
 import { APP_HREFS } from '@/src/linking/appHrefs';
 import { t } from '@/src/i18n';
 import { useLargeText } from '@/src/hooks/useLargeText';
@@ -21,12 +18,9 @@ const TEASER_LIMIT = 2;
 
 export function RecentlyTeaser() {
   const { data, isError } = useRecentActivityQuery();
-  const upcoming = useUpcomingPlannedQuery();
+  const planned = useRecentPlannedQuery();
 
-  const compliance = useMemo(
-    () => buildComplianceIndex(data, upcoming.data),
-    [data, upcoming.data],
-  );
+  const compliance = useMemo(() => buildComplianceIndex(data, planned.data), [data, planned.data]);
 
   if (isError) return null;
 
@@ -62,7 +56,7 @@ export function RecentlyTeaser() {
 function RecentRow({ item, mark }: { item: ActivityListItem; mark: ComplianceMark | undefined }) {
   const { lineLimit } = useLargeText();
   const meta = [
-    formatActivityDate(item.date),
+    formatCompletedDate(item.date),
     humanizeWorkoutType(item.type),
     formatDuration(item.durationSec),
   ]

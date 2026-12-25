@@ -147,3 +147,24 @@ describe('mapEvents', () => {
     expect(sparse?.goals).toEqual([]);
   });
 });
+
+describe('an event over several days', () => {
+  const event = {
+    id: 'e1',
+    title: 'Stage race',
+    date: '2026-07-17T00:00:00.000Z',
+    endDate: '2026-07-20T00:00:00.000Z',
+  };
+  const upcoming = (day: number) => mapUpcomingEvents([event], new Date(2026, 6, day, 15));
+
+  it('stays listed as today until its last day is over', () => {
+    expect(upcoming(16)[0]?.daysUntil).toBe(1);
+    expect(upcoming(19)[0]?.daysUntil).toBe(0);
+    expect(upcoming(20)[0]?.daysUntil).toBe(0);
+    expect(upcoming(21)).toEqual([]);
+  });
+
+  it('shows both ends of the range', () => {
+    expect(mapEventDetail(event, new Date(2026, 6, 19))?.dateLabel).toMatch(/17.* – .*20/);
+  });
+});

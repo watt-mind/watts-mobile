@@ -1,0 +1,66 @@
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { expect, it, vi } from 'vitest';
+
+const { apiFetch, showActionSheet } = vi.hoisted(() => ({
+  apiFetch: vi.fn(),
+  showActionSheet: vi.fn(),
+}));
+const Nothing = vi.hoisted(() => () => null);
+
+vi.mock('@/src/api/client', () => ({ apiFetch }));
+vi.mock('expo-router', () => ({ router: { push: vi.fn() }, Stack: { Screen: Nothing } }));
+vi.mock('@/src/components/ActionSheet', () => ({ showActionSheet }));
+vi.mock('@/src/components/AnimatedPressable', async () => {
+  const { Pressable } = await import('react-native');
+  return { AnimatedPressable: Pressable };
+});
+vi.mock('@/src/components/BottomSheet', () => ({ BottomSheet: Nothing }));
+vi.mock('@/src/components/Skeleton', () => ({ ListSkeleton: Nothing }));
+
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+
+import PlanBlocksScreen from '@/app/(app)/plan/blocks';
+
+const plan = {
+  id: 'plan-1',
+  blocks: [
+    { id: 'b1', order: 1, name: 'First phase', type: 'BASE', durationWeeks: 4 },
+    { id: 'b2', order: 2, name: 'Second phase', type: 'BUILD', durationWeeks: 4 },
+  ],
+};
+
+it('numbers the blocks from 1, as the server does', async () => {
+  apiFetch.mockImplementation(async () => new Response(JSON.stringify({ plan })));
+  render(
+    <QueryClientProvider client={new QueryClient()}>
+      <PlanBlocksScreen />
+    </QueryClientProvider>,
+  );
+  const body = (method: string) => {
+    const call = apiFetch.mock.calls.find(([, init]) => init?.method === method);
+    return call && JSON.parse(call[1].body);
+  };
+
+  fireEvent.click(await screen.findByText('Second phase'));
+  const options = showActionSheet.mock.calls[0]![0].options as {
+    label: string;
+    onPress?: () => void;
+  }[];
+  options.find((option) => option.label === 'Move up')!.onPress!();
+  await waitFor(() =>
+    expect(body('PUT')).toEqual({
+      blocks: [
+        { id: 'b2', order: 1 },
+        { id: 'b1', order: 2 },
+      ],
+    }),
+  );
+
+  const add = () => screen.getByRole('button', { name: 'Add block' });
+  fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'Taper' } });
+  await waitFor(() => expect(add().getAttribute('aria-disabled')).not.toBe('true'));
+  fireEvent.click(add());
+  // Without an order the server adds the block at the end.
+  await waitFor(() => expect(body('POST')).toMatchObject({ name: 'Taper' }));
+  expect(body('POST')).not.toHaveProperty('order');
+});

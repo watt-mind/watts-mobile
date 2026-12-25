@@ -1,10 +1,9 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
-import type { QueryClient } from '@tanstack/react-query';
-
 import type { DistanceUnits } from '@/src/features/profile/types';
 import { useAthleteProfileQuery } from '@/src/features/profile/useProfile';
-import { TODAY_QUERY_KEY } from '@/src/features/today/types';
+import { useLocalToday } from '@/src/hooks/useLocalToday';
+import { localDateFromYmd } from '@/src/lib/date';
 
 import {
   completePlannedWorkout,
@@ -21,14 +20,25 @@ import {
   skipPlannedWorkout,
 } from './api';
 import { activityDetailQueryKey, activityDetailQueryPrefix } from './mapActivity';
+import {
+  ACTIVITY_GLANCE_PLANNED_KEY,
+  ACTIVITY_GLANCE_WORKOUTS_KEY,
+  invalidatePlannedWorkoutCaches,
+  plannedDetailQueryKey,
+  plannedFuelingQueryKey,
+  RECENT_ACTIVITY_QUERY_KEY,
+  UPCOMING_PLANNED_QUERY_KEY,
+} from './plannedCaches';
 import { RECENT_ACTIVITY_LIMIT, UPCOMING_PLANNED_LIMIT, UPCOMING_WINDOW_DAYS } from './types';
 
-export const RECENT_ACTIVITY_QUERY_KEY = ['activity', 'recent'] as const;
-export const UPCOMING_PLANNED_QUERY_KEY = ['activity', 'upcoming'] as const;
-export const ACTIVITY_GLANCE_WORKOUTS_KEY = ['activity', 'glance', 'workouts'] as const;
-export const ACTIVITY_GLANCE_PLANNED_KEY = ['activity', 'glance', 'planned'] as const;
-
-export { activityDetailQueryKey, activityDetailQueryPrefix };
+export {
+  ACTIVITY_GLANCE_PLANNED_KEY,
+  ACTIVITY_GLANCE_WORKOUTS_KEY,
+  activityDetailQueryKey,
+  activityDetailQueryPrefix,
+  RECENT_ACTIVITY_QUERY_KEY,
+  UPCOMING_PLANNED_QUERY_KEY,
+};
 
 export function activityStreamsQueryKey(id: string) {
   return ['activity', 'streams', id] as const;
@@ -38,25 +48,6 @@ export function activityPowerCurveQueryKey(id: string) {
   return ['activity', 'power-curve', id] as const;
 }
 
-export function plannedDetailQueryKey(id: string) {
-  return ['activity', 'planned', id] as const;
-}
-
-export function plannedFuelingQueryKey(id: string) {
-  return ['activity', 'planned-fueling', id] as const;
-}
-
-async function invalidatePlannedCaches(queryClient: QueryClient, id?: string) {
-  await Promise.all([
-    queryClient.invalidateQueries({ queryKey: TODAY_QUERY_KEY }),
-    queryClient.invalidateQueries({ queryKey: UPCOMING_PLANNED_QUERY_KEY }),
-    queryClient.invalidateQueries({ queryKey: RECENT_ACTIVITY_QUERY_KEY }),
-    queryClient.invalidateQueries({ queryKey: ACTIVITY_GLANCE_WORKOUTS_KEY }),
-    queryClient.invalidateQueries({ queryKey: ACTIVITY_GLANCE_PLANNED_KEY }),
-    id ? queryClient.invalidateQueries({ queryKey: plannedDetailQueryKey(id) }) : Promise.resolve(),
-  ]);
-}
-
 export function useRecentActivityQuery() {
   return useQuery({
     queryKey: RECENT_ACTIVITY_QUERY_KEY,
@@ -64,19 +55,27 @@ export function useRecentActivityQuery() {
   });
 }
 
-/** Look back a week so Recently can pair plan-vs-done; Upcoming UI filters to today+. */
-const PLANNED_LOOKBACK_DAYS = 7;
-
 export function useUpcomingPlannedQuery() {
+  const today = useLocalToday();
   return useQuery({
-    queryKey: UPCOMING_PLANNED_QUERY_KEY,
+    queryKey: [...UPCOMING_PLANNED_QUERY_KEY, today] as const,
     queryFn: () =>
       fetchUpcomingPlanned({
         limit: UPCOMING_PLANNED_LIMIT,
         windowDays: UPCOMING_WINDOW_DAYS,
-        lookbackDays: PLANNED_LOOKBACK_DAYS,
       }),
   });
+}
+
+/** How far back finished activities are compared with the plan. */
+const PLANNED_LOOKBACK_DAYS = 7;
+
+/** Planned workouts of the last week through today, to pair with recent activities. */
+export function useRecentPlannedQuery() {
+  const end = localDateFromYmd(useLocalToday());
+  const start = new Date(end);
+  start.setDate(start.getDate() - PLANNED_LOOKBACK_DAYS);
+  return useActivityGlancePlannedQuery(start, end);
 }
 
 export function useActivityGlanceWorkoutsQuery(
@@ -162,7 +161,7 @@ export function useCompletePlannedWorkout(id: string | undefined) {
   return useMutation({
     mutationFn: (options?: { workoutId?: string }) => completePlannedWorkout(id!, options),
     onSuccess: async () => {
-      await invalidatePlannedCaches(queryClient, id);
+      await invalidatePlannedWorkoutCaches(queryClient, id);
     },
   });
 }
@@ -172,7 +171,7 @@ export function useSkipPlannedWorkout(id: string | undefined) {
   return useMutation({
     mutationFn: () => skipPlannedWorkout(id!),
     onSuccess: async () => {
-      await invalidatePlannedCaches(queryClient, id);
+      await invalidatePlannedWorkoutCaches(queryClient, id);
     },
   });
 }

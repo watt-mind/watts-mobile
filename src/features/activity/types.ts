@@ -32,6 +32,8 @@ export type PlannedListItemApi = {
   trainingWeekId?: string | null;
   /** Present on Prisma list rows even when OpenAPI omits it. */
   structuredWorkout?: unknown;
+  completed?: boolean | null;
+  completionStatus?: string | null;
 };
 
 export type PlanAdherenceApi = {
@@ -78,6 +80,7 @@ export type WorkoutSummaryApi = WorkoutListItemApi & {
   exercises?: WorkoutExerciseApi[] | null;
   aiAnalysis?: string | null;
   aiAnalysisJson?: unknown;
+  updatedAt?: string | Date | null;
   aiAnalyzedAt?: string | Date | null;
   overallScore?: number | null;
   technicalScore?: number | null;
@@ -95,8 +98,6 @@ export type LinkedCompletedWorkoutApi = {
 
 /** Raw planned detail from `GET /api/planned-workouts/:id`. */
 export type PlannedDetailApi = PlannedListItemApi & {
-  structuredWorkout?: unknown;
-  completionStatus?: string | null;
   syncStatus?: string | null;
   /** Planned intensity factor (Prisma `workIntensity`, not `intensityFactor`). */
   workIntensity?: number | null;
@@ -218,6 +219,10 @@ export type PlannedListItem = {
    * it — editors must treat `undefined` as "unknown", never as "clear it" (CW-486).
    */
   description?: string | null;
+  /** Uppercased completion status ('COMPLETED', 'SKIPPED', …) when the payload carried one. */
+  completionStatus?: string | null;
+  /** True when the workout has any structure, even one too small for a chart. */
+  hasStructure?: boolean;
   /** Compact endurance silhouette when list payload includes structuredWorkout. */
   structureChartBlocks?: StructureChartBlock[];
 };
@@ -225,6 +230,8 @@ export type PlannedListItem = {
 export type PlannedStructureStep = {
   name: string;
   durationSec: number | null;
+  /** Set for steps that are planned by distance. */
+  distanceMeters?: number | null;
   intensityLabel: string | null;
   /** Cadence target ("90 rpm", "85–95 rpm") shown after intensity (CW-302). */
   cadenceLabel?: string | null;
@@ -282,7 +289,8 @@ export type FuelingPrepGlance = {
 };
 
 export const RECENT_ACTIVITY_LIMIT = 10;
-export const UPCOMING_PLANNED_LIMIT = 20;
+/** Enough for several sessions a day over the whole window. */
+export const UPCOMING_PLANNED_LIMIT = 100;
 export const UPCOMING_WINDOW_DAYS = 14;
 
 /** Athlete activity glance — wider than Today list defaults. */

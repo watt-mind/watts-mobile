@@ -15,8 +15,11 @@ import { StructureProfile } from '@/src/features/activity/charts/StructureProfil
 import {
   buildStructureChartBlocks,
   formatActivityDate,
+  formatDistanceMeters,
   formatDuration,
+  formatStepDuration,
   mapPlannedStructure,
+  mapZoneSummary,
   plannedWorkoutWebPath,
   refsFromAthlete,
   zoneIndexFromBandName,
@@ -34,6 +37,7 @@ import { PlanSessionEditorSheet } from '@/src/features/plans/PlanSessionEditorSh
 import { useDeletePlannedWorkoutMutation } from '@/src/features/plans/usePlans';
 import { isNutritionTrackingEnabled } from '@/src/features/profile/mapProfile';
 import { useAthleteProfileQuery } from '@/src/features/profile/useProfile';
+import { paceUnitForSport } from '@/src/features/sports/mapSports';
 import { useOfflineCached } from '@/src/hooks/useOfflineCached';
 import { humanizeWorkoutType } from '@/src/lib/humanizeWorkoutType';
 import { APP_HREFS } from '@/src/linking/appHrefs';
@@ -103,6 +107,12 @@ export default function PlannedWorkoutDetailScreen() {
     [profileQuery.data?.ftp, profileQuery.data?.lthr, profileQuery.data?.maxHr],
   );
 
+  const distanceUnits = profileQuery.data?.distanceUnits;
+  const paceUnit = paceUnitForSport(
+    { types: data?.type ? [data.type] : [], name: null },
+    distanceUnits,
+  );
+
   const chartBlocks = useMemo(() => {
     if (!data || data.structureIsStrength) return [];
     if (data.structureSource) {
@@ -114,8 +124,12 @@ export default function PlannedWorkoutDetailScreen() {
   const structureSteps = useMemo(() => {
     if (!data) return [];
     if (data.structureIsStrength || !data.structureSource) return data.structureSteps;
-    return mapPlannedStructure(data.structureSource, athleteRefs).steps;
-  }, [data, athleteRefs]);
+    return mapPlannedStructure(data.structureSource, athleteRefs, paceUnit).steps;
+  }, [data, athleteRefs, paceUnit]);
+  const zoneSummary = useMemo(
+    () => (data?.structureSource ? mapZoneSummary(data.structureSource, paceUnit) : null),
+    [data, paceUnit],
+  );
 
   const onComplete = () => {
     Alert.alert(t('Mark complete?'), t('This marks the planned session as completed.'), [
@@ -340,7 +354,8 @@ export default function PlannedWorkoutDetailScreen() {
               {!data.structureIsStrength ? <StructureProfile blocks={chartBlocks} /> : null}
               {structureSteps.map((step, index) => {
                 const meta = [
-                  formatDuration(step.durationSec),
+                  formatStepDuration(step.durationSec),
+                  formatDistanceMeters(step.distanceMeters, distanceUnits),
                   step.intensityLabel,
                   step.cadenceLabel,
                 ]
@@ -376,21 +391,21 @@ export default function PlannedWorkoutDetailScreen() {
             </View>
           ) : null}
 
-          {data.zoneSummary ? (
+          {zoneSummary ? (
             <View className="mt-6">
               {structureSteps.length > 0 ? (
                 <Pressable
                   accessibilityRole="button"
                   accessibilityState={{ expanded: zonesExpanded }}
                   accessibilityLabel={t('Zones · {channelLabel}', {
-                    channelLabel: data.zoneSummary.channelLabel,
+                    channelLabel: zoneSummary.channelLabel,
                   })}
                   onPress={() => setZonesExpanded((v) => !v)}
                   className="flex-row items-center justify-between py-1 active:opacity-80"
                   hitSlop={8}
                 >
                   <Text className="text-xs uppercase tracking-wide text-text-muted">
-                    {t('Zones · {channelLabel}', { channelLabel: data.zoneSummary.channelLabel })}
+                    {t('Zones · {channelLabel}', { channelLabel: zoneSummary.channelLabel })}
                   </Text>
                   <Text className="text-xs font-semibold text-brand">
                     {zonesExpanded ? t('Hide') : t('Show')}
@@ -398,11 +413,11 @@ export default function PlannedWorkoutDetailScreen() {
                 </Pressable>
               ) : (
                 <Text className="text-xs uppercase tracking-wide text-text-muted">
-                  {t('Zones · {channelLabel}', { channelLabel: data.zoneSummary.channelLabel })}
+                  {t('Zones · {channelLabel}', { channelLabel: zoneSummary.channelLabel })}
                 </Text>
               )}
               {(structureSteps.length === 0 || zonesExpanded) &&
-                data.zoneSummary.bands.map((band, index) => {
+                zoneSummary.bands.map((band, index) => {
                   const color = zoneColor(zoneIndexFromBandName(band.name, index));
                   return (
                     <View

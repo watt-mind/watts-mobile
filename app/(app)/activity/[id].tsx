@@ -20,7 +20,7 @@ import { ActivityCharts } from '@/src/features/activity/ActivityCharts';
 import { ActivityMap } from '@/src/features/activity/ActivityMap';
 import { ActivityTerrainAnalysis } from '@/src/features/activity/ActivityTerrainAnalysis';
 import {
-  formatActivityDate,
+  formatCompletedDate,
   formatDuration,
   workoutWebPath,
 } from '@/src/features/activity/mapActivity';
@@ -409,7 +409,7 @@ export default function ActivitySummaryScreen() {
             </Text>
           </View>
           <Text className="mt-2 text-sm text-text-muted">
-            {[formatActivityDate(data.date), humanizeWorkoutType(data.type)]
+            {[formatCompletedDate(data.date), humanizeWorkoutType(data.type)]
               .filter(Boolean)
               .join(' · ')}
           </Text>

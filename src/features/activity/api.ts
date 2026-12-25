@@ -35,6 +35,7 @@ import {
   UPCOMING_PLANNED_LIMIT,
   UPCOMING_WINDOW_DAYS,
 } from './types';
+import { localDateYmd } from '@/src/lib/date';
 import { t } from '@/src/i18n';
 
 async function readErrorMessage(response: Response, fallback: string): Promise<string> {
@@ -69,28 +70,25 @@ export async function fetchUpcomingPlanned(
   options: {
     limit?: number;
     windowDays?: number;
-    /** Include this many local days before today (for plan-vs-done pairing). */
-    lookbackDays?: number;
-    /** Raise above Today’s default cap (glance only). */
-    maxLimit?: number;
   } = {},
 ): Promise<PlannedListItem[]> {
-  const maxLimit = options.maxLimit ?? UPCOMING_PLANNED_LIMIT;
-  const limit = Math.min(Math.max(options.limit ?? UPCOMING_PLANNED_LIMIT, 1), maxLimit);
+  const limit = Math.min(
+    Math.max(options.limit ?? UPCOMING_PLANNED_LIMIT, 1),
+    UPCOMING_PLANNED_LIMIT,
+  );
   const windowDays = options.windowDays ?? UPCOMING_WINDOW_DAYS;
-  const lookbackDays = Math.max(options.lookbackDays ?? 0, 0);
 
   const start = new Date();
-  start.setHours(0, 0, 0, 0);
-  start.setDate(start.getDate() - lookbackDays);
-  const end = new Date();
-  end.setHours(0, 0, 0, 0);
+  const end = new Date(start);
   end.setDate(end.getDate() + windowDays);
-  end.setHours(23, 59, 59, 999);
 
   return fetchPlannedInRange({ start, end, limit });
 }
 
+/**
+ * Planned workouts from the local day of `start` through the local day of `end`. Their dates
+ * are calendar days stored as UTC midnight, so the bounds are the same days in UTC.
+ */
 async function fetchPlannedInRange(options: {
   start: Date;
   end: Date;
@@ -98,8 +96,8 @@ async function fetchPlannedInRange(options: {
 }): Promise<PlannedListItem[]> {
   const params = new URLSearchParams({
     limit: String(options.limit),
-    startDate: toIsoDate(options.start),
-    endDate: toIsoDate(options.end),
+    startDate: `${localDateYmd(options.start)}T00:00:00.000Z`,
+    endDate: `${localDateYmd(options.end)}T23:59:59.999Z`,
   });
 
   const response = await apiFetch(`/api/planned-workouts?${params.toString()}`);
@@ -113,19 +111,24 @@ async function fetchPlannedInRange(options: {
   return json.map((row) => mapPlannedListItem(row));
 }
 
-/** Workouts for Athlete activity glance — date-ranged, paginated, not Today’s limit-10 list. */
+/**
+ * Workouts for Athlete activity glance — date-ranged, paginated, not Today’s limit-10 list.
+ * Runs through the end of the local day of `end`.
+ */
 export async function fetchWorkoutsForActivityGlance(
   start: Date,
   end: Date,
 ): Promise<ActivityListItem[]> {
   const all: ActivityListItem[] = [];
+  const endOfDay = new Date(end);
+  endOfDay.setHours(23, 59, 59, 999);
   for (let page = 0; page < ACTIVITY_GLANCE_WORKOUT_MAX_PAGES; page += 1) {
     const offset = page * ACTIVITY_GLANCE_WORKOUT_PAGE_SIZE;
     const params = new URLSearchParams({
       limit: String(ACTIVITY_GLANCE_WORKOUT_PAGE_SIZE),
       offset: String(offset),
       startDate: toIsoDate(start),
-      endDate: toIsoDate(end),
+      endDate: toIsoDate(endOfDay),
     });
     const response = await apiFetch(`/api/workouts?${params.toString()}`);
     if (!response.ok) {

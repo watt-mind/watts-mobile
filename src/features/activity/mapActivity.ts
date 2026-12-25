@@ -29,6 +29,7 @@ import {
   buildStructureChartBlocks,
   emptyChartRefs,
   hasStructuredWorkoutPreviewData,
+  paceToMps,
   resolveChartStepIntensity,
   unitsLookLikePercentFtp,
   zoneIndexFromIntensity,
@@ -36,7 +37,8 @@ import {
   type StructureChartBlock,
   type ZoneProfileSnapshot,
 } from './structureIntensity';
-import { mpsToPaceLabel } from '@/src/lib/pace';
+import { instantDateKey, localDateFromYmd, localDateKey } from '@/src/lib/date';
+import { mpsToPaceLabel, paceUnitSuffix, type PaceUnit } from '@/src/lib/pace';
 import { dateLocale, t, tTerm, tn } from '@/src/i18n';
 
 export type { ChartTargetRefs, StructureChartBlock };
@@ -54,6 +56,8 @@ const ANALYSIS_REC_MAX = 5;
 const ANALYSIS_BULLET_MAX = 5;
 const ANALYSIS_POINT_MAX = 4;
 const COMPLETED_EXERCISE_MAX = 24;
+/** Only a guard against malformed nesting; the server allows 8 levels. */
+const MAX_STEP_DEPTH = 16;
 const ADHERENCE_SUMMARY_MAX = 280;
 
 export function formatDuration(durationSec: number | null | undefined): string | null {
@@ -63,6 +67,18 @@ export function formatDuration(durationSec: number | null | undefined): string |
   const h = Math.floor(minutes / 60);
   const m = minutes % 60;
   return m ? t('{h}h {m}m', { h, m }) : t('{h}h', { h });
+}
+
+/** Duration of one structure step to the second ("10 min", "20s", "1:30"). */
+export function formatStepDuration(durationSec: number | null | undefined): string | null {
+  if (durationSec == null || durationSec <= 0) return null;
+  const total = Math.round(durationSec);
+  if (total < 60) return t('{seconds}s', { seconds: total });
+  if (total % 60 === 0) return formatDuration(total);
+  const h = Math.floor(total / 3600);
+  const m = Math.floor((total % 3600) / 60);
+  const s = String(total % 60).padStart(2, '0');
+  return h > 0 ? `${h}:${String(m).padStart(2, '0')}:${s}` : `${m}:${s}`;
 }
 
 export type StepIntensity = {
@@ -553,10 +569,6 @@ export function mapCoachInstructions(structuredWorkout: unknown): string | null 
   return truncateDisplay(value, COACH_INSTRUCTIONS_MAX);
 }
 
-function formatPaceMps(mps: number): string {
-  return mpsToPaceLabel(mps, '/km');
-}
-
 function mapZoneBands(ranges: unknown, formatBound: (n: number) => string): PlannedZoneBand[] {
   if (!Array.isArray(ranges)) return [];
   const bands: PlannedZoneBand[] = [];
@@ -576,54 +588,72 @@ function mapZoneBands(ranges: unknown, formatBound: (n: number) => string): Plan
   return bands;
 }
 
-/**
- * Compact zone summary from `structuredWorkout.zoneProfileSnapshot`.
- * Prefers power → heart rate → pace. Returns null when absent/empty.
- */
-export function mapZoneSummary(structuredWorkout: unknown): PlannedZoneSummary | null {
-  if (!structuredWorkout || typeof structuredWorkout !== 'object') return null;
-  const snapshot = (structuredWorkout as { zoneProfileSnapshot?: unknown }).zoneProfileSnapshot;
-  if (!snapshot || typeof snapshot !== 'object') return null;
+type ZoneBandsByMetric = Record<'power' | 'heartRate' | 'pace', PlannedZoneBand[]>;
+
+function mapAllZoneBands(structuredWorkout: unknown, paceUnit: PaceUnit): ZoneBandsByMetric {
+  const snapshot = (structuredWorkout as { zoneProfileSnapshot?: unknown } | null | undefined)
+    ?.zoneProfileSnapshot;
+  if (!snapshot || typeof snapshot !== 'object') return { power: [], heartRate: [], pace: [] };
   const s = snapshot as {
     power?: { ranges?: unknown };
     heartRate?: { ranges?: unknown };
     pace?: { ranges?: unknown };
   };
 
-  const powerBands = mapZoneBands(s.power?.ranges, (n) => t('{n} W', { n: Math.round(n) }));
-  if (powerBands.length > 0) return { channelLabel: t('Power'), bands: powerBands };
+  return {
+    power: mapZoneBands(s.power?.ranges, (n) => t('{n} W', { n: Math.round(n) })),
+    heartRate: mapZoneBands(s.heartRate?.ranges, (n) => t('{n} bpm', { n: Math.round(n) })),
+    pace: mapZoneBands(s.pace?.ranges, (n) =>
+      mpsToPaceLabel(n, paceUnitSuffix(paceUnit), paceUnit),
+    ),
+  };
+}
 
-  const hrBands = mapZoneBands(s.heartRate?.ranges, (n) => t('{n} bpm', { n: Math.round(n) }));
-  if (hrBands.length > 0) return { channelLabel: t('Heart rate'), bands: hrBands };
-
-  const paceBands = mapZoneBands(s.pace?.ranges, formatPaceMps);
-  if (paceBands.length > 0) return { channelLabel: t('Pace'), bands: paceBands };
-
+/**
+ * Compact zone summary from `structuredWorkout.zoneProfileSnapshot`.
+ * Prefers power → heart rate → pace. Returns null when absent/empty.
+ */
+export function mapZoneSummary(
+  structuredWorkout: unknown,
+  paceUnit: PaceUnit = 'per-km',
+): PlannedZoneSummary | null {
+  const bands = mapAllZoneBands(structuredWorkout, paceUnit);
+  if (bands.power.length > 0) return { channelLabel: t('Power'), bands: bands.power };
+  if (bands.heartRate.length > 0) return { channelLabel: t('Heart rate'), bands: bands.heartRate };
+  if (bands.pace.length > 0) return { channelLabel: t('Pace'), bands: bands.pace };
   return null;
 }
 
-const DATE_ONLY_RE = /^(\d{4})-(\d{2})-(\d{2})(?:[T ]00:00:00(?:\.0+)?(?:Z|[+-]00:?00)?)?$/;
-
 export function formatActivityDate(date: string | Date | null | undefined): string | null {
   if (date == null) return null;
-  let d: Date;
-  if (typeof date === 'string') {
-    const trimmed = date.trim();
-    const dateOnly = DATE_ONLY_RE.exec(trimmed);
-    if (dateOnly) {
-      d = new Date(Number(dateOnly[1]), Number(dateOnly[2]) - 1, Number(dateOnly[3]));
-    } else {
-      d = new Date(trimmed);
-    }
-  } else {
-    d = date;
-  }
-  if (Number.isNaN(d.getTime())) return String(date);
-  return d.toLocaleDateString(dateLocale(), {
+  const key = localDateKey(date);
+  if (!key) return String(date);
+  return localDateFromYmd(key).toLocaleDateString(dateLocale(), {
     weekday: 'short',
     month: 'short',
     day: 'numeric',
   });
+}
+
+/** The day of a completed activity, whose date is an instant and not a calendar day. */
+export function formatCompletedDate(date: string | Date | null | undefined): string | null {
+  return formatActivityDate(instantDateKey(date) ?? date);
+}
+
+/** After this long without an update, the server lets the athlete start the analysis again. */
+const ANALYSIS_STALE_MS: Record<string, number> = {
+  PENDING: 5 * 60_000,
+  PROCESSING: 15 * 60_000,
+};
+
+/** Whether a queued or running analysis belongs to a run that died. */
+function isAnalysisStale(
+  status: string | null | undefined,
+  updatedAt: string | Date | null | undefined,
+): boolean {
+  const limit = ANALYSIS_STALE_MS[(status || '').toUpperCase()];
+  if (limit == null || !updatedAt) return false;
+  return Date.now() - new Date(updatedAt).getTime() >= limit;
 }
 
 /**
@@ -633,7 +663,11 @@ export function formatActivityDate(date: string | Date | null | undefined): stri
 export function mapWorkoutStatus(raw: {
   aiAnalysisStatus?: string | null;
   streams?: { id?: string } | null;
+  updatedAt?: string | Date | null;
 }): ActivityRowStatus {
+  if (isAnalysisStale(raw.aiAnalysisStatus, raw.updatedAt)) {
+    return { kind: 'failed', label: t('Analysis failed') };
+  }
   const status = (raw.aiAnalysisStatus || '').toUpperCase();
 
   switch (status) {
@@ -737,7 +771,9 @@ function stringList(value: unknown, max: number): string[] {
 }
 
 export function mapActivityAnalysis(raw: WorkoutSummaryApi): ActivityAnalysis {
-  const phase = mapAnalysisPhase(raw.aiAnalysisStatus);
+  const phase = isAnalysisStale(raw.aiAnalysisStatus, raw.updatedAt)
+    ? 'failed'
+    : mapAnalysisPhase(raw.aiAnalysisStatus);
   const scores: AnalysisScore[] = [];
   for (const entry of [
     scoreEntry('overall', t('Overall'), raw.overallScore),
@@ -873,6 +909,11 @@ export function mapWorkoutSummary(
   };
 }
 
+function completionStatusOf(raw: PlannedListItemApi): string | null {
+  const status = raw.completionStatus?.trim().toUpperCase();
+  return status || (raw.completed ? 'COMPLETED' : null);
+}
+
 export function mapPlannedListItem(
   raw: PlannedListItemApi,
   refs: ChartTargetRefs = emptyChartRefs(),
@@ -894,6 +935,8 @@ export function mapPlannedListItem(
     tss: typeof raw.tss === 'number' ? raw.tss : null,
     // Left out when the row has none: editors read a missing description as "unknown".
     ...(raw.description !== undefined ? { description: raw.description } : {}),
+    completionStatus: completionStatusOf(raw),
+    hasStructure: hasStructuredWorkoutPreviewData(structuredWorkout),
     ...(chartBlocks.length >= 2 ? { structureChartBlocks: chartBlocks } : {}),
   };
 }
@@ -977,16 +1020,88 @@ function formatPercentFtpLabel(raw: number): string {
   return t('{pct}% FTP', { pct });
 }
 
+/** Range or single value where only the upper bound carries the unit ("80–90% LTHR"). */
+function rangeLabel(
+  target: StepTarget,
+  format: (n: number) => string | number,
+  withUnit: (label: string) => string,
+): string | null {
+  const { min, max } = targetRangeBounds(target.range);
+  const lo = target.value ?? min ?? max;
+  const hi = target.value ?? max ?? min;
+  if (lo == null || hi == null) return null;
+  const from = String(format(lo));
+  const to = String(format(hi));
+  return withUnit(from === to ? from : `${from}–${to}`);
+}
+
+function toPercent(value: number): number {
+  return Math.round(value > 3 ? value : value * 100);
+}
+
+function intensityFromHeartRate(hr: StepTarget): string | null {
+  const units = (hr.units ?? '').toLowerCase().replace(/[\s_]/g, '');
+  const { min, max } = targetRangeBounds(hr.range);
+  const sample = hr.value ?? max ?? min;
+  if (units === 'bpm' || (units === '' && sample != null && sample > 3)) {
+    return rangeLabel(hr, Math.round, (value) => t('{value} bpm', { value }));
+  }
+  // The server writes a share of the maximum heart rate as "HR".
+  if (units === 'hr' || units === '%hr' || units.includes('max')) {
+    return rangeLabel(hr, toPercent, (pct) => t('{pct}% max HR', { pct }));
+  }
+  return rangeLabel(hr, toPercent, (pct) => t('{pct}% LTHR', { pct }));
+}
+
+/** The server resolves pace to a speed range in m/s; older workouts carry a value and its unit. */
+type PaceTarget = StepTarget & {
+  kind?: string;
+  zone?: number;
+  rangeMps?: { min?: number; max?: number };
+  sourceUnit?: string;
+  unresolved?: boolean;
+};
+
+function intensityFromPace(
+  pace: PaceTarget,
+  bands: PlannedZoneBand[],
+  paceUnit: PaceUnit,
+): string | null {
+  const zoneLabel =
+    pace.kind === 'zone' && typeof pace.zone === 'number'
+      ? zoneLabelFromNumber(pace.zone, bands)
+      : intensityFromZoneTarget(pace, bands);
+  if (zoneLabel) return zoneLabel;
+  if (pace.kind === 'freeform' || pace.unresolved) return null;
+
+  const { min, max } = targetRangeBounds(pace.range);
+  const units = pace.units || pace.sourceUnit;
+  const speeds = [
+    pace.rangeMps?.min ?? paceToMps(pace.value ?? min, units),
+    pace.rangeMps?.max ?? paceToMps(pace.value ?? max, units),
+  ].filter((mps): mps is number => typeof mps === 'number' && mps > 0);
+  if (speeds.length > 0) {
+    const slow = mpsToPaceLabel(Math.min(...speeds), '', paceUnit);
+    const fast = mpsToPaceLabel(Math.max(...speeds), '', paceUnit);
+    return `${slow === fast ? fast : `${fast}–${slow}`}${paceUnitSuffix(paceUnit)}`;
+  }
+  const relative = /%|^(threshold_)?pace$/i.test(units ?? '');
+  return rangeLabel(pace, relative ? toPercent : (n) => n, (value) =>
+    t('Pace {value}', { value: relative ? `${value}%` : value }),
+  );
+}
+
 function intensityFromStep(
   step: Record<string, unknown>,
-  bands?: PlannedZoneBand[] | null,
+  bands: ZoneBandsByMetric,
+  paceUnit: PaceUnit,
 ): string | null {
   const rpe = step.rpe;
   if (typeof rpe === 'number') return t('RPE {rpe}', { rpe });
 
   const power = step.power as StepTarget | undefined;
   if (power) {
-    const zoneLabel = intensityFromZoneTarget(power, bands);
+    const zoneLabel = intensityFromZoneTarget(power, bands.power);
     if (zoneLabel) return zoneLabel;
     if (unitsLookLikePercentFtp(power.units)) {
       if (typeof power.value === 'number') return formatPercentFtpLabel(power.value);
@@ -1017,22 +1132,14 @@ function intensityFromStep(
 
   const hr = step.heartRate as StepTarget | undefined;
   if (hr) {
-    const zoneLabel = intensityFromZoneTarget(hr, bands);
-    if (zoneLabel) return zoneLabel;
-    if (typeof hr.value === 'number') return t('{value} bpm', { value: Math.round(hr.value) });
-    const { min, max } = targetRangeBounds(hr.range);
-    if (min != null || max != null) {
-      const lo = min != null ? Math.round(min) : '?';
-      const hi = max != null ? Math.round(max) : '?';
-      return t('{lo}–{hi} bpm', { lo, hi });
-    }
+    const label = intensityFromZoneTarget(hr, bands.heartRate) ?? intensityFromHeartRate(hr);
+    if (label) return label;
   }
 
-  const pace = step.pace as StepTarget | undefined;
+  const pace = step.pace as PaceTarget | undefined;
   if (pace) {
-    const zoneLabel = intensityFromZoneTarget(pace, bands);
-    if (zoneLabel) return zoneLabel;
-    if (typeof pace.value === 'number') return t('Pace {value}', { value: pace.value });
+    const label = intensityFromPace(pace, bands.pace, paceUnit);
+    if (label) return label;
   }
 
   const pct = step.intensity ?? step.percentFtp ?? step.ftpPercent;
@@ -1079,6 +1186,11 @@ function stepDurationSec(step: Record<string, unknown>): number | null {
   return null;
 }
 
+function stepDistanceMeters(step: Record<string, unknown>): number | null {
+  const meters = step.distance ?? step.distanceMeters;
+  return typeof meters === 'number' && meters > 0 ? meters : null;
+}
+
 function stepName(step: Record<string, unknown>, index: number): string {
   const name = step.name ?? step.title ?? step.type ?? step.intent;
   if (typeof name === 'string' && name.trim()) return name.trim();
@@ -1088,12 +1200,13 @@ function stepName(step: Record<string, unknown>, index: number): string {
 function flattenSteps(
   nodes: unknown[],
   out: PlannedStructureStep[],
-  depth = 0,
-  bands?: PlannedZoneBand[] | null,
+  depth: number,
+  bands: ZoneBandsByMetric,
+  paceUnit: PaceUnit,
   refs: ChartTargetRefs = emptyChartRefs(),
   snapshot?: ZoneProfileSnapshot,
 ): void {
-  if (depth > 3) return;
+  if (depth > MAX_STEP_DEPTH) return;
   for (const node of nodes) {
     if (!node || typeof node !== 'object') continue;
     const step = node as Record<string, unknown>;
@@ -1112,10 +1225,10 @@ function flattenSteps(
           intensityLabel: null,
         });
       }
-      flattenSteps(nested, out, depth + 1, bands, refs, snapshot);
+      flattenSteps(nested, out, depth + 1, bands, paceUnit, refs, snapshot);
       continue;
     }
-    const intensityLabel = intensityFromStep(step, bands);
+    const intensityLabel = intensityFromStep(step, bands, paceUnit);
     const fromLabel = stepIntensity({ intensityLabel });
     const chartIntensity = resolveChartStepIntensity(step, refs, snapshot);
     let zoneIndex: number | null = fromLabel.zoneIndex ?? null;
@@ -1133,6 +1246,7 @@ function flattenSteps(
     out.push({
       name: stepName(step, out.length),
       durationSec: stepDurationSec(step),
+      distanceMeters: stepDistanceMeters(step),
       intensityLabel,
       cadenceLabel: cadenceFromStep(step),
       zoneIndex,
@@ -1310,6 +1424,7 @@ export type MappedPlannedStructure = {
 export function mapPlannedStructure(
   structuredWorkout: unknown,
   refs: ChartTargetRefs = emptyChartRefs(),
+  paceUnit: PaceUnit = 'per-km',
 ): MappedPlannedStructure {
   if (!structuredWorkout || typeof structuredWorkout !== 'object') {
     return { steps: [], isStrength: false };
@@ -1323,24 +1438,24 @@ export function mapPlannedStructure(
   };
 
   if (Array.isArray(root.blocks) && root.blocks.length > 0) {
-    return { steps: flattenStrengthBlocks(root.blocks).slice(0, 24), isStrength: true };
+    return { steps: flattenStrengthBlocks(root.blocks), isStrength: true };
   }
   if (Array.isArray(root.exercises) && root.exercises.length > 0) {
-    return { steps: flattenStrengthExercises(root.exercises).slice(0, 24), isStrength: true };
+    return { steps: flattenStrengthExercises(root.exercises), isStrength: true };
   }
 
-  const bands = mapZoneSummary(structuredWorkout)?.bands ?? null;
+  const bands = mapAllZoneBands(structuredWorkout, paceUnit);
   const snapshot =
     root.zoneProfileSnapshot && typeof root.zoneProfileSnapshot === 'object'
       ? (root.zoneProfileSnapshot as ZoneProfileSnapshot)
       : undefined;
   const out: PlannedStructureStep[] = [];
   if (Array.isArray(root.steps) && root.steps.length > 0) {
-    flattenSteps(root.steps, out, 0, bands, refs, snapshot);
+    flattenSteps(root.steps, out, 0, bands, paceUnit, refs, snapshot);
   } else if (Array.isArray(root.intervals) && root.intervals.length > 0) {
-    flattenSteps(root.intervals, out, 0, bands, refs, snapshot);
+    flattenSteps(root.intervals, out, 0, bands, paceUnit, refs, snapshot);
   }
-  return { steps: out.slice(0, 24), isStrength: false };
+  return { steps: out, isStrength: false };
 }
 
 function mapLinkedCompleted(raw: PlannedDetailApi): PlannedDetail['linkedCompleted'] {
@@ -1365,10 +1480,7 @@ export function mapPlannedDetail(
   const structureChartBlocks = structure.isStrength
     ? []
     : buildStructureChartBlocks(structureSource, refs);
-  const completionStatus =
-    typeof raw.completionStatus === 'string' && raw.completionStatus.trim()
-      ? raw.completionStatus.trim().toUpperCase()
-      : null;
+  const completionStatus = completionStatusOf(raw);
   const terminal =
     completionStatus === 'COMPLETED' ||
     completionStatus === 'SKIPPED' ||
@@ -1381,7 +1493,7 @@ export function mapPlannedDetail(
     structureChartBlocks,
     structureSource,
     workIntensityLabel: formatIntensityFactor(raw.workIntensity),
-    completionLabel: mapCompletionLabel(raw.completionStatus),
+    completionLabel: mapCompletionLabel(completionStatus),
     completionStatus,
     syncLabel: mapSyncLabel(raw.syncStatus),
     coachInstructions: mapCoachInstructions(raw.structuredWorkout),

@@ -20,6 +20,7 @@ import {
 import { useNutritionGlanceLoggedDaysQuery } from '@/src/features/nutrition/useNutrition';
 import { isNutritionTrackingEnabled } from '@/src/features/profile/mapProfile';
 import { useAthleteProfileQuery } from '@/src/features/profile/useProfile';
+import { useLocalToday } from '@/src/hooks/useLocalToday';
 import { hapticLight } from '@/src/lib/haptics';
 import { APP_HREFS } from '@/src/linking/appHrefs';
 
@@ -93,7 +94,11 @@ function ModeSegment({
 }
 
 function ActivityGlancePage({ pageOffset, width }: { pageOffset: number; width: number }) {
-  const range = useMemo(() => activityGlanceRange(new Date(), pageOffset), [pageOffset]);
+  const today = useLocalToday();
+  const range = useMemo(
+    () => activityGlanceRange(localDateFromYmd(today), pageOffset),
+    [today, pageOffset],
+  );
   const workoutsQuery = useActivityGlanceWorkoutsQuery(range.start, range.end);
   const plannedQuery = useActivityGlancePlannedQuery(range.start, range.end);
 
@@ -105,8 +110,14 @@ function ActivityGlancePage({ pageOffset, width }: { pageOffset: number; width: 
     (workoutsQuery.isError || plannedQuery.isError) && !workoutsQuery.data && !plannedQuery.data;
 
   const glance = useMemo(
-    () => computeActivityGlance(workoutsQuery.data, plannedQuery.data, new Date(), pageOffset),
-    [workoutsQuery.data, plannedQuery.data, pageOffset],
+    () =>
+      computeActivityGlance(
+        workoutsQuery.data,
+        plannedQuery.data,
+        localDateFromYmd(today),
+        pageOffset,
+      ),
+    [workoutsQuery.data, plannedQuery.data, today, pageOffset],
   );
 
   const onDayPress = (day: ActivityGlanceDay) => {
@@ -216,15 +227,19 @@ function ActivityGlancePage({ pageOffset, width }: { pageOffset: number; width: 
 }
 
 function NutritionGlancePage({ pageOffset, width }: { pageOffset: number; width: number }) {
-  const range = useMemo(() => activityGlanceRange(new Date(), pageOffset), [pageOffset]);
+  const today = useLocalToday();
+  const range = useMemo(
+    () => activityGlanceRange(localDateFromYmd(today), pageOffset),
+    [today, pageOffset],
+  );
   const loggedQuery = useNutritionGlanceLoggedDaysQuery(range.startKey, range.endKey);
 
   const loading = loggedQuery.isLoading && !loggedQuery.data;
   const failed = loggedQuery.isError && !loggedQuery.data;
 
   const glance = useMemo(
-    () => computeNutritionGlance(loggedQuery.data, new Date(), pageOffset),
-    [loggedQuery.data, pageOffset],
+    () => computeNutritionGlance(loggedQuery.data, localDateFromYmd(today), pageOffset),
+    [loggedQuery.data, today, pageOffset],
   );
 
   const onDayPress = () => {

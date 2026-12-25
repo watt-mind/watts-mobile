@@ -26,6 +26,21 @@ export function daysUntilLocal(
   return Math.round(ms / (24 * 60 * 60 * 1000));
 }
 
+/** Local key of the last day: the first one, unless the event takes several days. */
+export function eventLastDayKey(event: Pick<EventApi, 'date' | 'endDate'>): string | null {
+  const first = localDateKey(event.date);
+  const last = localDateKey(event.endDate);
+  return first && last && last > first ? last : first;
+}
+
+/** Days until the event starts: 0 while it runs, negative once its last day is over. */
+function daysUntilEvent(raw: EventApi, now: Date): number | null {
+  const untilStart = daysUntilLocal(raw.date, now);
+  const untilEnd = daysUntilLocal(eventLastDayKey(raw), now);
+  if (untilStart == null || untilEnd == null || untilStart >= 0) return untilStart;
+  return untilEnd >= 0 ? 0 : untilEnd;
+}
+
 export function countdownLabel(daysUntil: number): string {
   if (daysUntil === 0) return t('Today');
   if (daysUntil === 1) return t('1 day');
@@ -96,7 +111,7 @@ function mapGoalGlance(raw: EventGoalApi): EventGoalGlance | null {
 }
 
 export function mapEventGlance(raw: EventApi, now = new Date()): CalendarEventGlance | null {
-  const days = daysUntilLocal(raw.date, now);
+  const days = daysUntilEvent(raw, now);
   if (days == null || days < 0) return null;
   const title = raw.title?.trim();
   if (!title) return null;
@@ -138,7 +153,8 @@ export function mapEventDetail(raw: EventApi, now = new Date()): EventDetail | n
   const title = raw.title?.trim();
   if (!title || !raw.id) return null;
 
-  const days = daysUntilLocal(raw.date, now);
+  const days = daysUntilEvent(raw, now);
+  const lastDayKey = eventLastDayKey(raw);
   const type = raw.type?.trim() || null;
   const subType = raw.subType?.trim() || null;
   const typeLine = [type, subType].filter(Boolean).join(' / ') || null;
@@ -156,7 +172,13 @@ export function mapEventDetail(raw: EventApi, now = new Date()): EventDetail | n
     id: raw.id,
     title,
     date: raw.date ? String(raw.date) : null,
-    dateLabel: formatEventDateLabel(raw.date),
+    dateLabel:
+      [
+        formatEventDateLabel(raw.date),
+        lastDayKey !== localDateKey(raw.date) ? formatEventDateLabel(lastDayKey) : null,
+      ]
+        .filter(Boolean)
+        .join(' – ') || null,
     type,
     subType,
     typeLine,

@@ -185,7 +185,7 @@ export function mapPowerCurveCharts(raw: PowerCurveApi): PowerCurveCharts | null
   const peak20 = raw.summary?.peak20min;
   return {
     points,
-    peak20min: isFiniteNumber(peak20) ? Math.round(peak20) : null,
+    peak20min: isFiniteNumber(peak20) && peak20 > 0 ? Math.round(peak20) : null,
   };
 }
 

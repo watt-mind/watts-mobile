@@ -120,3 +120,21 @@ describe('mapGoals', () => {
     expect(primary?.id).toBe('older-high');
   });
 });
+
+describe('plan end of a goal for an event over several days', () => {
+  it('is the last day of the event', () => {
+    const glance = mapGoalGlance({
+      ...sample,
+      eventDate: '2026-08-15T00:00:00.000Z',
+      events: [
+        {
+          id: 'e1',
+          title: 'Stage race',
+          date: '2026-08-15T00:00:00.000Z',
+          endDate: '2026-08-18T00:00:00.000Z',
+        },
+      ],
+    });
+    expect(glance.planEndDateKey).toBe('2026-08-18');
+  });
+});

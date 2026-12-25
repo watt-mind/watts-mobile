@@ -13,6 +13,7 @@ import { Button } from '@/src/components/Button';
 import { Skeleton } from '@/src/components/Skeleton';
 import { SportIcon } from '@/src/components/SportIcon';
 import { localDateKey, localDateYmd, nextMondayYmd } from '@/src/lib/date';
+import { invalidatePlannedWorkoutCaches } from '@/src/features/activity/plannedCaches';
 import { useGoalsQuery, usePrimaryGoalQuery } from '@/src/features/goals/useGoals';
 import { hapticError, hapticLight, hapticSuccess } from '@/src/lib/haptics';
 import { blockTypeColor } from '@/src/theme/colors';
@@ -42,8 +43,8 @@ import {
   mapPhaseGlance,
   mergeAvailability,
   PLAN_STRATEGY_OPTIONS,
-  planDateIsoNoon,
   planEndDateIso,
+  planWeeksThrough,
   type PhaseGlance,
   type PlanEndMode,
   recommendStrategy,
@@ -53,8 +54,8 @@ import {
   trainingDaysOf,
   VOLUME_HOUR_CHIPS,
   volumePreferenceFromHours,
-  weeksBetweenYmd,
 } from './planGeneratorHelpers';
+import { refreshWhilePlanFills } from './usePlans';
 import { StrategySparkline } from './StrategySparkline';
 import type {
   PlanInitializeResult,
@@ -295,7 +296,7 @@ export function PlanGeneratorPanel({
     [endMode, startYmd, selectedGoal?.planEndDateKey, durationWeeks],
   );
 
-  const endReady = Boolean(endYmd && isPlanSpanValid(startYmd, endYmd));
+  const endReady = Boolean(endYmd && isPlanSpanValid(startYmd, endYmd, endMode));
 
   const toggleDay = (d: number) => {
     hapticLight();
@@ -395,7 +396,7 @@ export function PlanGeneratorPanel({
       hapticError();
       return;
     }
-    if (!endYmd || !isPlanSpanValid(startYmd, endYmd)) {
+    if (!endYmd || !isPlanSpanValid(startYmd, endYmd, endMode)) {
       setError(t('Pick a target date or duration of at least 4 weeks.'));
       hapticError();
       return;
@@ -405,15 +406,18 @@ export function PlanGeneratorPanel({
       const hours = clampVolumeHours(volumeHours);
       // Saving replaces the whole schedule, so build on the one the server has now.
       const saved = await fetchAvailability();
+      if (signal.aborted) return;
       const savedNow = trainingDaysOf(saved);
       const trainingDays = pickedDays ?? (savedNow.length > 0 ? savedNow : days);
       const schedule = mergeAvailability(saved, trainingDays, sports);
       if (schedule) await saveAvailability(schedule);
+      if (signal.aborted) return;
 
       const result = await initializePlan({
         goalId: selectedGoalId,
-        startDate: planDateIsoNoon(startYmd),
+        startDate: startYmd,
         endDate: planEndDateIso(endYmd),
+        ...(endMode === 'duration' ? { durationWeeks: clampDurationWeeks(durationWeeks) } : {}),
         volumeHours: hours,
         volumePreference: volumePreferenceFromHours(hours),
         preferredActivityTypes: sports,
@@ -465,8 +469,10 @@ export function PlanGeneratorPanel({
     setBusy(true);
     setError(null);
     try {
-      await activatePlan(planId, activateStartYmd ?? undefined);
+      const { jobId } = await activatePlan(planId, activateStartYmd ?? undefined);
       queryClient.setQueryData(DRAFT_QUERY_KEY, null);
+      void refreshWhilePlanFills(queryClient, jobId);
+      await invalidatePlannedWorkoutCaches(queryClient);
       hapticSuccess();
       await onActivated(planId);
     } catch (err) {
@@ -1022,7 +1028,7 @@ export function PlanGeneratorPanel({
                   hapticLight();
                   const eventBased = endMode === 'goal' && Boolean(selectedGoal?.planEndDateKey);
                   const weeksToGoal =
-                    eventBased && endYmd ? weeksBetweenYmd(startYmd, endYmd) : null;
+                    eventBased && endYmd ? planWeeksThrough(startYmd, endYmd) : null;
                   const pick = recommendStrategy({
                     volumeHours,
                     eventBased,

@@ -2,11 +2,12 @@
  * pre-emit critique: P5 H4 E5 S4 R5 V4 — title → note → season → Adjust → week → sessions
  */
 import { useAnnounce } from '@/src/hooks/useAnnounce';
+import { useQueryClient } from '@tanstack/react-query';
 import { router, type Href } from 'expo-router';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Alert, Pressable, Text, TextInput, View } from 'react-native';
 
-import { friendlyError } from '@/src/api/errors';
+import { ApiError, friendlyError } from '@/src/api/errors';
 import { showActionSheet } from '@/src/components/ActionSheet';
 import { AnimatedPressable } from '@/src/components/AnimatedPressable';
 import { AppIcon } from '@/src/components/AppIcon';
@@ -14,6 +15,7 @@ import { BottomSheet } from '@/src/components/BottomSheet';
 import { Button } from '@/src/components/Button';
 import { Skeleton } from '@/src/components/Skeleton';
 import { SportIcon } from '@/src/components/SportIcon';
+import { skipPlannedWorkout } from '@/src/features/activity/api';
 import { StructureProfile } from '@/src/features/activity/charts/StructureProfile';
 import {
   buildComplianceIndex,
@@ -22,6 +24,7 @@ import {
 } from '@/src/features/activity/compliance';
 import { ComplianceMarkView } from '@/src/features/activity/ComplianceMark';
 import { formatDuration } from '@/src/features/activity/mapActivity';
+import { invalidatePlannedWorkoutCaches } from '@/src/features/activity/plannedCaches';
 import type { PlannedListItem } from '@/src/features/activity/types';
 import { useActivityGlanceWorkoutsQuery } from '@/src/features/activity/useActivity';
 import { useNutritionPlanQuery } from '@/src/features/nutrition/useNutrition';
@@ -38,6 +41,7 @@ import { formatDayChipLabel, formatWeekRangeLabel, humanizePlanStrategy } from '
 import {
   filterPlannedToWeek,
   findCurrentWeekIndex,
+  initialWeekIndex,
   seasonTodayPercent,
   weekDateKeys,
 } from './mapActivePlan';
@@ -94,7 +98,14 @@ type MoveUndo = {
   id: string;
   title: string;
   previousDate: string;
+  /** Moving a skipped session plans it again, so undoing has to skip it again. */
+  wasSkipped: boolean;
 };
+
+/** Generating replaces an existing structure and uses the allowance, so only offer it without one. */
+function needsStructure(item: PlannedListItem): boolean {
+  return !item.hasStructure && item.type?.toLowerCase() !== 'rest';
+}
 
 function weekContainsTodaySafe(weekMeta: PlanWeekShell | null | undefined): boolean {
   const today = localDateKey(new Date()) ?? '';
@@ -115,7 +126,7 @@ export function PlanTrainingSegment({
   // Declared before the render-time shell reset below, which needs it to resolve
   // the current-week index (CW-285 fallback).
   const todayKey = localDateKey(new Date()) ?? '';
-  const [weekIndex, setWeekIndex] = useState(0);
+  const [weekIndex, setWeekIndex] = useState(() => initialWeekIndex(shell, todayKey));
   const [shellCursor, setShellCursor] = useState<{
     id: string | undefined;
     currentWeekId: string | undefined;
@@ -137,14 +148,12 @@ export function PlanTrainingSegment({
       currentWeekId: shell?.currentWeek?.id,
       weekCount: shell?.weeks.length ?? 0,
     });
-    if (shell) {
-      const idx = findCurrentWeekIndex(shell, todayKey);
-      setWeekIndex(idx >= 0 ? idx : Math.max(0, shell.weeks.length - 1));
-    }
+    if (shell) setWeekIndex(initialWeekIndex(shell, todayKey));
   }
 
   const weekMeta: PlanWeekShell | null = weeks[weekIndex] ?? shell?.currentWeek ?? null;
   const weekSessionsQuery = usePlanWeekSessionsQuery(weekMeta?.startDateKey, weekMeta?.endDateKey);
+  const queryClient = useQueryClient();
   const adapt = useAdaptPlanMutation();
   const abandon = useAbandonPlanMutation();
   const replan = useReplanStructureMutation();
@@ -217,10 +226,7 @@ export function PlanTrainingSegment({
   );
 
   const needsStructureIds = useMemo(
-    () =>
-      weekSessions
-        .filter((s) => !s.structureChartBlocks || s.structureChartBlocks.length < 2)
-        .map((s) => s.id),
+    () => weekSessions.filter(needsStructure).map((s) => s.id),
     [weekSessions],
   );
 
@@ -356,6 +362,10 @@ export function PlanTrainingSegment({
       hapticSuccess();
     } catch (err) {
       if (controller.signal.aborted) return;
+      // Generating replaces weeks, so what was on screen may be gone: load what is there now.
+      if (err instanceof ApiError && err.status === 404) {
+        void invalidatePlannedWorkoutCaches(queryClient);
+      }
       hapticError();
       setActionError(friendlyError(err, t('Something went wrong')));
     } finally {
@@ -529,13 +539,15 @@ export function PlanTrainingSegment({
             {
               text: t('Replan'),
               onPress: () => {
-                const blocks = shell.blocks.map((b, i) => ({
+                const blocks = shell.blocks.map((b) => ({
                   id: b.id,
                   name: b.name,
                   type: b.type,
                   primaryFocus: b.primaryFocus ?? b.name,
                   durationWeeks: b.durationWeeks,
-                  order: b.order ?? i,
+                  order: b.order,
+                  recoveryWeekIndex: b.recoveryWeekIndex,
+                  progressionLogic: b.progressionLogic,
                 }));
                 void runBusy(t('Replanning structure'), () =>
                   replan.mutateAsync({ planId: shell.id, blocks }),
@@ -684,9 +696,19 @@ export function PlanTrainingSegment({
             onPress={() => {
               const undo = moveUndo;
               setMoveUndo(null);
-              void runBusy(t('Undoing move'), () =>
-                movePlanned.mutateAsync({ id: undo.id, date: undo.previousDate }),
-              );
+              void runBusy(t('Undoing move'), async () => {
+                try {
+                  await movePlanned.mutateAsync({ id: undo.id, date: undo.previousDate });
+                  if (undo.wasSkipped) {
+                    await skipPlannedWorkout(undo.id);
+                    await invalidatePlannedWorkoutCaches(queryClient, undo.id);
+                  }
+                } catch (err) {
+                  // Both steps can be repeated, also when only the second one failed.
+                  setMoveUndo(undo);
+                  throw err;
+                }
+              });
             }}
             accessibilityRole="button"
             accessibilityLabel={t('Undo move')}
@@ -802,6 +824,23 @@ export function PlanTrainingSegment({
             <Skeleton className="h-16 rounded-xl" />
             <Skeleton className="h-16 rounded-xl" />
           </View>
+        ) : weekSessionsQuery.isError && !weekSessionsQuery.data ? (
+          <View
+            className="rounded-xl border border-danger/40 bg-tint-error p-4"
+            testID="plan-week-error"
+          >
+            <Text className="text-base text-danger">
+              {friendlyError(weekSessionsQuery.error, t('Failed to load plan'))}
+            </Text>
+            <Pressable
+              accessibilityRole="button"
+              className="mt-3"
+              hitSlop={8}
+              onPress={() => void weekSessionsQuery.refetch()}
+            >
+              <Text className="text-sm font-semibold text-brand">{t('Retry')}</Text>
+            </Pressable>
+          </View>
         ) : weekSessions.length === 0 ? (
           <View className="gap-3" testID="plan-week-empty">
             <Text className="text-sm text-text-muted">
@@ -879,7 +918,7 @@ export function PlanTrainingSegment({
                   setMoveDate(localDateKey(item.date) ?? moveDayKeys[0] ?? '');
                 }}
                 onGenerateStructure={
-                  !item.structureChartBlocks || item.structureChartBlocks.length < 2
+                  needsStructure(item)
                     ? () =>
                         void runBusy(t('Generating structure'), (signal) =>
                           genStructure.mutateAsync({ plannedWorkoutId: item.id, signal }),
@@ -1077,6 +1116,7 @@ export function PlanTrainingSegment({
                   id: target.id,
                   title: target.title,
                   previousDate,
+                  wasSkipped: target.completionStatus === 'SKIPPED',
                 });
               }
             });

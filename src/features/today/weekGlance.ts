@@ -1,5 +1,11 @@
+import { buildComplianceIndex } from '@/src/features/activity/compliance';
 import type { ActivityListItem, PlannedListItem } from '@/src/features/activity/types';
-import { localDateFromYmd, localDateKey, weekRangeContaining } from '@/src/lib/date';
+import {
+  instantDateKey,
+  localDateFromYmd,
+  localDateKey,
+  weekRangeContaining,
+} from '@/src/lib/date';
 import { dateLocale, t } from '@/src/i18n';
 
 export type WeekDayBar = {
@@ -59,7 +65,7 @@ export function computeWeekGlance(
   const doneDays = new Set<string>();
 
   for (const item of recent ?? []) {
-    const key = localDateKey(item.date);
+    const key = instantDateKey(item.date);
     if (!key || !keySet.has(key)) continue;
     const dur =
       item.durationSec != null && Number.isFinite(item.durationSec) ? item.durationSec : 0;
@@ -72,6 +78,7 @@ export function computeWeekGlance(
     doneByDay.set(key, (doneByDay.get(key) ?? 0) + dayLoad);
   }
 
+  const { forPlanned } = buildComplianceIndex(recent, planned, now);
   let plannedTss = 0;
   for (const item of planned ?? []) {
     const key = localDateKey(item.date);
@@ -79,6 +86,9 @@ export function computeWeekGlance(
     const tss = item.tss != null && Number.isFinite(item.tss) ? item.tss : 0;
     plannedTss += tss;
     plannedDays.add(key);
+    // A finished session is already in the bar as its recorded load, and a skipped one adds none.
+    const mark = forPlanned.get(item.id);
+    if (mark === 'done' || mark === 'modified' || mark === 'skipped') continue;
     plannedByDay.set(key, (plannedByDay.get(key) ?? 0) + Math.max(tss, 0));
   }
 
