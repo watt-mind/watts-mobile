@@ -20,7 +20,7 @@ export async function fetchTodayWellness(
   });
   const response = await apiFetch(`/api/wellness?${params.toString()}`);
   if (!response.ok) {
-    throw new Error(`Failed to load wellness (${response.status})`);
+    throw new ApiError(`Failed to load wellness (${response.status})`, response.status);
   }
   const rows = (await response.json()) as unknown[];
   return pickTodayWellness(rows, today);
