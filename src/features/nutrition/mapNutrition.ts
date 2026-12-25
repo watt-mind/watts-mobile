@@ -1,4 +1,4 @@
-import { localDateYmd } from '@/src/lib/date';
+import { localDateFromYmd, localDateYmd } from '@/src/lib/date';
 import { parseDecimal } from '@/src/lib/parseDecimal';
 
 import { EDIT_ITEM_INVALID_NUMBER, EDIT_ITEM_NEGATIVE } from './editNutritionItemForm';
@@ -400,14 +400,35 @@ export function quickLogHasContent(form: NutritionQuickLogForm): boolean {
   );
 }
 
+/** The hours of the default meal schedule. */
+const USUAL_MEAL_HOURS: Partial<Record<MealSlot, number>> = {
+  BREAKFAST: 7,
+  LUNCH: 12,
+  SNACK: 15,
+  DINNER: 18,
+};
+
+/**
+ * When the meal was eaten. The server matches it to the planned meals by this time, so an entry
+ * for another day gets a time on that day: the usual one of its meal, else the current one.
+ */
+function eatenAt(meal: MealSlot, date: string, now: Date): Date {
+  if (localDateYmd(now) === date) return now;
+  const eaten = localDateFromYmd(date);
+  const usualHour = USUAL_MEAL_HOURS[meal];
+  if (usualHour != null) eaten.setHours(usualHour);
+  else eaten.setHours(now.getHours(), now.getMinutes());
+  return eaten;
+}
+
 export function toNutritionUploadPayload(
   form: NutritionQuickLogForm,
   date = localDateYmd(),
-  loggedAt = new Date(),
+  now = new Date(),
 ): NutritionUploadPayload {
   const item: NutritionItemPayload = {
     meal: form.meal,
-    logged_at: loggedAt.toISOString(),
+    logged_at: eatenAt(form.meal, date, now).toISOString(),
   };
 
   const name = form.name.trim();
@@ -448,23 +469,22 @@ export type MealHistoryEntry = {
  * later, when re-picking the meal from history prefilled a short form.
  *
  * Parsing goes through the same `parseOptionalNumber` → `parseDecimal` path as
- * `toNutritionUploadPayload` so the two writes cannot drift apart again. Only the
- * parser changed: a macro is still recorded only when it is strictly greater than
- * zero, and blank, zero, negative and unparseable values all stay `undefined`.
+ * `toNutritionUploadPayload` so the two writes cannot drift apart again. An entered zero is
+ * a correction and is recorded; blank, negative and unparseable values stay `undefined`.
  */
 export function toMealHistoryEntry(form: NutritionQuickLogForm): MealHistoryEntry {
-  const positive = (value: string): number | undefined => {
+  const entered = (value: string): number | undefined => {
     const n = parseOptionalNumber(value);
-    return n != null && n > 0 ? n : undefined;
+    return n != null && n >= 0 ? n : undefined;
   };
 
   return {
     // Left untrimmed on purpose — `saveMealToHistory` trims and dedupes the name itself.
     name: form.name,
-    calories: positive(form.calories),
-    protein: positive(form.protein),
-    carbs: positive(form.carbs),
-    fat: positive(form.fat),
+    calories: entered(form.calories),
+    protein: entered(form.protein),
+    carbs: entered(form.carbs),
+    fat: entered(form.fat),
   };
 }
 

@@ -79,13 +79,16 @@ function useCoachDictationNative(options: UseCoachDictationOptions): UseCoachDic
   const roomIdRef = useRef(roomId);
   const busyRef = useRef(false);
   const ownsRecordingModeRef = useRef(false);
+  const mountedRef = useRef(true);
 
   useEffect(() => {
     inputRef.current = input;
   }, [input]);
 
   useEffect(() => {
+    mountedRef.current = true;
     return () => {
+      mountedRef.current = false;
       if (!ownsRecordingModeRef.current) return;
       if (recorder.isRecording) {
         void recorder
@@ -130,26 +133,36 @@ function useCoachDictationNative(options: UseCoachDictationOptions): UseCoachDic
       requestRecordingPermissionsAsync,
       MICROPHONE_BLOCKED,
     );
-    if (roomIdRef.current !== startedInRoom) return;
+    if (!mountedRef.current || roomIdRef.current !== startedInRoom) return;
     if (!granted) {
       setError(t('Allow microphone access to use dictation.'));
       return;
     }
 
+    /** The chat was changed or closed during the setup, which had nothing to clean up yet. */
+    const isAbandoned = () => !mountedRef.current || roomIdRef.current !== startedInRoom;
+    const restorePlayback = () => setAudioModeAsync({ allowsRecording: false }).catch(() => {});
     try {
       await setAudioModeAsync({
         playsInSilentMode: true,
         allowsRecording: true,
       });
+      if (isAbandoned()) {
+        await restorePlayback();
+        return;
+      }
       ownsRecordingModeRef.current = true;
       await recorder.prepareToRecordAsync();
-      if (roomIdRef.current !== startedInRoom) return;
+      if (isAbandoned()) {
+        // Again, in case the cleanup ran before the recorder was ready.
+        await restorePlayback();
+        return;
+      }
       recorder.record();
     } catch (err) {
       ownsRecordingModeRef.current = false;
-      await setAudioModeAsync({ allowsRecording: false }).catch(() => {
-        // Preserve the original recording error.
-      });
+      // Preserves the original recording error.
+      await restorePlayback();
       throw err;
     }
   }, [getRecordingPermissionsAsync, recorder, requestRecordingPermissionsAsync, setAudioModeAsync]);

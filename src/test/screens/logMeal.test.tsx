@@ -155,4 +155,29 @@ describe('saving a meal', () => {
     fireEvent.click(screen.getByText('Cancel'));
     expect(onClose).toHaveBeenCalledOnce();
   });
+
+  it('takes no changes while it waits, as the form is cleared afterwards', async () => {
+    let finish!: (value: unknown) => void;
+    api.logNutritionItem.mockReturnValue(new Promise((resolve) => (finish = resolve)));
+    show();
+    await act(async () => new Promise((resolve) => setTimeout(resolve, 10)));
+    const name = screen.getByPlaceholderText<HTMLInputElement>(/Greek yogurt/);
+    fireEvent.change(name, { target: { value: 'Apple' } });
+    fireEvent.click(screen.getByText(/^Save Meal for/));
+    await waitFor(() => expect(name.readOnly).toBe(true));
+    fireEvent.click(screen.getByText('Search Food'));
+    expect(screen.getByDisplayValue('Apple')).toBeTruthy();
+    await act(async () => finish({}));
+    expect(await screen.findByText(/^Apple is now part of/)).toBeTruthy();
+  });
+
+  it('is offered only where the meal is visible', async () => {
+    show();
+    await act(async () => new Promise((resolve) => setTimeout(resolve, 10)));
+    fireEvent.change(screen.getByPlaceholderText(/Greek yogurt/), { target: { value: 'Banana' } });
+    fireEvent.click(screen.getByText('Search Food'));
+    expect(screen.queryByText(/^Save Meal for/)).toBeNull();
+    fireEvent.click(screen.getByText('Quick Log'));
+    expect(screen.getByText(/^Save Meal for/)).toBeTruthy();
+  });
 });

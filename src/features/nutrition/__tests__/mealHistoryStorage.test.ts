@@ -64,6 +64,12 @@ describe('mealHistoryStorage', () => {
     expect(updated[0]?.calories).toBe(160);
   });
 
+  it('remembers a value that was corrected to zero', async () => {
+    await saveMealToHistory({ name: 'Kefir', calories: 120, fat: 5 });
+    const [kefir] = await saveMealToHistory({ name: 'Kefir', fat: 0 });
+    expect(kefir).toMatchObject({ calories: 120, fat: 0 });
+  });
+
   it('clears meal history when requested', async () => {
     await saveMealToHistory({ name: 'Avocado Toast', calories: 250 });
     await clearMealHistory();

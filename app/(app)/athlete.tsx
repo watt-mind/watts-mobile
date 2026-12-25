@@ -39,7 +39,7 @@ export default function AthleteMetricsScreen() {
   const theme = useThemeColors();
 
   const queryClient = useQueryClient();
-  const { instanceUrl, refreshUser, signIn } = useAuth();
+  const { instanceUrl, refreshUser, updateAccess } = useAuth();
   const { data, isLoading, isPaused, isError, error, failureReason, refetch } =
     useAthleteProfileQuery();
   const saveMutation = usePatchAthleteMetrics();
@@ -165,10 +165,10 @@ export default function AthleteMetricsScreen() {
               <AthleteProfileOverview
                 profile={data}
                 onOpenWebReport={() => void openWebReport()}
-                // Scope drift: re-run PKCE in place (usually one tap via the live browser
-                // session), then refetch — never sign the athlete out for this (issue 059).
+                // Scope drift: ask for the new access in place, never sign the athlete out for this
+                // (issue 059).
                 onReauth={() =>
-                  void signIn()
+                  void updateAccess()
                     .then(() => queryClient.invalidateQueries())
                     .catch(() => {})
                 }

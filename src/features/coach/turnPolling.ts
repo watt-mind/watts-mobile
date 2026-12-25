@@ -1,4 +1,5 @@
-import type { CoachUIMessage } from './types';
+import { isActiveTurnStatus, isTerminalTurnStatus } from './mapMessages';
+import type { CoachUIMessage, StoredChatMessage } from './types';
 
 /**
  * Decision logic for the reply-polling fallback.
@@ -82,4 +83,42 @@ export function shouldClearAwaitingTurnStart(signals: {
 }): boolean {
   if (signals.hasActiveTurn) return true;
   return hasFreshAssistantReply(signals);
+}
+
+/** The turn we wait for: by its id, or by the message that starts it. */
+export type AwaitedTurn = { turnId?: string; messageId?: string };
+
+/** After this long without an active turn on the server, no reply is coming. */
+export const AWAIT_TURN_LIMIT_MS = 30_000;
+
+/**
+ * Whether the loaded chat takes over from `awaitingTurnStart`: the turn has ended, or a message
+ * on the screen carries its status. An answer to an approval is not on the screen.
+ */
+export function isAwaitedTurnLoaded(rows: StoredChatMessage[], awaited: AwaitedTurn): boolean {
+  const turnId =
+    awaited.turnId ?? rows.find((row) => row.id === awaited.messageId)?.metadata?.turnId;
+  if (!turnId) return false;
+  return rows.some((row) => {
+    if (row.metadata?.turnId !== turnId) return false;
+    const status = row.metadata.turnStatus;
+    return isTerminalTurnStatus(status) || (row.role !== 'tool' && isActiveTurnStatus(status));
+  });
+}
+
+/** The answer to an approval whose turn failed before the coach replied, which no bubble shows. */
+export function findFailedApprovalAnswer(
+  rows: StoredChatMessage[],
+  awaited: AwaitedTurn,
+): StoredChatMessage | undefined {
+  const row = rows.find(
+    ({ id, role, metadata }) =>
+      role === 'tool' &&
+      metadata?.turnStatus === 'FAILED' &&
+      (id === awaited.messageId || (awaited.turnId && metadata.turnId === awaited.turnId)),
+  );
+  const answered = rows.some(
+    ({ role, metadata }) => role === 'assistant' && metadata?.turnId === row?.metadata?.turnId,
+  );
+  return answered ? undefined : row;
 }

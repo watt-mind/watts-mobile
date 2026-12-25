@@ -53,22 +53,6 @@ function scheduledLabelFrom(value: unknown): string | null {
   return d.toLocaleTimeString(dateLocale(), { hour: 'numeric', minute: '2-digit' });
 }
 
-export function mapNutritionMeal(meal: NutritionPlanMealApi): NutritionPlanMealView | null {
-  if (!meal?.id) return null;
-  if (!mealHasSelection(meal)) return null;
-  const dateKey = localDateKey(meal.date ?? meal.scheduledAt);
-  if (!dateKey) return null;
-  return {
-    id: meal.id,
-    dateKey,
-    windowType: meal.windowType ? String(meal.windowType) : 'MEAL',
-    status: meal.status ? String(meal.status) : 'PLANNED',
-    title: mealTitle(meal),
-    scheduledLabel: scheduledLabelFrom(meal.scheduledAt),
-    mealPayload: meal.mealJson ?? undefined,
-  };
-}
-
 function weekdayLabelForKey(dateKey: string): string {
   const date = localDateFromYmd(dateKey);
   return date.toLocaleDateString(dateLocale(), {
@@ -78,12 +62,15 @@ function weekdayLabelForKey(dateKey: string): string {
   });
 }
 
-function toDailyBaseKey(slotName?: string | null): string {
-  const normalized = (slotName || '')
-    .trim()
+/** Same key as `dailyBaseWindowKey` in the server's `shared/window-keys.ts`. */
+function toDailyBaseKey(name: string): string {
+  const raw = name.trim();
+  if (!raw) return 'DAILY_BASE';
+  const slug = raw
     .toLowerCase()
-    .replace(/[^a-z0-9]+/g, '-');
-  return normalized ? `DAILY_BASE:${normalized}` : 'DAILY_BASE';
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '');
+  return `DAILY_BASE:${slug || 'slot'}`;
 }
 
 function slotNameFromWindow(window: Record<string, unknown>): string {
@@ -108,7 +95,7 @@ export function resolveWindowKey(window: Record<string, unknown>): string {
 
   const type = String(window.type ?? '');
   if (!type) return '';
-  if (type === 'DAILY_BASE') return toDailyBaseKey(slotNameFromWindow(window));
+  if (type === 'DAILY_BASE') return toDailyBaseKey(String(window.slotName || window.label || ''));
   return `${type}#1`;
 }
 
@@ -118,14 +105,48 @@ function baseWindowType(value: string): string {
   return hash >= 0 ? value.slice(0, hash) : value;
 }
 
+function sessionIds(value: unknown): string[] {
+  return Array.isArray(value)
+    ? value.filter((id): id is string => typeof id === 'string' && id.length > 0)
+    : [];
+}
+
+/**
+ * Window keys are positional, so removing a session hands its key to another one. A saved meal
+ * also has to belong to a session of the window (`mealMatchesWindowSession` in the server's
+ * `shared/window-keys.ts`). Meals without session ids belong to the only window of their type
+ * that day, or else to the one that starts when they were scheduled.
+ */
+function matchesSession(
+  meal: NutritionPlanMealApi,
+  window: Record<string, unknown>,
+  dayWindows: Record<string, unknown>[],
+): boolean {
+  const ids = Array.isArray(window.plannedWorkoutIds)
+    ? sessionIds(window.plannedWorkoutIds)
+    : sessionIds([window.plannedWorkoutId]);
+  if (ids.length === 0) return true;
+
+  const target = meal.targetJson as { plannedWorkoutIds?: unknown } | null | undefined;
+  const savedIds = sessionIds(target?.plannedWorkoutIds);
+  if (savedIds.length > 0) return savedIds.some((id) => ids.includes(id));
+
+  if (dayWindows.filter((other) => other.type === window.type).length === 1) return true;
+
+  const scheduledAt = isoOrNull(meal.scheduledAt);
+  return scheduledAt != null && scheduledAt === isoOrNull(window.startTime);
+}
+
 /** Match a plan meal row to a fueling-plan window (web WeeklyPlanDashboard parity). */
 export function matchesMealToWindow(
   meal: NutritionPlanMealApi,
   window: Record<string, unknown>,
+  dayWindows: Record<string, unknown>[] = [window],
 ): boolean {
   const windowType = String(window.type ?? '');
   const mealType = String(meal.windowType ?? '');
   if (!windowType || !mealType) return false;
+  if (!matchesSession(meal, window, dayWindows)) return false;
 
   const key = resolveWindowKey(window);
   if (mealType === key) return true;
@@ -219,6 +240,9 @@ function mealViewFromApi(
     title: mealTitle(meal),
     scheduledLabel: scheduledLabelFrom(meal.scheduledAt),
     mealPayload: meal.mealJson ?? undefined,
+    namesExcludedFood: Boolean(
+      (meal.mealJson as { namesExcludedFood?: unknown }).namesExcludedFood,
+    ),
   };
 }
 
@@ -242,47 +266,44 @@ function windowsForDay(
   ) as { fuelingPlan?: { windows?: unknown } } | undefined;
 
   const summaryWindowsRaw = daySummary?.fuelingPlan?.windows;
-  const summaryWindows: NutritionPlanWindowView[] = Array.isArray(summaryWindowsRaw)
-    ? summaryWindowsRaw
-        .map((raw, index): NutritionPlanWindowView | null => {
-          if (!raw || typeof raw !== 'object') return null;
-          const window = raw as Record<string, unknown>;
-          const type = String(window.type ?? 'MEAL');
-          const slotName = slotNameFromWindow(window) || null;
-          const matching = dayMeals.find((meal) => matchesMealToWindow(meal, window));
-          const fromMeal = matching ? targetsFromMeal(matching) : null;
-          const targets = {
-            carbs: fromMeal?.carbs || asNumber(window.targetCarbs),
-            protein: fromMeal?.protein || asNumber(window.targetProtein),
-            kcal: fromMeal?.kcal || asNumber(window.targetKcal),
-          };
-          const label =
-            (typeof window.label === 'string' && window.label.trim()) ||
-            humanizeWindowTypeLabel(type, slotName);
-          const windowKey = resolveWindowKey(window) || `${type}#${index + 1}`;
-          const startTime =
-            typeof window.startTime === 'string' && window.startTime.trim()
-              ? window.startTime
-              : null;
-          return {
-            key: `${dateKey}:${windowKey}`,
-            windowType: baseWindowType(type),
-            windowKey,
-            label,
-            slotName,
-            startTime,
-            scheduledLabel:
-              scheduledLabelFrom(matching?.scheduledAt) ?? scheduledLabelFrom(window.startTime),
-            targetCarbs: Math.round(targets.carbs),
-            targetProtein: Math.round(targets.protein),
-            targetKcal: Math.round(targets.kcal),
-            meal: matching ? mealViewFromApi(matching, dateKey) : null,
-          };
-        })
-        .filter((w): w is NutritionPlanWindowView => Boolean(w))
+  const rawWindows = Array.isArray(summaryWindowsRaw)
+    ? summaryWindowsRaw.filter(
+        (raw): raw is Record<string, unknown> => raw != null && typeof raw === 'object',
+      )
     : [];
+  const summaryWindows = rawWindows.map((window, index): NutritionPlanWindowView => {
+    const type = String(window.type ?? 'MEAL');
+    const slotName = slotNameFromWindow(window) || null;
+    const matching = dayMeals.find((meal) => matchesMealToWindow(meal, window, rawWindows));
+    const fromMeal = matching ? targetsFromMeal(matching) : null;
+    const targets = {
+      carbs: fromMeal?.carbs || asNumber(window.targetCarbs),
+      protein: fromMeal?.protein || asNumber(window.targetProtein),
+      kcal: fromMeal?.kcal || asNumber(window.targetKcal),
+    };
+    const label =
+      (typeof window.label === 'string' && window.label.trim()) ||
+      humanizeWindowTypeLabel(type, slotName);
+    const windowKey = resolveWindowKey(window) || `${type}#${index + 1}`;
+    const startTime =
+      typeof window.startTime === 'string' && window.startTime.trim() ? window.startTime : null;
+    return {
+      key: `${dateKey}:${windowKey}`,
+      windowType: baseWindowType(type),
+      windowKey,
+      label,
+      slotName,
+      startTime,
+      scheduledLabel:
+        scheduledLabelFrom(matching?.scheduledAt) ?? scheduledLabelFrom(window.startTime),
+      targetCarbs: Math.round(targets.carbs),
+      targetProtein: Math.round(targets.protein),
+      targetKcal: Math.round(targets.kcal),
+      meal: matching ? mealViewFromApi(matching, dateKey) : null,
+    };
+  });
 
-  const fallbackWindows: NutritionPlanWindowView[] = dayMeals.map((meal, index) => {
+  const windowFromMeal = (meal: NutritionPlanMealApi, index: number): NutritionPlanWindowView => {
     const type = String(meal.windowType ?? 'MEAL');
     const slotName = type.startsWith('DAILY_BASE:')
       ? type.slice('DAILY_BASE:'.length).replace(/-/g, ' ')
@@ -292,7 +313,7 @@ function windowsForDay(
       key: `${dateKey}:meal:${meal.id ?? index}`,
       windowType: baseWindowType(type),
       windowKey: type,
-      label: humanizeWindowTypeLabel(type, slotName),
+      label: humanizeWindowTypeLabel(baseWindowType(type), slotName),
       slotName,
       startTime: isoOrNull(meal.scheduledAt),
       scheduledLabel: scheduledLabelFrom(meal.scheduledAt),
@@ -301,45 +322,48 @@ function windowsForDay(
       targetKcal: Math.round(targets.kcal),
       meal: mealViewFromApi(meal, dateKey),
     };
-  });
+  };
 
-  const base = summaryWindows.length > 0 ? summaryWindows : fallbackWindows;
+  if (summaryWindows.length === 0) return dayMeals.map(windowFromMeal).sort(compareWindows);
 
+  // Compared with the raw windows: only those carry the sessions they belong to.
   const unmatched = dayMeals.filter(
-    (meal) =>
-      !base.some((window) =>
-        matchesMealToWindow(meal, {
-          type: window.windowType.startsWith('DAILY_BASE') ? 'DAILY_BASE' : window.windowType,
-          // Without the key a keyed meal matches nothing here and gets appended a second time.
-          windowKey: window.windowKey,
-          slotName: window.slotName,
-          label: window.label,
-        }),
-      ),
+    (meal) => !rawWindows.some((window) => matchesMealToWindow(meal, window, rawWindows)),
   );
+  return [...summaryWindows, ...unmatched.map(windowFromMeal)].sort(compareWindows);
+}
 
-  const appended: NutritionPlanWindowView[] = unmatched.map((meal, index) => {
-    const type = String(meal.windowType ?? 'MEAL');
-    const slotName = type.startsWith('DAILY_BASE:')
-      ? type.slice('DAILY_BASE:'.length).replace(/-/g, ' ')
-      : null;
-    const targets = targetsFromMeal(meal);
-    return {
-      key: `${dateKey}:extra:${meal.id ?? index}`,
-      windowType: baseWindowType(type),
-      windowKey: type,
-      label: humanizeWindowTypeLabel(type, slotName),
-      slotName,
-      startTime: isoOrNull(meal.scheduledAt),
-      scheduledLabel: scheduledLabelFrom(meal.scheduledAt),
-      targetCarbs: Math.round(targets.carbs),
-      targetProtein: Math.round(targets.protein),
-      targetKcal: Math.round(targets.kcal),
-      meal: mealViewFromApi(meal, dateKey),
-    };
-  });
+type DayFuelingPlan = {
+  windows?: unknown;
+  workouts?: unknown;
+  dailyTotals?: { workoutCalories?: unknown } | null;
+};
 
-  return [...base, ...appended].sort(compareWindows);
+function titlesOf(rows: unknown, field: string): string[] {
+  if (!Array.isArray(rows)) return [];
+  const titles = rows.map((row) => (row as Record<string, unknown> | null)?.[field]);
+  return [
+    ...new Set(titles.filter((title): title is string => !!title && typeof title === 'string')),
+  ];
+}
+
+/** The day's workouts, "Rest day" when its fueling plan has none, null without a fueling plan. */
+function trainingLabel(plan: DayFuelingPlan | null | undefined): string | null {
+  if (!plan) return null;
+  const windows = (Array.isArray(plan.windows) ? plan.windows : []).filter((window) =>
+    /_WORKOUT$/.test(String((window as { type?: unknown } | null)?.type ?? '')),
+  );
+  const sources = [
+    titlesOf(plan.workouts, 'title'),
+    titlesOf(plan.dailyTotals?.workoutCalories, 'title'),
+    titlesOf(windows, 'workoutTitle'),
+  ];
+  const titles = sources.find((list) => list.length > 0);
+  if (titles) return titles.join(' · ');
+  const trains = [plan.workouts, plan.dailyTotals?.workoutCalories, windows].some(
+    (rows) => Array.isArray(rows) && rows.length > 0,
+  );
+  return trains ? t('Workout') : t('Rest day');
 }
 
 function toDayView(
@@ -355,9 +379,7 @@ function toDayView(
       d &&
       typeof d === 'object' &&
       String((d as { date?: unknown }).date ?? '').slice(0, 10) === dateKey,
-  ) as
-    | { fuelingPlan?: { windows?: unknown; workouts?: unknown }; targets?: { carbs?: number } }
-    | undefined;
+  ) as { fuelingPlan?: DayFuelingPlan; targets?: { carbs?: number } } | undefined;
 
   const targetCarbsTotal =
     typeof daySummary?.targets?.carbs === 'number' && daySummary.targets.carbs > 0
@@ -367,15 +389,6 @@ function toDayView(
   const plannedCarbsTotal = windows
     .filter((w) => w.meal && w.meal.status !== 'SKIPPED')
     .reduce((sum, w) => sum + (w.targetCarbs || 0), 0);
-
-  const rawWorkouts = daySummary?.fuelingPlan?.workouts;
-  const workoutTitles = Array.isArray(rawWorkouts)
-    ? rawWorkouts
-        .map((w) =>
-          w && typeof w === 'object' ? String((w as { title?: unknown }).title || '') : '',
-        )
-        .filter(Boolean)
-    : [];
 
   return {
     dateKey,
@@ -387,7 +400,7 @@ function toDayView(
     skippedCount: meals.filter((x) => x.status === 'SKIPPED').length,
     targetCarbsTotal,
     plannedCarbsTotal,
-    workoutTitles,
+    trainingLabel: trainingLabel(daySummary?.fuelingPlan),
   };
 }
 

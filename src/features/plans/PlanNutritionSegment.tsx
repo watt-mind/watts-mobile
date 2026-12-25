@@ -23,9 +23,11 @@ import { useAthleteProfileQuery } from '@/src/features/profile/useProfile';
 import { hapticError, hapticLight, hapticSuccess } from '@/src/lib/haptics';
 import { APP_HREFS } from '@/src/linking/appHrefs';
 
+import { EXCLUDED_FOOD_WARNING, ExcludedFoodWarning } from './ExcludedFoodWarning';
 import { formatWeekRangeLabel, humanizeMealStatus } from './formatPlanCopy';
 import { MealRecommendationPickerSheet } from './MealRecommendationPickerSheet';
-import { weekRangeFromOffset } from '@/src/lib/date';
+import { useLocalToday } from '@/src/hooks/useLocalToday';
+import { localDateFromYmd, weekRangeFromOffset } from '@/src/lib/date';
 import { mapNutritionPlanDays, weekHasSelectedMeals } from './mapNutritionPlan';
 import type { NutritionPlanApi, NutritionPlanMealView, NutritionPlanWindowView } from './types';
 import { t, tn } from '@/src/i18n';
@@ -81,7 +83,11 @@ export function PlanNutritionSegment() {
   const trackingOn = isNutritionTrackingEnabled(profile.data);
   const [submode, setSubmode] = useState<NutritionSubmode>('strategy');
   const [weekOffset, setWeekOffset] = useState(0);
-  const range = useMemo(() => weekRangeFromOffset(weekOffset), [weekOffset]);
+  const today = useLocalToday();
+  const range = useMemo(
+    () => weekRangeFromOffset(weekOffset, localDateFromYmd(today)),
+    [weekOffset, today],
+  );
   const planQuery = useNutritionPlanQuery(range.start, range.end, {
     enabled: trackingOn && submode === 'plan',
   });
@@ -101,6 +107,8 @@ export function PlanNutritionSegment() {
     () => (selectedDateKey ? (days.find((d) => d.dateKey === selectedDateKey) ?? null) : null),
     [days, selectedDateKey],
   );
+  // At midnight, the week can move on under an open day.
+  if (selectedDateKey && !selectedDay && !pickerWindow) setSelectedDateKey(null);
   const weekLabel = formatWeekRangeLabel(range.start, range.end) ?? `${range.start} – ${range.end}`;
   // Browsed off the current week with Previous/Next — offer a way back, mirroring
   // PlanTrainingSegment's `browsingAway` + `jumpToCurrentWeek` pattern (CW-285).
@@ -225,6 +233,21 @@ export function PlanNutritionSegment() {
 
           {planQuery.isLoading && !hasMeals && !plan ? (
             <PlanNutritionSkeleton compact />
+          ) : plan === undefined ? (
+            // Also offline, where the query waits: no error, no loading and no data.
+            <View className="rounded-xl border border-danger/40 bg-tint-error p-4">
+              <Text className="text-base text-danger">
+                {friendlyError(planQuery.error, t('Failed to load plan'))}
+              </Text>
+              <AnimatedPressable
+                hitSlop={8}
+                onPress={() => void planQuery.refetch()}
+                accessibilityRole="button"
+                className="mt-3 self-start"
+              >
+                <Text className="text-sm font-semibold text-brand">{t('Retry')}</Text>
+              </AnimatedPressable>
+            </View>
           ) : (
             <>
               {!hasMeals ? (
@@ -289,11 +312,14 @@ export function PlanNutritionSegment() {
                       accessibilityLabel={day.weekdayLabel}
                       accessibilityValue={{
                         text: [
-                          day.workoutTitles?.length ? day.workoutTitles.join(', ') : t('Rest day'),
+                          day.trainingLabel,
                           day.targetCarbsTotal
                             ? t('{targetCarbsTotal}g carbs', {
                                 targetCarbsTotal: day.targetCarbsTotal,
                               })
+                            : null,
+                          day.meals.some((meal) => meal.namesExcludedFood)
+                            ? EXCLUDED_FOOD_WARNING
                             : null,
                         ]
                           .filter(Boolean)
@@ -305,13 +331,11 @@ export function PlanNutritionSegment() {
                           <Text className="text-base font-semibold text-text-primary">
                             {day.weekdayLabel}
                           </Text>
-                          {day.workoutTitles && day.workoutTitles.length > 0 ? (
+                          {day.trainingLabel ? (
                             <Text className="mt-0.5 text-xs text-text-muted">
-                              {day.workoutTitles.join(' · ')}
+                              {day.trainingLabel}
                             </Text>
-                          ) : (
-                            <Text className="mt-0.5 text-xs text-text-muted">{t('Rest day')}</Text>
-                          )}
+                          ) : null}
                         </View>
 
                         {day.targetCarbsTotal ? (
@@ -349,6 +373,9 @@ export function PlanNutritionSegment() {
                               })}
                         </Text>
                       </View>
+                      {day.meals.some((meal) => meal.namesExcludedFood) ? (
+                        <ExcludedFoodWarning />
+                      ) : null}
                     </AnimatedPressable>
                   ))}
                 </View>
@@ -357,7 +384,7 @@ export function PlanNutritionSegment() {
           )}
 
           <BottomSheet
-            visible={Boolean(selectedDateKey) && pickerWindow == null}
+            visible={selectedDay != null && pickerWindow == null}
             onClose={() => setSelectedDateKey(null)}
             testID="plan-nutrition-day-sheet"
           >
@@ -553,6 +580,7 @@ function MealActions({
   return (
     <View className="mt-1">
       <Text className="text-sm font-medium text-text-primary">{meal.title}</Text>
+      {meal.namesExcludedFood ? <ExcludedFoodWarning /> : null}
       <Text className="mt-0.5 text-xs text-text-muted">{humanizeMealStatus(meal.status)}</Text>
       <View className="mt-2 flex-row flex-wrap gap-4">
         <AnimatedPressable

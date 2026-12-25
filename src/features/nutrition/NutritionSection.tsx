@@ -18,6 +18,7 @@ import { useThemeColors } from '@/src/theme/useThemeColors';
 import { EditNutritionItemSheet } from './EditNutritionItemSheet';
 import { NutritionMacroExplainSheet } from './NutritionMacroExplainSheet';
 import { localDateYmd } from '@/src/lib/date';
+import { useSelectedDay } from './useSelectedDay';
 import {
   apiMealTypeLabel,
   canExplainMetric,
@@ -52,13 +53,18 @@ const COLLAPSED_ENTRIES = 3;
 function DayNotesEditor({
   nutritionId,
   serverNotes,
+  loaded,
 }: {
   nutritionId: string;
   serverNotes: string | null;
+  /** Until then, a note could replace one that the athlete has not seen. */
+  loaded: boolean;
 }) {
   const theme = useThemeColors();
   const patchNotes = usePatchNutritionNotes();
-  const [notesDraft, setNotesDraft] = useState(serverNotes ?? '');
+  /** Null until the athlete types: only then the server's text no longer shows. */
+  const [editedNotes, setEditedNotes] = useState<string | null>(null);
+  const notesDraft = editedNotes ?? serverNotes ?? '';
   const [notesError, setNotesError] = useState<string | null>(null);
   useAnnounce(notesError);
   const [notesSaved, setNotesSaved] = useState(false);
@@ -90,9 +96,10 @@ function DayNotesEditor({
         placeholder={t('Optional note for this day')}
         accessibilityLabel={t('Day notes')}
         multiline
+        editable={loaded}
         value={notesDraft}
         onChangeText={(text) => {
-          setNotesDraft(text);
+          setEditedNotes(text);
           setNotesSaved(false);
           setNotesError(null);
         }}
@@ -116,6 +123,7 @@ function DayNotesEditor({
         label={t('Save notes')}
         testID="nutrition-day-notes-save"
         loading={patchNotes.isPending}
+        disabled={!loaded}
         onPress={() => void onSaveNotes()}
       />
     </View>
@@ -219,11 +227,13 @@ function MacroField({
   label,
   value,
   onChangeText,
+  editable,
   placeholder,
 }: {
   label: string;
   value: string;
   onChangeText: (v: string) => void;
+  editable: boolean;
   placeholder?: string;
 }) {
   const theme = useThemeColors();
@@ -237,6 +247,7 @@ function MacroField({
         placeholder={placeholder}
         value={value}
         onChangeText={onChangeText}
+        editable={editable}
         keyboardType="decimal-pad"
       />
     </View>
@@ -255,8 +266,13 @@ export function NutritionSection({ entriesMode = 'full' }: NutritionSectionProps
   const { instanceUrl } = useAuth();
   const profileQuery = useAthleteProfileQuery();
 
-  const [selectedDate, setSelectedDate] = useState(localDateYmd());
-  const todayYmd = localDateYmd();
+  const {
+    today: todayYmd,
+    selectedDay: selectedDate,
+    showPreviousDay,
+    showNextDay,
+    showToday,
+  } = useSelectedDay();
   const isToday = selectedDate === todayYmd;
   // Recompute when the local calendar day rolls so "Yesterday" stays correct overnight.
   const yesterdayYmd = useMemo(() => {
@@ -299,6 +315,7 @@ export function NutritionSection({ entriesMode = 'full' }: NutritionSectionProps
   };
 
   const setMeal = (meal: MealSlot) => {
+    if (logMutation.isPending) return;
     hapticLight();
     setSaved(false);
     setFormError(null);
@@ -320,9 +337,7 @@ export function NutritionSection({ entriesMode = 'full' }: NutritionSectionProps
     }
     setFormError(null);
     try {
-      const payload = toNutritionUploadPayload(form);
-      payload.date = selectedDate;
-      await logMutation.mutateAsync(payload);
+      await logMutation.mutateAsync(toNutritionUploadPayload(form, selectedDate));
       hapticSuccess();
       setForm(emptyQuickLogForm(form.meal));
       setSaved(true);
@@ -424,9 +439,7 @@ export function NutritionSection({ entriesMode = 'full' }: NutritionSectionProps
           className="text-text-secondary p-1"
           onPress={() => {
             hapticLight();
-            const d = new Date(selectedDate + 'T00:00:00');
-            d.setDate(d.getDate() - 1);
-            setSelectedDate(localDateYmd(d));
+            showPreviousDay();
           }}
         >
           <Text className="text-text-secondary text-sm font-semibold">{t('‹ Prev')}</Text>
@@ -438,7 +451,7 @@ export function NutritionSection({ entriesMode = 'full' }: NutritionSectionProps
           className="items-center"
           onPress={() => {
             hapticLight();
-            setSelectedDate(localDateYmd());
+            showToday();
           }}
         >
           <Text className="text-xs font-bold text-text-primary">
@@ -455,9 +468,7 @@ export function NutritionSection({ entriesMode = 'full' }: NutritionSectionProps
           onPress={() => {
             if (isToday) return;
             hapticLight();
-            const d = new Date(selectedDate + 'T00:00:00');
-            d.setDate(d.getDate() + 1);
-            setSelectedDate(localDateYmd(d));
+            showNextDay();
           }}
         >
           <AppIcon name="caret-right" size={16} tintColor={theme.textPrimary} />
@@ -688,12 +699,13 @@ export function NutritionSection({ entriesMode = 'full' }: NutritionSectionProps
         </View>
       ) : null}
 
-      {/* Day notes — remount when day or server notes change so draft stays in sync */}
+      {/* Day notes — one draft per day */}
       {!isError ? (
         <DayNotesEditor
-          key={`${selectedDate}:${today?.notes ?? ''}`}
+          key={selectedDate}
           nutritionId={nutritionPatchId}
           serverNotes={today?.notes ?? null}
+          loaded={today != null}
         />
       ) : null}
 
@@ -788,6 +800,7 @@ export function NutritionSection({ entriesMode = 'full' }: NutritionSectionProps
             accessibilityLabel={t('Item Description (optional)')}
             value={form.name}
             onChangeText={update('name')}
+            editable={!logMutation.isPending}
           />
         </View>
 
@@ -796,12 +809,14 @@ export function NutritionSection({ entriesMode = 'full' }: NutritionSectionProps
             label={t('Calories')}
             value={form.calories}
             onChangeText={update('calories')}
+            editable={!logMutation.isPending}
             placeholder="kcal"
           />
           <MacroField
             label={t('Protein (g)')}
             value={form.protein}
             onChangeText={update('protein')}
+            editable={!logMutation.isPending}
             placeholder="g"
           />
         </View>
@@ -810,12 +825,14 @@ export function NutritionSection({ entriesMode = 'full' }: NutritionSectionProps
             label={t('Carbs (g)')}
             value={form.carbs}
             onChangeText={update('carbs')}
+            editable={!logMutation.isPending}
             placeholder="g"
           />
           <MacroField
             label={t('Fat (g)')}
             value={form.fat}
             onChangeText={update('fat')}
+            editable={!logMutation.isPending}
             placeholder="g"
           />
         </View>

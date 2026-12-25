@@ -49,6 +49,7 @@ import {
 import { MarkdownLite } from './markdownLite';
 import { askToReportAnswer } from './reportAnswer';
 import { RoomListSheet } from './RoomListSheet';
+import { takeSessionDiscuss, type SessionDiscussContext } from './sessionDiscussStore';
 import {
   COACH_STARTER_PROMPTS,
   DISCUSS_SESSION_PROMPT,
@@ -192,7 +193,7 @@ function Bubble({
   // Only the live bubble morphs. Putting `layout` on every row makes FlatList's
   // recycled rows animate between sizes when the data swaps wholesale (room
   // change), which reads as the whole list flickering.
-  const morphing = typing || isActiveTurnStatus(message.metadata?.turnStatus);
+  const morphing = typing || (!isUser && isActiveTurnStatus(message.metadata?.turnStatus));
   const text = displayMessageText(message).trim();
   const images = messageImageParts(message);
   const approvals = filterSubmittedApprovals(
@@ -392,11 +393,14 @@ function AttachSheet({
   );
 }
 
+type Discussion = { prompt: string; session: SessionDiscussContext | null; roomId: string | null };
+
 export function CoachChat({
   targetRoomId,
   autoAttach,
   discussToday = false,
   discussSession = false,
+  onActionHandled,
 }: {
   targetRoomId?: string | null;
   autoAttach?: 'camera' | 'library' | null;
@@ -404,6 +408,8 @@ export function CoachChat({
   discussToday?: boolean;
   /** When true, start chat seeded with staged planned/activity session context. */
   discussSession?: boolean;
+  /** Clears the request above. The tab stays mounted, so the next one has to look new. */
+  onActionHandled?: () => void;
 }) {
   const theme = useThemeColors();
   const listRef = useRef<FlatList<CoachUIMessage>>(null);
@@ -414,6 +420,7 @@ export function CoachChat({
   const capturedRoomId = useRef<string | null | undefined>(undefined);
   const wasStreaming = useRef(false);
   const [attachSheetOpen, setAttachSheetOpen] = useState(false);
+  const [failedDiscussion, setFailedDiscussion] = useState<Discussion | null>(null);
   const { containerRef, overlap } = useKeyboardOverlap();
   const chat = useCoachChat({ targetRoomId });
   const listMessages = useTypingFloor(chat.displayMessages, chat.roomId);
@@ -494,34 +501,41 @@ export function CoachChat({
   }, []);
 
   useEffect(() => {
-    if (!autoAttach || autoAttachHandled.current || chat.loading || chat.isReadOnly) return;
+    if (!autoAttach) autoAttachHandled.current = false;
+    if (!autoAttach || autoAttachHandled.current || !chat.roomId) return;
+    if (chat.loading || chat.error || chat.isReadOnly) return;
     autoAttachHandled.current = true;
+    onActionHandled?.();
     if (autoAttach === 'camera') {
       void chat.attachFromCamera();
     } else {
       void chat.attachFromLibrary();
     }
-    // Only trigger once when Coach finishes initial load for this mount.
+    // Once per request, when Coach has finished loading.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [autoAttach, chat.loading, chat.isReadOnly]);
+  }, [autoAttach, chat.roomId, chat.loading, chat.error, chat.isReadOnly]);
+
+  const startDiscussion = (discussion: Discussion) =>
+    chat
+      .startDiscussion(discussion.prompt, discussion.session)
+      .then((started) => setFailedDiscussion(started ? null : discussion));
 
   useEffect(() => {
     const discuss = discussToday || discussSession;
-    if (!discuss || discussHandled.current || chat.loading || chat.isReadOnly || chat.sending) {
-      return;
-    }
+    if (!discuss) discussHandled.current = false;
+    if (!discuss || discussHandled.current || !chat.roomId) return;
+    if (chat.loading || chat.error || chat.sending) return;
     discussHandled.current = true;
-    const prompt = discussSession ? DISCUSS_SESSION_PROMPT : DISCUSS_TODAY_PROMPT;
-    void (async () => {
-      if (chat.displayMessages.length > 0) {
-        await chat.createRoom();
-      }
-      chat.applyStarter(prompt);
-      await chat.send(prompt);
-    })();
-    // One-shot when Coach finishes load for a discuss deep-link.
+    onActionHandled?.();
+    const session = takeSessionDiscuss();
+    void startDiscussion({
+      prompt: discussSession ? DISCUSS_SESSION_PROMPT : DISCUSS_TODAY_PROMPT,
+      session: discussSession ? session : null,
+      roomId: chat.roomId,
+    });
+    // Once per request, when Coach has finished loading.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [discussToday, discussSession, chat.loading, chat.isReadOnly, chat.sending]);
+  }, [discussToday, discussSession, chat.roomId, chat.loading, chat.error, chat.sending]);
 
   const openAttachMenu = () => {
     if (chat.isReadOnly || chat.sending || dictation.isRecording || dictation.isTranscribing) {
@@ -764,7 +778,18 @@ export function CoachChat({
         </Text>
       ) : null}
 
-      {chat.recoverableTurnId ? (
+      {failedDiscussion && failedDiscussion.roomId === chat.roomId && chat.sendError ? (
+        <View className="content-column flex-row gap-3 px-5 pb-2">
+          <Pressable
+            hitSlop={4}
+            accessibilityRole="button"
+            className="rounded-lg border border-border-strong px-3 py-2 active:opacity-80"
+            onPress={() => void startDiscussion(failedDiscussion)}
+          >
+            <Text className="text-sm font-semibold text-text-primary">{t('Retry')}</Text>
+          </Pressable>
+        </View>
+      ) : chat.recoverableTurnId ? (
         <View className="content-column flex-row gap-3 px-5 pb-2">
           {chat.recoverableStatus === 'INTERRUPTED' ? (
             <Pressable

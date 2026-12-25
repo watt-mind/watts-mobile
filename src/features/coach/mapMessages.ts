@@ -9,6 +9,7 @@ import {
   RECOVERY_TOOL_NAMES,
   TERMINAL_TURN_STATUSES,
   WELLNESS_TOOL_NAMES,
+  CHAT_QUOTA_FAILURE_CODE,
   type CoachUIMessage,
   type PendingChatApproval,
   type StoredChatMessage,
@@ -207,20 +208,6 @@ export function hydrateCoachMessages(stored: StoredChatMessage[]): CoachUIMessag
     });
 }
 
-export function getLatestAssistantMessage(
-  messages: CoachUIMessage[],
-  options: { includeHidden?: boolean } = {},
-): CoachUIMessage | undefined {
-  return [...messages]
-    .reverse()
-    .find(
-      (message) =>
-        message?.role === 'assistant' &&
-        !message?.metadata?.syntheticTyping &&
-        (options.includeHidden !== false || !shouldHideAssistantBubble(message)),
-    );
-}
-
 export function shouldHideAssistantBubble(message: CoachUIMessage): boolean {
   if (message.metadata?.hiddenBecauseEmptyFailure) return true;
   const hasImages = messageImageParts(message).length > 0;
@@ -240,9 +227,80 @@ export function shouldHideAssistantBubble(message: CoachUIMessage): boolean {
   return false;
 }
 
+const turnStatusOf = (message: CoachUIMessage) => message.metadata?.turnStatus;
+
+/** The question also carries the status of its turn, so a turn counts before its answer exists. */
+export function activeTurnMessages(messages: CoachUIMessage[]): CoachUIMessage[] {
+  const finishedTurnIds = new Set(
+    messages
+      .filter(
+        (message) => message.role === 'assistant' && isTerminalTurnStatus(turnStatusOf(message)),
+      )
+      .map((message) => message.metadata?.turnId)
+      .filter(Boolean),
+  );
+  return messages.filter(
+    (message) =>
+      isActiveTurnStatus(turnStatusOf(message)) &&
+      !message.metadata?.syntheticTyping &&
+      !finishedTurnIds.has(message.metadata?.turnId),
+  );
+}
+
 export function hasActiveTurn(messages: CoachUIMessage[]): boolean {
-  return isActiveTurnStatus(
-    getLatestAssistantMessage(messages, { includeHidden: true })?.metadata?.turnStatus,
+  return activeTurnMessages(messages).length > 0;
+}
+
+/** Sets the status of a turn on its messages, also when the turn ended without an answer. */
+export function applyTurnStatus(
+  messages: CoachUIMessage[],
+  turnId: string,
+  status: string,
+  failure?: { reason?: string | null; quotaExceeded?: boolean },
+): CoachUIMessage[] {
+  return messages.map((message) =>
+    message.metadata?.turnId === turnId && turnStatusOf(message) !== status
+      ? {
+          ...message,
+          metadata: {
+            ...message.metadata,
+            turnStatus: status,
+            turnFailureReason: failure?.reason ?? null,
+            turnFailureCode: failure?.quotaExceeded ? CHAT_QUOTA_FAILURE_CODE : null,
+          },
+        }
+      : message,
+  );
+}
+
+/** A resumed turn writes its answer again, so the finished copy must not win over the new one. */
+export function restartTurn(messages: CoachUIMessage[], turnId: string): CoachUIMessage[] {
+  return applyTurnStatus(
+    messages.filter(
+      (message) => message.role !== 'assistant' || message.metadata?.turnId !== turnId,
+    ),
+    turnId,
+    'QUEUED',
+  );
+}
+
+/**
+ * Older servers keep the status a message was sent with when its turn is gone. Once the server
+ * reports no active turn, such messages must not keep the chat waiting.
+ */
+export function dropStaleTurns(
+  messages: CoachUIMessage[],
+  stale: CoachUIMessage[],
+): CoachUIMessage[] {
+  const staleIds = new Set(stale.map((message) => message.id));
+  const affected = new Set(
+    activeTurnMessages(messages).filter((message) => staleIds.has(message.id)),
+  );
+  if (affected.size === 0) return messages;
+  return messages.map((message) =>
+    affected.has(message)
+      ? { ...message, metadata: { ...message.metadata, turnStatus: null } }
+      : message,
   );
 }
 
@@ -535,86 +593,64 @@ export function nutritionToolSummaries(message: CoachUIMessage): string[] {
     .map((outcome) => outcome.message);
 }
 
-export function mergeRealtimeMessage(
-  existingMessage: CoachUIMessage,
-  incomingMessage: CoachUIMessage,
+const contentOf = (message: CoachUIMessage | undefined) =>
+  typeof message?.content === 'string' && message.content.trim() ? message.content : '';
+const nonTextParts = (message: CoachUIMessage | undefined) =>
+  (message?.parts || []).filter((part) => part?.type !== 'text');
+
+function isOtherRun(existing: CoachUIMessage | undefined, runId: unknown): boolean {
+  const existingRunId = existing?.metadata?.runId;
+  return Boolean(existingRunId) && Boolean(runId) && existingRunId !== runId;
+}
+
+/** Only a full load knows which approvals have an answer, so a single message must not undo it. */
+function keepAnsweredApprovals(
+  merged: CoachUIMessage,
+  ...sources: CoachUIMessage[]
 ): CoachUIMessage {
-  const existingStatus = existingMessage?.metadata?.turnStatus;
-  const incomingStatus = incomingMessage?.metadata?.turnStatus;
-  const existingParts = Array.isArray(existingMessage?.parts) ? existingMessage.parts : [];
-  const incomingParts = Array.isArray(incomingMessage?.parts) ? incomingMessage.parts : [];
-  const existingNonTextParts = existingParts.filter((part) => part?.type !== 'text');
-  const incomingHasNonTextParts = incomingParts.some((part) => part?.type !== 'text');
+  const answered = [
+    ...new Set(sources.flatMap((source) => source.metadata?.answeredApprovalIds || [])),
+  ];
+  if (answered.length === (merged.metadata?.answeredApprovalIds || []).length) return merged;
+  return { ...merged, metadata: { ...merged.metadata, answeredApprovalIds: answered } };
+}
 
-  let nextIncoming = incomingMessage;
+/**
+ * Realtime events and reloads can arrive in any order, so an older copy must not undo a newer one.
+ * Same rules as the web app (`app/utils/chat-realtime-merge.ts` in coach-wattz).
+ */
+export function mergeRealtimeMessage(
+  existing: CoachUIMessage,
+  incoming: CoachUIMessage,
+): CoachUIMessage {
+  return keepAnsweredApprovals(pickNewerMessage(existing, incoming), existing, incoming);
+}
 
-  if (!incomingHasNonTextParts && existingNonTextParts.length > 0) {
-    const incomingTextPart = incomingParts.find((part) => part?.type === 'text');
-    nextIncoming = {
-      ...incomingMessage,
-      parts: [
-        ...existingNonTextParts,
-        ...(incomingTextPart
-          ? [incomingTextPart]
-          : typeof incomingMessage?.content === 'string'
-            ? [{ type: 'text' as const, text: incomingMessage.content }]
-            : []),
-      ],
-      metadata: {
-        ...(existingMessage?.metadata || {}),
-        ...(incomingMessage?.metadata || {}),
-      },
-    };
+function pickNewerMessage(existing: CoachUIMessage, incoming: CoachUIMessage): CoachUIMessage {
+  if (incoming.role !== 'assistant' || isOtherRun(existing, incoming.metadata?.runId)) {
+    return incoming;
   }
+  const incomingIsTerminal = isTerminalTurnStatus(turnStatusOf(incoming));
+  if (isTerminalTurnStatus(turnStatusOf(existing)) && !incomingIsTerminal) return existing;
+  if (incomingIsTerminal || !isActiveTurnStatus(turnStatusOf(existing))) return incoming;
 
-  if (isTerminalTurnStatus(existingStatus) && isActiveTurnStatus(incomingStatus)) {
-    return {
-      ...nextIncoming,
-      content:
-        typeof existingMessage?.content === 'string' && existingMessage.content.trim()
-          ? existingMessage.content
-          : nextIncoming.content,
-      parts:
-        Array.isArray(existingMessage?.parts) && existingMessage.parts.length > 0
-          ? existingMessage.parts
-          : nextIncoming.parts,
-      metadata: {
-        ...(nextIncoming?.metadata || {}),
-        ...(existingMessage?.metadata || {}),
-        turnStatus: existingStatus,
-      },
-    };
-  }
+  const existingText = contentOf(existing);
+  if (existingText.length <= contentOf(incoming).length) return incoming;
 
-  const existingText =
-    typeof existingMessage?.content === 'string' ? existingMessage.content.trim() : '';
-  const incomingText = typeof nextIncoming?.content === 'string' ? nextIncoming.content.trim() : '';
-  const existingIsStreaming =
-    isActiveTurnStatus(String(existingStatus || '')) ||
-    Boolean(existingMessage?.metadata?.isRealtimeDraft);
-
-  if (
-    existingIsStreaming &&
-    existingText.length > incomingText.length &&
-    nextIncoming?.role === 'assistant'
-  ) {
-    const existingTextPart = existingParts.find((part) => part?.type === 'text');
-    return {
-      ...nextIncoming,
-      content: existingMessage.content,
-      parts: [
-        ...existingNonTextParts,
-        existingTextPart || { type: 'text' as const, text: String(existingMessage.content || '') },
-      ],
-      metadata: {
-        ...(nextIncoming?.metadata || {}),
-        ...(existingMessage?.metadata || {}),
-        turnStatus: existingStatus || incomingStatus,
-      },
-    };
-  }
-
-  return nextIncoming;
+  const incomingParts = nonTextParts(incoming);
+  return {
+    ...incoming,
+    content: existingText,
+    parts: [
+      ...(incomingParts.length > 0 ? incomingParts : nonTextParts(existing)),
+      { type: 'text' as const, text: existingText },
+    ],
+    metadata: {
+      ...existing.metadata,
+      ...incoming.metadata,
+      turnStatus: turnStatusOf(existing),
+    },
+  };
 }
 
 function messageTimeMs(message: CoachUIMessage | undefined | null): number | null {
@@ -649,11 +685,13 @@ export function mergeLoadedMessages(
 
   const loadedIds = new Set(loadedMessages.map((message) => message?.id));
   let newestLoadedAt = 0;
+  const existingIds = new Set(existingMessages.map((message) => message?.id));
   const loadedRoleTexts = new Set<string>();
   for (const message of loadedMessages) {
     const time = messageTimeMs(message);
     if (time !== null && time > newestLoadedAt) newestLoadedAt = time;
-    const text = messageText(message).trim();
+    // A message that was here before is an earlier one with the same words.
+    const text = existingIds.has(message?.id) ? '' : messageText(message).trim();
     if (text) loadedRoleTexts.add(`${message?.role}:${text}`);
   }
 
@@ -672,6 +710,7 @@ export function mergeLoadedMessages(
   return localOnly.length > 0 ? [...merged, ...localOnly] : merged;
 }
 
+/** Adds a piece of text to its answer. Returns the same list when there is nothing to add. */
 export function applyAssistantTextDelta(
   messages: CoachUIMessage[],
   event: {
@@ -679,61 +718,48 @@ export function applyAssistantTextDelta(
     turnId: string;
     textDelta: string;
     status?: string;
+    /** Length of the answer once this piece is added. Older servers don't send it. */
+    textLength?: number;
+    /** Changes when the server starts the answer again. */
+    runId?: string;
   },
 ): CoachUIMessage[] {
-  if (!event.textDelta) return messages;
-
-  const existingIndex = messages.findIndex((entry) => entry?.id === event.messageId);
-
-  const existingMessage = messages[existingIndex];
-  if (existingMessage) {
-    const incomingStatus = event.status || 'STREAMING';
-    // Four writers race into the same list (SSE stream, WS delta, WS upsert,
-    // reply poll), so a delta frame can land after the turn already finished.
-    // Applying it would append stray text and flip `turnStatus` back to an
-    // active value, resurrecting the typing indicator for a completed turn
-    // (CW-338). Mirrors the `mergeRealtimeMessage` guard: only a terminal
-    // existing status paired with an active incoming one is dropped, so the
-    // legitimate completing frame still applies.
-    if (
-      isTerminalTurnStatus(existingMessage?.metadata?.turnStatus) &&
-      isActiveTurnStatus(incomingStatus)
-    ) {
-      return messages;
-    }
-    const existingParts = Array.isArray(existingMessage?.parts) ? existingMessage.parts : [];
-    const nonTextParts = existingParts.filter((part) => part?.type !== 'text');
-    const nextText = `${typeof existingMessage?.content === 'string' ? existingMessage.content : ''}${event.textDelta}`;
-    const nextMessages = [...messages];
-    nextMessages[existingIndex] = {
-      ...existingMessage,
-      content: nextText,
-      parts: [...nonTextParts, { type: 'text' as const, text: nextText }],
-      metadata: {
-        ...(existingMessage?.metadata || {}),
-        turnId: event.turnId,
-        turnStatus: incomingStatus,
-      },
-    };
-    return nextMessages;
+  const existing = messages.find((entry) => entry?.id === event.messageId);
+  const status = event.status || 'STREAMING';
+  const isNewRun = isOtherRun(existing, event.runId);
+  // A piece can arrive after its answer has finished (CW-338).
+  if (
+    existing &&
+    !isNewRun &&
+    isTerminalTurnStatus(turnStatusOf(existing)) &&
+    isActiveTurnStatus(status)
+  ) {
+    return messages;
   }
 
-  return [
-    ...messages,
-    {
-      id: event.messageId,
-      role: 'assistant',
-      content: event.textDelta,
-      parts: [{ type: 'text' as const, text: event.textDelta }],
-      createdAt: new Date(),
-      metadata: {
-        turnId: event.turnId,
-        turnStatus: event.status || 'STREAMING',
-        isDraft: true,
-        isRealtimeDraft: true,
-      },
+  const text = isNewRun ? '' : contentOf(existing);
+  const start =
+    event.textLength === undefined ? text.length : event.textLength - event.textDelta.length;
+  // A piece is missing in between. The next full message brings it.
+  if (start > text.length) return messages;
+  const addition = event.textDelta.slice(text.length - start);
+  if (!addition) return messages;
+
+  const content = text + addition;
+  const next: CoachUIMessage = {
+    ...(existing ?? { id: event.messageId, role: 'assistant' as const, createdAt: new Date() }),
+    content,
+    parts: [...(isNewRun ? [] : nonTextParts(existing)), { type: 'text' as const, text: content }],
+    metadata: {
+      ...(existing ? existing.metadata : { isDraft: true, isRealtimeDraft: true }),
+      turnId: event.turnId,
+      turnStatus: status,
+      ...(event.runId ? { runId: event.runId } : {}),
     },
-  ];
+  };
+  return existing
+    ? messages.map((message) => (message === existing ? next : message))
+    : [...messages, next];
 }
 
 export function upsertChatMessage(
@@ -753,10 +779,11 @@ export function upsertChatMessage(
     return next;
   }
 
-  return [...messages, transformed].sort(
-    (left, right) =>
-      new Date(left.createdAt || 0).getTime() - new Date(right.createdAt || 0).getTime(),
-  );
+  // A message being sent has no date yet and keeps its place, so this can't sort the whole list.
+  const time = messageTimeMs(transformed) ?? Infinity;
+  const nextIndex = messages.findIndex((entry) => (messageTimeMs(entry) ?? -Infinity) > time);
+  const position = nextIndex === -1 ? messages.length : nextIndex;
+  return [...messages.slice(0, position), transformed, ...messages.slice(position)];
 }
 
 export function visibleCoachMessages(messages: CoachUIMessage[]): CoachUIMessage[] {

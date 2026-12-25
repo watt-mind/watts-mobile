@@ -11,7 +11,12 @@ import { formatWeekRangeLabel } from '@/src/features/plans/formatPlanCopy';
 import { weekRangeFromOffset } from '@/src/lib/date';
 import { mapGroceryItems } from '@/src/features/plans/mapNutritionPlan';
 import { APP_HREFS } from '@/src/linking/appHrefs';
-import { t } from '@/src/i18n';
+import { dateLocale, t } from '@/src/i18n';
+
+/** The server adds up the quantities of the recipes: 0.1 + 0.2 must read 0.3. */
+function formatQuantity(quantity: number): string {
+  return quantity.toLocaleString(dateLocale(), { maximumFractionDigits: 3 });
+}
 
 export default function PlanGroceryScreen() {
   const params = useLocalSearchParams<{ start?: string; end?: string }>();
@@ -49,7 +54,7 @@ export default function PlanGroceryScreen() {
             {t('{rangeLabel} · ingredients from planned (non-skipped) meals', { rangeLabel })}
           </Text>
 
-          {grocery.isError ? (
+          {grocery.isError || grocery.data === undefined ? (
             <View className="rounded-xl border border-danger/40 bg-tint-error p-4">
               <Text className="text-base text-danger">
                 {friendlyError(grocery.error, t('Failed to load grocery list'))}
@@ -80,7 +85,11 @@ export default function PlanGroceryScreen() {
               <View key={`${item.ingredient}-${i}`} className="border-b border-border/80 py-3">
                 <Text className="text-base font-medium text-text-primary">{item.ingredient}</Text>
                 <Text className="mt-1 text-sm text-text-muted">
-                  {[item.quantity != null ? String(item.quantity) : null, item.unit, item.category]
+                  {[
+                    item.quantity != null ? formatQuantity(item.quantity) : null,
+                    item.unit,
+                    item.category,
+                  ]
                     .filter(Boolean)
                     .join(' · ')}
                 </Text>

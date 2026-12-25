@@ -213,6 +213,8 @@ export type NutritionPlanMealView = {
   scheduledLabel: string | null;
   /** Raw mealJson for replace/lock payloads when present. */
   mealPayload?: unknown;
+  /** The meal names a food that the athlete's settings exclude. Older servers never say so. */
+  namesExcludedFood: boolean;
 };
 
 /** One fueling window for the day sheet — may or may not hold a locked meal. */
@@ -247,11 +249,13 @@ export type NutritionPlanDayView = {
   skippedCount: number;
   targetCarbsTotal?: number;
   plannedCarbsTotal?: number;
-  workoutTitles?: string[];
+  /** Workout titles or "Rest day"; null while the day has no fueling plan. */
+  trainingLabel: string | null;
 };
 
 export type MealRecommendationOption = {
   title: string;
+  namesExcludedFood?: boolean;
   totals?: {
     kcal?: number;
     carbs?: number;

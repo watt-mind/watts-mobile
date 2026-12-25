@@ -16,6 +16,7 @@ import {
 } from '@/src/features/nutrition/useNutrition';
 import { hapticError, hapticLight, hapticSuccess } from '@/src/lib/haptics';
 
+import { ExcludedFoodWarning } from './ExcludedFoodWarning';
 import type { MealRecommendationOption, NutritionPlanWindowView } from './types';
 import { t } from '@/src/i18n';
 
@@ -206,6 +207,7 @@ function PickerBody({
             >
               <Text className="text-sm font-semibold text-text-primary">{option.title}</Text>
               {macros ? <Text className="mt-1 text-xs text-text-muted">{macros}</Text> : null}
+              {option.namesExcludedFood ? <ExcludedFoodWarning /> : null}
             </Pressable>
           );
         })}

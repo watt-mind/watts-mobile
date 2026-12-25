@@ -10,6 +10,8 @@ export const ACTIVE_TURN_STATUSES = [
 
 export const TERMINAL_TURN_STATUSES = ['COMPLETED', 'FAILED', 'INTERRUPTED', 'CANCELLED'] as const;
 
+export const CHAT_QUOTA_FAILURE_CODE = 'chat_quota_exceeded';
+
 export type ChatRoomLastMessage = {
   content?: string | null;
   senderId?: string | null;
@@ -40,6 +42,9 @@ export type ChatMessageMetadata = {
   turnId?: string | null;
   turnStatus?: string | null;
   turnFailureReason?: string | null;
+  /** Names the reason. Older servers send only its English text. */
+  turnFailureCode?: string | null;
+  runId?: string | null;
   senderId?: string | null;
   createdAt?: string | Date | null;
   updatedAt?: string | Date | null;
