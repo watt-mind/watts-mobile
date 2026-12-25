@@ -1,5 +1,6 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { router } from 'expo-router';
 import type { ReactElement, ReactNode } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -37,11 +38,10 @@ vi.mock('@/src/features/profile/AthleteProfileOverview', () => ({
   AthleteProfileOverview: Nothing,
 }));
 vi.mock('@/src/features/goals/GoalsLiteSection', () => ({ GoalsLiteSection: Nothing }));
-vi.mock('@/src/features/measurements/MeasurementsSection', () => ({
-  MeasurementsSection: Nothing,
-}));
 vi.mock('@/src/features/measurements/useMeasurements', () => ({
   useCreateBodyMeasurement: () => ({ mutateAsync: api.createMeasurement }),
+  useBodyMeasurementsQuery: () => ({ data: { latestByMetric: [] }, refetch: vi.fn() }),
+  useSoftDeleteBodyMeasurement: () => ({ mutateAsync: vi.fn() }),
 }));
 vi.mock('@/src/features/log/useLog', () => ({
   useSaveWellnessCheckin: () => ({ mutateAsync: api.saveCheckin }),
@@ -60,6 +60,7 @@ import DailyCheckinScreen from '@/app/(app)/daily-checkin';
 import { WellnessCheckinSheet } from '@/src/features/log/WellnessCheckinSheet';
 import { emptyLogForm } from '@/src/features/log/mapLogForm';
 import { MeasurementSheet } from '@/src/features/measurements/MeasurementSheet';
+import { MeasurementsSection } from '@/src/features/measurements/MeasurementsSection';
 
 const profile = {
   weight: 70,
@@ -147,6 +148,22 @@ describe('measurement form', () => {
     await act(async () => save.resolve({}));
     expect(onClose).not.toHaveBeenCalled();
   });
+
+  it.each([
+    ['history', <MeasurementsSection key="history" />, 'Add measurement'],
+    ['sheet', <MeasurementSheet key="sheet" visible onClose={vi.fn()} />, 'Save Measurement'],
+  ])('keeps a value typed in the %s while the last one is saved', async (_, form, saveLabel) => {
+    const save = Promise.withResolvers<unknown>();
+    api.createMeasurement.mockReturnValue(save.promise);
+    show(form);
+    press('Weight');
+    type(/^Value/, '72');
+    press(saveLabel);
+    type(/^Value/, '73');
+    await act(async () => save.resolve({}));
+    expect(field(/^Value/).value).toBe('73');
+    expect(screen.queryByText('✓ Measurement Saved')).toBeNull();
+  });
 });
 
 describe('wellness check-in', () => {
@@ -193,6 +210,39 @@ describe('wellness check-in', () => {
     expect(onClose).not.toHaveBeenCalled();
     expect(screen.queryByText('Save failed')).toBeNull();
     expect(field(/^Weight/).value).toBe('75');
+  });
+
+  it('stays open for an edit made while the rest is saved', async () => {
+    const save = Promise.withResolvers<unknown>();
+    api.saveCheckin.mockReturnValueOnce(save.promise);
+    const onClose = vi.fn();
+    show(sheet({ onClose, initialValues: { ...emptyLogForm(), notes: 'Tired' } }));
+    type(/^Weight/, '72');
+    press(/^Save/);
+    await waitFor(() => expect(api.saveCheckin).toHaveBeenCalledOnce());
+    type(/^Weight/, '75');
+    await act(async () => save.resolve({ queuedOffline: false }));
+    expect(onClose).not.toHaveBeenCalled();
+    expect(field(/^Weight/).value).toBe('75');
+
+    press(/^Save/);
+    await waitFor(() => expect(onClose).toHaveBeenCalledOnce());
+    expect(api.saveCheckin).toHaveBeenLastCalledWith(expect.objectContaining({ weight: 75 }));
+  });
+
+  it('saves an edit made while the offline notice shows', async () => {
+    api.saveCheckin.mockResolvedValue({ queuedOffline: true });
+    const onClose = vi.fn();
+    show(sheet({ onClose }));
+    type(/^Weight/, '72');
+    press(/^Save/);
+    await screen.findByTestId('wellness-checkin-saved');
+    type(/^Weight/, '');
+    expect(screen.queryByTestId('wellness-checkin-saved')).toBeNull();
+    press(/^Save/);
+    await waitFor(() =>
+      expect(api.saveCheckin).toHaveBeenLastCalledWith({ date: expect.any(String), weight: null }),
+    );
   });
 
   it('clears a saved weight', async () => {
@@ -249,6 +299,49 @@ describe('coach check-in', () => {
     } finally {
       vi.useRealTimers();
     }
+  });
+
+  it('only loads again after a failed read', async () => {
+    api.fetchTodayDailyCheckin.mockRejectedValueOnce(new Error('503')).mockResolvedValue(ready);
+    show(<DailyCheckinScreen />);
+    fireEvent.click(await screen.findByText('Try Again'));
+    await screen.findByText('Slept well?');
+    expect(api.generateDailyCheckin).not.toHaveBeenCalled();
+  });
+
+  it('shows questions that exist by now instead of replacing them', async () => {
+    api.fetchTodayDailyCheckin.mockResolvedValueOnce(null).mockResolvedValue(ready);
+    api.generateDailyCheckin.mockRejectedValueOnce(new Error('timeout'));
+    show(<DailyCheckinScreen />);
+    fireEvent.click(await screen.findByText('Try Again'));
+    await screen.findByText('Slept well?');
+    expect(api.generateDailyCheckin).toHaveBeenCalledOnce();
+  });
+
+  it('asks for new questions after a failed generation', async () => {
+    api.fetchTodayDailyCheckin.mockResolvedValue(null);
+    api.generateDailyCheckin.mockRejectedValueOnce(new Error('timeout')).mockResolvedValue({});
+    show(<DailyCheckinScreen />);
+    fireEvent.click(await screen.findByText('Try Again'));
+    await waitFor(() => expect(api.generateDailyCheckin).toHaveBeenLastCalledWith(true));
+  });
+
+  it('goes back after a submit only while it is open', async () => {
+    api.fetchTodayDailyCheckin.mockResolvedValue(ready);
+    const submit = Promise.withResolvers<unknown>();
+    api.submitDailyCheckinAnswers.mockReturnValueOnce(submit.promise).mockResolvedValue(ready);
+    show(<DailyCheckinScreen />);
+    await screen.findByText('Slept well?');
+    press('Submit Check-In');
+    await waitFor(() => expect(api.submitDailyCheckinAnswers).toHaveBeenCalledOnce());
+    cleanup();
+    await act(async () => submit.resolve(ready));
+    expect(router.back).not.toHaveBeenCalled();
+
+    show(<DailyCheckinScreen />);
+    await screen.findByText('Slept well?');
+    press('Submit Check-In');
+    await waitFor(() => expect(router.back).toHaveBeenCalledOnce());
   });
 
   it('sends an emptied note', async () => {

@@ -196,7 +196,8 @@ function PickerBody({
               key={`${option.title}-${index}`}
               testID={`plan-nutrition-meal-option-${index}`}
               accessibilityRole="radio"
-              accessibilityState={{ checked: selected }}
+              accessibilityState={{ checked: selected, disabled: busy }}
+              disabled={busy}
               className={`rounded-xl border px-3 py-3 ${
                 selected ? 'border-brand bg-brand/10' : 'border-border bg-card'
               }`}

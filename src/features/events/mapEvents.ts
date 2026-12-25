@@ -57,9 +57,16 @@ export function formatEventLocation(
   return location || null;
 }
 
+/** The subtype or type of an event; the app itself saves races as `RACE`. */
+export function eventTypeLabel(raw: Pick<EventApi, 'type' | 'subType'>): string | null {
+  const type = raw.subType?.trim() || raw.type?.trim();
+  if (!type) return null;
+  return type === 'RACE' ? t('Race') : tTerm(type);
+}
+
 /** Web AthleteProfileCard `formatEventMeta`: type · location. */
 export function formatEventMeta(raw: EventApi): string {
-  const type = tTerm(raw.subType?.trim() || raw.type?.trim() || t('Event'));
+  const type = eventTypeLabel(raw) ?? t('Event');
   const location = formatEventLocation(raw);
   if (location) return `${type} · ${location}`;
   return type;

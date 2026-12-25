@@ -18,9 +18,23 @@ describe('syncTodayWidget', () => {
     vi.useRealTimers();
   });
 
+  it('says that the session is settled instead of what to do', async () => {
+    widget.updateTimeline.mockClear();
+    await syncTodayWidget({
+      action: 'proceed',
+      actionLabel: 'Proceed as planned',
+      plannedWorkout: { title: 'Tempo', type: 'Run', durationSec: 3600, settledLabel: 'Skipped' },
+    } as TodayViewModel);
+    expect(widget.updateTimeline.mock.calls[0]![0][0].props).toMatchObject({
+      actionLabel: 'Skipped',
+      sessionTitle: 'Tempo',
+    });
+  });
+
   it('empties the widget at the next local midnight', async () => {
     const now = new Date(2026, 11, 31, 21, 30);
     vi.setSystemTime(now);
+    widget.updateTimeline.mockClear();
     await syncTodayWidget({
       action: 'proceed',
       actionLabel: 'Train',

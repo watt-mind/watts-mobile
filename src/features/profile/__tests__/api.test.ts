@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   deleteAthleteAccount,
   fetchAthleteProfile,
+  isAiSettingsBearerAvailable,
   patchAthleteMetrics,
   patchCoachLanguage,
 } from '../api';
@@ -38,6 +39,18 @@ describe('profile api', () => {
     expect(apiFetch).toHaveBeenCalledTimes(1);
     expect(profile.name).toBe('Athlete');
     expect(profile.email).toBe('athlete@example.com');
+  });
+
+  it('tells a server without AI settings from one that did not answer', async () => {
+    apiFetch.mockResolvedValueOnce(new Response('{}', { status: 401 }));
+    await expect(isAiSettingsBearerAvailable()).resolves.toBe(false);
+    // Such a server refuses only this route: the session must stay.
+    expect(apiFetch).toHaveBeenCalledWith('/api/settings/ai', { softUnauthorized: true });
+
+    apiFetch.mockResolvedValueOnce(new Response('{}', { status: 503 }));
+    await expect(isAiSettingsBearerAvailable()).rejects.toMatchObject({ status: 503 });
+    apiFetch.mockRejectedValueOnce(new TypeError('Network request failed'));
+    await expect(isAiSettingsBearerAvailable()).rejects.toThrow('Network request failed');
   });
 
   it('saves the language of the coach', async () => {

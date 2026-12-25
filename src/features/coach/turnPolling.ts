@@ -69,3 +69,16 @@ export function shouldStopTurnPolling(signals: TurnPollingSignals): boolean {
 
 /** After this long without an active turn on the server, no reply is coming. */
 export const AWAIT_TURN_LIMIT_MS = 30_000;
+
+/** After this long the wait for the start of a turn ends, also when the server cannot be asked. */
+export const AWAIT_TURN_HARD_LIMIT_MS = 150_000;
+
+const POLL_INTERVAL_MS = 1500;
+const SLOW_POLL_INTERVAL_MS = 5000;
+
+/** The pause before the next poll. `waitedMs` is how long the start of a turn has been awaited. */
+export function pollDelayMs(waitedMs: number, isServerReachable: boolean): number {
+  return isServerReachable && waitedMs <= AWAIT_TURN_LIMIT_MS
+    ? POLL_INTERVAL_MS
+    : SLOW_POLL_INTERVAL_MS;
+}

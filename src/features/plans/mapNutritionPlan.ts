@@ -62,14 +62,29 @@ function weekdayLabelForKey(dateKey: string): string {
   });
 }
 
+function slugOf(name: string, separators: RegExp): string {
+  return name
+    .toLowerCase()
+    .replace(separators, '-')
+    .replace(/^-+|-+$/g, '');
+}
+
+const LATIN_CHARACTERS = /[\u0000-\u024F\u1E00-\u1EFF]+/g;
+
+/** Every slot had this key before the letters of other scripts counted. */
+function toFormerDailyBaseKey(name: string): string {
+  return `DAILY_BASE:${slugOf(name, /[^a-z0-9]+/g) || 'slot'}`;
+}
+
 /** Same key as `dailyBaseWindowKey` in the server's `shared/window-keys.ts`. */
 function toDailyBaseKey(name: string): string {
   const raw = name.trim();
   if (!raw) return 'DAILY_BASE';
-  const slug = raw
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-+|-+$/g, '');
+  const normalized = raw.normalize('NFKC');
+  const isLatin = !/\p{L}/u.test(normalized.replace(LATIN_CHARACTERS, ''));
+  const slug =
+    (isLatin && slugOf(raw, /[^a-z0-9]+/g)) ||
+    slugOf(normalized, /(?:^\p{M}+|[^\p{L}\p{N}\p{M}]\p{M}*)+/gu);
   return `DAILY_BASE:${slug || 'slot'}`;
 }
 
@@ -137,6 +152,32 @@ function matchesSession(
   return scheduledAt != null && scheduledAt === isoOrNull(window.startTime);
 }
 
+/**
+ * Whether a meal was saved for this slot under its former key (`isMealOfFormerSlotKey` in the
+ * server's `shared/window-keys.ts`). Slots of a day could share that key, numbered from `#2` up:
+ * then the time tells which of them it was.
+ */
+function hasFormerSlotKey(
+  meal: NutritionPlanMealApi,
+  window: Record<string, unknown>,
+  dayWindows: Record<string, unknown>[],
+): boolean {
+  if (window.type !== 'DAILY_BASE') return false;
+  const nameOf = (slot: Record<string, unknown>) => String(slot.slotName || slot.label || '');
+  const formerKey = toFormerDailyBaseKey(nameOf(window));
+  if (toDailyBaseKey(nameOf(window)) === formerKey) return false;
+
+  const mealKey = String(meal.windowType ?? '');
+  if (baseWindowType(mealKey) !== formerKey) return false;
+  const scheduledAt = isoOrNull(meal.scheduledAt);
+  if (scheduledAt != null && scheduledAt === isoOrNull(window.startTime)) return true;
+
+  const sharing = dayWindows.filter(
+    (other) => other.type === 'DAILY_BASE' && toFormerDailyBaseKey(nameOf(other)) === formerKey,
+  );
+  return mealKey === formerKey && sharing.length === 1;
+}
+
 /** Match a plan meal row to a fueling-plan window (web WeeklyPlanDashboard parity). */
 export function matchesMealToWindow(
   meal: NutritionPlanMealApi,
@@ -155,7 +196,7 @@ export function matchesMealToWindow(
   // to the first window of that type on the day, so match them there and nowhere else.
   if (mealType === windowType && key === `${windowType}#1`) return true;
 
-  return false;
+  return hasFormerSlotKey(meal, window, dayWindows);
 }
 
 function windowOrder(type: string): number {
@@ -310,7 +351,7 @@ function windowsForDay(
   const windowFromMeal = (meal: NutritionPlanMealApi, index: number): NutritionPlanWindowView => {
     const type = String(meal.windowType ?? 'MEAL');
     const slotName = type.startsWith('DAILY_BASE:')
-      ? type.slice('DAILY_BASE:'.length).replace(/-/g, ' ')
+      ? baseWindowType(type).slice('DAILY_BASE:'.length).replace(/-/g, ' ')
       : null;
     const targets = targetsFromMeal(meal);
     return {

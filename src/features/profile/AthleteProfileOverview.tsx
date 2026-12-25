@@ -41,6 +41,8 @@ export function AthleteProfileOverview({
     queryKey: ATHLETE_PROFILE_REPORT_KEY,
     queryFn: fetchLatestAthleteProfileReport,
     staleTime: 30_000,
+    refetchInterval: ({ state }) =>
+      state.data?.status === 'PENDING' || state.data?.status === 'PROCESSING' ? 10_000 : false,
     retry: (count, error) => {
       const status = (error as { status?: number } | null)?.status;
       if (status === 401 || status === 403) return false;
@@ -64,7 +66,9 @@ export function AthleteProfileOverview({
 
   const completedReport = reportQuery.data?.status === 'COMPLETED' ? reportQuery.data : null;
   const canOpenLiteSheet = Boolean(
-    completedReport?.executiveSummary || (completedReport?.sections.length ?? 0) > 0,
+    completedReport?.executiveSummary ||
+    completedReport?.sections.length ||
+    completedReport?.scores.length,
   );
 
   const onSync = async () => {
@@ -79,9 +83,7 @@ export function AthleteProfileOverview({
       if (report?.status === 'FAILED') {
         hapticError();
         setSyncError(t('Profile generation failed. Try again or open Coach Watts.'));
-      } else if (report?.status !== 'COMPLETED') {
-        setSyncError(t('Still generating. Pull to refresh, or open Coach Watts in a minute.'));
-      } else {
+      } else if (report?.status === 'COMPLETED') {
         hapticSuccess();
       }
     } catch (err) {
@@ -205,7 +207,7 @@ export function AthleteProfileOverview({
           </View>
         ) : reportQuery.data?.status === 'PENDING' || reportQuery.data?.status === 'PROCESSING' ? (
           <Text className="text-sm text-text-muted">{t('Generating your athlete profile…')}</Text>
-        ) : completedReport?.executiveSummary ? (
+        ) : completedReport && canOpenLiteSheet ? (
           <AnimatedPressable
             accessibilityRole="button"
             accessibilityLabel={t('View AI athlete profile report')}
@@ -218,7 +220,6 @@ export function AthleteProfileOverview({
                 .filter(Boolean)
                 .join(', '),
             }}
-            disabled={!canOpenLiteSheet}
             onPress={() => {
               hapticLight();
               setSheetOpen(true);
@@ -232,7 +233,7 @@ export function AthleteProfileOverview({
               <Text className="mb-2 text-xs font-semibold text-text-muted">{t('Latest sync')}</Text>
             )}
             <Text className="text-sm leading-5 text-text-body">
-              {completedReport.executiveSummary}
+              {completedReport.executiveSummary ?? t('No executive summary.')}
             </Text>
             {completedReport.scores.length > 0 ? (
               <View
@@ -249,9 +250,7 @@ export function AthleteProfileOverview({
                 {completedReport.recommendationsSummary}
               </Text>
             ) : null}
-            {canOpenLiteSheet ? (
-              <Text className="mt-3 text-sm font-semibold text-brand">{t('View report')}</Text>
-            ) : null}
+            <Text className="mt-3 text-sm font-semibold text-brand">{t('View report')}</Text>
           </AnimatedPressable>
         ) : (
           <Text className="text-sm text-text-muted">

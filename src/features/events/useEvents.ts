@@ -1,5 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
+import { confirmSave } from '@/src/query/refreshQueries';
+
 import { createEvent, fetchEvent, fetchEvents } from './api';
 import { mapEventDetail, mapUpcomingEvents } from './mapEvents';
 import type { CreateEventInput, EventApi } from './types';
@@ -14,21 +16,20 @@ export function useCreateEventMutation() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (input: CreateEventInput) => createEvent(input),
-    onSuccess: async (created) => {
-      if (created?.id) {
-        queryClient.setQueryData<EventApi>(eventDetailQueryKey(created.id), created);
+    onSuccess: (created) => {
+      const id = created?.id;
+      const keys = id ? [EVENTS_QUERY_KEY, eventDetailQueryKey(id)] : [EVENTS_QUERY_KEY];
+      void confirmSave(queryClient, keys, () => {
+        if (!id) return;
+        queryClient.setQueryData<EventApi>(eventDetailQueryKey(id), created);
         queryClient.setQueryData<EventApi[]>(EVENTS_QUERY_KEY, (prev) => {
           if (!Array.isArray(prev)) return [created];
-          if (prev.some((e) => e.id === created.id)) {
-            return prev.map((e) => (e.id === created.id ? { ...e, ...created } : e));
+          if (prev.some((e) => e.id === id)) {
+            return prev.map((e) => (e.id === id ? { ...e, ...created } : e));
           }
           return [created, ...prev];
         });
-      }
-      await queryClient.invalidateQueries({ queryKey: EVENTS_QUERY_KEY });
-      if (created?.id) {
-        await queryClient.invalidateQueries({ queryKey: eventDetailQueryKey(created.id) });
-      }
+      });
     },
   });
 }

@@ -19,6 +19,7 @@ import {
   weightUnit,
   weightUnitLabel,
   mergeSavedProfile,
+  clearedMetrics,
 } from '../mapProfile';
 import { deviceTimeZone, filterTimeZones } from '../timezones';
 import type { AthleteProfile } from '../types';
@@ -228,5 +229,14 @@ describe('a weight typed with a decimal comma', () => {
     expect(formHasInvalidNumbers(values)).toBe(false);
     expect(toAthleteMetricsPatch(values, 'Kilograms').weight).toBe(72.5);
     expect(formHasInvalidNumbers({ ...values, weight: 'abc' })).toBe(true);
+  });
+});
+
+describe('clearedMetrics', () => {
+  const loaded = { ...emptyAthleteForm(), weight: '72.2', ftp: '250' };
+
+  it('names the metrics that had a value and are empty now', () => {
+    expect(clearedMetrics({ ...loaded, ftp: ' ' }, loaded)).toEqual({ ftp: null });
+    expect(clearedMetrics({ ...loaded, ftp: '260' }, loaded)).toEqual({});
   });
 });

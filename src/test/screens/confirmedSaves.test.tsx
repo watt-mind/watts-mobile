@@ -1,0 +1,176 @@
+import { onlineManager, QueryClientProvider, type QueryClient } from '@tanstack/react-query';
+import { act, renderHook, waitFor } from '@testing-library/react';
+import type { ReactNode } from 'react';
+import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+
+const { apiFetch } = vi.hoisted(() => ({ apiFetch: vi.fn() }));
+vi.mock('@/src/api/client', () => ({ apiFetch }));
+
+import {
+  plannedDetailQueryKey,
+  UPCOMING_PLANNED_QUERY_KEY,
+} from '@/src/features/activity/plannedCaches';
+import { useCompletePlannedWorkout } from '@/src/features/activity/useActivity';
+import { DAILY_CHECKIN_QUERY_KEY, useSubmitDailyCheckin } from '@/src/features/log/useDailyCheckin';
+import {
+  useBodyMeasurementsQuery,
+  useCreateBodyMeasurement,
+} from '@/src/features/measurements/useMeasurements';
+import { toSavedItemValues } from '@/src/features/nutrition/editNutritionItemForm';
+import { pickTodayNutrition } from '@/src/features/nutrition/mapNutrition';
+import type { NutritionDayTotals } from '@/src/features/nutrition/types';
+import { usePatchNutritionItem } from '@/src/features/nutrition/useNutrition';
+import {
+  NUTRITION_SETTINGS_KEY,
+  useSaveNutritionSettings,
+} from '@/src/features/nutrition/useNutritionSettings';
+import { DEFAULT_NUTRITION_SETTINGS_FORM } from '@/src/features/nutrition/nutritionSettingsTypes';
+import { RECOVERY_CONTEXT_KEY, useUpdateJourneyEvent } from '@/src/features/recovery/useRecovery';
+import { createAppQueryClient } from '@/src/query/queryClient';
+
+const json = (body: unknown) => new Response(JSON.stringify(body));
+let client: QueryClient;
+const wrapper = ({ children }: { children: ReactNode }) => (
+  <QueryClientProvider client={client}>{children}</QueryClientProvider>
+);
+
+beforeEach(() => {
+  client = createAppQueryClient();
+  apiFetch.mockReset();
+});
+afterEach(() => {
+  client.clear();
+  onlineManager.setOnline(true);
+});
+
+/** Answers writes with `body`; every read fails, as when the connection drops after the save. */
+function answerWrites(body: unknown) {
+  apiFetch.mockImplementation(async (_path: string, init?: { method?: string }) =>
+    init?.method ? json(body) : new Response('{}', { status: 500 }),
+  );
+}
+
+it('reads the list again when an entry is saved while it loads for the first time', async () => {
+  const entry = {
+    id: 'm1',
+    metricKey: 'waist',
+    value: 80,
+    unit: 'cm',
+    recordedAt: '2026-12-25T08:00:00.000Z',
+  };
+  let answerFirst = (_response: Response) => {};
+  let reads = 0;
+  apiFetch.mockImplementation((_path: string, init?: { method?: string }) => {
+    if (init?.method) return Promise.resolve(json({ success: true, entry }));
+    reads += 1;
+    if (reads === 1) return new Promise((resolve) => (answerFirst = resolve));
+    return Promise.resolve(json({ items: [entry], latestByMetric: { waist: entry } }));
+  });
+  const { result } = renderHook(
+    () => ({ list: useBodyMeasurementsQuery(), create: useCreateBodyMeasurement() }),
+    { wrapper },
+  );
+  await act(() =>
+    result.current.create.mutateAsync({
+      metricKey: 'waist',
+      value: 80,
+      unit: 'cm',
+      recordedAt: entry.recordedAt,
+    }),
+  );
+  await act(async () => answerFirst(json({ items: [], latestByMetric: {} })));
+  await waitFor(() => expect(result.current.list.data?.items.map(({ id }) => id)).toEqual(['m1']));
+});
+
+it('starts a second edit of a food item from the first one', async () => {
+  const stored = { id: 'i1', name: 'Oats', calories: 300.4, protein: 10.04, carbs: 50, fat: 5 };
+  const key = ['nutrition', 'day', '2026-12-25'];
+  const row = { id: 'n1', date: '2026-12-25', calories: 700, protein: 30, carbs: 90, fat: 20 };
+  client.setQueryData(
+    key,
+    pickTodayNutrition({ nutrition: [{ ...row, breakfast: [stored] }] }, row.date),
+  );
+  const item = client.getQueryData<NutritionDayTotals>(key)!.items[0]!;
+  expect(item.protein).toBe(10);
+  const values = toSavedItemValues(item, { ...item, calories: 400 });
+  expect(values).toEqual({ name: 'Oats', calories: 400, protein: 10.04, carbs: 50, fat: 5 });
+
+  answerWrites({ success: true, mealType: 'breakfast', items: [{ ...stored, calories: 400 }] });
+  const { result } = renderHook(() => usePatchNutritionItem(), { wrapper });
+  await act(() =>
+    result.current.mutateAsync({
+      nutritionId: 'n1',
+      date: row.date,
+      payload: { action: 'update', mealType: 'breakfast', item: { id: 'i1', ...values } },
+    }),
+  );
+  const day = client.getQueryData<NutritionDayTotals>(key)!;
+  expect(day.items[0]).toMatchObject({ calories: 400, stored: { calories: 400, protein: 10.04 } });
+  expect(day.calories).toBe(800);
+});
+
+it('starts a second edit of a recovery event from the first one', async () => {
+  const event = {
+    id: 'recovery:journey:e1',
+    sourceRecordId: 'e1',
+    kind: 'journey_event',
+    severity: 3,
+    startAt: '2026-12-25T08:00:00.000Z',
+  };
+  const other = { ...event, id: 'recovery:journey:e2', sourceRecordId: 'e2' };
+  client.setQueryData(RECOVERY_CONTEXT_KEY, [event, other]);
+  answerWrites({ id: 'e1' });
+  const { result } = renderHook(() => useUpdateJourneyEvent(), { wrapper });
+  await act(() =>
+    result.current.mutateAsync({
+      id: 'e1',
+      payload: {
+        timestamp: '2026-12-25T07:00:00.000Z',
+        eventType: 'SYMPTOM',
+        category: 'FATIGUE',
+        severity: 8,
+        description: 'Heavy legs',
+      },
+    }),
+  );
+  expect(client.getQueryData(RECOVERY_CONTEXT_KEY)).toMatchObject([
+    { sourceRecordId: 'e2', severity: 3 },
+    { sourceRecordId: 'e1', severity: 8, description: 'Heavy legs' },
+  ]);
+});
+
+it('keeps the submitted answers of the check-in', async () => {
+  const key = [...DAILY_CHECKIN_QUERY_KEY, '2026-12-25'];
+  const checkin = { id: 'c1', status: 'COMPLETED', questions: [{ id: 'q', text: 'Rested?' }] };
+  client.setQueryData(key, checkin);
+  answerWrites({ ...checkin, questions: [{ id: 'q', text: 'Rested?', answer: 'YES' }] });
+  const { result } = renderHook(() => useSubmitDailyCheckin(), { wrapper });
+  await act(() => result.current.mutateAsync({ checkinId: 'c1', answers: { q: 'YES' } }));
+  expect(client.getQueryData(key)).toMatchObject({ questions: [{ answer: 'YES' }] });
+});
+
+it('counts nutrition settings as saved when only reading them again fails', async () => {
+  const settings = { ...DEFAULT_NUTRITION_SETTINGS_FORM, weightKg: 68 };
+  client.setQueryData(NUTRITION_SETTINGS_KEY, settings);
+  answerWrites({ success: true });
+  const { result } = renderHook(() => useSaveNutritionSettings(), { wrapper });
+  await act(() => result.current.mutateAsync({ ...DEFAULT_NUTRITION_SETTINGS_FORM, bmr: 1900 }));
+  expect(client.getQueryData(NUTRITION_SETTINGS_KEY)).toEqual({ ...settings, bmr: 1900 });
+});
+
+it('settles a completed workout without waiting for the refresh', async () => {
+  const listKey = [...UPCOMING_PLANNED_QUERY_KEY, '2026-12-25'];
+  client.setQueryData(plannedDetailQueryKey('p1'), { id: 'p1', complianceActionable: true });
+  client.setQueryData(listKey, [{ id: 'p1' }, { id: 'p2' }]);
+  answerWrites({ success: true });
+  const { result } = renderHook(() => useCompletePlannedWorkout('p1'), { wrapper });
+  await act(() => result.current.mutateAsync(undefined));
+  expect(client.getQueryData(plannedDetailQueryKey('p1'))).toMatchObject({
+    completionStatus: 'COMPLETED',
+    complianceActionable: false,
+  });
+  expect(client.getQueryData(listKey)).toEqual([
+    { id: 'p1', completionStatus: 'COMPLETED' },
+    { id: 'p2' },
+  ]);
+});

@@ -9,6 +9,7 @@ import {
   logFormInvalidFields,
   pickTodayWellness,
   toWellnessPayload,
+  addLocalMonthsYmd,
 } from '../mapLogForm';
 
 describe('mapLogForm', () => {
@@ -163,5 +164,13 @@ describe('logFormInvalidFields', () => {
   it('rejects a weight of zero, which the server never accepts', () => {
     expect(logFormInvalidFields({ ...emptyLogForm(), weight: '0' })).toEqual(['weight']);
     expect(logFormInvalidFields({ ...emptyLogForm(), weight: '70' })).toEqual([]);
+  });
+});
+
+describe('addLocalMonthsYmd', () => {
+  it('stays in the month it leads to', () => {
+    expect(addLocalMonthsYmd(3, new Date(2026, 10, 30))).toBe('2027-02-28');
+    expect(addLocalMonthsYmd(1, new Date(2026, 0, 31))).toBe('2026-02-28');
+    expect(addLocalMonthsYmd(2, new Date(2026, 11, 25))).toBe('2027-02-25');
   });
 });

@@ -11,6 +11,7 @@ import {
   thresholdPaceFieldLabel,
   thresholdPaceHelperText,
   toSportThresholdPatch,
+  thresholdSummary,
 } from '../mapSports';
 import type { SportProfile } from '../types';
 
@@ -237,13 +238,10 @@ describe('threshold pace form uses the resolved unit end to end', () => {
     );
   });
 
-  it('accepts a comma decimal in the pace field (CW-484)', () => {
-    const patch = toSportThresholdPatch(
-      { ftp: '250', lthr: '165', maxHr: '185', thresholdPace: '5,25' },
-      true,
-      'per-km',
-    );
-    expect(patch?.thresholdPace).toBeCloseTo(1000 / 315, 5);
+  it('refuses a decimal in the pace field', () => {
+    const values = { ftp: '250', lthr: '165', maxHr: '185', thresholdPace: '5,25' };
+    expect(formHasInvalidNumbers(values, true, 'per-km')).toBe(true);
+    expect(toSportThresholdPatch(values, true, 'per-km')).toBeNull();
   });
 });
 
@@ -255,5 +253,13 @@ describe('convertPaceText', () => {
   it('leaves unfinished text alone', () => {
     expect(convertPaceText('4:', 'per-km', 'per-mile')).toBe('4:');
     expect(convertPaceText('', 'per-km', 'per-mile')).toBe('');
+  });
+});
+
+describe('thresholdSummary', () => {
+  it('shows a threshold pace, also when it is the only threshold', () => {
+    const run = { ...sample, types: ['Run'], ftp: null, lthr: null, maxHr: null };
+    expect(thresholdSummary({ ...run, thresholdPace: 1000 / 270 }, 'Kilometers')).toMatch(/4:30/);
+    expect(thresholdSummary(run, 'Kilometers')).toBe('No thresholds set');
   });
 });

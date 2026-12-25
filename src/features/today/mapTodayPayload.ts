@@ -1,3 +1,4 @@
+import { isPlannedSettled, mapCompletionLabel } from '@/src/features/activity/mapActivity';
 import { localDateKey } from '@/src/lib/date';
 
 import { mapRecommendationDrivers } from './mapRecommendationDrivers';
@@ -250,6 +251,11 @@ export function isRecommendationReady(raw: ActivityRecommendationApi): boolean {
   return raw.status == null || raw.status.toUpperCase() === 'COMPLETED';
 }
 
+/** Advice that the athlete turned down, on the web or in the chat; the server no longer gives it. */
+function isDismissed(raw: ActivityRecommendationApi): boolean {
+  return raw.status?.toUpperCase() === 'DISMISSED';
+}
+
 /** An analysis normally takes a minute or two; one that is still open after this has died. */
 const ANALYSIS_MAX_MS = 5 * 60_000;
 
@@ -258,15 +264,16 @@ export function unfinishedAnalysis(
   raw: ActivityRecommendationApi | null | undefined,
   now = Date.now(),
 ): 'running' | 'failed' | null {
-  if (!raw?.id || isRecommendationReady(raw)) return null;
+  if (!raw?.id || isRecommendationReady(raw) || isDismissed(raw)) return null;
   const startedAt = raw.createdAt ? new Date(raw.createdAt).getTime() : NaN;
   return raw.status?.toUpperCase() !== 'FAILED' && now - startedAt < ANALYSIS_MAX_MS
     ? 'running'
     : 'failed';
 }
 
-function unfinishedLabel(status: string | null | undefined): string {
-  return status?.toUpperCase() === 'FAILED'
+function unfinishedLabel(raw: ActivityRecommendationApi): string {
+  if (isDismissed(raw)) return actionLabel(null);
+  return raw.status?.toUpperCase() === 'FAILED'
     ? t('Analysis didn’t finish')
     : t('Analyzing your day…');
 }
@@ -290,6 +297,16 @@ function plannedMovedAway(raw: ActivityRecommendationApi): boolean {
   return adviceDay != null && plannedDay != null && adviceDay !== plannedDay;
 }
 
+/** A session that is done or skipped can't be changed any more; the server refuses it. */
+function acceptable(raw: ActivityRecommendationApi): boolean {
+  return (
+    Boolean(raw.analysisJson?.suggested_modifications) &&
+    !raw.userAccepted &&
+    !plannedMovedAway(raw) &&
+    !(raw.plannedWorkout && isPlannedSettled(raw.plannedWorkout))
+  );
+}
+
 export function mapTodayPayload(raw: ActivityRecommendationApi | null): TodayViewModel {
   if (!raw) {
     return {
@@ -309,20 +326,20 @@ export function mapTodayPayload(raw: ActivityRecommendationApi | null): TodayVie
   }
 
   const mods = raw.analysisJson?.suggested_modifications ?? null;
-  const movedAway = plannedMovedAway(raw);
-  const planned = movedAway ? null : (raw.plannedWorkout ?? null);
+  const planned = plannedMovedAway(raw) ? null : (raw.plannedWorkout ?? null);
+  const settled = planned != null && isPlannedSettled(planned);
   const ready = isRecommendationReady(raw);
 
   return {
     recommendationId: ready ? raw.id : null,
     action: ready ? (raw.recommendation ?? null) : null,
-    actionLabel: ready ? actionLabel(raw.recommendation) : unfinishedLabel(raw.status),
+    actionLabel: ready ? actionLabel(raw.recommendation) : unfinishedLabel(raw),
     rationale: ready ? (raw.reasoning ?? mods?.description ?? null) : null,
     confidence: ready && typeof raw.confidence === 'number' ? raw.confidence : null,
     status: raw.status ?? null,
     userAccepted: Boolean(raw.userAccepted),
-    canAccept: ready && Boolean(mods) && !raw.userAccepted && !movedAway,
-    modificationSummary: ready ? (mods?.description ?? null) : null,
+    canAccept: ready && acceptable(raw),
+    modificationSummary: ready && !settled ? (mods?.description ?? null) : null,
     plannedWorkout: planned
       ? {
           id: planned.id,
@@ -333,6 +350,9 @@ export function mapTodayPayload(raw: ActivityRecommendationApi | null): TodayVie
           tss: planned.tss ?? null,
           description: planned.description ?? null,
           structureSummary: structureSummary(planned.structuredWorkout),
+          settledLabel: settled
+            ? mapCompletionLabel(planned.completed ? 'COMPLETED' : planned.completionStatus)
+            : null,
         }
       : null,
     recovery: mapRecoveryStrip(raw.analysisJson),
@@ -417,7 +437,7 @@ export function mapRecommendationDetail(
     confidence: unit,
     confidencePercent: unit == null ? null : Math.round(unit * 100),
     userAccepted: Boolean(raw.userAccepted),
-    canAccept: Boolean(mods) && !raw.userAccepted && !plannedMovedAway(raw),
+    canAccept: acceptable(raw),
     keyFactors,
     recoveryAnalysis,
     drivers,

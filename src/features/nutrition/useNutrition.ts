@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
 
 import {
   fetchLoggedNutritionDateKeys,
@@ -11,7 +11,6 @@ import {
   fetchTodayNutrition,
   generateNutritionPlanDraft,
   lockNutritionPlanMeal,
-  logNutritionItem,
   patchNutritionItems,
   patchNutritionNotes,
   patchNutritionPlanMeal,
@@ -23,15 +22,17 @@ import {
   type NutritionItemPatchPayload,
   type NutritionMealAction,
 } from './api';
+import type { NutritionPlanApi, NutritionPlanMealApi } from '@/src/features/plans/types';
 import { localDateYmd } from '@/src/lib/date';
-import { removeItemFromDay } from './mapNutrition';
+import { confirmSave, refreshQueries } from '@/src/query/refreshQueries';
+import { removeItemFromDay, replaceItemInDay } from './mapNutrition';
 import {
   MOBILE_ENERGY_HORIZON_DAYS_AHEAD,
   mapActiveFuelFeed,
   mapEnergyHorizonPoints,
   mapNutritionStrategy,
 } from './mapNutritionStrategy';
-import type { HydrationQuickAddPayload, NutritionDayTotals, NutritionUploadPayload } from './types';
+import type { HydrationQuickAddPayload, NutritionDayTotals } from './types';
 
 export const TODAY_NUTRITION_KEY = ['nutrition', 'today'] as const;
 export const NEXT_FUELING_WINDOW_KEY = ['nutrition', 'next-window'] as const;
@@ -53,19 +54,17 @@ export function useTodayNutritionQuery(
   });
 }
 
-export function useLogNutritionItem() {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: (payload: NutritionUploadPayload) => logNutritionItem(payload),
-    // Not awaited: offline, the refetch would keep the sheet busy.
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: ['nutrition'] });
-    },
-  });
-}
-
-async function invalidateNutritionQueries(queryClient: ReturnType<typeof useQueryClient>) {
-  await queryClient.invalidateQueries({ queryKey: ['nutrition'] });
+/** Shows a confirmed change of the days it concerns and refreshes what depends on them. */
+function confirmDays(
+  queryClient: QueryClient,
+  isChanged: (day: NutritionDayTotals) => boolean,
+  change: (day: NutritionDayTotals) => NutritionDayTotals,
+): void {
+  void confirmSave(queryClient, [['nutrition']], () =>
+    queryClient.setQueriesData<NutritionDayTotals>({ queryKey: ['nutrition', 'day'] }, (day) =>
+      day && isChanged(day) ? change(day) : day,
+    ),
+  );
 }
 
 export function usePatchNutritionItem() {
@@ -79,8 +78,17 @@ export function usePatchNutritionItem() {
       payload: NutritionItemPatchPayload;
       date: string;
     }) => patchNutritionItems(nutritionId, payload),
-    onSuccess: async () => {
-      await invalidateNutritionQueries(queryClient);
+    onSuccess: (items, { payload, date }) => {
+      const saved = items.find((item) => item.id != null && item.id === payload.item?.id);
+      confirmDays(
+        queryClient,
+        (day) => day.date === date,
+        (day) => (saved ? replaceItemInDay(day, saved) : day),
+      );
+    },
+    // The item may have changed elsewhere, so the next attempt has to start from the newest one.
+    onError: () => {
+      void refreshQueries(queryClient, ['nutrition']);
     },
   });
 }
@@ -107,18 +115,23 @@ export function useDeleteNutritionItem() {
       const key = ['nutrition', 'day', date] as const;
       await queryClient.cancelQueries({ queryKey: key });
       const previous = queryClient.getQueryData<NutritionDayTotals>(key);
-      if (previous) {
-        queryClient.setQueryData(key, removeItemFromDay(previous, itemId));
-      }
-      return { previous, key };
+      const applied =
+        previous && queryClient.setQueryData(key, removeItemFromDay(previous, itemId));
+      return { previous, applied, key };
+    },
+    onSuccess: (_items, { date, itemId }) => {
+      confirmDays(
+        queryClient,
+        (day) => day.date === date,
+        (day) => removeItemFromDay(day, itemId),
+      );
     },
     onError: (_err, _vars, context) => {
-      if (context?.previous) {
+      // Another change since then must stay, so the refresh sorts it out.
+      if (context?.previous && queryClient.getQueryData(context.key) === context.applied) {
         queryClient.setQueryData(context.key, context.previous);
       }
-    },
-    onSettled: async () => {
-      await invalidateNutritionQueries(queryClient);
+      void refreshQueries(queryClient, ['nutrition']);
     },
   });
 }
@@ -128,12 +141,12 @@ export function usePatchNutritionNotes() {
   return useMutation({
     mutationFn: ({ nutritionId, notes }: { nutritionId: string; notes: string | null }) =>
       patchNutritionNotes(nutritionId, notes),
-    onSuccess: async (_day, { nutritionId, notes }) => {
-      // The editor lets go of its draft now, and the refetch below can fail.
-      queryClient.setQueriesData<NutritionDayTotals>({ queryKey: ['nutrition', 'day'] }, (day) =>
-        day && (day.id === nutritionId || day.date === nutritionId) ? { ...day, notes } : day,
+    onSuccess: (_day, { nutritionId, notes }) => {
+      confirmDays(
+        queryClient,
+        (day) => day.id === nutritionId || day.date === nutritionId,
+        (day) => ({ ...day, notes }),
       );
-      await invalidateNutritionQueries(queryClient);
     },
   });
 }
@@ -150,8 +163,12 @@ export function useQuickAddHydration() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (payload: HydrationQuickAddPayload) => quickAddHydration(payload),
-    onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: ['nutrition'] });
+    onSuccess: (waterMl, { date }) => {
+      confirmDays(
+        queryClient,
+        (day) => day.date === date && typeof waterMl === 'number',
+        (day) => ({ ...day, waterMl: waterMl!, isEmpty: day.isEmpty && waterMl === 0 }),
+      );
     },
   });
 }
@@ -198,8 +215,7 @@ export function useGenerateNutritionPlanDraft() {
     mutationFn: ({ startDate, endDate }: { startDate: string; endDate: string }) =>
       generateNutritionPlanDraft(startDate, endDate),
     onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: NUTRITION_PLAN_KEY });
-      await queryClient.invalidateQueries({ queryKey: NUTRITION_GROCERY_KEY });
+      await refreshQueries(queryClient, NUTRITION_PLAN_KEY, NUTRITION_GROCERY_KEY);
     },
   });
 }
@@ -209,9 +225,20 @@ export function useRegenerateDayFuelingPlan() {
   return useMutation({
     mutationFn: (date: string) => regenerateDayFuelingPlan(date),
     onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: NUTRITION_PLAN_KEY });
+      await refreshQueries(queryClient, NUTRITION_PLAN_KEY);
     },
   });
+}
+
+function withMealAction(
+  meals: NutritionPlanMealApi[],
+  mealId: string,
+  action: NutritionMealAction,
+): NutritionPlanMealApi[] {
+  if (action === 'unlock') return meals.filter((meal) => meal.id !== mealId);
+  if (action === 'replace') return meals;
+  const status = action === 'complete' ? 'DONE' : 'SKIPPED';
+  return meals.map((meal) => (meal.id === mealId ? { ...meal, status } : meal));
 }
 
 export function usePatchNutritionPlanMeal() {
@@ -226,10 +253,16 @@ export function usePatchNutritionPlanMeal() {
       action: NutritionMealAction;
       meal?: unknown;
     }) => patchNutritionPlanMeal(mealId, action, meal),
-    onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: NUTRITION_PLAN_KEY });
-      await queryClient.invalidateQueries({ queryKey: NUTRITION_GROCERY_KEY });
-      await queryClient.invalidateQueries({ queryKey: ['nutrition'] });
+    onSuccess: async (_result, { mealId, action }) => {
+      const refreshed = confirmSave(queryClient, [['nutrition']], () =>
+        queryClient.setQueriesData<NutritionPlanApi | null>(
+          { queryKey: NUTRITION_PLAN_KEY },
+          (plan) =>
+            plan?.meals ? { ...plan, meals: withMealAction(plan.meals, mealId, action) } : plan,
+        ),
+      );
+      // Where another meal ends up is up to the server.
+      if (action === 'replace') await refreshed;
     },
   });
 }
@@ -251,9 +284,7 @@ export function useLockNutritionPlanMeal() {
       slotName?: string;
     }) => lockNutritionPlanMeal(input),
     onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: NUTRITION_PLAN_KEY });
-      await queryClient.invalidateQueries({ queryKey: NUTRITION_GROCERY_KEY });
-      await queryClient.invalidateQueries({ queryKey: ['nutrition'] });
+      await refreshQueries(queryClient, ['nutrition']);
     },
   });
 }
@@ -291,11 +322,7 @@ export function useResetNutritionHydrationMutation() {
   return useMutation({
     mutationFn: () => resetNutritionHydration(),
     onSuccess: async () => {
-      await Promise.all([
-        queryClient.invalidateQueries({ queryKey: NUTRITION_STRATEGY_KEY }),
-        queryClient.invalidateQueries({ queryKey: NUTRITION_EXTENDED_WAVE_KEY }),
-        queryClient.invalidateQueries({ queryKey: ['nutrition'] }),
-      ]);
+      await refreshQueries(queryClient, ['nutrition']);
     },
   });
 }

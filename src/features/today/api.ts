@@ -40,6 +40,10 @@ export async function fetchTodayView(): Promise<TodayViewModel> {
 export type AcceptResult = {
   /** How the new steps of the changed session stand; older servers leave it out. */
   structureGeneration?: 'queued' | 'failed';
+  /** The job that creates them when they are queued. */
+  structureJobId?: string;
+  /** The session it changed or created; older servers leave it out. */
+  plannedWorkoutId?: string;
 };
 
 export async function acceptRecommendation(id: string): Promise<AcceptResult> {

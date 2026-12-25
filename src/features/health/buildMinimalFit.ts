@@ -171,6 +171,7 @@ export function buildMinimalFit(session: PlatformWorkoutSession): Uint8Array {
     speed: session.speedSamples,
     route: session.routePoints,
     pausedMs: new Date(endIso).getTime() - new Date(session.startedAt).getTime() - duration * 1000,
+    durationMs: duration * 1000,
   });
 
   const hasStream = merged.length > 0;
@@ -355,6 +356,22 @@ export function buildMinimalFit(session: PlatformWorkoutSession): Uint8Array {
   const body = concat(header, dataRecords);
   const fileCrc = crc16(body);
   return concat(body, u16(fileCrc));
+}
+
+/**
+ * Tells the files of one workout apart. The file only depends on the workout, so it stays the
+ * same for as long as the data does.
+ */
+export function workoutFitFingerprint(session: PlatformWorkoutSession): string {
+  const bytes = buildMinimalFit(session);
+  let a = 0x811c9dc5;
+  let b = 0x1b873593;
+  for (const byte of bytes) {
+    a = Math.imul(a ^ byte, 0x01000193);
+    b = Math.imul(b ^ byte, 0x5bd1e995);
+    b ^= b >>> 15;
+  }
+  return [bytes.length, a >>> 0, b >>> 0].map((part) => part.toString(36)).join('-');
 }
 
 export function fitFilename(session: PlatformWorkoutSession): string {

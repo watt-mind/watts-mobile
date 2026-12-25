@@ -149,6 +149,29 @@ describe('uploadPlatformWorkout', () => {
     });
   });
 
+  it('tells a server that only looked the file up from one that took it as an upload', async () => {
+    const { uploadPlatformWorkout } = await import('../uploadWorkout');
+    const ask = async (body: object) => {
+      apiFetchMock.mockResolvedValueOnce({ ok: true, status: 200, json: async () => body });
+      return uploadPlatformWorkout(session, { refreshExisting: true, confirmOnly: true });
+    };
+    const lookedUp = (success: boolean, item: object) =>
+      ask({ confirmOnly: true, success, results: { items: [item] } });
+    expect(await lookedUp(true, { refreshed: true, workoutId: 'w1' })).toMatchObject({
+      queued: false,
+      confirmed: 'stored',
+      remoteWorkoutId: 'w1',
+    });
+    expect(await lookedUp(true, { state: 'queued' })).toMatchObject({ confirmed: 'queued' });
+    expect(await lookedUp(false, { state: 'unknown' })).toMatchObject({ confirmed: 'unknown' });
+    const older = await ask({
+      success: true,
+      results: { processed: 1, items: [{ state: 'queued' }] },
+    });
+    expect(older).toMatchObject({ queued: true });
+    expect(older.confirmed).toBeUndefined();
+  });
+
   it('serialized body contains the FIT payload bytes', async () => {
     const { uploadPlatformWorkout } = await import('../uploadWorkout');
     await uploadPlatformWorkout(session);

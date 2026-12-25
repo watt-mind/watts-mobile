@@ -90,7 +90,7 @@ export default function CoachIdentityScreen() {
     setFormError(null);
     setSuccessMessage(null);
     try {
-      await saveMutation.mutateAsync({
+      const { aiError } = await saveMutation.mutateAsync({
         profile: {
           nickname: nickname.trim() || null,
           aiContext: aiContext.trim() || null,
@@ -103,10 +103,19 @@ export default function CoachIdentityScreen() {
             }
           : undefined,
       });
-      hapticSuccess();
       // As saved, so that the fields count as unedited again.
       setNickname(nickname.trim());
       setAiContext(aiContext.trim());
+      if (aiError) {
+        hapticError();
+        setFormError(
+          t(
+            'Your nickname and About me are saved, but the persona and tool approval are not. Try again.',
+          ),
+        );
+        return;
+      }
+      hapticSuccess();
       setSuccessMessage(t('Coach persona saved.'));
     } catch (err) {
       hapticError();
@@ -118,10 +127,10 @@ export default function CoachIdentityScreen() {
   const aiMissing = aiAvailable && !aiQuery.data;
   const loading =
     (profileQuery.isFetching && !profile) ||
-    availableQuery.isLoading ||
+    (availableQuery.data === undefined && availableQuery.isFetching) ||
     (aiMissing && aiQuery.isFetching);
 
-  const loadError = !profile || aiMissing;
+  const loadError = !profile || availableQuery.data === undefined || aiMissing;
 
   const pending = saveMutation.isPending;
 
@@ -135,7 +144,7 @@ export default function CoachIdentityScreen() {
           <View className="content-column flex-1 bg-surface px-6 pt-6">
             <Text className="text-danger">
               {friendlyError(
-                profileQuery.failureReason ?? aiQuery.failureReason,
+                profileQuery.failureReason ?? availableQuery.failureReason ?? aiQuery.failureReason,
                 t('Failed to load coach identity'),
               )}
             </Text>

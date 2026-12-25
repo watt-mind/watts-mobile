@@ -1,11 +1,16 @@
 import { useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
+import { Alert } from 'react-native';
 
+import { friendlyError, httpStatus } from '@/src/api/errors';
 import { fetchPlannedForActivityGlance } from '@/src/features/activity/api';
 import {
   ACTIVE_PLAN_QUERY_KEY,
+  confirmPlannedChange,
+  confirmPlannedCreated,
   invalidatePlannedWorkoutCaches,
   PLAN_WEEK_SESSIONS_QUERY_KEY,
 } from '@/src/features/activity/plannedCaches';
+import { t } from '@/src/i18n';
 import { localDateFromYmd } from '@/src/lib/date';
 
 import {
@@ -16,6 +21,7 @@ import {
   deletePlanBlock,
   deletePlannedWorkout,
   fetchActivePlan,
+  followPlanJob,
   generateAiWeek,
   generateTrainingBlock,
   generateWeekStructures,
@@ -26,16 +32,19 @@ import {
   patchPlannedWorkout,
   reorderPlanBlocks,
   replanStructure,
-  waitForPlanJob,
+  startTrainingBlock,
   type PlanActivation,
   type PlannedWorkoutPatchInput,
   type PlannedWorkoutWriteInput,
 } from './api';
 import { mapActivePlanShell } from './mapActivePlan';
 import type {
+  ActivePlanApi,
+  ActivePlanResponse,
   BlockCreateInput,
   BlockPatchInput,
   PlanAdaptationType,
+  PlanBlockApi,
   ReplanBlockInput,
   WeekTuneInput,
 } from './types';
@@ -50,26 +59,106 @@ const PLAN_FILL_REFRESH_AFTER_MS = [20_000, 40_000, 60_000, 120_000];
 /**
  * An activated plan gets its workouts, and new weeks, from a job per block that goes on after the
  * athlete has left the generator. Refresh the plan everywhere once each ends, however it ends.
+ * `onJobsEnded` gets the jobs that failed.
  */
 export async function refreshWhilePlanFills(
   queryClient: QueryClient,
   { jobId, jobIds }: PlanActivation,
+  onJobsEnded?: (failedJobIds: string[]) => void,
 ): Promise<void> {
+  const ids = jobIds ?? (jobId ? [jobId] : []);
+  // The jobs may wait for each other at the server.
+  const timeoutMs = PLAN_FILL_TIMEOUT_MS * ids.length;
+  const outcomes = await Promise.all(
+    ids.map(async (id) => {
+      const outcome = await followPlanJob(id, { pollMs: PLAN_FILL_POLL_MS, timeoutMs });
+      await invalidatePlannedWorkoutCaches(queryClient);
+      return outcome;
+    }),
+  );
+  onJobsEnded?.(ids.filter((_, index) => outcomes[index] === 'failed'));
   // Older servers name only the first of the jobs, so the others can't be followed.
-  let followed = jobIds != null;
-  for (const id of jobIds ?? (jobId ? [jobId] : [])) {
-    try {
-      await waitForPlanJob(id, { pollMs: PLAN_FILL_POLL_MS, timeoutMs: PLAN_FILL_TIMEOUT_MS });
-    } catch {
-      followed = false;
-    }
-    await invalidatePlannedWorkoutCaches(queryClient);
-  }
-  if (followed) return;
+  if (jobIds && !outcomes.includes('unknown')) return;
   for (const ms of PLAN_FILL_REFRESH_AFTER_MS) {
     await new Promise((resolve) => setTimeout(resolve, ms));
     await invalidatePlannedWorkoutCaches(queryClient);
   }
+}
+
+/**
+ * Keeps an activated plan up to date. Once all jobs have ended, offers to start the blocks again
+ * that the server could not queue or whose job failed.
+ */
+export function followActivation(
+  queryClient: QueryClient,
+  activation: PlanActivation,
+  error?: unknown,
+): void {
+  const { blockJobs = [], failedBlockIds = [] } = activation;
+  void refreshWhilePlanFills(queryClient, activation, (failedJobIds) => {
+    const blockIds = [
+      ...failedBlockIds,
+      ...blockJobs.filter((job) => failedJobIds.includes(job.jobId)).map((job) => job.blockId),
+    ];
+    if (blockIds.length > 0) void offerBlocks(queryClient, blockIds, error);
+  });
+}
+
+/** The jobs take minutes: by now the athlete may have another plan, or have filled the blocks. */
+async function stillMissing(blockIds: string[]): Promise<string[]> {
+  try {
+    const { plan } = await fetchActivePlan();
+    return blockIds.filter((id) => {
+      const block = plan?.blocks?.find((candidate) => candidate.id === id);
+      if (!block) return false;
+      return !block.weeks?.length || block.weeks.some((week) => !week.workouts?.length);
+    });
+  } catch (err) {
+    // Signed out, for example.
+    return (httpStatus(err) ?? 500) < 500 ? [] : blockIds;
+  }
+}
+
+async function offerBlocks(
+  queryClient: QueryClient,
+  failedBlockIds: string[],
+  error: unknown,
+): Promise<void> {
+  const blockIds = await stillMissing(failedBlockIds);
+  if (blockIds.length === 0) return;
+  const message = t(
+    'Your plan is active, but the workouts of some phases couldn’t be generated. Do you want to try again?',
+  );
+  Alert.alert(
+    t('Some phases have no workouts yet'),
+    error ? friendlyError(error, message) : message,
+    [
+      { text: t('Not now'), style: 'cancel' },
+      {
+        text: t('Generate phase workouts'),
+        onPress: () => void startBlocks(queryClient, blockIds),
+      },
+    ],
+  );
+}
+
+async function startBlocks(queryClient: QueryClient, blockIds: string[]): Promise<void> {
+  const blockJobs: { blockId: string; jobId: string }[] = [];
+  const failedBlockIds: string[] = [];
+  let error: unknown;
+  await Promise.all(
+    blockIds.map(async (blockId) => {
+      try {
+        const { jobId } = await startTrainingBlock(blockId);
+        if (jobId) blockJobs.push({ blockId, jobId });
+      } catch (err) {
+        failedBlockIds.push(blockId);
+        error = err;
+      }
+    }),
+  );
+  const jobIds = blockJobs.map((job) => job.jobId);
+  followActivation(queryClient, { jobIds, blockJobs, failedBlockIds }, error);
 }
 
 /** Planned sessions for a plan week range (past or future) — not Today’s upcoming window. */
@@ -98,6 +187,28 @@ export function useActivePlanQuery(options: { hasUsableData?: boolean } = {}) {
   });
 }
 
+/** Shows a confirmed change of the active plan. The refresh brings the dates that move with it. */
+function confirmActivePlan(
+  queryClient: QueryClient,
+  planId: string | undefined,
+  change: (plan: ActivePlanApi) => ActivePlanApi | null,
+): Promise<void> {
+  return invalidatePlannedWorkoutCaches(queryClient, undefined, () =>
+    queryClient.setQueryData<ActivePlanResponse>(ACTIVE_PLAN_QUERY_KEY, (active) =>
+      active?.plan && (!planId || active.plan.id === planId)
+        ? { ...active, plan: change(active.plan) }
+        : active,
+    ),
+  );
+}
+
+function withBlocks(
+  plan: ActivePlanApi,
+  change: (blocks: PlanBlockApi[]) => PlanBlockApi[],
+): ActivePlanApi {
+  return { ...plan, blocks: plan.blocks && change(plan.blocks) };
+}
+
 export function useAdaptPlanMutation() {
   const queryClient = useQueryClient();
   return useMutation({
@@ -120,8 +231,8 @@ export function useAbandonPlanMutation() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (planId: string) => abandonPlan(planId),
-    onSuccess: async () => {
-      await invalidatePlannedWorkoutCaches(queryClient);
+    onSuccess: (_data, planId) => {
+      void confirmActivePlan(queryClient, planId, () => null);
     },
   });
 }
@@ -142,8 +253,15 @@ export function usePatchWeekMutation() {
   return useMutation({
     mutationFn: ({ weekId, input }: { weekId: string; input: WeekTuneInput }) =>
       patchPlanWeek(weekId, input),
-    onSuccess: async () => {
-      await invalidatePlannedWorkoutCaches(queryClient);
+    onSuccess: (_data, { weekId, input }) => {
+      void confirmActivePlan(queryClient, undefined, (plan) =>
+        withBlocks(plan, (blocks) =>
+          blocks.map((block) => ({
+            ...block,
+            weeks: block.weeks?.map((week) => (week.id === weekId ? { ...week, ...input } : week)),
+          })),
+        ),
+      );
     },
   });
 }
@@ -152,8 +270,8 @@ export function useMovePlannedMutation() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: ({ id, date }: { id: string; date: string }) => movePlannedWorkout(id, date),
-    onSuccess: async (_data, vars) => {
-      await invalidatePlannedWorkoutCaches(queryClient, vars.id);
+    onSuccess: (_data, { id, date }) => {
+      void confirmPlannedChange(queryClient, id, { date });
     },
   });
 }
@@ -162,8 +280,8 @@ export function useCreatePlannedWorkoutMutation() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (input: PlannedWorkoutWriteInput) => createPlannedWorkout(input),
-    onSuccess: async () => {
-      await invalidatePlannedWorkoutCaches(queryClient);
+    onSuccess: (created) => {
+      void confirmPlannedCreated(queryClient, created);
     },
   });
 }
@@ -173,8 +291,8 @@ export function usePatchPlannedWorkoutMutation() {
   return useMutation({
     mutationFn: ({ id, input }: { id: string; input: PlannedWorkoutPatchInput }) =>
       patchPlannedWorkout(id, input),
-    onSuccess: async (_data, vars) => {
-      await invalidatePlannedWorkoutCaches(queryClient, vars.id);
+    onSuccess: (_data, { id, input }) => {
+      void confirmPlannedChange(queryClient, id, input);
     },
   });
 }
@@ -183,8 +301,8 @@ export function useDeletePlannedWorkoutMutation() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (id: string) => deletePlannedWorkout(id),
-    onSuccess: async (_data, id) => {
-      await invalidatePlannedWorkoutCaches(queryClient, id);
+    onSuccess: (_data, id) => {
+      void confirmPlannedChange(queryClient, id, null);
     },
   });
 }
@@ -257,12 +375,19 @@ export function useGenerateBlockMutation() {
 
 export function useBlockMutations() {
   const queryClient = useQueryClient();
-  const invalidate = async () => invalidatePlannedWorkoutCaches(queryClient);
+  // Awaited: a change moves the dates of the other blocks, which only the refresh knows.
+  const confirm = (planId: string, change: (blocks: PlanBlockApi[]) => PlanBlockApi[]) =>
+    confirmActivePlan(queryClient, planId, (plan) => withBlocks(plan, change));
 
   const create = useMutation({
     mutationFn: ({ planId, input }: { planId: string; input: BlockCreateInput }) =>
       createPlanBlock(planId, input),
-    onSuccess: invalidate,
+    onSuccess: (created, { planId }) => {
+      const added = created as PlanBlockApi | null;
+      return confirm(planId, (blocks) =>
+        added?.id ? [...blocks.filter(({ id }) => id !== added.id), added] : blocks,
+      );
+    },
   });
   const patch = useMutation({
     mutationFn: ({
@@ -274,17 +399,27 @@ export function useBlockMutations() {
       blockId: string;
       input: BlockPatchInput;
     }) => patchPlanBlock(planId, blockId, input),
-    onSuccess: invalidate,
+    onSuccess: (_data, { planId, blockId, input }) =>
+      confirm(planId, (blocks) =>
+        blocks.map((block) => (block.id === blockId ? { ...block, ...input } : block)),
+      ),
   });
   const remove = useMutation({
     mutationFn: ({ planId, blockId }: { planId: string; blockId: string }) =>
       deletePlanBlock(planId, blockId),
-    onSuccess: invalidate,
+    onSuccess: (_data, { planId, blockId }) =>
+      confirm(planId, (blocks) => blocks.filter((block) => block.id !== blockId)),
   });
   const reorder = useMutation({
     mutationFn: ({ planId, blocks }: { planId: string; blocks: { id: string; order: number }[] }) =>
       reorderPlanBlocks(planId, blocks),
-    onSuccess: invalidate,
+    onSuccess: (_data, { planId, blocks: orders }) =>
+      confirm(planId, (blocks) => {
+        const order = new Map(orders.map((item) => [item.id, item.order]));
+        return blocks
+          .map((block) => ({ ...block, order: order.get(block.id) ?? block.order }))
+          .sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
+      }),
   });
 
   return { create, patch, remove, reorder };

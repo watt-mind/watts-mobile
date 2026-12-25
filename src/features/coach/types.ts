@@ -36,7 +36,12 @@ export type PendingChatApproval = {
   args?: unknown;
 };
 
+/** An approval that came to nothing. `message` is null when the usual text of a failure fits. */
+export type FailedApproval = { approvalId: string; message: string | null };
+
 export type ChatMessageMetadata = {
+  /** Set by the app: approvals of this message whose turn failed. */
+  failedApprovals?: FailedApproval[];
   /** Set by the app: approvals of this message that already have an answer. */
   answeredApprovalIds?: string[];
   turnId?: string | null;

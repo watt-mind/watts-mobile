@@ -3,10 +3,10 @@ import {
   useContext,
   useEffect,
   useMemo,
-  useRef,
   useState,
+  type Dispatch,
   type ReactNode,
-  type RefObject,
+  type SetStateAction,
 } from 'react';
 import { Pressable, ScrollView, Switch, Text, TextInput, View } from 'react-native';
 
@@ -24,6 +24,7 @@ import {
   computeTargetCalories,
   computeTdee,
   defaultAdjustmentForGoal,
+  invalidMealFields,
   QUICK_ADD_VOLUME_ML,
   quickAddVolumesError,
   settingsFormEquals,
@@ -95,8 +96,9 @@ type WholeNumberRange = { min: number; max: number };
 
 const METABOLIC_FLOOR_PERCENT: WholeNumberRange = { min: 10, max: 95 };
 
-/** The labels of the number fields whose visible text can't be saved. */
-const InvalidFieldsContext = createContext<RefObject<Set<string>> | null>(null);
+/** The number fields whose visible text can't be saved, and whether the athlete typed that text. */
+type InvalidFields = Record<string, { isEdited: boolean }>;
+const SetInvalidFieldsContext = createContext<Dispatch<SetStateAction<InvalidFields>>>(() => {});
 
 function parseField(text: string, range?: WholeNumberRange): number | null {
   const n = parseDecimal(text);
@@ -110,6 +112,7 @@ function NumberField({
   onChange,
   suffix,
   range,
+  signed = false,
 }: {
   label: string;
   value: number | null;
@@ -117,9 +120,11 @@ function NumberField({
   onChange: (n: number) => void;
   suffix?: string;
   range?: WholeNumberRange;
+  /** Adds a button for the sign, which the decimal pad of iOS lacks. */
+  signed?: boolean;
 }) {
   const theme = useThemeColors();
-  const invalidFields = useContext(InvalidFieldsContext);
+  const setInvalidFields = useContext(SetInvalidFieldsContext);
   const [text, setText] = useState(value == null ? '' : String(value));
   const [focused, setFocused] = useState(false);
   const [previousValue, setPreviousValue] = useState(value);
@@ -130,14 +135,22 @@ function NumberField({
   }
 
   const invalid = parseField(text, range) == null;
+  const isEdited = text !== (value == null ? '' : String(value));
   useEffect(() => {
-    const labels = invalidFields?.current;
-    if (!invalid || !labels) return;
-    labels.add(label);
-    return () => {
-      labels.delete(label);
-    };
-  }, [invalid, invalidFields, label]);
+    if (!invalid) return;
+    setInvalidFields((prev) => ({ ...prev, [label]: { isEdited } }));
+    return () =>
+      setInvalidFields((prev) => {
+        const { [label]: _valid, ...rest } = prev;
+        return rest;
+      });
+  }, [invalid, isEdited, label, setInvalidFields]);
+
+  const onChangeText = (next: string) => {
+    setText(next);
+    const n = parseField(next, range);
+    if (n != null) onChange(n);
+  };
 
   return (
     <View className="border-b border-border/80 px-4 py-3">
@@ -145,20 +158,33 @@ function NumberField({
         {label}
         {suffix ? ` (${suffix})` : ''}
       </FieldLabel>
-      <TextInput
-        accessibilityLabel={label}
-        keyboardType="decimal-pad"
-        value={text}
-        onFocus={() => setFocused(true)}
-        onBlur={() => setFocused(false)}
-        onChangeText={(next) => {
-          setText(next);
-          const n = parseField(next, range);
-          if (n != null) onChange(n);
-        }}
-        className="rounded-lg border border-border-control bg-surface px-3 py-2.5 text-base text-text-primary"
-        placeholderTextColor={theme.textMuted}
-      />
+      <View className="flex-row items-center gap-2">
+        {signed ? (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={t('Change the sign')}
+            hitSlop={8}
+            className="rounded-lg border border-border-strong bg-surface px-3 py-2.5 active:opacity-80"
+            onPress={() => {
+              hapticLight();
+              const digits = text.trim().replace(/^[+-]/, '');
+              onChangeText(text.trim().startsWith('-') ? digits : `-${digits}`);
+            }}
+          >
+            <Text className="text-base font-medium text-text-primary">+/−</Text>
+          </Pressable>
+        ) : null}
+        <TextInput
+          accessibilityLabel={label}
+          keyboardType="decimal-pad"
+          value={text}
+          onFocus={() => setFocused(true)}
+          onBlur={() => setFocused(false)}
+          onChangeText={onChangeText}
+          className="min-w-0 flex-1 rounded-lg border border-border-control bg-surface px-3 py-2.5 text-base text-text-primary"
+          placeholderTextColor={theme.textMuted}
+        />
+      </View>
       {invalid && !focused ? (
         <Text accessibilityLiveRegion="polite" className="mt-1.5 text-xs text-danger">
           {range
@@ -261,22 +287,29 @@ function MultiChips({
   );
 }
 
-function formFromState(state: NutritionSettingsState): NutritionSettingsFormValues {
+function formFromState(
+  state: NutritionSettingsFormValues & { weightKg?: number },
+): NutritionSettingsFormValues {
   const { weightKg: _w, ...form } = state;
   return form;
 }
 
 export function NutritionSettingsForm({ initial }: { initial: NutritionSettingsState }) {
-  const invalidFields = useRef(new Set<string>());
+  const [invalidFields, setInvalidFields] = useState<InvalidFields>({});
   return (
-    <InvalidFieldsContext.Provider value={invalidFields}>
-      <SettingsFields initial={initial} />
-    </InvalidFieldsContext.Provider>
+    <SetInvalidFieldsContext.Provider value={setInvalidFields}>
+      <SettingsFields initial={initial} invalidFields={invalidFields} />
+    </SetInvalidFieldsContext.Provider>
   );
 }
 
-function SettingsFields({ initial }: { initial: NutritionSettingsState }) {
-  const invalidFields = useContext(InvalidFieldsContext);
+function SettingsFields({
+  initial,
+  invalidFields,
+}: {
+  initial: NutritionSettingsState;
+  invalidFields: InvalidFields;
+}) {
   const { instanceUrl } = useAuth();
   const paidTierBadge = canAcquireNativeSubscription(instanceUrl) ? 'Pro' : undefined;
   const tabBottomPad = useTabScrollPadding();
@@ -290,18 +323,24 @@ function SettingsFields({ initial }: { initial: NutritionSettingsState }) {
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
   const [previousInitial, setPreviousInitial] = useState(initial);
 
+  // A number that is not valid yet is not in the form, but it is an edit all the same.
+  const hasInvalidEdit = Object.values(invalidFields).some(({ isEdited }) => isEdited);
+  const dirty = useMemo(
+    () => hasInvalidEdit || !settingsFormEquals(form, baseline),
+    [form, baseline, hasInvalidEdit],
+  );
+
   // Background refetches update the prop; keep in-progress edits. This guarded
   // render-time adjustment follows React's derived-state pattern.
   if (initial !== previousInitial) {
     setPreviousInitial(initial);
     const next = formFromState(initial);
-    if (settingsFormEquals(form, baseline)) {
+    if (!dirty) {
       setBaseline(next);
       setForm(next);
     }
   }
 
-  const dirty = useMemo(() => !settingsFormEquals(form, baseline), [form, baseline]);
   // The save payload de-duplicates quick-add volumes, so a typed duplicate would
   // otherwise leave Save silently greyed out (`dirty` false) with no explanation.
   // Surface the reason instead, and block Save on it (CW-542).
@@ -365,7 +404,7 @@ function SettingsFields({ initial }: { initial: NutritionSettingsState }) {
       hapticError();
       return;
     }
-    const invalid = [...(invalidFields?.current ?? [])];
+    const invalid = [...Object.keys(invalidFields), ...invalidMealFields(form.mealPattern)];
     if (invalid.length > 0) {
       setFormError(t('Check these fields: {fields}', { fields: invalid.join(', ') }));
       hapticError();
@@ -495,6 +534,7 @@ function SettingsFields({ initial }: { initial: NutritionSettingsState }) {
             label={t('Target adjustment')}
             value={form.targetAdjustmentPercent}
             suffix="%"
+            signed
             onChange={(n) => patch('targetAdjustmentPercent', n)}
           />
         ) : null}

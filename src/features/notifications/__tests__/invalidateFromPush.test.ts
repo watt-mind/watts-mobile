@@ -23,9 +23,11 @@ describe('workoutIdFromPushData', () => {
 });
 
 describe('invalidateQueriesForPush', () => {
+  const cancelQueries = async () => undefined;
+
   it('always invalidates the inbox', async () => {
     const invalidateQueries = vi.fn(async () => undefined);
-    await invalidateQueriesForPush({ invalidateQueries } as never, { type: 'COACH_MESSAGE' });
+    await invalidateQueriesForPush({ cancelQueries, invalidateQueries }, { type: 'COACH_MESSAGE' });
     expect(invalidateQueries).toHaveBeenCalledWith({
       queryKey: ['notifications', 'inbox'],
     });
@@ -34,18 +36,24 @@ describe('invalidateQueriesForPush', () => {
 
   it('refreshes Today when its recommendation is ready', async () => {
     const invalidateQueries = vi.fn(async () => undefined);
-    await invalidateQueriesForPush({ invalidateQueries } as never, {
-      type: 'RECOMMENDATION_READY',
-    });
+    await invalidateQueriesForPush(
+      { cancelQueries, invalidateQueries },
+      {
+        type: 'RECOMMENDATION_READY',
+      },
+    );
     expect(invalidateQueries).toHaveBeenCalledWith({ queryKey: ['today'] });
   });
 
   it('invalidates activity detail on WORKOUT_ANALYSIS_READY', async () => {
     const invalidateQueries = vi.fn(async () => undefined);
-    await invalidateQueriesForPush({ invalidateQueries } as never, {
-      type: 'WORKOUT_ANALYSIS_READY',
-      path: '/activities/w99',
-    });
+    await invalidateQueriesForPush(
+      { cancelQueries, invalidateQueries },
+      {
+        type: 'WORKOUT_ANALYSIS_READY',
+        path: '/activities/w99',
+      },
+    );
     expect(invalidateQueries).toHaveBeenCalledWith({
       queryKey: ['activity', 'detail', 'w99'],
     });

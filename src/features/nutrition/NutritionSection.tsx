@@ -29,15 +29,14 @@ import {
   nutritionWebPath,
   quickLogHasContent,
   quickLogValidationError,
-  toNutritionUploadPayload,
 } from './mapNutrition';
 import {
   useDeleteNutritionItem,
-  useLogNutritionItem,
   usePatchNutritionNotes,
   useQuickAddHydration,
   useTodayNutritionQuery,
 } from './useNutrition';
+import { useLogNutritionItem } from './useLogNutritionItem';
 import { useNutritionSettingsQuery } from './useNutritionSettings';
 import {
   MEAL_OPTIONS,
@@ -292,16 +291,20 @@ export function NutritionSection({ entriesMode = 'full' }: NutritionSectionProps
   }, [todayYmd]);
 
   const { data: today, isLoading, isError, error, refetch } = useTodayNutritionQuery(selectedDate);
-  const settingsQuery = useNutritionSettingsQuery({ enabled: !isToday });
+  // Ready by the time a meal is logged for an earlier day.
+  useNutritionSettingsQuery({ enabled: !isToday });
   const logMutation = useLogNutritionItem();
   const hydrationMutation = useQuickAddHydration();
   const deleteItem = useDeleteNutritionItem();
 
   const [form, setForm] = useState<NutritionQuickLogForm>(emptyQuickLogForm());
   const [formError, setFormError] = useState<string | null>(null);
-  const [saved, setSaved] = useState(false);
+  /** The day of the last meal, which its confirmation belongs to. */
+  const [savedDay, setSavedDay] = useState<string | null>(null);
   const [hydrationError, setHydrationError] = useState<string | null>(null);
-  const [hydrationSaved, setHydrationSaved] = useState<string | null>(null);
+  const [hydrationSaved, setHydrationSaved] = useState<{ date: string; volumeMl: number } | null>(
+    null,
+  );
   const [explainLabel, setExplainLabel] = useState<MacroExplainLabel | null>(null);
   /** With the day it belongs to, as the screen moves on to the next one at midnight. */
   const [editing, setEditing] = useState<{
@@ -327,7 +330,7 @@ export function NutritionSection({ entriesMode = 'full' }: NutritionSectionProps
   };
 
   const update = (key: keyof NutritionQuickLogForm) => (text: string) => {
-    setSaved(false);
+    setSavedDay(null);
     setFormError(null);
     setForm((prev) => ({ ...prev, [key]: text }));
   };
@@ -335,7 +338,7 @@ export function NutritionSection({ entriesMode = 'full' }: NutritionSectionProps
   const setMeal = (meal: MealSlot) => {
     if (logMutation.isPending) return;
     hapticLight();
-    setSaved(false);
+    setSavedDay(null);
     setFormError(null);
     setForm((prev) => ({ ...prev, meal }));
   };
@@ -354,16 +357,12 @@ export function NutritionSection({ entriesMode = 'full' }: NutritionSectionProps
       return;
     }
     setFormError(null);
+    const date = dayOfChange();
     try {
-      await logMutation.mutateAsync(
-        toNutritionUploadPayload(form, dayOfChange(), new Date(), {
-          windows: today?.fuelingPlan?.windows,
-          mealPattern: settingsQuery.data?.mealPattern,
-        }),
-      );
+      await logMutation.mutateAsync({ form, date, now: new Date() });
       hapticSuccess();
       setForm(emptyQuickLogForm(form.meal));
-      setSaved(true);
+      setSavedDay(date);
     } catch (err) {
       setFormError(friendlyError(err, t('Save failed')));
     }
@@ -373,10 +372,11 @@ export function NutritionSection({ entriesMode = 'full' }: NutritionSectionProps
     hapticLight();
     setHydrationError(null);
     setHydrationSaved(null);
+    const date = dayOfChange();
     try {
-      await hydrationMutation.mutateAsync({ date: dayOfChange(), volumeMl });
+      await hydrationMutation.mutateAsync({ date, volumeMl });
       hapticSuccess();
-      setHydrationSaved(t('Added {fluid}', { fluid: formatFluid(volumeMl) }));
+      setHydrationSaved({ date, volumeMl });
     } catch (err) {
       setHydrationError(friendlyError(err, t('Hydration save failed')));
     }
@@ -779,8 +779,10 @@ export function NutritionSection({ entriesMode = 'full' }: NutritionSectionProps
 
         {hydrationMutation.isPending ? <Spinner className="mt-2" /> : null}
         {hydrationError ? <Text className="mt-2 text-xs text-danger">{hydrationError}</Text> : null}
-        {hydrationSaved ? (
-          <Text className="mt-2 text-xs font-semibold text-success">{hydrationSaved}</Text>
+        {hydrationSaved?.date === selectedDate ? (
+          <Text className="mt-2 text-xs font-semibold text-success">
+            {t('Added {fluid}', { fluid: formatFluid(hydrationSaved.volumeMl) })}
+          </Text>
         ) : null}
       </View>
 
@@ -868,7 +870,7 @@ export function NutritionSection({ entriesMode = 'full' }: NutritionSectionProps
         </View>
 
         {formError ? <Text className="mt-3 text-xs text-danger">{formError}</Text> : null}
-        {saved ? (
+        {savedDay === selectedDate ? (
           <Text className="mt-3 text-xs font-semibold text-success">
             {t('Logged — totals updated.')}
           </Text>

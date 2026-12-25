@@ -95,7 +95,10 @@ export function completeLedgerSuccess(
     lastError: undefined,
     abandoned: undefined,
     refreshPending: undefined,
+    sentFingerprint: undefined,
+    hasOlderFile: undefined,
     queuedRounds: undefined,
+    canConfirm: undefined,
     failedFingerprint: undefined,
     remoteWorkoutId: opts.remoteWorkoutId ?? item.remoteWorkoutId,
     serverDuplicateNoId: opts.serverDuplicateNoId ?? item.serverDuplicateNoId,
@@ -111,6 +114,27 @@ export function completeLedgerSuccess(
 export function isWorkoutLedgerConverged(item: SyncLedgerItem | undefined): boolean {
   if (!item || item.status !== 'synced') return false;
   return !!item.remoteWorkoutId || item.serverDuplicateNoId === true;
+}
+
+/**
+ * A file of this workout was sent, but the server has not said that it is stored. Rows of
+ * older app versions are only marked as pending.
+ */
+export function isUploadUnconfirmed(item: SyncLedgerItem | undefined): boolean {
+  return item?.refreshPending === true || item?.status === 'pending';
+}
+
+/**
+ * Whether this phone's copy on the server shows that the upload arrived. It does not when the
+ * server had an older copy before (`remoteWorkoutId`), or was sent another file as well.
+ */
+export function isProvenByCopy(item: SyncLedgerItem): boolean {
+  return !isUploadUnconfirmed(item) || (!item.remoteWorkoutId && !item.hasOlderFile);
+}
+
+/** Rows of older app versions have no count of their own. */
+export function queuedRoundsOf(item: SyncLedgerItem | undefined): number {
+  return item?.queuedRounds ?? (item?.status === 'pending' ? item.attemptCount : 0);
 }
 
 /**
@@ -135,6 +159,7 @@ export function completeLedgerFailure(
   };
 }
 
+/** The server has the file, so earlier failures no longer count towards the limit. */
 export function completeLedgerPending(
   item: SyncLedgerItem,
   at: string = new Date().toISOString(),
@@ -143,7 +168,8 @@ export function completeLedgerPending(
     ...item,
     status: 'pending',
     lastAttemptAt: at,
-    queuedRounds: (item.queuedRounds ?? 0) + 1,
+    attemptCount: 0,
+    queuedRounds: queuedRoundsOf(item) + 1,
     lastError: undefined,
   };
 }

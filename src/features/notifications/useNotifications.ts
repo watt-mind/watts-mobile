@@ -1,5 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
+import { confirmSave, refreshQueries } from '@/src/query/refreshQueries';
+
 import {
   fetchNotificationPreferences,
   fetchNotifications,
@@ -68,15 +70,23 @@ function useOptimisticMutation<Data, Variables>(options: {
     onMutate: async (variables: Variables) => {
       await queryClient.cancelQueries({ queryKey });
       const previous = queryClient.getQueryData<Data>(queryKey);
-      queryClient.setQueryData<Data>(queryKey, (current) => apply(current, variables));
-      return { previous };
+      const applied = queryClient.setQueryData<Data>(queryKey, (current) =>
+        apply(current, variables),
+      );
+      return { previous, applied };
+    },
+    onSuccess: (_result, variables) => {
+      void confirmSave(queryClient, [queryKey], () =>
+        queryClient.setQueryData<Data>(queryKey, (current) => apply(current, variables)),
+      );
     },
     onError: (_error, _variables, context) => {
-      if (context?.previous) {
+      // Another change since then must stay, so the refresh sorts it out.
+      if (context?.previous && queryClient.getQueryData(queryKey) === context.applied) {
         queryClient.setQueryData(queryKey, context.previous);
       }
+      void refreshQueries(queryClient, queryKey);
     },
-    onSettled: () => queryClient.invalidateQueries({ queryKey }),
   });
 }
 

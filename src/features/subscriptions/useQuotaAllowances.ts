@@ -1,6 +1,8 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useCallback } from 'react';
 
+import { refreshQueries } from '@/src/query/refreshQueries';
+
 import { formatAllowanceHint } from './allowanceCopy';
 import { QUOTA_ALLOWANCES_KEY } from './queryKeys';
 import { fetchQuotaAllowances, type QuotaAllowance } from './quotaApi';
@@ -40,6 +42,6 @@ export function useAllowanceFor(feature: QuotaFeature): QuotaAllowance | null {
 export function useRefreshQuotaAllowances() {
   const queryClient = useQueryClient();
   return useCallback(() => {
-    void queryClient.invalidateQueries({ queryKey: QUOTA_ALLOWANCES_KEY });
+    void refreshQueries(queryClient, QUOTA_ALLOWANCES_KEY);
   }, [queryClient]);
 }

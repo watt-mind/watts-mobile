@@ -10,7 +10,7 @@ import type {
   CreateBodyMeasurementPayload,
   MeasurementFormValues,
 } from './types';
-import { dateLocale, t } from '@/src/i18n';
+import { dateLocale, localizeDecimal, t } from '@/src/i18n';
 
 const CM_PER_INCH = 2.54;
 
@@ -49,7 +49,7 @@ function asCanonicalUnit(value: unknown): CanonicalUnit {
   return 'cm';
 }
 
-function parseEntry(raw: unknown): BodyMeasurementEntry | null {
+export function parseMeasurementEntry(raw: unknown): BodyMeasurementEntry | null {
   if (!raw || typeof raw !== 'object') return null;
   const r = raw as Record<string, unknown>;
   if (typeof r.id !== 'string' || typeof r.metricKey !== 'string') return null;
@@ -87,7 +87,7 @@ export function parseBodyMeasurementsResponse(json: unknown): BodyMeasurementsSn
   }
   const root = json as Record<string, unknown>;
   const items = Array.isArray(root.items)
-    ? root.items.map(parseEntry).filter((e): e is BodyMeasurementEntry => e != null)
+    ? root.items.map(parseMeasurementEntry).filter((e): e is BodyMeasurementEntry => e != null)
     : [];
 
   const latestMap =
@@ -95,11 +95,43 @@ export function parseBodyMeasurementsResponse(json: unknown): BodyMeasurementsSn
       ? (root.latestByMetric as Record<string, unknown>)
       : {};
   const latestByMetric = Object.entries(latestMap)
-    .map(([metricKey, raw]) => parseEntry(raw) ?? newestOf(items, metricKey))
+    .map(([metricKey, raw]) => parseMeasurementEntry(raw) ?? newestOf(items, metricKey))
     .filter((e): e is BodyMeasurementEntry => e != null)
     .sort((a, b) => new Date(b.recordedAt).getTime() - new Date(a.recordedAt).getTime());
 
   return { items, latestByMetric };
+}
+
+/** The snapshot after an entry was added, newest first like the server's. */
+export function withMeasurement(
+  { items, latestByMetric }: BodyMeasurementsSnapshot,
+  entry: BodyMeasurementEntry,
+): BodyMeasurementsSnapshot {
+  const newestFirst = (a: BodyMeasurementEntry, b: BodyMeasurementEntry) =>
+    Date.parse(b.recordedAt) - Date.parse(a.recordedAt);
+  const sameMetric = latestByMetric.filter((item) => item.metricKey === entry.metricKey);
+  const latest = newestOf([entry, ...sameMetric], entry.metricKey) ?? entry;
+  return {
+    items: [entry, ...items.filter((item) => item.id !== entry.id)].sort(newestFirst),
+    latestByMetric: [
+      latest,
+      ...latestByMetric.filter((item) => item.metricKey !== entry.metricKey),
+    ].sort(newestFirst),
+  };
+}
+
+/** The snapshot after an entry was deleted: the one before it becomes the latest. */
+export function withoutMeasurement(
+  { items, latestByMetric }: BodyMeasurementsSnapshot,
+  id: string,
+): BodyMeasurementsSnapshot {
+  const rest = items.filter((item) => item.id !== id);
+  return {
+    items: rest,
+    latestByMetric: latestByMetric
+      .map((entry) => (entry.id === id ? newestOf(rest, entry.metricKey) : entry))
+      .filter((entry): entry is BodyMeasurementEntry => entry != null),
+  };
 }
 
 export function prefersImperialLength(distanceUnits: DistanceUnits): boolean {
@@ -142,6 +174,23 @@ export function toDisplayValue(
   }
   if (category === 'percent') return Number(value.toFixed(1));
   return Number(value.toFixed(1));
+}
+
+/** The value as text for the current language, with its unit apart so that it can look different. */
+export function formatMeasurement(
+  { value, metricKey, unit }: Pick<BodyMeasurementEntry, 'value' | 'metricKey' | 'unit'>,
+  opts: { weightUnits: WeightUnits; distanceUnits: DistanceUnits },
+): { value: string; unit: string } {
+  return {
+    value: localizeDecimal(toDisplayValue(value, metricKey, unit, opts)),
+    unit: displayUnitLabel(metricKey, unit, opts),
+  };
+}
+
+/** The form after a tap on a metric: a draft goes with its metric, the notes with any. */
+export function selectMetric(form: MeasurementFormValues, metricKey: string) {
+  if (metricKey === form.metricKey) return form;
+  return { ...emptyMeasurementForm(metricKey), notes: form.notes };
 }
 
 export function fromDisplayValue(

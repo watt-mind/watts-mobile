@@ -1,9 +1,11 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { ATHLETE_PROFILE_KEY } from '@/src/features/profile/useProfile';
+import type { AthleteProfile } from '@/src/features/profile/types';
+import { confirmSave } from '@/src/query/refreshQueries';
 
 import { fetchNutritionSettings, saveNutritionSettings } from './nutritionSettingsApi';
-import type { NutritionSettingsPayload } from './nutritionSettingsTypes';
+import type { NutritionSettingsPayload, NutritionSettingsState } from './nutritionSettingsTypes';
 
 export const NUTRITION_SETTINGS_KEY = ['nutrition', 'settings'] as const;
 
@@ -18,15 +20,23 @@ export function useNutritionSettingsQuery(options?: { enabled?: boolean }) {
 export function useSaveNutritionSettings() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (payload: NutritionSettingsPayload) => saveNutritionSettings(payload),
-    onSuccess: async (settings) => {
-      queryClient.setQueryData(NUTRITION_SETTINGS_KEY, settings);
-      await Promise.all([
-        queryClient.invalidateQueries({ queryKey: NUTRITION_SETTINGS_KEY }),
-        queryClient.invalidateQueries({ queryKey: ['nutrition'] }),
-        queryClient.invalidateQueries({ queryKey: ATHLETE_PROFILE_KEY }),
-        queryClient.invalidateQueries({ queryKey: ['today'] }),
-      ]);
+    /** Resolves to the settings as saved: the answer lacks some, and reading them again can fail. */
+    mutationFn: async (payload: NutritionSettingsPayload) => {
+      await saveNutritionSettings(payload);
+      return payload;
+    },
+    onSuccess: (saved) => {
+      void confirmSave(queryClient, [['nutrition'], ATHLETE_PROFILE_KEY, ['today']], () => {
+        queryClient.setQueryData<NutritionSettingsState>(
+          NUTRITION_SETTINGS_KEY,
+          (cached) => cached && { ...cached, ...saved },
+        );
+        const { nutritionTrackingEnabled } = saved;
+        queryClient.setQueryData<AthleteProfile>(
+          ATHLETE_PROFILE_KEY,
+          (cached) => cached && { ...cached, nutritionTrackingEnabled },
+        );
+      });
     },
   });
 }

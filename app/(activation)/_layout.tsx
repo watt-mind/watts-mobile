@@ -8,7 +8,7 @@ import { Skeleton, SkeletonScreen } from '@/src/components/Skeleton';
 import { AccountHeaderButton } from '@/src/features/activation/AccountExit';
 import { ActivationConnectivityNotice } from '@/src/features/activation/ActivationConnectivityNotice';
 import { ActivationUnavailable } from '@/src/features/activation/ActivationUnavailable';
-import { activationStepRank, canDismissActivationError } from '@/src/features/activation/mapStatus';
+import { activationStepRank } from '@/src/features/activation/mapStatus';
 import {
   activationHrefForStatus,
   useActivationStatus,
@@ -37,7 +37,6 @@ export default function ActivationLayout() {
   const segments = useSegments();
   const { another } = useGlobalSearchParams<{ another?: string }>();
   const activationQuery = useActivationStatus(status === 'authenticated');
-  const [dismissedStatusError, setDismissedStatusError] = useState(false);
 
   useEffect(() => keepReturnPathDuringSetup(), []);
 
@@ -63,20 +62,13 @@ export default function ActivationLayout() {
       </SkeletonScreen>
     );
   }
-  if (activationQuery.isError) {
-    if (dismissedStatusError) {
-      return <ReturnFromSetup />;
-    }
-    // A cached status (last successful fetch) still tells us whether this athlete is
-    // soft-activated / connect-only, so a transient status-refresh failure can offer
-    // a way in rather than a hard block for them.
-    const canDismiss = canDismissActivationError(activationQuery.data);
+  // A failed refresh keeps the last status, and with it the open step and what was typed there.
+  if (activationQuery.isError && !activationQuery.data) {
     return (
       <ActivationUnavailable
         error={activationQuery.error}
         isFetching={activationQuery.isFetching}
         onRetry={() => void activationQuery.refetch()}
-        onDismiss={canDismiss ? () => setDismissedStatusError(true) : undefined}
       />
     );
   }

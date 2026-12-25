@@ -74,7 +74,7 @@ const SESSION = {
 };
 const LEDGER_ID = workoutLedgerId(SESSION.platformSessionId);
 
-afterEach(() => vi.restoreAllMocks());
+afterEach(() => vi.useRealTimers());
 
 describe('workout uploads that come back queued (CW-463)', () => {
   beforeEach(async () => {
@@ -122,10 +122,16 @@ describe('workout uploads that come back queued (CW-463)', () => {
     expect(first.workoutsPending).toBe(1);
     expect(setWatermark).not.toHaveBeenCalledWith('workout', expect.any(String), 'healthkit');
 
-    // Force further rounds (force bypasses the 30-minute queued backoff and
-    // stands in for the passes that would happen every QUEUED_RETRY_AFTER_MS).
-    await runHealthSyncPass({ force: true });
-    await runHealthSyncPass({ force: true });
+    // Checks by hand don't use up the automatic rounds.
+    for (let check = 0; check < 6; check++) await runHealthSyncPass({ force: true });
+    expect(await getLedgerItem(LEDGER_ID)).toMatchObject({ status: 'pending', queuedRounds: 1 });
+
+    const now = Date.now();
+    vi.useFakeTimers({ toFake: ['Date'], now });
+    for (let round = 1; round <= 3; round++) {
+      vi.setSystemTime(now + round * 31 * 60 * 1000);
+      expect((await runHealthSyncPass()).workoutsPending).toBe(1);
+    }
 
     setWatermark.mockClear();
     uploadPlatformWorkout.mockClear();
@@ -133,10 +139,14 @@ describe('workout uploads that come back queued (CW-463)', () => {
     // The server still gets its time for the last upload.
     expect((await runHealthSyncPass()).workoutsPending).toBe(1);
 
-    // Then an unforced pass gives up rather than re-uploading forever.
-    vi.spyOn(Date, 'now').mockReturnValue(Date.now() + 31 * 60 * 1000);
+    // Then an unforced pass asks one last time.
+    vi.setSystemTime(now + 4 * 31 * 60 * 1000);
+    expect((await runHealthSyncPass()).workoutsPending).toBe(1);
+    expect(uploadPlatformWorkout).toHaveBeenCalledTimes(1);
+
+    // It gives up rather than re-uploading forever.
     const last = await runHealthSyncPass();
-    expect(uploadPlatformWorkout).not.toHaveBeenCalled();
+    expect(uploadPlatformWorkout).toHaveBeenCalledTimes(1);
     expect(last.workoutsAbandoned).toBe(1);
     expect(last.workoutsPending).toBe(0);
     expect(last.workoutsFailed).toBe(0);
@@ -148,6 +158,6 @@ describe('workout uploads that come back queued (CW-463)', () => {
 
     // And stays given up: the read overlap hands the session to every later pass.
     expect((await runHealthSyncPass()).workoutsAbandoned).toBe(1);
-    expect(uploadPlatformWorkout).not.toHaveBeenCalled();
+    expect(uploadPlatformWorkout).toHaveBeenCalledTimes(1);
   });
 });

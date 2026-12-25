@@ -318,6 +318,22 @@ describe('unfinishedAnalysis', () => {
   });
 });
 
+it('shows dismissed advice as none, not as an analysis under way', () => {
+  const raw = {
+    id: 'rec-1',
+    status: 'DISMISSED',
+    recommendation: null,
+    createdAt: new Date().toISOString(),
+    plannedWorkout: { id: 'p1', title: 'Tempo ride' },
+  } as ActivityRecommendationApi;
+  expect(unfinishedAnalysis(raw)).toBeNull();
+  expect(mapTodayPayload(raw)).toMatchObject({
+    recommendationId: null,
+    actionLabel: 'No recommendation yet',
+    plannedWorkout: { id: 'p1' },
+  });
+});
+
 describe('a recommendation whose workout moved to another day', () => {
   const advice = (plannedDate: string) =>
     ({
@@ -341,5 +357,32 @@ describe('a recommendation whose workout moved to another day', () => {
     const same = mapTodayPayload(advice('2026-07-19T00:00:00.000Z'));
     expect(same.plannedWorkout?.id).toBe('p1');
     expect(same.canAccept).toBe(true);
+  });
+});
+
+describe('a recommendation whose workout is already settled', () => {
+  const advice = (settled: object): ActivityRecommendationApi => ({
+    id: 'r1',
+    status: 'COMPLETED',
+    recommendation: 'modify',
+    analysisJson: { suggested_modifications: { description: 'Shorter' } },
+    plannedWorkout: { id: 'p1', title: 'Long ride', ...settled },
+  });
+
+  it.each([
+    ['Skipped', { completionStatus: 'SKIPPED' }],
+    ['Completed', { completionStatus: 'COMPLETED' }],
+    ['Completed', { completed: true, completionStatus: 'PENDING' }],
+  ])('shows it as %s and offers no change', (label, settled) => {
+    const view = mapTodayPayload(advice(settled));
+    expect(view).toMatchObject({ canAccept: false, modificationSummary: null });
+    expect(view.plannedWorkout?.settledLabel).toBe(label);
+    expect(mapRecommendationDetail(advice(settled))?.canAccept).toBe(false);
+  });
+
+  it('offers the change while it is still to do', () => {
+    const view = mapTodayPayload(advice({ completionStatus: 'PENDING', completed: false }));
+    expect(view.canAccept).toBe(true);
+    expect(view.plannedWorkout?.settledLabel).toBeNull();
   });
 });

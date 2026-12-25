@@ -48,7 +48,8 @@ export function deviceTimeZone(): string {
 }
 
 export function filterTimeZones(query: string, zones: string[] = listTimeZones()): string[] {
-  const q = query.trim().toLowerCase();
+  const searchable = (text: string) => text.toLowerCase().replace(/[_\s]+/g, ' ');
+  const q = searchable(query.trim());
   if (!q) return zones;
-  return zones.filter((z) => z.toLowerCase().includes(q));
+  return zones.filter((z) => searchable(z).includes(q));
 }

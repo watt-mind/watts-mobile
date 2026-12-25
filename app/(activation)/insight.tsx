@@ -13,7 +13,9 @@ import { trackActivationEvent } from '@/src/features/activation/analytics';
 import { markFirstInsightViewed } from '@/src/features/activation/api';
 import { useAdvanceActivationStatus } from '@/src/features/activation/useActivationStatus';
 import { fetchUpcomingPlanned } from '@/src/features/plans/api';
+import { formatDayChipLabel } from '@/src/features/plans/formatPlanCopy';
 import type { PlannedWorkoutPreview } from '@/src/features/plans/types';
+import { localDateKey } from '@/src/lib/date';
 import { t } from '@/src/i18n';
 
 export default function ActivationInsightScreen() {
@@ -98,7 +100,9 @@ export default function ActivationInsightScreen() {
                     {w.title || w.type || t('Session')}
                   </Text>
                   {w.date ? (
-                    <Text className="mt-1 text-sm text-text-muted">{String(w.date)}</Text>
+                    <Text className="mt-1 text-sm text-text-muted">
+                      {formatDayChipLabel(localDateKey(w.date) ?? '')}
+                    </Text>
                   ) : null}
                 </View>
               ))

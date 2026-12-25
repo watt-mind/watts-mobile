@@ -166,15 +166,19 @@ const PAUSE_GAP_MS = 60_000;
 /** A longer gap that is not a known pause says nothing about how far the athlete got. */
 const MAX_SPEED_GAP_MS = 5 * 60_000;
 
+/** Speed for less of the workout than this gives no distance: it would pass for the whole one. */
+const MIN_SPEED_COVERAGE = 0.8;
+
 /**
  * Distance covered at any time of the workout, from its speed samples. Paused time is taken
  * out of the longest gaps between samples, since nothing is recorded during a pause.
- * Ask for times in ascending order.
+ * Ask for times in ascending order. Null when the samples cover too little of the workout.
  */
 function distanceFromSpeed(
   speed: { t: number; mps: number }[],
   pausedMs: number,
-): (t: number) => number {
+  durationMs: number,
+): ((t: number) => number) | null {
   const movingMs = speed.map((sample, i) => (i === 0 ? 0 : sample.t - speed[i - 1]!.t));
   let left = pausedMs;
   const longestFirst = movingMs.map((_, i) => i).sort((a, b) => movingMs[b]! - movingMs[a]!);
@@ -187,6 +191,8 @@ function distanceFromSpeed(
   movingMs.forEach((ms, i) => {
     if (ms > MAX_SPEED_GAP_MS) movingMs[i] = 0;
   });
+  const coveredMs = movingMs.reduce((sum, ms) => sum + ms, 0);
+  if (coveredMs === 0 || coveredMs < durationMs * MIN_SPEED_COVERAGE) return null;
 
   let total = 0;
   const cumulative = speed.map((sample, i) => (total += (sample.mps * movingMs[i]!) / 1000));
@@ -203,9 +209,24 @@ function distanceFromSpeed(
 }
 
 /**
+ * How far from its own time a reading still counts. Beyond that the sensor was off, unless it
+ * usually reports that rarely, up to a limit: a few readings can't tell a rare one from a lost
+ * one. A watch can take the heart rate only every few minutes.
+ */
+const HEART_RATE_REACH = { min: 5 * 60_000, max: 10 * 60_000 };
+const SPEED_REACH_MS = MAX_SPEED_GAP_MS / 2;
+const SENSOR_REACH = { min: 30_000, max: 60_000 };
+
+function sensorReachMs(samples: { t: number }[], { min, max }: { min: number; max: number }) {
+  const gaps = samples.slice(1).map((sample, i) => sample.t - samples[i]!.t);
+  const usual = gaps.sort((a, b) => a - b)[Math.floor(gaps.length / 2)] ?? 0;
+  return Math.min(max, Math.max(min, usual));
+}
+
+/**
  * Merge discrete streams onto a shared timeline for FIT `record` messages.
- * Every stream that exists is nearest-neighbor aligned at every emitted timestamp,
- * because coach-wattz stores FIT streams as parallel arrays.
+ * Every emitted timestamp gets the nearest value of each stream, because coach-wattz stores
+ * FIT streams as parallel arrays. A sensor without a reading near that time gets none.
  */
 export function mergeWorkoutStreams(input: {
   heartRate?: WorkoutHeartRateSample[];
@@ -215,6 +236,8 @@ export function mergeWorkoutStreams(input: {
   route?: WorkoutRoutePoint[];
   /** Time between start and end that the athlete was not moving, when the platform reports it. */
   pausedMs?: number;
+  /** Time that the athlete was moving, to tell how much of it the speed samples cover. */
+  durationMs?: number;
 }): MergedStreamPoint[] {
   const withMs = <T extends { t: string }>(samples: T[] | undefined) =>
     (samples ?? [])
@@ -237,7 +260,11 @@ export function mergeWorkoutStreams(input: {
   ].sort((a, b) => a - b);
   const uniqueTimeline = timeline.filter((t, index) => index === 0 || timeline[index - 1] !== t);
 
-  const nearest = <T>(samples: { sample: T; t: number }[], t: number): T | undefined => {
+  const nearest = <T>(
+    samples: { sample: T; t: number }[],
+    t: number,
+    reachMs = Infinity,
+  ): T | undefined => {
     if (!samples.length) return undefined;
     let lo = 0;
     let hi = samples.length - 1;
@@ -248,16 +275,18 @@ export function mergeWorkoutStreams(input: {
     }
     const next = samples[lo]!;
     const previous = lo > 0 ? samples[lo - 1]! : undefined;
-    return previous && Math.abs(previous.t - t) <= Math.abs(next.t - t)
-      ? previous.sample
-      : next.sample;
+    const closest = previous && Math.abs(previous.t - t) <= Math.abs(next.t - t) ? previous : next;
+    return Math.abs(closest.t - t) <= reachMs ? closest.sample : undefined;
   };
+  const heartRateReach = sensorReachMs(heartRate, HEART_RATE_REACH);
+  const powerReach = sensorReachMs(power, SENSOR_REACH);
+  const cadenceReach = sensorReachMs(cadence, SENSOR_REACH);
 
   const aligned = uniqueTimeline.map((t): MergedStreamPoint => {
-    const hr = nearest(heartRate, t);
-    const pwr = nearest(power, t);
-    const cad = nearest(cadence, t);
-    const spd = nearest(speed, t);
+    const hr = nearest(heartRate, t, heartRateReach);
+    const pwr = nearest(power, t, powerReach);
+    const cad = nearest(cadence, t, cadenceReach);
+    const spd = nearest(speed, t, SPEED_REACH_MS);
     const loc = nearest(route, t);
     return {
       t,
@@ -282,8 +311,11 @@ export function mergeWorkoutStreams(input: {
     const distanceAt = distanceFromSpeed(
       speed.map(({ t, sample }) => ({ t, mps: sample.mps })),
       input.pausedMs ?? 0,
+      input.durationMs ?? 0,
     );
-    for (const point of aligned) point.distanceMeters = distanceAt(point.t);
+    if (distanceAt) {
+      for (const point of aligned) point.distanceMeters = distanceAt(point.t);
+    }
   }
 
   return downsampleKeepLast(aligned, MAX_STREAM_SAMPLES);

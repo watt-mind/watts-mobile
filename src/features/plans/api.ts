@@ -1,5 +1,5 @@
 import { apiFetch } from '@/src/api/client';
-import { ApiError } from '@/src/api/errors';
+import { ApiError, httpStatus } from '@/src/api/errors';
 import { ymdToLocalEndOfDayIso, ymdToLocalStartOfDayIso, ymdToWireDate } from '@/src/lib/wireDate';
 
 import { pollUntilDone, type JobPollOptions } from './jobPoller';
@@ -35,6 +35,21 @@ class PlanJobError extends ApiError {
   constructor(message: string, body?: unknown) {
     super(message, 500, body);
     this.name = 'PlanJobError';
+  }
+}
+
+/** The server refused because the athlete's plans changed; its message is for the athlete. */
+export class PlanConflictError extends ApiError {
+  readonly userFacing = true;
+
+  constructor(message: string, body?: unknown) {
+    super(message, 409, body);
+    this.name = 'PlanConflictError';
+  }
+
+  /** The plan that got in the way; older servers leave it out. */
+  get newerPlanId(): string | undefined {
+    return (this.body as { data?: { newerPlanId?: string } } | undefined)?.data?.newerPlanId;
   }
 }
 
@@ -167,6 +182,12 @@ export async function initializePlan(input: PlanInitializeInput): Promise<PlanIn
   }
   if (!response.ok) {
     const body = await readErrorBody(response);
+    if (response.status === 409) {
+      throw new PlanConflictError(
+        t('A newer plan was created in the meantime, so this one was not saved.'),
+        body,
+      );
+    }
     throw new ApiError(
       errorMessage(body, `Failed to initialize plan (${response.status})`),
       response.status,
@@ -191,14 +212,48 @@ export async function fetchPlan(planId: string): Promise<PlanInitializeResult> {
   return { planId, plan };
 }
 
+/**
+ * The plan that got in the way of a new one: the one the server named, or, when it named none, the
+ * newest of the athlete's draft and active plan. Null when that plan is gone by now.
+ */
+export async function fetchNewerPlan(planId?: string): Promise<PlanInitializeResult | null> {
+  if (planId) {
+    try {
+      const named = await fetchPlan(planId);
+      return named.plan?.status === 'DRAFT' || named.plan?.status === 'ACTIVE' ? named : null;
+    } catch (err) {
+      if (httpStatus(err) !== 404) throw err;
+      return null;
+    }
+  }
+  const [draft, { plan: active }] = await Promise.all([fetchDraftPlan(), fetchActivePlan()]);
+  const isActiveNewer =
+    active && (!draft || (active.createdAt ?? '') > (draft.plan?.createdAt ?? ''));
+  return isActiveNewer ? { planId: active.id, plan: { id: active.id, status: 'ACTIVE' } } : draft;
+}
+
+function noLongerDraft(body?: unknown): PlanConflictError {
+  return new PlanConflictError(t('This plan was discarded or replaced in the meantime.'), body);
+}
+
+/** The draft under review as the server has it now; refused with a conflict when it is gone. */
+export async function refetchDraft(planId: string): Promise<PlanInitializeResult> {
+  try {
+    return await fetchPlan(planId);
+  } catch (err) {
+    throw httpStatus(err) === 404 ? noLongerDraft() : err;
+  }
+}
+
 async function requestWeekPreview(blockId: string, weekId: string): Promise<{ jobId?: string }> {
   const response = await apiFetch('/api/plans/generate-ai-week', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ blockId, weekId }),
+    body: JSON.stringify({ blockId, weekId, preview: true }),
   });
   if (!response.ok) {
     const body = await readErrorBody(response);
+    if (response.status === 409) throw noLongerDraft(body);
     throw new ApiError(
       errorMessage(body, `Failed to generate plan preview (${response.status})`),
       response.status,
@@ -230,12 +285,18 @@ function delay(ms: number, signal?: AbortSignal): Promise<void> {
   });
 }
 
+/** Older servers would generate live workouts for a plan that was activated in the meantime. */
+function assertDraft({ plan }: PlanInitializeResult): void {
+  if (plan?.status && plan.status !== 'DRAFT') throw noLongerDraft();
+}
+
 /** Generate the draft's first real training week and poll until its workouts are persisted. */
 export async function generateFirstWeekPreview(
   initialized: PlanInitializeResult,
   options: { timeoutMs?: number; pollMs?: number; signal?: AbortSignal } = {},
 ): Promise<PlannedWorkoutPreview[]> {
   throwIfAborted(options.signal);
+  assertDraft(initialized);
   const existing = extractFirstWeekPreview(initialized);
   if (existing.length > 0) return existing;
 
@@ -255,6 +316,7 @@ export async function generateFirstWeekPreview(
     await delay(pollMs, options.signal);
     const refreshed = await fetchPlan(initialized.planId);
     throwIfAborted(options.signal);
+    assertDraft(refreshed);
     const preview = extractFirstWeekPreview(refreshed);
     if (preview.length > 0) return preview;
     if (jobDone) throw new PlanJobError(planJobMessage('NO_WORKOUTS_GENERATED'));
@@ -270,6 +332,10 @@ export type PlanActivation = {
   jobId?: string;
   /** One job per block, in order; older servers leave it out. */
   jobIds?: string[];
+  /** Blocks whose job could not be started; older servers leave it out. */
+  failedBlockIds?: string[];
+  /** Which block each job is for; older servers leave it out. */
+  blockJobs?: { blockId: string; jobId: string }[];
 };
 
 export async function activatePlan(planId: string, startDate?: string): Promise<PlanActivation> {
@@ -280,6 +346,8 @@ export async function activatePlan(planId: string, startDate?: string): Promise<
   });
   if (!response.ok) {
     const body = await readErrorBody(response);
+    // A draft that a new one replaced is not there any more.
+    if (response.status === 409 || response.status === 404) throw noLongerDraft(body);
     throw new ApiError(
       errorMessage(body, `Failed to activate plan (${response.status})`),
       response.status,
@@ -526,10 +594,8 @@ export async function generateAiWeek(
   return result;
 }
 
-export async function generateTrainingBlock(
-  blockId: string,
-  options: JobPollOptions = {},
-): Promise<{ jobId?: string }> {
+/** Starts the generation of a block's workouts, without waiting for its end. */
+export async function startTrainingBlock(blockId: string): Promise<{ jobId?: string }> {
   const response = await apiFetch('/api/plans/generate-block', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
@@ -543,7 +609,14 @@ export async function generateTrainingBlock(
       body,
     );
   }
-  const result = (await response.json()) as { jobId?: string };
+  return (await response.json()) as { jobId?: string };
+}
+
+export async function generateTrainingBlock(
+  blockId: string,
+  options: JobPollOptions = {},
+): Promise<{ jobId?: string }> {
+  const result = await startTrainingBlock(blockId);
   if (result.jobId) await waitForPlanJob(result.jobId, options);
   return result;
 }
@@ -722,7 +795,7 @@ type PlanJobStatus = {
   status?: string;
   completed?: boolean;
   /** What the job returned: it can end normally without having done its work. */
-  output?: { success?: boolean; reason?: string } | null;
+  output?: { success?: boolean; reason?: string; stale?: boolean } | null;
 };
 
 export async function fetchPlanJobStatus(jobId: string): Promise<PlanJobStatus> {
@@ -765,4 +838,28 @@ async function isPlanJobDone(jobId: string): Promise<boolean> {
 /** Poll Trigger.dev plan jobs until terminal success (or throw on failure/timeout). */
 export async function waitForPlanJob(jobId: string, options: JobPollOptions = {}): Promise<void> {
   await pollUntilDone(async () => ({ done: await checkPlanJob(jobId) }), options);
+}
+
+/**
+ * Follow a job in the background to its end; a lost connection does not end the wait. 'unknown'
+ * when it can't be followed (any longer), or when a newer job took over its work.
+ */
+export async function followPlanJob(
+  jobId: string,
+  options: JobPollOptions = {},
+): Promise<'done' | 'failed' | 'unknown'> {
+  try {
+    await pollUntilDone(async () => {
+      try {
+        return { done: await checkPlanJob(jobId) };
+      } catch (err) {
+        if (err instanceof PlanJobError || (httpStatus(err) ?? 500) < 500) throw err;
+        return { done: false };
+      }
+    }, options);
+    return 'done';
+  } catch (err) {
+    if (!(err instanceof PlanJobError)) return 'unknown';
+    return (err.body as PlanJobStatus | undefined)?.output?.stale ? 'unknown' : 'failed';
+  }
 }

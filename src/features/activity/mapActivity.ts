@@ -431,15 +431,17 @@ export function mapPlanAdherence(raw: WorkoutSummaryApi): PlanAdherenceGlance | 
     typeof adherence.overallScore === 'number' && Number.isFinite(adherence.overallScore)
       ? Math.round(adherence.overallScore)
       : null;
-  const summary =
-    typeof adherence.summary === 'string' && adherence.summary.trim()
-      ? truncateDisplay(adherence.summary, ADHERENCE_SUMMARY_MAX)
-      : null;
-
   const status =
     typeof adherence.analysisStatus === 'string'
       ? adherence.analysisStatus.trim().toUpperCase()
       : '';
+  const isOverQuota = status === 'QUOTA_EXCEEDED';
+  // Over quota the server puts a notice of its own there.
+  const summary =
+    !isOverQuota && typeof adherence.summary === 'string' && adherence.summary.trim()
+      ? truncateDisplay(adherence.summary, ADHERENCE_SUMMARY_MAX)
+      : null;
+
   let phase: PlanAdherenceGlance['phase'] = 'unknown';
   let statusLabel: string | null = null;
   if (status === 'COMPLETED' || status === 'READY') {
@@ -447,7 +449,7 @@ export function mapPlanAdherence(raw: WorkoutSummaryApi): PlanAdherenceGlance | 
   } else if (status === 'PENDING' || status === 'PROCESSING' || status === 'NOT_STARTED') {
     phase = 'pending';
     statusLabel = t('Adherence analyzing…');
-  } else if (status === 'FAILED' || status === 'ERROR') {
+  } else if (status === 'FAILED' || status === 'ERROR' || isOverQuota) {
     phase = 'failed';
     statusLabel = t('Adherence unavailable');
   }
@@ -725,6 +727,7 @@ export function mapWorkoutListItem(raw: WorkoutListItemApi): ActivityListItem {
     hrLoad: raw.hrLoad ?? null,
     trimp: raw.trimp ?? null,
     plannedWorkoutId: raw.plannedWorkoutId ?? null,
+    plannedMatchDisabled: raw.plannedMatchDisabled ?? false,
     status: mapWorkoutStatus(raw),
     summaryPolyline: raw.summaryPolyline ?? null,
   };
@@ -749,7 +752,13 @@ function mapAnalysisPhase(status: string | null | undefined): AnalysisPhase {
       return 'failed';
     case 'QUOTA_EXCEEDED':
       return 'quota';
+    case 'OUTDATED':
+      return 'outdated';
+    case 'SKIPPED_EMPTY':
+      return 'no_data';
     case 'NOT_STARTED':
+    // Only automatic analyses leave such activities out.
+    case 'SKIPPED_UNSUPPORTED_TYPE':
     case '':
       return 'not_started';
     default:
@@ -769,6 +778,10 @@ function analysisStatusLabel(phase: AnalysisPhase): string {
       return t('Analysis quota exceeded');
     case 'not_started':
       return t('Not analyzed yet');
+    case 'outdated':
+      return t('The workout changed after this analysis. Analyze it again.');
+    case 'no_data':
+      return t('Not enough data to analyze');
     default:
       return t('Analysis status unknown');
   }
@@ -786,9 +799,20 @@ function stringList(value: unknown, max: number): string[] {
 }
 
 export function mapActivityAnalysis(raw: WorkoutSummaryApi): ActivityAnalysis {
-  const phase = isAnalysisStale(raw.aiAnalysisStatus, raw.updatedAt)
+  let phase = isAnalysisStale(raw.aiAnalysisStatus, raw.updatedAt)
     ? 'failed'
     : mapAnalysisPhase(raw.aiAnalysisStatus);
+  if (phase === 'ready' && raw.analysisOutdated) phase = 'outdated';
+  // The workout changed during its first analysis, whose result was dropped.
+  const hasResult = Boolean(raw.aiAnalysis || raw.aiAnalysisJson);
+  if (phase === 'outdated' && !hasResult) phase = 'not_started';
+  // Its text stays readable, but its scores and advice no longer count, even when the attempt to
+  // replace it failed.
+  const isOutdated = phase === 'outdated' || raw.analysisOutdated === true;
+  const statusLabel =
+    isOutdated && hasResult && (phase === 'failed' || phase === 'quota')
+      ? `${analysisStatusLabel(phase)} · ${analysisStatusLabel('outdated')}`
+      : analysisStatusLabel(phase);
   const scores: AnalysisScore[] = [];
   for (const entry of [
     scoreEntry('overall', t('Overall'), raw.overallScore),
@@ -797,7 +821,7 @@ export function mapActivityAnalysis(raw: WorkoutSummaryApi): ActivityAnalysis {
     scoreEntry('pacing', t('Pacing'), raw.pacingScore),
     scoreEntry('execution', t('Execution'), raw.executionScore),
   ]) {
-    if (entry) scores.push(entry);
+    if (entry && !isOutdated) scores.push(entry);
   }
 
   let executiveSummary: string | null = null;
@@ -831,7 +855,7 @@ export function mapActivityAnalysis(raw: WorkoutSummaryApi): ActivityAnalysis {
       }
     }
 
-    if (Array.isArray(body.recommendations)) {
+    if (!isOutdated && Array.isArray(body.recommendations)) {
       for (const row of body.recommendations) {
         if (!row || typeof row !== 'object') continue;
         const r = row as Record<string, unknown>;
@@ -851,7 +875,7 @@ export function mapActivityAnalysis(raw: WorkoutSummaryApi): ActivityAnalysis {
     weaknesses = stringList(body.weaknesses, ANALYSIS_BULLET_MAX);
 
     // Prefer top-level score columns; fill from JSON scores if missing.
-    if (scores.length === 0 && body.scores && typeof body.scores === 'object') {
+    if (!isOutdated && scores.length === 0 && body.scores && typeof body.scores === 'object') {
       const nested = body.scores as Record<string, unknown>;
       for (const entry of [
         scoreEntry('overall', t('Overall'), nested.overall),
@@ -889,7 +913,7 @@ export function mapActivityAnalysis(raw: WorkoutSummaryApi): ActivityAnalysis {
 
   return {
     phase,
-    statusLabel: analysisStatusLabel(phase),
+    statusLabel,
     scores,
     executiveSummary,
     sections,
@@ -924,9 +948,17 @@ export function mapWorkoutSummary(
   };
 }
 
-function completionStatusOf(raw: PlannedListItemApi): string | null {
+type Completion = Pick<PlannedListItemApi, 'completed' | 'completionStatus'>;
+
+function completionStatusOf(raw: Completion): string | null {
   const status = raw.completionStatus?.trim().toUpperCase();
   return status || (raw.completed ? 'COMPLETED' : null);
+}
+
+/** Done or skipped: nothing is left to train or to change. */
+export function isPlannedSettled(raw: Completion): boolean {
+  const status = completionStatusOf(raw);
+  return raw.completed === true || status === 'COMPLETED' || status === 'SKIPPED';
 }
 
 export function mapPlannedListItem(

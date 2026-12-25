@@ -1,11 +1,13 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { useLocalToday } from '@/src/hooks/useLocalToday';
+import { confirmSave, refreshQueries } from '@/src/query/refreshQueries';
 
 import {
   fetchTodayDailyCheckin,
   generateDailyCheckin,
   submitDailyCheckinAnswers,
+  type DailyCheckin,
 } from './dailyCheckinApi';
 
 export const DAILY_CHECKIN_QUERY_KEY = ['log', 'dailyCheckin', 'today'] as const;
@@ -27,7 +29,7 @@ export function useGenerateDailyCheckin() {
     // `day` tells the screen which day it already asked questions for.
     mutationFn: ({ force }: { force: boolean; day: string }) => generateDailyCheckin(force),
     onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: DAILY_CHECKIN_QUERY_KEY });
+      await refreshQueries(queryClient, DAILY_CHECKIN_QUERY_KEY);
     },
   });
 }
@@ -45,11 +47,13 @@ export function useSubmitDailyCheckin() {
       answers: Record<string, 'YES' | 'NO'>;
       userNotes?: string;
     }) => submitDailyCheckinAnswers(checkinId, answers, userNotes),
-    onSuccess: async () => {
-      await Promise.all([
-        queryClient.invalidateQueries({ queryKey: DAILY_CHECKIN_QUERY_KEY }),
-        queryClient.invalidateQueries({ queryKey: ['recovery-context'] }),
-      ]);
+    onSuccess: (saved) => {
+      void confirmSave(queryClient, [DAILY_CHECKIN_QUERY_KEY, ['recovery-context']], () =>
+        queryClient.setQueriesData<DailyCheckin | null>(
+          { queryKey: DAILY_CHECKIN_QUERY_KEY },
+          (cached) => (cached && cached.id === saved?.id ? { ...cached, ...saved } : cached),
+        ),
+      );
     },
   });
 }

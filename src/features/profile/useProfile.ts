@@ -1,5 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
+import { confirmSave } from '@/src/query/refreshQueries';
+
 import {
   fetchAiSettingsLite,
   fetchAthleteProfile,
@@ -13,6 +15,7 @@ import {
 import { mergeSavedProfile } from './mapProfile';
 import type {
   AthleteProfile,
+  AiSettingsLite,
   AiSettingsLitePatch,
   AthleteMetricsPatch,
   CoachIdentityProfilePatch,
@@ -34,11 +37,13 @@ export function usePatchAthleteMetrics() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (patch: AthleteMetricsPatch) => patchAthleteMetrics(patch),
-    onSuccess: async (profile) => {
-      queryClient.setQueryData<AthleteProfile>(ATHLETE_PROFILE_KEY, (cached) =>
-        mergeSavedProfile(cached, profile),
+    onSuccess: (profile) => {
+      // The thresholds of the default sport profile change with these.
+      void confirmSave(queryClient, [['profile']], () =>
+        queryClient.setQueryData<AthleteProfile>(ATHLETE_PROFILE_KEY, (cached) =>
+          mergeSavedProfile(cached, profile),
+        ),
       );
-      await queryClient.invalidateQueries({ queryKey: ATHLETE_PROFILE_KEY });
     },
   });
 }
@@ -47,16 +52,15 @@ export function usePatchUnitsLocale() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (patch: UnitsLocalePatch) => patchUnitsLocale(patch),
-    onSuccess: async (profile) => {
-      queryClient.setQueryData<AthleteProfile>(ATHLETE_PROFILE_KEY, (cached) =>
-        mergeSavedProfile(cached, profile),
+    onSuccess: (profile) => {
+      void confirmSave(
+        queryClient,
+        [ATHLETE_PROFILE_KEY, ['activity'], ['today'], ['nutrition']],
+        () =>
+          queryClient.setQueryData<AthleteProfile>(ATHLETE_PROFILE_KEY, (cached) =>
+            mergeSavedProfile(cached, profile),
+          ),
       );
-      await Promise.all([
-        queryClient.invalidateQueries({ queryKey: ATHLETE_PROFILE_KEY }),
-        queryClient.invalidateQueries({ queryKey: ['activity'] }),
-        queryClient.invalidateQueries({ queryKey: ['today'] }),
-        queryClient.invalidateQueries({ queryKey: ['nutrition'] }),
-      ]);
     },
   });
 }
@@ -65,11 +69,12 @@ export function usePatchCoachLanguage() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: patchCoachLanguage,
-    onSuccess: async (profile) => {
-      queryClient.setQueryData<AthleteProfile>(ATHLETE_PROFILE_KEY, (cached) =>
-        mergeSavedProfile(cached, profile),
+    onSuccess: (profile) => {
+      void confirmSave(queryClient, [ATHLETE_PROFILE_KEY], () =>
+        queryClient.setQueryData<AthleteProfile>(ATHLETE_PROFILE_KEY, (cached) =>
+          mergeSavedProfile(cached, profile),
+        ),
       );
-      await queryClient.invalidateQueries({ queryKey: ATHLETE_PROFILE_KEY });
     },
   });
 }
@@ -90,6 +95,7 @@ export function useAiSettingsLiteQuery(enabled = true) {
   });
 }
 
+/** `aiError` is set when the profile was saved and the AI settings after it were not. */
 export function usePatchCoachIdentity() {
   const queryClient = useQueryClient();
   return useMutation({
@@ -97,25 +103,22 @@ export function usePatchCoachIdentity() {
       profile: CoachIdentityProfilePatch;
       ai?: AiSettingsLitePatch;
       aiAvailable: boolean;
-    }) => {
+    }): Promise<{ profile: AthleteProfile; ai?: AiSettingsLite; aiError?: unknown }> => {
       const profile = await patchCoachIdentityProfile(input.profile);
-      let ai = null;
-      if (input.aiAvailable && input.ai && Object.keys(input.ai).length > 0) {
-        ai = await patchAiSettingsLite(input.ai);
+      if (!input.aiAvailable || !input.ai || Object.keys(input.ai).length === 0) return { profile };
+      try {
+        return { profile, ai: await patchAiSettingsLite(input.ai) };
+      } catch (aiError) {
+        return { profile, aiError };
       }
-      return { profile, ai };
     },
-    onSuccess: async ({ profile, ai }, input) => {
-      queryClient.setQueryData<AthleteProfile>(ATHLETE_PROFILE_KEY, (cached) =>
-        mergeSavedProfile(cached, profile, input.profile),
-      );
-      if (ai) {
-        queryClient.setQueryData(AI_SETTINGS_LITE_KEY, ai);
-      }
-      await Promise.all([
-        queryClient.invalidateQueries({ queryKey: ATHLETE_PROFILE_KEY }),
-        queryClient.invalidateQueries({ queryKey: AI_SETTINGS_LITE_KEY }),
-      ]);
+    onSuccess: ({ profile, ai }, input) => {
+      void confirmSave(queryClient, [ATHLETE_PROFILE_KEY, AI_SETTINGS_LITE_KEY], () => {
+        queryClient.setQueryData<AthleteProfile>(ATHLETE_PROFILE_KEY, (cached) =>
+          mergeSavedProfile(cached, profile, input.profile),
+        );
+        if (ai) queryClient.setQueryData(AI_SETTINGS_LITE_KEY, ai);
+      });
     },
   });
 }

@@ -2,6 +2,7 @@ import { onlineManager, useMutation, useQuery, useQueryClient } from '@tanstack/
 
 import { isReachabilityError } from '@/src/api/errors';
 import { useLocalToday } from '@/src/hooks/useLocalToday';
+import { confirmSave } from '@/src/query/refreshQueries';
 
 import { fetchTodayWellness, saveWellnessCheckin } from './api';
 import {
@@ -72,15 +73,19 @@ export function useSaveWellnessCheckin() {
         return { queuedOffline: false };
       });
     },
-    onSuccess: async (result, payload) => {
-      if (result.queuedOffline) {
-        // Show the queued values, or a later edit is compared with the old ones and lost.
+    onSuccess: (result, payload) => {
+      // Show the new values, or a later edit is compared with the old ones and lost.
+      const showSaved = () =>
         queryClient.setQueryData<WellnessDay | null>(
           [...TODAY_WELLNESS_KEY, payload.date],
           (saved) => ({ ...(saved ?? emptyWellnessDay(payload.date)), ...payload }),
         );
+      if (result.queuedOffline) {
+        // The server doesn't have them yet, so there is nothing to read again.
+        void queryClient.cancelQueries({ queryKey: TODAY_WELLNESS_KEY });
+        showSaved();
       } else {
-        await queryClient.invalidateQueries({ queryKey: TODAY_WELLNESS_KEY });
+        void confirmSave(queryClient, [TODAY_WELLNESS_KEY], showSaved);
       }
     },
   });

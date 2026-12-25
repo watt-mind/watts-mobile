@@ -34,7 +34,15 @@ import {
   type AwaitedTurn,
 } from './chatTurns';
 import { coachChatFetch, resolveChatMessagesApiUrl } from './coachFetch';
-import { feedbackOnSendStart } from './composerState';
+import {
+  EMPTY_COMPOSER,
+  feedbackOnSendStart,
+  noteFailure,
+  returnToComposer,
+  dropFailures,
+  type Composer,
+  type FailedSend,
+} from './composerState';
 import {
   answeredApprovalIds,
   applyAssistantTextDelta,
@@ -43,6 +51,7 @@ import {
   hydrateCoachMessages,
   isActiveTurnStatus,
   isTerminalTurnStatus,
+  markFailedApprovals,
   mergeLoadedMessages,
   messageText,
   displayMessageText,
@@ -56,16 +65,23 @@ import {
   shouldApplyMessageLoad,
   type MessageLoadRequest,
 } from './messageLoadCoalesce';
-import { createOutgoingMessage, hasSameAttachments, isSameMessage } from './outgoingMessage';
+import { createOutgoingMessage, isSameDiscussion, isSameMessage } from './outgoingMessage';
 import { buildCoachSeedContext, buildSessionCoachSeedContext, withSeedPrefix } from './seedContext';
 import type { SessionDiscussContext } from './sessionDiscussStore';
 import { decideSessionOpen, findRoomById } from './sessionPolicy';
 import { shouldApplyStreamCallback } from './streamGeneration';
 import { classifyApprovalFailure, isQuotaRefusal } from './toolApproval';
-import { findRecoverableTurn } from './turnFailure';
 import {
+  findFailedApprovals,
+  findRecoverableTurn,
+  uncertainChangeMessage,
+  unfinishedAnswerMessage,
+} from './turnFailure';
+import {
+  AWAIT_TURN_HARD_LIMIT_MS,
   AWAIT_TURN_LIMIT_MS,
   countAssistantMessages,
+  pollDelayMs,
   shouldPollTurn,
   shouldStopTurnPolling,
 } from './turnPolling';
@@ -78,7 +94,6 @@ import type {
 } from './types';
 import { t } from '@/src/i18n';
 
-const POLL_INTERVAL_MS = 1500;
 const POLL_GRACE_MS = 15000;
 const WS_PING_MS = 30000;
 
@@ -88,8 +103,6 @@ const lostApprovalMessage = () =>
 export type UseCoachChatOptions = {
   targetRoomId?: string | null;
 };
-
-type FailedDiscussion = { prompt: string; session: SessionDiscussContext | null };
 
 type UseCoachChatResult = {
   roomId: string | null;
@@ -134,7 +147,11 @@ type UseCoachChatResult = {
    */
   startDiscussion: (prompt: string, session: SessionDiscussContext | null) => Promise<void>;
   /** A discussion that did not go out, to be started again. */
-  failedDiscussion: FailedDiscussion | null;
+  failedDiscussion: { prompt: string; session: SessionDiscussContext | null } | null;
+  /** Messages that did not go out and that the composer has no room for. */
+  unsentMessages: FailedSend[];
+  retryUnsent: (message: FailedSend) => Promise<void>;
+  removeUnsent: (id: string) => void;
   refreshRooms: () => Promise<void>;
   attachFromLibrary: () => Promise<void>;
   attachFromCamera: () => Promise<void>;
@@ -156,15 +173,14 @@ export function useCoachChat(options: UseCoachChatOptions = {}): UseCoachChatRes
   const [rooms, setRooms] = useState<ChatRoomSummary[]>([]);
   const [roomsLoading, setRoomsLoading] = useState(false);
   const [roomListOpen, setRoomListOpen] = useState(false);
-  const [input, setInput] = useState('');
-  const [pendingAttachments, setPendingAttachments] = useState<PendingAttachment[]>([]);
+  const [composer, setComposer] = useState(EMPTY_COMPOSER);
+  const { input, attachments: pendingAttachments } = composer;
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [sendError, setSendError] = useState<string | null>(null);
   const [sendQuota, setSendQuota] = useState<QuotaInfo | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [awaitedTurn, setAwaitedTurn] = useState<AwaitedTurn | null>(null);
-  const [failedDiscussion, setFailedDiscussion] = useState<FailedDiscussion | null>(null);
   /** The answers to approvals in the history. They have no bubble, but turns of their own. */
   const [approvalAnswers, setApprovalAnswers] = useState<StoredChatMessage[]>([]);
   const [isRealtimeConnected, setIsRealtimeConnected] = useState(false);
@@ -185,10 +201,9 @@ export function useCoachChat(options: UseCoachChatOptions = {}): UseCoachChatRes
   const [outgoing] = useState(() =>
     createOutgoingMessage(coachChatFetch as unknown as typeof globalThis.fetch),
   );
-  /** The last message whose request failed, until the history shows that it arrived. */
-  const failedSend = useRef<
-    (NonNullable<ReturnType<typeof outgoing.take>> & { error: string | null }) | null
-  >(null);
+  const composerRef = useRef(composer);
+  /** What was not sent, by chat. The open one is in `composer`. Ends with the session. */
+  const drafts = useRef(new Map<string, Composer>());
   const activeRef = useRef(true);
   const seedUsedRef = useRef(false);
   const wsRef = useRef<WebSocket | null>(null);
@@ -197,7 +212,7 @@ export function useCoachChat(options: UseCoachChatOptions = {}): UseCoachChatRes
   const wsConnectTimeout = useRef<ReturnType<typeof setTimeout> | null>(null);
   /** Consecutive failed connect attempts; reset the moment auth succeeds. */
   const wsFailureCount = useRef(0);
-  const pollTimer = useRef<ReturnType<typeof setInterval> | null>(null);
+  const pollTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const pollGraceUntil = useRef(0);
   // Assistant-message count captured when the grace window was armed. A reply
   // has landed only when the live count exceeds it — "the thread contains an
@@ -213,6 +228,8 @@ export function useCoachChat(options: UseCoachChatOptions = {}): UseCoachChatRes
   const roomGeneration = useRef(0);
   /** Room generation with a send under way, so a second tap can't start another. */
   const sendLock = useRef<number | null>(null);
+  /** The same for a discussion whose chat is being created. */
+  const discussionLock = useRef<number | null>(null);
   const [preparingSend, setPreparingSend] = useState(false);
   const sendGeneration = useRef(0);
   const setMessagesRef = useRef<(messages: CoachUIMessage[]) => void>(() => {});
@@ -233,13 +250,29 @@ export function useCoachChat(options: UseCoachChatOptions = {}): UseCoachChatRes
     roomIdRef.current = roomId;
   }, [roomId]);
 
+  /** Set on the ref too: a chat can be left or settled before the next render. */
+  const updateComposer = useCallback((change: (current: Composer) => Composer) => {
+    composerRef.current = change(composerRef.current);
+    setComposer(composerRef.current);
+  }, []);
+  /** A change by the athlete. From then on, the composer is theirs. */
+  const editComposer = useCallback(
+    (change: (current: Composer) => Partial<Composer>) =>
+      updateComposer((current) => ({ ...current, ...change(current), restorableId: null })),
+    [updateComposer],
+  );
+  const setInput = useCallback(
+    (value: string) => editComposer(() => ({ input: value })),
+    [editComposer],
+  );
+
   /**
    * Set on the ref and the state together: `send()` calls `restartTurnPolling()` in the same
    * tick, before a render could sync the ref (CW-488).
    */
   const setAwaitingTurn = useCallback((turn: AwaitedTurn | null) => {
     awaitedTurnRef.current = turn;
-    awaitingSince.current = Date.now();
+    if (turn) awaitingSince.current = Date.now();
     setAwaitedTurn(turn);
   }, []);
 
@@ -256,7 +289,10 @@ export function useCoachChat(options: UseCoachChatOptions = {}): UseCoachChatRes
   const needsServer = useCallback(
     () =>
       isAwaitingTurnStart() ||
-      [...unconfirmedApprovals.current.values()].some((lost) => lost.roomId === roomIdRef.current),
+      (Date.now() - awaitingSince.current <= AWAIT_TURN_HARD_LIMIT_MS &&
+        [...unconfirmedApprovals.current.values()].some(
+          (lost) => lost.roomId === roomIdRef.current,
+        )),
     [isAwaitingTurnStart],
   );
   const updateApprovalAnswers = useCallback((rows: StoredChatMessage[]) => {
@@ -324,6 +360,18 @@ export function useCoachChat(options: UseCoachChatOptions = {}): UseCoachChatRes
     [apiUrl, outgoing],
   );
 
+  const returnMessage = useCallback(
+    (failed: FailedSend) => {
+      // It must not stay in the chat as sent.
+      const kept = messagesRef.current.filter((message) => message.id !== failed.id);
+      messagesRef.current = kept;
+      setMessagesRef.current(kept);
+      if (failed.seeded) setSeedUsed(false);
+      updateComposer((current) => returnToComposer(current, failed));
+    },
+    [updateComposer],
+  );
+
   const handleSendFailure = useCallback(
     (err: unknown) => {
       const quota = parseQuotaError(err, 'COACH_CHAT');
@@ -335,27 +383,18 @@ export function useCoachChat(options: UseCoachChatOptions = {}): UseCoachChatRes
         setAwaitingTurn(null);
         return;
       }
-      failedSend.current = { ...failed, error: sendFailure };
+      const failure = { ...failed, error: sendFailure, isAside: false };
+      updateComposer((current) => noteFailure(current, failure));
       // The server has it: the answer comes with the history, only its stream broke off.
       if (failed.accepted && !quota) return;
       setAwaitingTurn(null);
       if (failed.accepted) return;
 
-      // Back where it came from, so it must not stay in the chat as sent.
-      const kept = messagesRef.current.filter((message) => message.id !== failed.id);
-      messagesRef.current = kept;
-      setMessagesRef.current(kept);
-      if (failed.seeded) setSeedUsed(false);
-      if (failed.discussion) {
-        setFailedDiscussion({ prompt: failed.text, session: failed.discussion.session });
-      } else {
-        setInput((current) => current || failed.text);
-        setPendingAttachments((current) => (current.length > 0 ? current : failed.attachments));
-      }
-      // It may have arrived all the same. The history tells, see `settleFailedSend`.
+      returnMessage(failure);
+      // It may have arrived all the same. The history tells, see `settleFailedSends`.
       if (!quota) restartTurnPollingRef.current({ forceForMs: POLL_GRACE_MS });
     },
-    [outgoing, setAwaitingTurn],
+    [outgoing, returnMessage, setAwaitingTurn, updateComposer],
   );
 
   const { messages, setMessages, sendMessage, stop, status, clearError } = useChat<CoachUIMessage>({
@@ -400,27 +439,58 @@ export function useCoachChat(options: UseCoachChatOptions = {}): UseCoachChatRes
 
   const stopTurnPolling = useCallback(() => {
     if (pollTimer.current) {
-      clearInterval(pollTimer.current);
+      clearTimeout(pollTimer.current);
       pollTimer.current = null;
     }
   }, []);
 
-  /** Takes back the error and the draft of a message that the server has after all. */
-  const settleFailedSend = useCallback((rows: StoredChatMessage[]) => {
-    const failed = failedSend.current;
-    if (!failed || !rows.some((row) => row.id === failed.id)) return;
-    failedSend.current = null;
-    setSendError((current) => (current === failed.error ? null : current));
-    if (failed.accepted) return;
-    if (failed.discussion) {
-      setFailedDiscussion(null);
+  /** Ends the wait for a turn that never showed up. */
+  const giveUpWaiting = useCallback(() => {
+    const awaited = awaitedTurnRef.current;
+    setAwaitingTurn(null);
+    if (sendLock.current !== null) void stop();
+    // Older servers can keep a message without naming its turn. Only a loaded message has a date.
+    const isDelivered =
+      messagesRef.current.some((row) => row.id === awaited?.messageId && row.createdAt) ||
+      (awaited?.approvalId !== undefined &&
+        answeredApprovalIds(approvalAnswersRef.current).includes(awaited.approvalId));
+    if (isDelivered) return;
+    if (awaited?.approvalId) {
+      // The history can still tell, which ends the warning.
+      if (roomIdRef.current && !unconfirmedApprovals.current.has(awaited.approvalId)) {
+        unconfirmedApprovals.current.set(awaited.approvalId, {
+          roomId: roomIdRef.current,
+          lostAt: Date.now(),
+        });
+      }
+      setSendError(uncertainChangeMessage());
       return;
     }
-    setInput((current) => (current === failed.text ? '' : current));
-    setPendingAttachments((current) =>
-      hasSameAttachments(current, failed.attachments) ? [] : current,
-    );
-  }, []);
+    const error = unfinishedAnswerMessage();
+    setSendError(error);
+    const sent =
+      composerRef.current.failures.find((item) => item.id === awaited?.messageId) ??
+      outgoing.take();
+    if (!sent || sent.id !== awaited?.messageId) return;
+    // Not counted as accepted, so that it goes out again with the same id.
+    returnMessage({ ...sent, accepted: false, error, isAside: false });
+    restartTurnPollingRef.current({ forceForMs: POLL_GRACE_MS });
+  }, [outgoing, returnMessage, setAwaitingTurn, stop]);
+
+  /** Takes back the errors and the drafts of messages that the server has after all. */
+  const settleFailedSends = useCallback(
+    (rows: StoredChatMessage[]) => {
+      const arrived = composerRef.current.failures.filter((failed) =>
+        rows.some((row) => row.id === failed.id),
+      );
+      if (arrived.length === 0) return;
+      setSendError((current) =>
+        arrived.some((failed) => failed.error === current) ? null : current,
+      );
+      updateComposer((current) => dropFailures(current, arrived));
+    },
+    [updateComposer],
+  );
 
   /**
    * Approvals whose reply was lost, against a history that was requested at `requestedAt`. The
@@ -432,20 +502,26 @@ export function useCoachChat(options: UseCoachChatOptions = {}): UseCoachChatRes
       const answered = answeredApprovalIds(rows);
       const pending = loaded.flatMap(extractPendingApprovals).map((item) => item.toolCallId);
       const checking = lostApprovalMessage();
+      const isOpen = (error: string | null) =>
+        error === checking || error === uncertainChangeMessage();
       for (const [approvalId, lost] of unconfirmedApprovals.current) {
         if (lost.roomId !== id) continue;
         if (answered.includes(approvalId)) {
           unconfirmedApprovals.current.delete(approvalId);
-          setSendError((current) => (current === checking ? null : current));
-        } else if (requestedAt - lost.lostAt > AWAIT_TURN_LIMIT_MS) {
+          setSendError((current) => (isOpen(current) ? null : current));
+        } else if (
+          !approvalInFlight.current.has(approvalId) &&
+          requestedAt - lost.lostAt > AWAIT_TURN_LIMIT_MS
+        ) {
           unconfirmedApprovals.current.delete(approvalId);
           if (!pending.includes(approvalId)) continue;
           setSubmittedApprovalIds((prev) => prev.filter((item) => item !== approvalId));
-          setSendError((current) => (current === checking ? t('Tool approval failed') : current));
+          if (awaitedTurnRef.current?.approvalId === approvalId) setAwaitingTurn(null);
+          setSendError((current) => (isOpen(current) ? t('Tool approval failed') : current));
         }
       }
     },
-    [],
+    [setAwaitingTurn],
   );
 
   /** Resolves to true once this call has put the server's messages on the screen. */
@@ -497,7 +573,7 @@ export function useCoachChat(options: UseCoachChatOptions = {}): UseCoachChatRes
         messagesRef.current = merged;
         setMessagesRef.current(merged);
         updateApprovalAnswers(loaded.filter((row) => row.role === 'tool'));
-        settleFailedSend(loaded);
+        settleFailedSends(loaded);
         settleApprovals(targetId, loaded, transformed, requestedAt);
         if (transformed.length > 0) {
           setSeedUsed(true);
@@ -548,7 +624,7 @@ export function useCoachChat(options: UseCoachChatOptions = {}): UseCoachChatRes
         }
       }
     },
-    [queryClient, settleApprovals, settleFailedSend, updateApprovalAnswers],
+    [queryClient, settleApprovals, settleFailedSends, updateApprovalAnswers],
   );
 
   useEffect(() => {
@@ -585,7 +661,7 @@ export function useCoachChat(options: UseCoachChatOptions = {}): UseCoachChatRes
 
       setUsingPollFallback(!isRealtimeConnectedRef.current);
 
-      pollTimer.current = setInterval(async () => {
+      const poll = async (timer: ReturnType<typeof setTimeout>) => {
         if (!activeRef.current || !roomIdRef.current) {
           stopTurnPolling();
           return;
@@ -599,9 +675,10 @@ export function useCoachChat(options: UseCoachChatOptions = {}): UseCoachChatRes
         const roomState = await fetchRoomState(currentId).catch(() => null);
         const serverIsIdle = roomState !== null && !isActiveTurnStatus(roomState.activeTurnStatus);
         const activeIds = new Set(activeBefore.map((turn) => turn.turnId));
-        const isUnsettled = () => needsServer() || failedSend.current !== null;
+        const isUnsettled = () => needsServer() || composerRef.current.failures.length > 0;
+        let isLoaded = false;
         if (!serverIsIdle || isUnsettled() || activeTurns(readCurrentTurns()).length > 0) {
-          const isLoaded = await loadMessagesRef.current(currentId, { silent: true });
+          isLoaded = await loadMessagesRef.current(currentId, { silent: true });
           if (serverIsIdle && isLoaded && roomGeneration.current === generation) {
             const stale = activeTurns(readCurrentTurns()).filter((turn) =>
               activeIds.has(turn.turnId),
@@ -611,7 +688,16 @@ export function useCoachChat(options: UseCoachChatOptions = {}): UseCoachChatRes
               setMessagesRef.current(messagesRef.current);
               updateApprovalAnswers(dropStaleStatus(approvalAnswersRef.current, stale));
             }
-            if (Date.now() - awaitingSince.current > AWAIT_TURN_LIMIT_MS) setAwaitingTurn(null);
+          }
+        }
+        if (roomGeneration.current === generation && isAwaitingTurnStart()) {
+          const waitedMs = Date.now() - awaitingSince.current;
+          const isInFlight =
+            sendLock.current !== null ||
+            approvalInFlight.current.has(awaitedTurnRef.current?.approvalId ?? '');
+          const isMissing = serverIsIdle && isLoaded && !isInFlight;
+          if (waitedMs > (isMissing ? AWAIT_TURN_LIMIT_MS : AWAIT_TURN_HARD_LIMIT_MS)) {
+            giveUpWaiting();
           }
         }
 
@@ -628,10 +714,26 @@ export function useCoachChat(options: UseCoachChatOptions = {}): UseCoachChatRes
         ) {
           stopTurnPolling();
           setUsingPollFallback(false);
+        } else if (pollTimer.current === timer) {
+          // A load that got through has started the next one already.
+          schedule(roomState !== null || isLoaded);
         }
-      }, POLL_INTERVAL_MS);
+      };
+      const schedule = (isServerReachable: boolean) => {
+        const waitedMs = needsServer() ? Date.now() - awaitingSince.current : 0;
+        const timer = setTimeout(() => void poll(timer), pollDelayMs(waitedMs, isServerReachable));
+        pollTimer.current = timer;
+      };
+      schedule(true);
     },
-    [needsServer, readCurrentTurns, setAwaitingTurn, stopTurnPolling, updateApprovalAnswers],
+    [
+      giveUpWaiting,
+      isAwaitingTurnStart,
+      needsServer,
+      readCurrentTurns,
+      stopTurnPolling,
+      updateApprovalAnswers,
+    ],
   );
 
   const cleanupWebSocket = useCallback(() => {
@@ -860,8 +962,33 @@ export function useCoachChat(options: UseCoachChatOptions = {}): UseCoachChatRes
     connectWebSocketRef.current = connectWebSocket;
   }, [restartTurnPolling, connectWebSocket]);
 
+  const keepDraft = useCallback(
+    (id: string) => {
+      // A message on its way is cut off by the change of the chat and may not have arrived.
+      const cutOff = outgoing.take();
+      const kept =
+        cutOff && !cutOff.accepted
+          ? returnToComposer(composerRef.current, { ...cutOff, error: null, isAside: false })
+          : composerRef.current;
+      const failures = kept.failures.filter((failed) => !failed.accepted);
+      if (kept.input || kept.attachments.length > 0 || failures.length > 0) {
+        drafts.current.set(id, {
+          ...kept,
+          attachments: kept.attachments.map((item) => ({ ...item, uploading: false })),
+          failures,
+        });
+      } else {
+        drafts.current.delete(id);
+      }
+    },
+    [outgoing],
+  );
+
   const applyActiveRoom = useCallback(
     async (room: ChatRoomSummary, options?: { clearMessages?: boolean }) => {
+      if (roomIdRef.current) keepDraft(roomIdRef.current);
+      const draft = drafts.current.get(room.roomId) ?? EMPTY_COMPOSER;
+      drafts.current.delete(room.roomId);
       // Stop any in-flight reply stream for the room we're leaving — otherwise
       // its late text-delta/onFinish/onError callbacks can keep writing into
       // the new room's messages, and the turn poll can never stop while
@@ -872,9 +999,9 @@ export function useCoachChat(options: UseCoachChatOptions = {}): UseCoachChatRes
       pollGraceUntil.current = 0;
       assistantBaseline.current = 0;
       setAwaitingTurn(null);
+      awaitingSince.current = Date.now();
       updateApprovalAnswers([]);
-      failedSend.current = null;
-      setFailedDiscussion(null);
+      updateComposer(() => draft);
       clearError();
 
       setRoomId(room.roomId);
@@ -888,10 +1015,8 @@ export function useCoachChat(options: UseCoachChatOptions = {}): UseCoachChatRes
       loadGeneration.current += 1;
       setSeedUsed(false);
       seedUsedRef.current = false;
-      setPendingAttachments([]);
-      setSendError(null);
+      setSendError(draft.failures.filter((failed) => failed.error).at(-1)?.error ?? null);
       setSendQuota(null);
-      setInput('');
       if (options?.clearMessages !== false) {
         // Update the ref synchronously too — setMessages/messagesRef sync
         // otherwise happens via a render-driven effect, leaving a brief window
@@ -900,9 +1025,23 @@ export function useCoachChat(options: UseCoachChatOptions = {}): UseCoachChatRes
         messagesRef.current = [];
         setMessagesRef.current([]);
       }
+      const generation = roomGeneration.current;
       await loadMessages(room.roomId);
+      // They may still arrive, see `settleFailedSends`.
+      if (composerRef.current.failures.length > 0 && roomGeneration.current === generation) {
+        restartTurnPollingRef.current({ forceForMs: POLL_GRACE_MS });
+      }
     },
-    [clearError, loadMessages, setAwaitingTurn, stop, stopTurnPolling, updateApprovalAnswers],
+    [
+      clearError,
+      keepDraft,
+      loadMessages,
+      setAwaitingTurn,
+      stop,
+      stopTurnPolling,
+      updateApprovalAnswers,
+      updateComposer,
+    ],
   );
 
   const refreshRooms = useCallback(async () => {
@@ -926,7 +1065,6 @@ export function useCoachChat(options: UseCoachChatOptions = {}): UseCoachChatRes
       // `visible` while the owner re-renders mid-transition can orphan an empty,
       // undismissable sheet over the app (issue 060).
       setRoomListOpen(false);
-      // Opening it again would clear the composer.
       if (nextRoomId === roomIdRef.current) return;
       const room = rooms.find((item) => item.roomId === nextRoomId);
       if (!room) {
@@ -956,7 +1094,7 @@ export function useCoachChat(options: UseCoachChatOptions = {}): UseCoachChatRes
     [applyActiveRoom, rooms],
   );
 
-  const createRoom = useCallback(async () => {
+  const openNewRoom = useCallback(async () => {
     // Close the sheet before async work — see selectRoom / issue 060.
     setRoomListOpen(false);
     setSendError(null);
@@ -965,16 +1103,17 @@ export function useCoachChat(options: UseCoachChatOptions = {}): UseCoachChatRes
       const created = await createChatRoom();
       setRooms((prev) => [created, ...prev.filter((r) => r.roomId !== created.roomId)]);
       // The athlete opened another chat meanwhile, so this one only joins the list.
-      if (roomGeneration.current !== generation) return created.roomId;
+      if (roomGeneration.current !== generation) return { roomId: created.roomId, error: null };
       await applyActiveRoom(created);
       setNotice(null);
-      return created.roomId;
+      return { roomId: created.roomId, error: null };
     } catch (err) {
-      if (roomGeneration.current !== generation) return null;
-      setSendError(friendlyError(err, t('Failed to create chat')));
-      return null;
+      const error = friendlyError(err, t('Failed to create chat'));
+      if (roomGeneration.current === generation) setSendError(error);
+      return { roomId: null, error };
     }
   }, [applyActiveRoom]);
+  const createRoom = useCallback(async () => (await openNewRoom()).roomId, [openNewRoom]);
 
   useEffect(() => {
     let cancelled = false;
@@ -1078,8 +1217,9 @@ export function useCoachChat(options: UseCoachChatOptions = {}): UseCoachChatRes
     const next = [...pendingAttachments];
     const generation = roomGeneration.current;
     const publish = () => {
-      // The room changed: its composer was cleared, and these belong to the old one.
-      if (roomGeneration.current === generation) setPendingAttachments([...next]);
+      // The room changed: these belong to the old one.
+      if (roomGeneration.current !== generation) return;
+      updateComposer((current) => ({ ...current, attachments: [...next] }));
     };
     for (let i = 0; i < next.length; i += 1) {
       const item = next[i];
@@ -1112,21 +1252,24 @@ export function useCoachChat(options: UseCoachChatOptions = {}): UseCoachChatRes
       if (roomGeneration.current !== generation) break;
     }
     return next;
-  }, [pendingAttachments]);
+  }, [pendingAttachments, updateComposer]);
 
   const sendTurn = useCallback(
     async (
       rawText?: string,
       /** A prompt of the app: it goes out alone and leaves the draft in the composer. */
       discussion?: { session: SessionDiscussContext | null },
+      /** Goes out again as it was, also without the draft. */
+      unsent?: FailedSend,
     ) => {
-      const text = (rawText ?? input).trim();
+      const isFromComposer = !discussion && !unsent;
+      const text = unsent?.text ?? (rawText ?? input).trim();
       if (!roomIdRef.current || !apiUrl) return;
       if (isReadOnlyRef.current) {
         setSendError(t('This chat is read-only. Start a new chat to continue.'));
         return;
       }
-      if (!text && (discussion || pendingAttachments.length === 0)) return;
+      if (!text && !unsent && (discussion || pendingAttachments.length === 0)) return;
       // Checked on a ref: a second tap arrives before `sending` can re-render the button.
       const generation = roomGeneration.current;
       if (sendLock.current === generation) return;
@@ -1140,10 +1283,10 @@ export function useCoachChat(options: UseCoachChatOptions = {}): UseCoachChatRes
       setSendQuota(freshFeedback.sendQuota);
       clearError();
 
-      let uploaded: PendingAttachment[] = [];
+      let uploaded = unsent?.attachments ?? [];
       try {
         setPreparingSend(true);
-        if (!discussion) uploaded = await ensureAttachmentsUploaded();
+        if (isFromComposer) uploaded = await ensureAttachmentsUploaded();
       } catch (err) {
         releaseLock();
         if (roomGeneration.current === generation) {
@@ -1189,15 +1332,28 @@ export function useCoachChat(options: UseCoachChatOptions = {}): UseCoachChatRes
         });
       }
 
-      if (!discussion) {
-        setInput('');
-        setPendingAttachments([]);
-      }
       const next = { text, attachments: uploaded, discussion: discussion ?? null };
-      const failed = failedSend.current;
-      const messageId = failed && isSameMessage(failed, next) ? failed.id : generateId();
-      failedSend.current = null;
-      setFailedDiscussion(null);
+      const messageId =
+        unsent?.id ??
+        composerRef.current.failures.find((failed) => isSameMessage(failed, next))?.id ??
+        generateId();
+      if (discussion) {
+        // From here on, it belongs to this chat alone, whichever offered to start it again.
+        for (const [id, draft] of drafts.current) {
+          const failures = draft.failures.filter((failed) => !isSameDiscussion(failed, next));
+          drafts.current.set(id, { ...draft, failures });
+        }
+      }
+      updateComposer((current) => {
+        const others = current.failures.filter((failed) => failed.id !== messageId);
+        if (unsent) return { ...current, failures: others };
+        if (discussion) {
+          const failures = others.filter((failed) => !failed.discussion);
+          return { ...current, failures };
+        }
+        const failures = others.filter((failed) => failed.isAside);
+        return { ...EMPTY_COMPOSER, failures, restorableId: messageId };
+      });
       setAwaitingTurn({ messageId });
       // Tag this stream with the room generation live right now, so a late
       // onFinish/onError firing after a room switch can recognize itself as
@@ -1231,56 +1387,96 @@ export function useCoachChat(options: UseCoachChatOptions = {}): UseCoachChatRes
       sendMessage,
       setAwaitingTurn,
       outgoing,
+      updateComposer,
     ],
   );
 
   const send = useCallback((text?: string) => sendTurn(text), [sendTurn]);
+  const retryUnsent = useCallback(
+    (message: FailedSend) => sendTurn(undefined, undefined, message),
+    [sendTurn],
+  );
+  const removeUnsent = useCallback(
+    (id: string) => {
+      const removed = composerRef.current.failures.find((failed) => failed.id === id);
+      if (!removed) return;
+      setSendError((current) => (current === removed.error ? null : current));
+      updateComposer((current) => dropFailures(current, [removed]));
+    },
+    [updateComposer],
+  );
+  const unsentMessages = useMemo(
+    () => composer.failures.filter((failed) => failed.isAside),
+    [composer.failures],
+  );
+  const failedDiscussion = useMemo(() => {
+    const failed = composer.failures.find((item) => item.discussion && !item.accepted);
+    return failed ? { prompt: failed.text, session: failed.discussion?.session ?? null } : null;
+  }, [composer.failures]);
 
   const startDiscussion = useCallback(
     async (prompt: string, session: SessionDiscussContext | null) => {
       if (messagesRef.current.length > 0 || isReadOnlyRef.current) {
         const generation = roomGeneration.current;
-        const created = await createRoom();
-        if (!created && roomGeneration.current === generation) {
-          setFailedDiscussion({ prompt, session });
+        if (discussionLock.current === generation) return;
+        discussionLock.current = generation;
+        const created = await openNewRoom();
+        if (discussionLock.current === generation) discussionLock.current = null;
+        if (!created.roomId && roomGeneration.current === generation) {
+          const failed = { text: prompt.trim(), attachments: [], discussion: { session } };
+          updateComposer((current) =>
+            noteFailure(current, {
+              ...failed,
+              id: generateId(),
+              seeded: false,
+              accepted: false,
+              error: created.error,
+              isAside: false,
+            }),
+          );
         }
         // Without a new chat, or when the athlete opened another one meanwhile, nothing goes out.
-        if (!created || roomIdRef.current !== created) return;
+        if (!created.roomId || roomIdRef.current !== created.roomId) return;
       }
       await sendTurn(prompt, { session });
     },
-    [createRoom, sendTurn],
+    [openNewRoom, sendTurn, updateComposer],
   );
 
-  const applyStarter = useCallback((text: string) => {
-    setInput(text);
-  }, []);
+  const attach = useCallback(
+    async (pick: typeof captureChatPhoto) => {
+      if (isReadOnly) return;
+      const id = roomIdRef.current;
+      const result = await pick(pendingAttachments.length);
+      // A link can open another chat behind the picker.
+      if (roomIdRef.current !== id) {
+        if (!id || !result.ok) return;
+        const draft = drafts.current.get(id) ?? EMPTY_COMPOSER;
+        const attachments = [...draft.attachments, ...result.attachments];
+        drafts.current.set(id, { ...draft, attachments, restorableId: null });
+        return;
+      }
+      if (!result.ok) {
+        if (result.reason !== 'cancelled') setSendError(result.message);
+        return;
+      }
+      setSendError(null);
+      editComposer((current) => ({
+        attachments: [...current.attachments, ...result.attachments],
+      }));
+    },
+    [editComposer, isReadOnly, pendingAttachments.length],
+  );
+  const attachFromLibrary = useCallback(() => attach(pickChatImagesFromLibrary), [attach]);
+  const attachFromCamera = useCallback(() => attach(captureChatPhoto), [attach]);
 
-  const attachFromLibrary = useCallback(async () => {
-    if (isReadOnly) return;
-    const result = await pickChatImagesFromLibrary(pendingAttachments.length);
-    if (!result.ok) {
-      if (result.reason !== 'cancelled') setSendError(result.message);
-      return;
-    }
-    setSendError(null);
-    setPendingAttachments((prev) => [...prev, ...result.attachments]);
-  }, [isReadOnly, pendingAttachments.length]);
-
-  const attachFromCamera = useCallback(async () => {
-    if (isReadOnly) return;
-    const result = await captureChatPhoto(pendingAttachments.length);
-    if (!result.ok) {
-      if (result.reason !== 'cancelled') setSendError(result.message);
-      return;
-    }
-    setSendError(null);
-    setPendingAttachments((prev) => [...prev, ...result.attachments]);
-  }, [isReadOnly, pendingAttachments.length]);
-
-  const removeAttachment = useCallback((id: string) => {
-    setPendingAttachments((prev) => prev.filter((item) => item.id !== id));
-  }, []);
+  const removeAttachment = useCallback(
+    (id: string) =>
+      editComposer((current) => ({
+        attachments: current.attachments.filter((item) => item.id !== id),
+      })),
+    [editComposer],
+  );
 
   const submitToolApproval = useCallback(
     async (approval: { approvalId: string; approved: boolean; reason?: string }) => {
@@ -1418,7 +1614,7 @@ export function useCoachChat(options: UseCoachChatOptions = {}): UseCoachChatRes
   }, [apiUrl, loadMessages, resolveApiUrl]);
 
   const displayMessages = useMemo(() => {
-    const visible = visibleCoachMessages(messages);
+    const visible = visibleCoachMessages(markFailedApprovals(messages, findFailedApprovals(turns)));
     const needsTyping =
       (awaitingTurnStart || hasActiveTurn) &&
       !visible.some((m) => m.role === 'assistant' && isActiveTurnStatus(m.metadata?.turnStatus));
@@ -1436,7 +1632,7 @@ export function useCoachChat(options: UseCoachChatOptions = {}): UseCoachChatRes
         metadata: { syntheticTyping: true, turnStatus: 'STREAMING' },
       },
     ];
-  }, [awaitingTurnStart, hasActiveTurn, messages, roomId]);
+  }, [awaitingTurnStart, hasActiveTurn, messages, roomId, turns]);
 
   return {
     roomId,
@@ -1467,7 +1663,10 @@ export function useCoachChat(options: UseCoachChatOptions = {}): UseCoachChatRes
     send,
     startDiscussion,
     failedDiscussion,
-    applyStarter,
+    unsentMessages,
+    retryUnsent,
+    removeUnsent,
+    applyStarter: setInput,
     resumeTurn,
     retryTurn,
     recoverableTurnId: recoverable?.turnId ?? null,

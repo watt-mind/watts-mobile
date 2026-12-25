@@ -1,5 +1,5 @@
-import { workoutLedgerId } from './ledgerHelpers';
-import { matchRemoteWorkout, workoutHistoryTitle } from './matchRemoteWorkout';
+import { isUploadUnconfirmed, workoutLedgerId } from './ledgerHelpers';
+import { isOwnRemoteCopy, matchRemoteWorkout, workoutHistoryTitle } from './matchRemoteWorkout';
 import type {
   PlatformWorkoutSession,
   RemoteWorkoutMatchCandidate,
@@ -74,7 +74,7 @@ function isSyncingAttemptLive(ledgerItem: SyncLedgerItem | undefined, now: numbe
  * already covers, making the row retryable again by hand and by
  * `syncUnsyncedWorkouts`. The unsynced set itself is deliberately unchanged.
  *
- * While a refresh is unconfirmed, the workout on the server is the older version of it.
+ * While an upload is unconfirmed, this phone's copy on the server can be unfinished or older.
  */
 export function resolveRecentWorkoutStatus(
   session: PlatformWorkoutSession,
@@ -86,9 +86,13 @@ export function resolveRecentWorkoutStatus(
 
   if (ledgerItem?.status === 'synced') return 'synced';
 
-  if (!ledgerItem?.refreshPending) {
-    const matched = matchRemoteWorkout(session, remotes);
-    if (matched || ledgerItem?.remoteWorkoutId) return 'synced';
+  const matched = matchRemoteWorkout(session, remotes);
+  if (isUploadUnconfirmed(ledgerItem)) {
+    const isOwn =
+      matched && (isOwnRemoteCopy(session, matched) || matched.id === ledgerItem?.remoteWorkoutId);
+    if (matched && !isOwn) return 'synced';
+  } else if (matched || ledgerItem?.remoteWorkoutId) {
+    return 'synced';
   }
 
   if (ledgerItem?.status === 'failed') return 'failed';

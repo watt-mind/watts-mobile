@@ -2,12 +2,14 @@ import { useMutation, useQuery, useQueryClient, type QueryClient } from '@tansta
 
 import { fetchPlannedWorkoutDetail } from '@/src/features/activity/api';
 import { invalidatePlannedWorkoutCaches } from '@/src/features/activity/plannedCaches';
+import { followPlanJob } from '@/src/features/plans/api';
 import { pollUntilDone } from '@/src/features/plans/jobPoller';
 import { useLocalToday } from '@/src/hooks/useLocalToday';
+import { refreshQueries } from '@/src/query/refreshQueries';
 
 import { generateAdHocWorkout, type AdHocWorkoutRequest } from './adHocApi';
 import { acceptRecommendation, fetchTodayView, generateTodayRecommendation } from './api';
-import { unfinishedAnalysis } from './mapTodayPayload';
+import { mapTodayPayload, unfinishedAnalysis } from './mapTodayPayload';
 import {
   TODAY_QUERY_KEY,
   todayQueryKey,
@@ -32,33 +34,75 @@ export function useTodayQuery() {
 }
 
 const STRUCTURE_POLL_MS = 5_000;
+const STRUCTURE_JOB_TIMEOUT_MS = 15 * 60_000;
 
-/** Accepting cleared the old steps of the session. Refresh it once the new ones are there. */
-async function refreshOnceStructured(queryClient: QueryClient, plannedId: string): Promise<void> {
+async function hasSteps(plannedId: string): Promise<boolean> {
+  return Boolean((await fetchPlannedWorkoutDetail(plannedId)).hasStructure);
+}
+
+/**
+ * Accepting cleared the old steps of the session. Refresh it once the new ones are there.
+ * Resolves to false when their job failed and the session has none.
+ */
+async function refreshOnceStructured(
+  queryClient: QueryClient,
+  plannedId: string,
+  jobId: string | undefined,
+): Promise<boolean> {
+  let structured = true;
   try {
-    await pollUntilDone(
-      async () => ({ done: Boolean((await fetchPlannedWorkoutDetail(plannedId)).hasStructure) }),
-      { pollMs: STRUCTURE_POLL_MS },
-    );
+    const outcome = jobId
+      ? await followPlanJob(jobId, {
+          pollMs: STRUCTURE_POLL_MS,
+          timeoutMs: STRUCTURE_JOB_TIMEOUT_MS,
+        })
+      : 'unknown';
+    if (outcome === 'failed') {
+      structured = await hasSteps(plannedId);
+    } else if (outcome === 'unknown') {
+      await pollUntilDone(async () => ({ done: await hasSteps(plannedId) }), {
+        pollMs: STRUCTURE_POLL_MS,
+      });
+    }
   } catch {
     // Took too long, or could not be checked: show what there is.
   }
   await invalidatePlannedWorkoutCaches(queryClient, plannedId);
+  return structured;
 }
 
-/** Resolves to the changed session too, as today's plan has it after the change. */
-export function useAcceptRecommendation() {
+/**
+ * Resolves to the changed session too; with older servers, the one of today's plan after the change.
+ * `onStructureFailed` hears of a session whose queued steps could not be created.
+ */
+export function useAcceptRecommendation(onStructureFailed: (plannedId: string) => void) {
   const queryClient = useQueryClient();
 
   return useMutation({
     mutationFn: async (id: string) => {
-      const { structureGeneration } = await acceptRecommendation(id);
-      await invalidatePlannedWorkoutCaches(queryClient);
-      const plannedId =
-        queryClient.getQueryData<TodayViewModel>(todayQueryKey())?.plannedWorkout?.id;
-      if (structureGeneration === 'queued' && plannedId) {
-        void refreshOnceStructured(queryClient, plannedId);
+      const { structureGeneration, structureJobId, plannedWorkoutId } =
+        await acceptRecommendation(id);
+      const refreshed = invalidatePlannedWorkoutCaches(queryClient, undefined, () =>
+        queryClient.setQueriesData<TodayViewModel>({ queryKey: TODAY_QUERY_KEY }, (today) =>
+          today?.raw && today.recommendationId === id
+            ? mapTodayPayload({
+                ...(today.raw as ActivityRecommendationApi),
+                userAccepted: true,
+              })
+            : today,
+        ),
+      );
+      let plannedId = plannedWorkoutId;
+      if (!plannedId) {
+        await refreshed;
+        plannedId = queryClient.getQueryData<TodayViewModel>(todayQueryKey())?.plannedWorkout?.id;
       }
+      if (structureGeneration === 'queued' && plannedId) {
+        void refreshOnceStructured(queryClient, plannedId, structureJobId).then((structured) => {
+          if (!structured) onStructureFailed(plannedId);
+        });
+      }
+      await refreshed;
       return { structureGeneration, plannedId };
     },
   });
@@ -71,7 +115,7 @@ export function useGenerateTodayRecommendation() {
     mutationFn: (userFeedback?: string) => generateTodayRecommendation(userFeedback),
     // Not awaited: the sheet that waits for the request must not also wait for the refetch.
     onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: TODAY_QUERY_KEY });
+      void refreshQueries(queryClient, TODAY_QUERY_KEY);
     },
   });
 }

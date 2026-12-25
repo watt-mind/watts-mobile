@@ -52,10 +52,19 @@ function normalizeType(type: string | null | undefined): string {
   return (type ?? '').trim().toLowerCase();
 }
 
-/**
- * Heuristic: same local day + matching sport type.
- * Duration within 25% → done; same day+type but outside that band → modified.
- */
+/** Duration within 25% of the plan, or unknown → done; outside that band → modified. */
+function durationQuality(
+  activity: ActivityListItem,
+  planned: PlannedListItem,
+): 'done' | 'modified' {
+  const aDur = activity.durationSec;
+  const pDur = planned.durationSec;
+  if (aDur == null || pDur == null || pDur <= 0) return 'done';
+  const ratio = aDur / pDur;
+  return ratio >= 0.75 && ratio <= 1.25 ? 'done' : 'modified';
+}
+
+/** Heuristic: same local day + matching sport type. Null when they don't belong together. */
 function pairQuality(
   activity: ActivityListItem,
   planned: PlannedListItem,
@@ -64,16 +73,7 @@ function pairQuality(
   const pKey = localDateKey(planned.date);
   if (!aKey || !pKey || aKey !== pKey) return null;
   if (normalizeType(activity.type) !== normalizeType(planned.type)) return null;
-
-  const aDur = activity.durationSec;
-  const pDur = planned.durationSec;
-  if (aDur == null || pDur == null || pDur <= 0) {
-    // Type+day match without duration — treat as done (completed the day's plan type).
-    return 'done';
-  }
-  const ratio = aDur / pDur;
-  if (ratio >= 0.75 && ratio <= 1.25) return 'done';
-  return 'modified';
+  return durationQuality(activity, planned);
 }
 
 export type ComplianceIndex = {
@@ -86,7 +86,8 @@ export type ComplianceIndex = {
 /**
  * Pair completed workouts with planned ones: by the server's link, else by day and type.
  * A guess uses each activity and planned row at most once (greedy by date order).
- * What the athlete or the server already settled wins over the guess from the day.
+ * What the athlete or the server already settled wins over the guess from the day, also that an
+ * activity belongs to no planned workout.
  */
 export function buildComplianceIndex(
   activities: ActivityListItem[] | undefined,
@@ -107,12 +108,12 @@ export function buildComplianceIndex(
   const openActs: ActivityListItem[] = [];
   for (const activity of acts) {
     if (!activity.plannedWorkoutId) {
-      openActs.push(activity);
+      if (!activity.plannedMatchDisabled) openActs.push(activity);
       continue;
     }
     const linked = plans.find((p) => p.id === activity.plannedWorkoutId);
     if (!linked) continue;
-    const quality = pairQuality(activity, linked) ?? 'done';
+    const quality = durationQuality(activity, linked);
     forActivity.set(activity.id, quality);
     if (!forPlanned.has(linked.id)) forPlanned.set(linked.id, quality);
   }

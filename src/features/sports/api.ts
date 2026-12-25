@@ -32,7 +32,12 @@ export async function patchSportProfileThresholds(
   profile: SportProfile,
   patch: SportThresholdPatch,
 ): Promise<SportProfile[]> {
-  const sportSettings = buildSportSettingsUpsertPayload(profile, patch);
+  // The server takes the whole profile, so the one on screen would put back what has changed
+  // elsewhere since it was loaded.
+  const profiles = await fetchSportProfiles();
+  const current = profiles.find((item) => item.id === profile.id);
+  if (!current) throw new Error('Sport profile not found');
+  const sportSettings = buildSportSettingsUpsertPayload(current, patch);
   const response = await apiFetch('/api/profile', {
     method: 'PATCH',
     headers: { 'Content-Type': 'application/json' },
@@ -44,8 +49,8 @@ export async function patchSportProfileThresholds(
     );
   }
   const json = await response.json();
-  // Prefer returned sportSettings; otherwise re-fetch semantics via parse of PATCH body.
-  const fromPatch = parseSportProfilesFromProfileResponse(json);
-  if (fromPatch.length > 0) return fromPatch;
-  return fetchSportProfiles();
+  // The answer lists the saved profile, but not always the others.
+  const saved = parseSportProfilesFromProfileResponse(json);
+  if (saved.length === 0) return fetchSportProfiles();
+  return profiles.map((item) => saved.find((row) => row.id === item.id) ?? item);
 }

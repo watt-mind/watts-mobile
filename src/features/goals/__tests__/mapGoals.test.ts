@@ -90,6 +90,17 @@ describe('mapGoals', () => {
     });
   });
 
+  it('shows the deadline of a race over several days, not its first day', () => {
+    const glance = mapGoalGlance({
+      id: 'g3',
+      type: 'EVENT',
+      title: 'Stage race',
+      eventDate: '2026-08-15T00:00:00.000Z',
+      targetDate: '2026-08-18T00:00:00.000Z',
+    });
+    expect(glance.targetDateLabel).toContain('Aug 18');
+  });
+
   it('picks primary by priority desc then oldest createdAt', () => {
     const primary = pickPrimaryGoal([
       {

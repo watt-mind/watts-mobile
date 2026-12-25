@@ -2,12 +2,13 @@ import { ApiError } from '@/src/api/errors';
 import { apiFetch } from '@/src/api/client';
 
 import { localDateFromYmd, localDateYmd } from '@/src/lib/date';
-import { pickNextFuelingWindow, pickTodayNutrition } from './mapNutrition';
+import { mapLoggedItem, pickNextFuelingWindow, pickTodayNutrition } from './mapNutrition';
 import type {
   ApiMealType,
   HydrationQuickAddPayload,
   NextFuelingWindow,
   NutritionDayTotals,
+  NutritionLoggedItem,
   NutritionUploadPayload,
 } from './types';
 import type { MealRecommendationOption } from '@/src/features/plans/types';
@@ -30,6 +31,9 @@ export type NutritionItemPatchPayload = {
     logged_at?: string;
   };
   itemId?: string;
+  /** The item and its meal as the editor opened them. Older servers ignore both. */
+  original?: Record<string, unknown>;
+  originalMealType?: ApiMealType;
 };
 
 async function readErrorMessage(response: Response, fallback: string): Promise<string> {
@@ -141,7 +145,10 @@ export async function fetchNextFuelingWindow(): Promise<NextFuelingWindow | null
   return pickNextFuelingWindow(json);
 }
 
-export async function logNutritionItem(payload: NutritionUploadPayload): Promise<void> {
+/** Resolves to the day after the save, or null when the answer doesn't have it. */
+export async function logNutritionItem(
+  payload: NutritionUploadPayload,
+): Promise<NutritionDayTotals | null> {
   const response = await apiFetch('/api/nutrition', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
@@ -152,17 +159,21 @@ export async function logNutritionItem(payload: NutritionUploadPayload): Promise
       await readErrorMessage(response, `Failed to log nutrition (${response.status})`),
     );
   }
+  const body = (await response.json().catch(() => null)) as { data?: unknown } | null;
+  const day = pickTodayNutrition({ nutrition: [body?.data] }, payload.date);
+  return day.id ? day : null;
 }
 
 /**
  * PATCH a single item on a nutrition day row (id or YYYY-MM-DD). Requires nutrition:write.
  * softUnauthorized: older coach-wattz builds still gate this route on cookie session only;
  * a Bearer 401 must not clear the mobile session (see apiFetch).
+ * Resolves to the items of the meal after the change.
  */
 export async function patchNutritionItems(
   nutritionId: string,
   payload: NutritionItemPatchPayload,
-): Promise<void> {
+): Promise<NutritionLoggedItem[]> {
   const response = await apiFetch(`/api/nutrition/${encodeURIComponent(nutritionId)}/items`, {
     method: 'PATCH',
     headers: { 'Content-Type': 'application/json' },
@@ -174,6 +185,16 @@ export async function patchNutritionItems(
       await readErrorMessage(response, `Failed to update nutrition item (${response.status})`),
     );
   }
+  const body = (await response.json().catch(() => null)) as {
+    mealType?: ApiMealType;
+    items?: unknown;
+  } | null;
+  if (!Array.isArray(body?.items)) return [];
+  // An item that was moved elsewhere in the meantime stays there.
+  const mealType = body.mealType ?? payload.mealType;
+  return body.items
+    .map((item) => mapLoggedItem(item, mealType))
+    .filter((item): item is NutritionLoggedItem => item != null);
 }
 
 /** PATCH day notes on a nutrition day row (id or YYYY-MM-DD). Requires nutrition:write. */
@@ -193,7 +214,8 @@ export async function patchNutritionNotes(
   }
 }
 
-export async function quickAddHydration(payload: HydrationQuickAddPayload): Promise<number> {
+/** Resolves to the water of the whole day, or null when the answer doesn't have it. */
+export async function quickAddHydration(payload: HydrationQuickAddPayload): Promise<number | null> {
   const response = await apiFetch('/api/nutrition/hydration-quick-add', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
@@ -204,12 +226,8 @@ export async function quickAddHydration(payload: HydrationQuickAddPayload): Prom
       await readErrorMessage(response, `Failed to add hydration (${response.status})`),
     );
   }
-  try {
-    const body = (await response.json()) as { totalWaterMl?: number };
-    return typeof body.totalWaterMl === 'number' ? body.totalWaterMl : payload.volumeMl;
-  } catch {
-    return payload.volumeMl;
-  }
+  const body = (await response.json().catch(() => null)) as { totalWaterMl?: unknown } | null;
+  return typeof body?.totalWaterMl === 'number' ? Math.round(body.totalWaterMl) : null;
 }
 
 export type DetectedFoodItem = {

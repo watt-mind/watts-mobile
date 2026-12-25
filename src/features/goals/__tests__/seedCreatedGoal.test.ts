@@ -12,6 +12,7 @@ function makeClient(invalidate: () => Promise<unknown>, seed?: GoalApi[]) {
     setQueryData: vi.fn((_key, updater) => {
       list = updater(list);
     }),
+    cancelQueries: vi.fn(() => Promise.resolve()),
     invalidateQueries: vi.fn(invalidate),
     read: () => list,
   };

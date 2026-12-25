@@ -179,14 +179,25 @@ export function toNutritionSettingsPayload(form: NutritionSettingsForm): Nutriti
     ...form,
     quickAddVolumes: normalizeQuickAddVolumes(form.quickAddVolumes),
     mealPattern: form.mealPattern.map((m) => ({
-      name: m.name.trim() || 'Meal',
-      time: m.time.trim() || '08:00',
+      name: m.name.trim(),
+      time: m.time.trim(),
     })),
     nonExerciseBaseCalories:
       form.baseCaloriesMode === 'MANUAL_NON_EXERCISE'
         ? form.nonExerciseBaseCalories
         : form.nonExerciseBaseCalories,
   };
+}
+
+/** The format that the server accepts. */
+const MEAL_TIME_PATTERN = /^([01]\d|2[0-3]):[0-5]\d(:[0-5]\d)?$/;
+
+/** The labels of the meal fields that can't be saved as they are. */
+export function invalidMealFields(meals: MealPatternItem[]): string[] {
+  return meals.flatMap(({ name, time }, i) => [
+    ...(name.trim() ? [] : [t('Meal {index} name', { index: i + 1 })]),
+    ...(MEAL_TIME_PATTERN.test(time.trim()) ? [] : [t('Meal {index} time', { index: i + 1 })]),
+  ]);
 }
 
 export function computeTdee(

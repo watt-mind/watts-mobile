@@ -11,6 +11,7 @@ import {
   WELLNESS_TOOL_NAMES,
   CHAT_QUOTA_FAILURE_CODE,
   type CoachUIMessage,
+  type FailedApproval,
   type PendingChatApproval,
   type StoredChatMessage,
   type ToolDomain,
@@ -265,7 +266,8 @@ export function restartTurn<T extends CoachUIMessage | StoredChatMessage>(
   );
 }
 
-export function extractPendingApprovals(message: CoachUIMessage): PendingChatApproval[] {
+/** Everything the message asked an approval for, answered or not. */
+function requestedApprovals(message: CoachUIMessage): PendingChatApproval[] {
   const fromMeta = Array.isArray(message.metadata?.pendingApprovals)
     ? (message.metadata.pendingApprovals as PendingChatApproval[])
     : [];
@@ -308,8 +310,26 @@ export function extractPendingApprovals(message: CoachUIMessage): PendingChatApp
   for (const item of [...fromMeta, ...fromParts]) {
     if (item?.toolCallId) byId.set(item.toolCallId, item);
   }
-  for (const id of message.metadata?.answeredApprovalIds || []) byId.delete(id);
   return [...byId.values()];
+}
+
+export function extractPendingApprovals(message: CoachUIMessage): PendingChatApproval[] {
+  const answered = message.metadata?.answeredApprovalIds || [];
+  return requestedApprovals(message).filter(({ toolCallId }) => !answered.includes(toolCallId));
+}
+
+/** Notes the approvals that failed on the messages that asked for them. */
+export function markFailedApprovals(
+  messages: CoachUIMessage[],
+  failures: FailedApproval[],
+): CoachUIMessage[] {
+  if (failures.length === 0) return messages;
+  return messages.map((message) => {
+    const requested = requestedApprovals(message).map(({ toolCallId }) => toolCallId);
+    const failedApprovals = failures.filter(({ approvalId }) => requested.includes(approvalId));
+    if (failedApprovals.length === 0) return message;
+    return { ...message, metadata: { ...message.metadata, failedApprovals } };
+  });
 }
 
 export function humanizeToolName(toolName: string): string {
@@ -504,6 +524,19 @@ export function toolOutcomeSummaries(message: CoachUIMessage): ToolOutcomeSummar
       toolName,
       status,
       message: outcomeMessage(toolName, status),
+      domain: resolveToolDomain(toolName),
+    });
+  }
+
+  const requested = message.metadata?.failedApprovals ? requestedApprovals(message) : [];
+  for (const { approvalId: id, message: reason } of message.metadata?.failedApprovals ?? []) {
+    const toolName = requested.find(({ toolCallId }) => toolCallId === id)?.toolName;
+    if (!toolName || seen.has(id)) continue;
+    summaries.push({
+      id,
+      toolName,
+      status: 'failure',
+      message: reason ?? outcomeMessage(toolName, 'failure'),
       domain: resolveToolDomain(toolName),
     });
   }

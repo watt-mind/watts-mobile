@@ -13,6 +13,7 @@ import { HeroStatTiles, type HeroStat } from '@/src/components/HeroStatTiles';
 import { OfflineBanner } from '@/src/components/OfflineBanner';
 import { DetailSkeleton } from '@/src/components/Skeleton';
 import { openInstanceWeb } from '@/src/features/account/openInstanceWeb';
+import { formatGoalValue } from '@/src/features/goals/eventGoalWizardModel';
 import { goalsWebPath } from '@/src/features/goals/mapGoals';
 import type { GoalDetail } from '@/src/features/goals/types';
 import { useGoalDetailQuery } from '@/src/features/goals/useGoals';
@@ -25,13 +26,13 @@ import { t } from '@/src/i18n';
 function progressStats(data: GoalDetail): HeroStat[] {
   const stats: HeroStat[] = [];
   if (data.startValue != null) {
-    stats.push({ label: t('Start'), value: String(data.startValue) });
+    stats.push({ label: t('Start'), value: formatGoalValue(data.startValue, data.metric) });
   }
   if (data.currentValue != null) {
-    stats.push({ label: t('Current'), value: String(data.currentValue) });
+    stats.push({ label: t('Current'), value: formatGoalValue(data.currentValue, data.metric) });
   }
   if (data.targetValue != null) {
-    stats.push({ label: t('Target'), value: String(data.targetValue) });
+    stats.push({ label: t('Target'), value: formatGoalValue(data.targetValue, data.metric) });
   }
   return stats.slice(0, 3);
 }

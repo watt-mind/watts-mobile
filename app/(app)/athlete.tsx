@@ -4,9 +4,10 @@ import { useAnnounce } from '@/src/hooks/useAnnounce';
 import { useQueryClient } from '@tanstack/react-query';
 import { Stack, router, type Href } from 'expo-router';
 import { useState } from 'react';
-import { ScrollView, Text, TextInput, View } from 'react-native';
+import { Alert, ScrollView, Text, TextInput, View } from 'react-native';
 
 import { friendlyError } from '@/src/api/errors';
+import { isAuthCancellation } from '@/src/auth/authErrors';
 import { useAuth } from '@/src/auth/AuthContext';
 import { AnimatedPressable } from '@/src/components/AnimatedPressable';
 import { AppIcon, type IconName } from '@/src/components/AppIcon';
@@ -18,6 +19,7 @@ import { GoalsLiteSection } from '@/src/features/goals/GoalsLiteSection';
 import { AthleteProfileOverview } from '@/src/features/profile/AthleteProfileOverview';
 import {
   athleteProfileWebPath,
+  clearedMetrics,
   editedMetrics,
   emptyAthleteForm,
   formFromAthleteProfile,
@@ -96,7 +98,11 @@ export default function AthleteMetricsScreen() {
       return;
     }
 
-    const body = toAthleteMetricsPatch(editedMetrics(values, loaded), data.weightUnits);
+    const cleared = clearedMetrics(values, loaded);
+    const body = {
+      ...toAthleteMetricsPatch(editedMetrics(values, loaded), data.weightUnits),
+      ...cleared,
+    };
     if (!patchHasFields(body)) {
       hapticError();
       setFormError(t('Enter at least one metric to save.'));
@@ -104,10 +110,15 @@ export default function AthleteMetricsScreen() {
     }
 
     try {
-      await saveMutation.mutateAsync(body);
+      const saved = formFromAthleteProfile(await saveMutation.mutateAsync(body));
       setDraft((prev) => ({ ...prev, edits: {} }));
-      setSuccessMessage(t('Metrics saved.'));
-      hapticSuccess();
+      if (Object.keys(cleared).some((key) => saved[key as keyof typeof cleared])) {
+        setFormError(t('Your Coach Watts server kept a value that you cleared.'));
+        hapticError();
+      } else {
+        setSuccessMessage(t('Metrics saved.'));
+        hapticSuccess();
+      }
       try {
         await refreshUser();
       } catch {
@@ -170,7 +181,10 @@ export default function AthleteMetricsScreen() {
                 onReauth={() =>
                   void updateAccess()
                     .then(() => queryClient.invalidateQueries())
-                    .catch(() => {})
+                    .catch((err: unknown) => {
+                      if (isAuthCancellation(err)) return;
+                      Alert.alert(friendlyError(err, t('Could not update access')));
+                    })
                 }
               />
             ) : null}

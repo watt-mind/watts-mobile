@@ -25,12 +25,18 @@ export type SyncLedgerItem = {
   /** Queued by the server round after round without a result; only a manual retry uploads it again. */
   abandoned?: boolean;
   /**
-   * A newer file for a workout the server already has is not confirmed yet. The workout
-   * being there says nothing about it; uploading the same file again does.
+   * This phone sent a file, first or newer, that the server has not confirmed as stored. The
+   * workout being there says nothing about it; uploading the same file again does.
    */
   refreshPending?: boolean;
-  /** Uploads in a row that the server queued, since the last success. */
+  /** The file sent last, while it is unconfirmed. Rows of older app versions don't have it. */
+  sentFingerprint?: string;
+  /** A different file was sent before that one, so a copy on the server can be made from either. */
+  hasOlderFile?: boolean;
+  /** Answers in a row that the file sent last is still queued. Manual checks don't count. */
   queuedRounds?: number;
+  /** The server can tell what became of a file without queueing it again. */
+  canConfirm?: boolean;
   /** Stable hash of last-uploaded content; used to skip unchanged re-pushes. */
   contentFingerprint?: string;
   /** Content of the last failed upload. Other content gets new automatic attempts. */

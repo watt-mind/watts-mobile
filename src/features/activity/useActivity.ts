@@ -4,6 +4,7 @@ import type { DistanceUnits } from '@/src/features/profile/types';
 import { useAthleteProfileQuery } from '@/src/features/profile/useProfile';
 import { useLocalToday } from '@/src/hooks/useLocalToday';
 import { localDateFromYmd } from '@/src/lib/date';
+import { refreshQueries } from '@/src/query/refreshQueries';
 
 import {
   completePlannedWorkout,
@@ -23,7 +24,7 @@ import { activityDetailQueryKey, activityDetailQueryPrefix } from './mapActivity
 import {
   ACTIVITY_GLANCE_PLANNED_KEY,
   ACTIVITY_GLANCE_WORKOUTS_KEY,
-  invalidatePlannedWorkoutCaches,
+  confirmPlannedChange,
   plannedDetailQueryKey,
   plannedFuelingQueryKey,
   RECENT_ACTIVITY_QUERY_KEY,
@@ -124,8 +125,7 @@ export function useRequestWorkoutAnalysis(id: string | undefined) {
     mutationFn: () => requestWorkoutAnalysis(id!),
     onSuccess: async () => {
       if (!id) return;
-      await queryClient.invalidateQueries({ queryKey: activityDetailQueryPrefix(id) });
-      await queryClient.invalidateQueries({ queryKey: RECENT_ACTIVITY_QUERY_KEY });
+      await refreshQueries(queryClient, activityDetailQueryPrefix(id), RECENT_ACTIVITY_QUERY_KEY);
     },
   });
 }
@@ -160,8 +160,8 @@ export function useCompletePlannedWorkout(id: string | undefined) {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (options?: { workoutId?: string }) => completePlannedWorkout(id!, options),
-    onSuccess: async () => {
-      await invalidatePlannedWorkoutCaches(queryClient, id);
+    onSuccess: () => {
+      void confirmPlannedChange(queryClient, id!, { completionStatus: 'COMPLETED' });
     },
   });
 }
@@ -170,8 +170,8 @@ export function useSkipPlannedWorkout(id: string | undefined) {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: () => skipPlannedWorkout(id!),
-    onSuccess: async () => {
-      await invalidatePlannedWorkoutCaches(queryClient, id);
+    onSuccess: () => {
+      void confirmPlannedChange(queryClient, id!, { completionStatus: 'SKIPPED' });
     },
   });
 }

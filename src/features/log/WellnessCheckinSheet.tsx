@@ -79,9 +79,16 @@ export function WellnessCheckinSheet({
     units: weightUnits,
     opened: initialValues ?? emptyLogForm(),
   }));
+  const latestValues = useRef(values);
+  useEffect(() => {
+    latestValues.current = values;
+  }, [values]);
   const [error, setError] = useState<string | null>(null);
   useAnnounce(error);
-  const [saveNotice, setSaveNotice] = useState<string | null>(null);
+  const [queuedValues, setQueuedValues] = useState<LogFormValues | null>(null);
+  // Any edit replaces the values, and has to be saved in turn.
+  const saveNotice =
+    queuedValues === values ? t('Saved offline — will sync when you’re back online.') : null;
   useAnnounce(saveNotice);
   const [healthBusy, setHealthBusy] = useState(false);
   const [healthHint, setHealthHint] = useState<string | null>(null);
@@ -108,7 +115,7 @@ export function WellnessCheckinSheet({
       setValues(opened);
       setDraft({ id: openFormRef.current.id, date: localDateYmd(), units: weightUnits, opened });
       setError(null);
-      setSaveNotice(null);
+      setQueuedValues(null);
       setHealthBusy(false);
       setHealthHint(null);
       setSleepAutoSynced(false);
@@ -201,7 +208,6 @@ export function WellnessCheckinSheet({
       return;
     }
     setError(null);
-    setSaveNotice(null);
     const isSameForm = whileThisFormIsOpen();
     try {
       const result = await saveMutation.mutateAsync({
@@ -210,12 +216,22 @@ export function WellnessCheckinSheet({
       });
       if (!isSameForm()) return;
       hapticSuccess();
+      // The form can stay open for another edit, which then only holds what changed since.
+      setDraft((prev) => ({
+        ...prev,
+        opened: {
+          ...values,
+          weight: convertWeightText(values.weight, draft.units, prev.units),
+        },
+      }));
+      const isUnchanged = () => isSameForm() && latestValues.current === values;
+      if (!isUnchanged()) return;
       if (result.queuedOffline) {
-        setSaveNotice(t('Saved offline — will sync when you’re back online.'));
+        setQueuedValues(values);
         if (offlineCloseTimer.current) clearTimeout(offlineCloseTimer.current);
         offlineCloseTimer.current = setTimeout(() => {
           offlineCloseTimer.current = null;
-          if (isSameForm()) onClose();
+          if (isUnchanged()) onClose();
         }, OFFLINE_SAVE_CLOSE_MS);
         return;
       }

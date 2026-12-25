@@ -24,6 +24,8 @@ export type WeekDayBar = {
 export type WeekGlance = {
   doneDurationSec: number;
   doneTss: number;
+  /** Load of the workouts that have only a TRIMP. It is no progress towards planned TSS. */
+  doneTrimp: number;
   plannedTss: number;
   /** e.g. "4h 12m" */
   doneDurationLabel: string;
@@ -47,11 +49,17 @@ function weekdayShort(dateKey: string): string {
 
 /**
  * The load a workout counts with, in the server's order (`shared/training-load.ts` in the coach
- * repo). A TSS of 0 counts as entered; a 0 elsewhere means no usable data. Null: no load at all.
+ * repo). A TSS of 0 counts as entered; a 0 elsewhere means no usable data. TRIMP counts only
+ * without any other load, and keeps its own unit.
  */
-function stressScore({ tss, trainingLoad, hrLoad, trimp }: ActivityListItem): number | null {
-  if (tss != null && Number.isFinite(tss)) return tss;
-  return [trainingLoad, hrLoad, trimp].find((load) => load != null && load > 0) ?? null;
+function workoutLoad({ tss, trainingLoad, hrLoad, trimp }: ActivityListItem): {
+  tss?: number;
+  trimp?: number;
+} {
+  if (tss != null && Number.isFinite(tss)) return { tss };
+  const load = [trainingLoad, hrLoad].find((value) => value != null && value > 0);
+  if (load != null) return { tss: load };
+  return trimp != null && trimp > 0 ? { trimp } : {};
 }
 
 /**
@@ -68,6 +76,7 @@ export function computeWeekGlance(
 
   let doneDurationSec = 0;
   let doneTss = 0;
+  let doneTrimp = 0;
   const doneByDay = new Map<string, number>();
   const plannedByDay = new Map<string, number>();
   const plannedDays = new Set<string>();
@@ -78,12 +87,13 @@ export function computeWeekGlance(
     if (!key || !keySet.has(key)) continue;
     const dur =
       item.durationSec != null && Number.isFinite(item.durationSec) ? item.durationSec : 0;
-    const load = stressScore(item);
+    const { tss, trimp } = workoutLoad(item);
     doneDurationSec += dur;
-    doneTss += load ?? 0;
+    doneTss += tss ?? 0;
+    doneTrimp += trimp ?? 0;
     doneDays.add(key);
-    // Without a load, durationSec/36 (~TSS-ish) keeps the bars in one unit with planned.
-    doneByDay.set(key, (doneByDay.get(key) ?? 0) + (load ?? dur / 36));
+    // The bars have no unit. Without a load, durationSec/36 is close to the TSS of planned ones.
+    doneByDay.set(key, (doneByDay.get(key) ?? 0) + (tss ?? trimp ?? dur / 36));
   }
 
   const { forPlanned } = buildComplianceIndex(recent, planned, now);
@@ -121,7 +131,7 @@ export function computeWeekGlance(
       'This week: {doneDurationLabel} · {doneTssRounded} TSS of ~{plannedTssRounded} planned',
       { doneDurationLabel, doneTssRounded, plannedTssRounded },
     );
-  } else if (doneDurationSec > 0 || doneTssRounded > 0) {
+  } else if (doneDurationSec > 0 || doneTssRounded > 0 || doneTrimp > 0) {
     summaryLine = t('This week: {doneDurationLabel} · {doneTssRounded} TSS', {
       doneDurationLabel,
       doneTssRounded,
@@ -129,10 +139,12 @@ export function computeWeekGlance(
   } else {
     summaryLine = t('This week: no load logged yet');
   }
+  if (doneTrimp > 0) summaryLine += ` · ${Math.round(doneTrimp)} TRIMP`;
 
   return {
     doneDurationSec,
     doneTss,
+    doneTrimp,
     plannedTss,
     doneDurationLabel,
     summaryLine,

@@ -197,6 +197,7 @@ function PlannedSummaryCard({
               formatDuration(planned.durationSec),
               planned.tss != null ? t('TSS {tss}', { tss: Math.round(planned.tss) }) : null,
               planned.structureSummary,
+              planned.settledLabel,
             ]
               .filter(Boolean)
               .join(' · ')}
@@ -253,7 +254,6 @@ export default function TodayScreen() {
     connectedCount === 0 &&
     !healthSyncPrefs.syncEnabled &&
     !activation?.hasUsableData;
-  const acceptMutation = useAcceptRecommendation();
   const structureMutation = useGenerateStructureMutation();
   const plannedId = data?.plannedWorkout?.id;
   const completePlannedMutation = useCompletePlannedWorkout(plannedId);
@@ -263,6 +263,35 @@ export default function TodayScreen() {
 
   const [actionError, setActionError] = useState<string | null>(null);
   useAnnounce(actionError);
+
+  /** The change went through, but the session has no steps now. */
+  const offerStructure = (plannedWorkoutId: string) => {
+    Alert.alert(
+      t('Session has no steps yet'),
+      t(
+        'The session was changed, but its new steps couldn’t be created. Do you want to try again?',
+      ),
+      [
+        { text: t('Not now'), style: 'cancel' },
+        {
+          text: t('Generate structure'),
+          onPress: () =>
+            structureMutation.mutate(
+              { plannedWorkoutId },
+              {
+                onSuccess: () => hapticSuccess(),
+                onError: (err) => {
+                  hapticError();
+                  setActionError(friendlyError(err, t('The generation didn’t finish. Try again.')));
+                },
+              },
+            ),
+        },
+      ],
+    );
+  };
+
+  const acceptMutation = useAcceptRecommendation(offerStructure);
   const [genState, setGenState] = useState<RequestState>('idle');
   const [genError, setGenError] = useState<string | null>(null);
   const [genQuota, setGenQuota] = useState<QuotaInfo | null>(null);
@@ -333,6 +362,7 @@ export default function TodayScreen() {
     const latest = await fetchTodayView();
     if (genTokenRef.current !== token) return;
     clearGeneratePoll(token);
+    void queryClient.cancelQueries({ queryKey: todayQueryKey() });
     queryClient.setQueryData(todayQueryKey(), latest);
     const unfinishedState = unfinishedAnalysis(latest.raw as ActivityRecommendationApi | null);
     if (unfinishedState === 'running') {
@@ -436,33 +466,6 @@ export default function TodayScreen() {
   useEffect(() => {
     void syncTodayWidget(data);
   }, [data]);
-
-  /** The change went through, but the session has no steps now. */
-  const offerStructure = (plannedWorkoutId: string) => {
-    Alert.alert(
-      t('Session has no steps yet'),
-      t(
-        'The session was changed, but its new steps couldn’t be created. Do you want to try again?',
-      ),
-      [
-        { text: t('Not now'), style: 'cancel' },
-        {
-          text: t('Generate structure'),
-          onPress: () =>
-            structureMutation.mutate(
-              { plannedWorkoutId },
-              {
-                onSuccess: () => hapticSuccess(),
-                onError: (err) => {
-                  hapticError();
-                  setActionError(friendlyError(err, t('The generation didn’t finish. Try again.')));
-                },
-              },
-            ),
-        },
-      ],
-    );
-  };
 
   const onAccept = async () => {
     if (!data?.recommendationId || !data.canAccept || actionsBusy) return;
@@ -1052,6 +1055,7 @@ export default function TodayScreen() {
                     loading={completePlannedMutation.isPending}
                     disabled={
                       actionsBusy ||
+                      planned.settledLabel != null ||
                       completePlannedMutation.isPending ||
                       skipPlannedMutation.isPending
                     }
@@ -1085,6 +1089,7 @@ export default function TodayScreen() {
                     loading={skipPlannedMutation.isPending}
                     disabled={
                       actionsBusy ||
+                      planned.settledLabel != null ||
                       completePlannedMutation.isPending ||
                       skipPlannedMutation.isPending
                     }

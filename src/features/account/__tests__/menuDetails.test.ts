@@ -133,3 +133,9 @@ describe('notificationsRowDetail', () => {
     expect(notificationsRowDetail(7)).toBe('7 unread');
   });
 });
+
+it('does not call unknown notifications caught up', () => {
+  expect(notificationsRowDetail(undefined, { isLoading: true })).toBe('Checking…');
+  expect(notificationsRowDetail(undefined)).toBe('Status unavailable');
+  expect(notificationsRowDetail(0)).toBe('All caught up');
+});

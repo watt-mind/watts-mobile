@@ -19,6 +19,8 @@ export type TodayPlannedWorkout = {
   tss: number | null;
   description: string | null;
   structureSummary: string | null;
+  /** "Completed" or "Skipped"; null while the session is still to do. */
+  settledLabel?: string | null;
 };
 
 /** Glance sentiment for sleep / HRV / feel tiles. */
@@ -95,6 +97,8 @@ export type ActivityRecommendationApi = {
     tss?: number | null;
     description?: string | null;
     structuredWorkout?: unknown;
+    completed?: boolean | null;
+    completionStatus?: string | null;
   } | null;
 };
 

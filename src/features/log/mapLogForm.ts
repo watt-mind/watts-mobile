@@ -15,11 +15,12 @@ export function isValidCalendarYmd(ymd: string): boolean {
   return local.getFullYear() === year && local.getMonth() === month - 1 && local.getDate() === day;
 }
 
-/** Local YYYY-MM-DD after adding calendar months (avoids UTC off-by-one from toISOString). */
+/** Local YYYY-MM-DD after adding calendar months; the last day of a month that is too short. */
 export function addLocalMonthsYmd(monthsAhead: number, from = new Date()): string {
-  const d = new Date(from.getFullYear(), from.getMonth(), from.getDate());
-  d.setMonth(d.getMonth() + monthsAhead);
-  return localDateYmd(d);
+  const year = from.getFullYear();
+  const month = from.getMonth() + monthsAhead;
+  const daysInMonth = new Date(year, month + 1, 0).getDate();
+  return localDateYmd(new Date(year, month, Math.min(from.getDate(), daysInMonth)));
 }
 
 /**

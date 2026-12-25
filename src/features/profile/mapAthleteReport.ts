@@ -46,9 +46,18 @@ export type AthleteProfileReport = {
   createdAt: string | null;
 };
 
-const FITNESS_STATUS_KEYS = new Set(['excellent', 'good', 'moderate', 'developing', 'recovering']);
-
-const TREND_STATUS_KEYS = new Set(['improving', 'stable', 'declining', 'variable']);
+/** Fitness statuses, then performance trends. */
+const STATUS_LABELS = new Map([
+  ['excellent', t('Excellent')],
+  ['good', t('Good')],
+  ['moderate', t('Moderate')],
+  ['developing', t('Developing')],
+  ['recovering', t('Recovering')],
+  ['improving', t('Improving')],
+  ['stable', t('Stable')],
+  ['declining', t('Declining')],
+  ['variable', t('Variable')],
+]);
 
 function asRecord(value: unknown): Record<string, unknown> | null {
   if (!value || typeof value !== 'object') return null;
@@ -152,16 +161,11 @@ function displayLabel(raw: string): string {
 }
 
 function makeBadge(label: string | null, statusKey: string | null): AthleteReportBadge | null {
-  const chip = statusKey || label;
+  const chip = label || statusKey;
   if (!chip) return null;
-  // Prefer the short enum for the chip ("Developing") when the API also sends a longer status_label.
-  const knownKey =
-    statusKey &&
-    (FITNESS_STATUS_KEYS.has(statusKey.toLowerCase()) ||
-      TREND_STATUS_KEYS.has(statusKey.toLowerCase()))
-      ? statusKey
-      : chip;
-  return { label: displayLabel(knownKey), tone: badgeToneForStatus(statusKey || label) };
+  // Prefer the short status for the chip ("Developing") when the API also sends a longer status_label.
+  const known = STATUS_LABELS.get((statusKey ?? '').toLowerCase());
+  return { label: known ?? displayLabel(chip), tone: badgeToneForStatus(statusKey || label) };
 }
 
 function sectionHasContent(section: Omit<AthleteReportSection, 'key' | 'kind' | 'title'>): boolean {
@@ -180,7 +184,7 @@ const SCORE_LABELS: Record<string, string> = {
   recovery_capacity: t('Recovery'),
   nutrition_compliance: t('Nutrition'),
   training_consistency: t('Consistency'),
-  hr_power_alignment: 'HR/Power',
+  hr_power_alignment: t('HR/Power'),
 };
 
 function emptySectionParts(): Omit<AthleteReportSection, 'key' | 'kind' | 'title'> {

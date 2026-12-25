@@ -37,6 +37,8 @@ export type PlanInitializeResult = {
   planId: string;
   plan?: {
     id: string;
+    status?: string | null;
+    createdAt?: string | null;
     startDate?: string | null;
     blocks?: {
       id?: string;
@@ -90,6 +92,7 @@ export type ActivePlanApi = {
   id: string;
   name?: string | null;
   status?: string | null;
+  createdAt?: string | null;
   startDate?: string | Date | null;
   targetDate?: string | Date | null;
   strategy?: string | null;

@@ -7,6 +7,7 @@ const api = vi.hoisted(() => ({
   fetchNutritionGrocery: vi.fn(),
   generateNutritionPlanDraft: vi.fn(async () => ({})),
   requestMealRecommendationOptions: vi.fn(),
+  patchNutritionPlanMeal: vi.fn(async () => ({})),
 }));
 
 vi.mock('expo-router', () => ({
@@ -80,6 +81,36 @@ it('warns about meals and options with a food that is now excluded', async () =>
   await act(() => vi.advanceTimersByTimeAsync(10));
   expect(screen.getByTestId('plan-nutrition-meal-option-0').textContent).toContain(WARNING);
   expect(screen.getByTestId('plan-nutrition-meal-option-1').textContent).not.toContain(WARNING);
+});
+
+it('takes no choice while new options are on their way', async () => {
+  const mealJson = { title: 'Rice noodles' };
+  api.fetchNutritionPlan.mockResolvedValue({
+    id: 'np1',
+    meals: [{ id: 'm1', date: '2026-12-22', windowType: 'DAILY_BASE:lunch', mealJson }],
+  });
+  api.requestMealRecommendationOptions.mockResolvedValueOnce([{ title: 'Pasta' }]);
+  await showWeek();
+  fireEvent.click(screen.getByLabelText(/Dec 22/));
+  fireEvent.click(screen.getByText('Replace'));
+  await act(() => vi.advanceTimersByTimeAsync(10));
+  let finish!: (options: object[]) => void;
+  api.requestMealRecommendationOptions.mockReturnValueOnce(
+    new Promise((resolve) => (finish = resolve)),
+  );
+  fireEvent.click(screen.getByText('✨ Suggest AI meal'));
+  await act(() => vi.advanceTimersByTimeAsync(10));
+  fireEvent.click(screen.getByTestId('plan-nutrition-meal-option-0'));
+  await act(async () => finish([{ title: 'Fish' }]));
+  await act(() => vi.advanceTimersByTimeAsync(10));
+  expect(screen.getByText('Fish')).toBeTruthy();
+  fireEvent.click(screen.getByTestId('plan-nutrition-meal-lock'));
+  await act(() => vi.advanceTimersByTimeAsync(10));
+  expect(api.patchNutritionPlanMeal).not.toHaveBeenCalled();
+  fireEvent.click(screen.getByText('Fish'));
+  fireEvent.click(screen.getByTestId('plan-nutrition-meal-lock'));
+  await act(() => vi.advanceTimersByTimeAsync(10));
+  expect(api.patchNutritionPlanMeal).toHaveBeenCalledOnce();
 });
 
 it('shows a failed request as an error that can be retried, not as an empty week', async () => {

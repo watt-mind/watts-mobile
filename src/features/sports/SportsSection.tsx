@@ -6,6 +6,7 @@ import { useAuth } from '@/src/auth/AuthContext';
 import { AppIcon } from '@/src/components/AppIcon';
 import { Skeleton } from '@/src/components/Skeleton';
 import { openInstanceWeb } from '@/src/features/account/openInstanceWeb';
+import { useAthleteProfileQuery } from '@/src/features/profile/useProfile';
 import { APP_HREFS } from '@/src/linking/appHrefs';
 import { useThemeColors } from '@/src/theme/useThemeColors';
 
@@ -25,6 +26,7 @@ function Chevron() {
 
 export function SportsSection() {
   const { instanceUrl } = useAuth();
+  const { data: athlete } = useAthleteProfileQuery();
   const { data, isLoading, isPaused, isError, error, failureReason, refetch, isRefetching } =
     useSportProfilesQuery();
 
@@ -99,7 +101,7 @@ export function SportsSection() {
                   text: [
                     profile.isDefault ? t('Default') : null,
                     subtitle,
-                    thresholdSummary(profile),
+                    thresholdSummary(profile, athlete?.distanceUnits),
                   ]
                     .filter(Boolean)
                     .join(', '),
@@ -128,7 +130,7 @@ export function SportsSection() {
                       </Text>
                     ) : null}
                     <Text className="mt-1.5 text-sm text-text-body">
-                      {thresholdSummary(profile)}
+                      {thresholdSummary(profile, athlete?.distanceUnits)}
                     </Text>
                   </View>
                   <Chevron />

@@ -11,6 +11,8 @@ const api = vi.hoisted(() => ({
   logNutritionItem: vi.fn(),
 }));
 const launchCameraAsync = vi.hoisted(() => vi.fn());
+const saveToLibrary = vi.hoisted(() => vi.fn());
+const photoSettings = vi.hoisted(() => ({ sourceMode: 'camera', saveToLibrary: false }));
 const Nothing = vi.hoisted(() => () => null);
 
 vi.mock('react-native-reanimated', async () => {
@@ -29,12 +31,12 @@ vi.mock('expo-image-picker', () => ({
   launchCameraAsync,
 }));
 vi.mock('@/src/features/nutrition/api', () => api);
-vi.mock('@/src/features/nutrition/useNutrition', async () => {
+vi.mock('@/src/features/nutrition/useNutrition', () => ({
+  useTodayNutritionQuery: () => ({ data: undefined, refetch: async () => undefined }),
+}));
+vi.mock('@/src/features/nutrition/useLogNutritionItem', async () => {
   const { useMutation } = await import('@tanstack/react-query');
-  return {
-    useLogNutritionItem: () => useMutation({ mutationFn: api.logNutritionItem }),
-    useTodayNutritionQuery: () => ({ data: undefined, refetch: async () => undefined }),
-  };
+  return { useLogNutritionItem: () => useMutation({ mutationFn: api.logNutritionItem }) };
 });
 vi.mock('@/src/features/nutrition/useNutritionSettings', () => ({
   useNutritionSettingsQuery: () => ({ data: undefined }),
@@ -53,11 +55,11 @@ vi.mock('@/src/features/nutrition/mediaLibraryPort', () => ({
   mediaLibraryAvailable: false,
 }));
 vi.mock('@/src/features/nutrition/saveMealPhotoToLibrary', () => ({
-  saveMealPhotoToLibrary: async () => 'skipped',
+  saveMealPhotoToLibrary: saveToLibrary,
   resolveSaveToLibraryFeedback: () => ({ notice: null, disableSetting: false }),
 }));
 vi.mock('@/src/features/nutrition/usePhotoMealSettings', () => ({
-  usePhotoMealSettings: () => ({ sourceMode: 'camera', saveToLibrary: false }),
+  usePhotoMealSettings: () => photoSettings,
 }));
 vi.mock('@/src/features/nutrition/photoMealSettings', () => ({
   loadPhotoMealSettings: async () => ({ sourceMode: 'camera', saveToLibrary: false }),
@@ -197,5 +199,97 @@ describe('saving a meal', () => {
     await act(async () => finish({}));
     expect(await screen.findByText('Apple is now part of yesterday.')).toBeTruthy();
     vi.useRealTimers();
+  });
+});
+
+it.each(['camera', 'library'])('drops a photo when the meal is canceled: %s', async (waitsFor) => {
+  photoSettings.saveToLibrary = true;
+  let goOn!: () => void;
+  const waiting = new Promise<void>((resolve) => (goOn = resolve));
+  if (waitsFor === 'library') saveToLibrary.mockReturnValueOnce(waiting);
+  else {
+    const photo = await launchCameraAsync();
+    launchCameraAsync.mockClear();
+    launchCameraAsync.mockReturnValueOnce(waiting.then(() => photo));
+  }
+  show();
+  await act(async () => new Promise((resolve) => setTimeout(resolve, 10)));
+  fireEvent.click(screen.getByText('Photo Log'));
+  fireEvent.click(screen.getByText('Choose Photo Source'));
+  await waitFor(() =>
+    expect(waitsFor === 'library' ? saveToLibrary : launchCameraAsync).toHaveBeenCalledOnce(),
+  );
+  fireEvent.click(screen.getByText('Cancel'));
+  fireEvent.change(screen.getByPlaceholderText(/Greek yogurt/), { target: { value: 'Apple' } });
+  await act(async () => goOn());
+  await act(async () => new Promise((resolve) => setTimeout(resolve, 10)));
+  expect(api.estimatePhotoNutrition).not.toHaveBeenCalled();
+  expect(screen.getByDisplayValue('Apple')).toBeTruthy();
+  photoSettings.saveToLibrary = false;
+});
+
+describe('a photo that is still being saved to the library', () => {
+  let saved!: (outcome: unknown) => void;
+  const wait = () => act(async () => new Promise((resolve) => setTimeout(resolve, 10)));
+  beforeEach(() => {
+    photoSettings.saveToLibrary = true;
+    saveToLibrary.mockReset();
+    api.estimatePhotoNutrition.mockReset().mockResolvedValue(estimate);
+    saveToLibrary.mockImplementation(() => new Promise((resolve) => (saved = resolve)));
+    return () => {
+      photoSettings.saveToLibrary = false;
+    };
+  });
+  const enterApple = () => {
+    const name = screen.getByPlaceholderText(/Greek yogurt/);
+    fireEvent.change(name, { target: { value: 'Apple' } });
+  };
+  const choosePhoto = async () => {
+    show();
+    await wait();
+    fireEvent.click(screen.getByText('Photo Log'));
+    fireEvent.click(screen.getByText('Choose Photo Source'));
+    await waitFor(() => expect(saveToLibrary).toHaveBeenCalledOnce());
+  };
+  const retake = async () => {
+    await choosePhoto();
+    await act(async () => saved('saved'));
+    await screen.findByDisplayValue('Porridge');
+    fireEvent.click(screen.getByText('Retake or change photo'));
+    await waitFor(() => expect(saveToLibrary).toHaveBeenCalledTimes(2));
+  };
+
+  it('is dropped by a change to another way of logging', async () => {
+    await choosePhoto();
+    fireEvent.click(screen.getByText('Quick Log'));
+    enterApple();
+    await act(async () => saved('saved'));
+    await wait();
+    expect(api.estimatePhotoNutrition).not.toHaveBeenCalled();
+    expect(screen.getByDisplayValue('Apple')).toBeTruthy();
+  });
+
+  it('is dropped with the estimate that it was to replace', async () => {
+    await retake();
+    fireEvent.click(screen.getByText('Clear estimate'));
+    // Without another tap on a tab, which would drop the photo too.
+    await act(async () => saved('saved'));
+    await wait();
+    expect(api.estimatePhotoNutrition).toHaveBeenCalledOnce();
+    fireEvent.click(screen.getByText('Quick Log'));
+    enterApple();
+    expect(screen.getByDisplayValue('Apple')).toBeTruthy();
+  });
+
+  it('does not replace a meal that is being saved', async () => {
+    await retake();
+    let fail!: (reason: unknown) => void;
+    api.logNutritionItem.mockReturnValueOnce(new Promise((_resolve, reject) => (fail = reject)));
+    fireEvent.click(screen.getByText(/^Save Meal for/));
+    await act(async () => saved('saved'));
+    await act(async () => fail(new ApiError('', 503)));
+    expect(await screen.findByText(SERVER_ERROR)).toBeTruthy();
+    expect(api.estimatePhotoNutrition).toHaveBeenCalledOnce();
+    expect(screen.getByDisplayValue('Porridge')).toBeTruthy();
   });
 });

@@ -155,3 +155,17 @@ describe('countryFlag / ageFromDob', () => {
     expect(ageFromDob(null)).toBeNull();
   });
 });
+
+describe('status badges', () => {
+  const badge = (status: string, status_label?: string) =>
+    mapAthleteProfileReport({
+      id: 'r',
+      status: 'COMPLETED',
+      analysisJson: { current_fitness: { status, status_label, key_points: ['x'] } },
+    })?.sections.find((s) => s.kind === 'fitness')?.badge?.label;
+
+  it('names an unknown status as the server does', () => {
+    expect(badge('peaking', 'Csúcsforma')).toBe('Csúcsforma');
+    expect(badge('good', 'A longer text')).toBe('Good');
+  });
+});

@@ -6,6 +6,7 @@ import {
   parsePaceToMps,
   paceUnitDistanceName,
   paceUnitLabel,
+  paceUnitSuffix,
   type PaceUnit,
 } from '@/src/lib/pace';
 
@@ -144,7 +145,7 @@ function parseOptionalInt(value: string): number | null | undefined {
   return Math.round(n);
 }
 
-/** Parse a threshold pace field (mm:ss or decimal minutes) into m/s for the API. */
+/** Parse a threshold pace field (mm:ss) into m/s for the API. */
 function parseOptionalPace(value: string, paceUnit: PaceUnit): number | null | undefined {
   const trimmed = value.trim();
   if (!trimmed) return null;
@@ -177,8 +178,8 @@ export function convertPaceText(value: string, from: PaceUnit, to: PaceUnit): st
 }
 
 /**
- * Pass `includePace` only when the athlete changed the pace: the text is rounded to whole
- * seconds, so sending it back unchanged would move the stored threshold.
+ * Send only the fields that the athlete changed: a pace is shown in whole seconds, so sending it
+ * back unchanged would move the stored threshold.
  */
 export function toSportThresholdPatch(
   values: SportThresholdFormValues,
@@ -223,11 +224,19 @@ export function buildSportSettingsUpsertPayload(
   ];
 }
 
-export function thresholdSummary(profile: SportProfile): string {
+export function thresholdSummary(
+  profile: SportProfile,
+  distanceUnits?: DistanceUnits | null,
+): string {
   const parts: string[] = [];
   if (profile.ftp != null) parts.push(t('FTP {ftp}', { ftp: profile.ftp }));
   if (profile.lthr != null) parts.push(t('LTHR {lthr}', { lthr: profile.lthr }));
   if (profile.maxHr != null) parts.push(t('Max HR {maxHr}', { maxHr: profile.maxHr }));
+  if (profile.thresholdPace != null) {
+    const unit = paceUnitForSport(profile, distanceUnits);
+    const value = mpsToPaceLabel(profile.thresholdPace, paceUnitSuffix(unit), unit);
+    parts.push(t('Pace {value}', { value }));
+  }
   if (parts.length === 0) return t('No thresholds set');
   return parts.join(' · ');
 }
