@@ -36,8 +36,10 @@ export type StructureChartBlock = {
 };
 
 const MAX_CHART_DEPTH = 16;
-const MAX_CHART_STEPS = 80;
-const MAX_REPS = 50;
+/** Only a guard against malformed repeats. */
+const MAX_CHART_STEPS = 1000;
+/** As many bars as fit on a phone. */
+const MAX_CHART_BLOCKS = 80;
 const MAX_SCALE = 1.2;
 const REST_FALLBACK = 0.55;
 const GENERIC_FALLBACK = 0.75;
@@ -387,7 +389,6 @@ function extractSnapshot(structuredWorkout: unknown): ZoneProfileSnapshot | unde
 
 /**
  * Flatten nested/repeated steps for the chart (expands reps).
- * Caps: depth 16, 50 reps, 80 leaf steps.
  */
 export function flattenStepsForChart(
   nodes: unknown[],
@@ -402,15 +403,45 @@ export function flattenStepsForChart(
     const nested = step.steps;
     if (Array.isArray(nested) && nested.length > 0) {
       const repsRaw = Number(step.reps ?? step.repeat ?? step.intervals);
-      const reps =
-        Number.isFinite(repsRaw) && repsRaw > 1 ? Math.min(Math.floor(repsRaw), MAX_REPS) : 1;
+      const reps = Number.isFinite(repsRaw) && repsRaw > 1 ? Math.floor(repsRaw) : 1;
       for (let i = 0; i < reps; i++) {
+        const before = out.length;
         flattenStepsForChart(nested, out, depth + 1);
-        if (out.length >= MAX_CHART_STEPS) break;
+        if (out.length === before || out.length >= MAX_CHART_STEPS) break;
       }
       continue;
     }
     out.push(step);
+  }
+  return out;
+}
+
+/** Join the shortest neighbours until the chart has room, so that it still shows the whole workout. */
+function fitBlocks(blocks: StructureChartBlock[]): StructureChartBlock[] {
+  const out = [...blocks];
+  while (out.length > MAX_CHART_BLOCKS) {
+    let at = 0;
+    let shortest = Infinity;
+    for (let i = 0; i < out.length - 1; i++) {
+      const durationSec = out[i]!.durationSec + out[i + 1]!.durationSec;
+      if (durationSec < shortest) {
+        shortest = durationSec;
+        at = i;
+      }
+    }
+    const a = out[at]!;
+    const b = out[at + 1]!;
+    const intensity =
+      a.intensity != null && b.intensity != null
+        ? (a.intensity * a.durationSec + b.intensity * b.durationSec) / shortest
+        : (a.intensity ?? b.intensity);
+    out.splice(at, 2, {
+      key: a.key,
+      durationSec: shortest,
+      intensity,
+      zoneIndex: intensity != null ? zoneIndexFromIntensity(intensity) : null,
+      ramp: null,
+    });
   }
   return out;
 }
@@ -498,7 +529,7 @@ export function buildStructureChartBlocks(
     });
   }
 
-  return blocks;
+  return fitBlocks(blocks);
 }
 
 /** Height fraction 0–1 for a relative intensity (120% scale, min visibility). */

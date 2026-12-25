@@ -84,8 +84,8 @@ export type ComplianceIndex = {
 };
 
 /**
- * Pair completed workouts with planned ones (same day + type).
- * Each activity and planned row is paired at most once (greedy by date order).
+ * Pair completed workouts with planned ones: by the server's link, else by day and type.
+ * A guess uses each activity and planned row at most once (greedy by date order).
  * What the athlete or the server already settled wins over the guess from the day.
  */
 export function buildComplianceIndex(
@@ -104,26 +104,32 @@ export function buildComplianceIndex(
     if (p.completionStatus === 'SKIPPED') forPlanned.set(p.id, 'skipped');
     else plans.push(p);
   }
-  const usedPlans = new Set<string>();
-  const usedActs = new Set<string>();
-
+  const openActs: ActivityListItem[] = [];
   for (const activity of acts) {
-    let best: { planned: PlannedListItem; quality: 'done' | 'modified' } | null = null;
-    for (const p of plans) {
-      if (usedPlans.has(p.id)) continue;
-      const quality = pairQuality(activity, p);
-      if (!quality) continue;
-      // Prefer exact "done" over "modified".
-      if (!best || (quality === 'done' && best.quality === 'modified')) {
-        best = { planned: p, quality };
-        if (quality === 'done') break;
-      }
+    if (!activity.plannedWorkoutId) {
+      openActs.push(activity);
+      continue;
     }
-    if (best) {
-      forActivity.set(activity.id, best.quality);
-      forPlanned.set(best.planned.id, best.quality);
-      usedPlans.add(best.planned.id);
-      usedActs.add(activity.id);
+    const linked = plans.find((p) => p.id === activity.plannedWorkoutId);
+    if (!linked) continue;
+    const quality = pairQuality(activity, linked) ?? 'done';
+    forActivity.set(activity.id, quality);
+    if (!forPlanned.has(linked.id)) forPlanned.set(linked.id, quality);
+  }
+
+  // A recording most likely belongs to the session that is already completed.
+  const isCompleted = (p: PlannedListItem) => p.completionStatus === 'COMPLETED';
+  for (const candidates of [plans.filter(isCompleted), plans.filter((p) => !isCompleted(p))]) {
+    for (const quality of ['done', 'modified'] as const) {
+      for (const activity of openActs) {
+        if (forActivity.has(activity.id)) continue;
+        const match = candidates.find(
+          (p) => !forPlanned.has(p.id) && pairQuality(activity, p) === quality,
+        );
+        if (!match) continue;
+        forActivity.set(activity.id, quality);
+        forPlanned.set(match.id, quality);
+      }
     }
   }
 

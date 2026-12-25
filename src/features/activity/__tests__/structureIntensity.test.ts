@@ -109,6 +109,20 @@ describe('buildStructureChartBlocks', () => {
     expect(blocks[1]!.intensity).toBeCloseTo(1);
   });
 
+  it.each([40, 200])('shows the whole workout with %i repetitions', (reps) => {
+    const step = (durationSeconds: number, value: number) => ({
+      durationSeconds,
+      power: { value, units: '%FTP' },
+    });
+    const blocks = buildStructureChartBlocks(
+      { steps: [{ reps, steps: [step(30, 120), step(30, 50)] }, step(600, 40)] },
+      refs,
+    );
+    expect(blocks.length).toBeLessThanOrEqual(80);
+    expect(blocks.reduce((sum, b) => sum + b.durationSec, 0)).toBe(reps * 60 + 600);
+    expect(blocks.at(-1)).toMatchObject({ durationSec: 600, intensity: 0.4 });
+  });
+
   it('expands repeats into chart bars', () => {
     const flat = flattenStepsForChart([
       {

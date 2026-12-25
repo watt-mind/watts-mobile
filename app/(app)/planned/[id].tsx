@@ -15,8 +15,8 @@ import { StructureProfile } from '@/src/features/activity/charts/StructureProfil
 import {
   buildStructureChartBlocks,
   formatActivityDate,
-  formatDistanceMeters,
   formatDuration,
+  formatStepDistance,
   formatStepDuration,
   mapPlannedStructure,
   mapZoneSummary,
@@ -360,7 +360,7 @@ export default function PlannedWorkoutDetailScreen() {
               {structureSteps.map((step, index) => {
                 const meta = [
                   formatStepDuration(step.durationSec),
-                  formatDistanceMeters(step.distanceMeters, distanceUnits),
+                  formatStepDistance(step.distanceMeters, distanceUnits),
                   step.intensityLabel,
                   step.cadenceLabel,
                 ]
