@@ -11,6 +11,8 @@ let defined = false;
 let hkObserverRemovers: { remove: () => boolean }[] = [];
 let hkCoalesceTimer: ReturnType<typeof setTimeout> | null = null;
 let hcChangesPollTimer: ReturnType<typeof setInterval> | null = null;
+/** Registering waits for the system in several places. Switching sync off meanwhile ends it. */
+let switchedOff = false;
 
 function logErrorToSentry(err: unknown, context: string): void {
   try {
@@ -172,6 +174,7 @@ export async function drainHealthConnectChanges(): Promise<boolean> {
         ...(token ? { changesToken: token } : {}),
         recordTypes,
       });
+      if (switchedOff) return false;
       if (result.changesTokenExpired) {
         // What changed since the token was issued is unknown: read the whole lookback again.
         await rewindWatermark('wellness', new Date(0), 'health_connect');
@@ -193,6 +196,7 @@ export async function drainHealthConnectChanges(): Promise<boolean> {
       if (oldestWorkout) await rewindWatermark('workout', oldestWorkout, 'health_connect');
 
       changed ||= upserts.length > 0 || (result.deletionChanges?.length ?? 0) > 0;
+      if (switchedOff) return false;
       if (result.nextChangesToken) {
         token = result.nextChangesToken;
         await AsyncStorage.setItem(HC_CHANGES_TOKEN_KEY, token);
@@ -238,6 +242,11 @@ async function registerHealthKitBackgroundDelivery(): Promise<void> {
           // type unavailable on this OS — skip
         }
       }
+    }
+    if (switchedOff) {
+      await HK.disableAllBackgroundDelivery();
+      await HK.clearBackgroundTypes();
+      return;
     }
 
     // Foreground/observer wake: coalesce into a sync pass.
@@ -311,16 +320,17 @@ async function registerHealthConnectChangePolling(): Promise<void> {
   if (Platform.OS !== 'android') return;
   // Prime the changes token so subsequent BG wakes see a delta.
   await drainHealthConnectChanges();
+  if (switchedOff) return;
   if (hcChangesPollTimer) clearInterval(hcChangesPollTimer);
   // Foreground coalesce while app is open (WorkManager / BG task covers background).
   hcChangesPollTimer = setInterval(
     () => {
       void (async () => {
-        const changed = await drainHealthConnectChanges();
-        if (!changed) return;
         const { loadHealthSyncPreferences } = await import('./syncPreferences');
         const prefs = await loadHealthSyncPreferences();
         if (!prefs.syncEnabled) return;
+        const changed = await drainHealthConnectChanges();
+        if (!changed) return;
         const { runHealthSyncPass } = await import('./orchestrator');
         await runHealthSyncPass();
       })();
@@ -344,6 +354,7 @@ async function unregisterHealthConnectChangePolling(): Promise<void> {
 
 export async function registerHealthSyncBackgroundTask(): Promise<void> {
   if (Platform.OS === 'web') return;
+  switchedOff = false;
   defineHealthSyncBackgroundTask();
   try {
     const BackgroundTask = await import('expo-background-task');
@@ -351,7 +362,7 @@ export async function registerHealthSyncBackgroundTask(): Promise<void> {
     const available = await TaskManager.isAvailableAsync();
     if (available) {
       const isRegistered = await TaskManager.isTaskRegisteredAsync(HEALTH_SYNC_TASK);
-      if (!isRegistered) {
+      if (!isRegistered && !switchedOff) {
         await BackgroundTask.registerTaskAsync(HEALTH_SYNC_TASK, {
           minimumInterval: 15, // minutes (OS may batch longer)
         });
@@ -365,6 +376,7 @@ export async function registerHealthSyncBackgroundTask(): Promise<void> {
     logErrorToSentry(err, 'Background task registration error');
   }
 
+  if (switchedOff) return;
   // Change-driven triggers (best-effort; failures degrade to periodic/foreground).
   try {
     if (Platform.OS === 'ios') {
@@ -383,6 +395,7 @@ export async function registerHealthSyncBackgroundTask(): Promise<void> {
 
 export async function unregisterHealthSyncBackgroundTask(): Promise<void> {
   if (Platform.OS === 'web') return;
+  switchedOff = true;
   try {
     await unregisterHealthKitBackgroundDelivery();
     await unregisterHealthConnectChangePolling();

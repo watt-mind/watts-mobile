@@ -8,6 +8,7 @@ import type { PlatformWorkoutSession } from './types';
 export type UploadWorkoutResult = {
   remoteWorkoutId?: string;
   duplicate?: boolean;
+  /** Not processed yet. With a `remoteWorkoutId`, that workout still holds the older file. */
   queued: boolean;
 };
 
@@ -78,12 +79,12 @@ export async function uploadPlatformWorkout(
 
     const accepted = (body?.results?.processed ?? 0) + (body?.results?.duplicates ?? 0) > 0;
     if (!accepted) throw new Error(body?.message || 'Workout upload was not accepted');
-    // A known file can still be waiting for processing: that isn't a stored workout yet.
+    // A known file, or the workout it refreshes, can still be waiting for processing.
     const stillQueued = body?.results?.items?.some((item) => item.state === 'queued') ?? false;
     const duplicate = (body?.results?.duplicates ?? 0) > 0 && !stillQueued;
     const remoteWorkoutId =
       body?.results?.items?.find((item) => item.workoutId)?.workoutId ?? body?.data?.id ?? body?.id;
-    return { remoteWorkoutId, duplicate, queued: !remoteWorkoutId };
+    return { remoteWorkoutId, duplicate, queued: stillQueued || !remoteWorkoutId };
   } finally {
     try {
       if (cacheFile.exists) cacheFile.delete();

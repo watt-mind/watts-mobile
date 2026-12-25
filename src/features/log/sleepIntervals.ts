@@ -40,9 +40,3 @@ export function subtractIntervals<T extends TimeInterval>(from: T, others: TimeI
   }
   return parts;
 }
-
-/** Local window for "last night": yesterday 18:00 → now. */
-export function lastNightSleepWindow(now = new Date()): { from: Date; to: Date } {
-  const from = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1, 18, 0, 0, 0);
-  return { from, to: now };
-}

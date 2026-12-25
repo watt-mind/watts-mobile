@@ -128,6 +128,27 @@ describe('uploadPlatformWorkout', () => {
     expect(new TextDecoder().decode(serialized)).toMatch(/name="refreshExisting"\s+true/);
   });
 
+  it('reports a refresh as queued until the server has processed the file', async () => {
+    const { uploadPlatformWorkout } = await import('../uploadWorkout');
+    const answer = (results: object) =>
+      apiFetchMock.mockResolvedValueOnce({
+        ok: true,
+        status: 200,
+        json: async () => ({ success: true, results }),
+      });
+    answer({ processed: 1, items: [{ state: 'queued', workoutId: 'w1', refreshed: true }] });
+    expect(await uploadPlatformWorkout(session, { refreshExisting: true })).toMatchObject({
+      queued: true,
+      remoteWorkoutId: 'w1',
+    });
+    // Also the answer of a server that does not know refreshExisting, without `refreshed`.
+    answer({ duplicates: 1, items: [{ state: 'stored', workoutId: 'w1' }] });
+    expect(await uploadPlatformWorkout(session, { refreshExisting: true })).toMatchObject({
+      queued: false,
+      remoteWorkoutId: 'w1',
+    });
+  });
+
   it('serialized body contains the FIT payload bytes', async () => {
     const { uploadPlatformWorkout } = await import('../uploadWorkout');
     await uploadPlatformWorkout(session);

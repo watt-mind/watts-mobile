@@ -5,6 +5,8 @@ vi.mock('@/src/api/client', () => ({ apiFetch }));
 
 import { CRITICAL_TIME_ZONES, withTimeZone } from '@/src/test/timezone';
 
+import { bumpAuthSessionGeneration } from '@/src/auth/authSessionGeneration';
+
 import { fetchTodayWellness, saveWellnessCheckin } from '../api';
 
 const sent = () =>
@@ -33,6 +35,17 @@ describe('saveWellnessCheckin', () => {
       ['POST', '/api/wellness', { date: '2026-07-20', mood: 4 }],
       ['PATCH', '/api/wellness/2026-07-20', { sleepHours: null, sleepSecs: null }],
     ]);
+  });
+
+  it('does not clear anything after the account changed during the upload', async () => {
+    apiFetch.mockImplementation(async () => {
+      bumpAuthSessionGeneration();
+      return new Response('{}');
+    });
+    await expect(
+      saveWellnessCheckin({ date: '2026-07-20', mood: 4, weight: null }),
+    ).rejects.toThrow();
+    expect(sent().map(([method]) => method)).toEqual(['POST']);
   });
 
   it('accepts that a day without data has nothing to clear', async () => {

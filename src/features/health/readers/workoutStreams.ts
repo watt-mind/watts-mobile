@@ -163,7 +163,7 @@ function haversineMeters(from: MergedStreamPoint, to: MergedStreamPoint): number
 
 /** Sensors report at least this often while moving, so a pause can only be in a longer gap. */
 const PAUSE_GAP_MS = 60_000;
-/** Without a known pause, a gap longer than this says nothing about how far the athlete got. */
+/** A longer gap that is not a known pause says nothing about how far the athlete got. */
 const MAX_SPEED_GAP_MS = 5 * 60_000;
 
 /**
@@ -176,20 +176,17 @@ function distanceFromSpeed(
   pausedMs: number,
 ): (t: number) => number {
   const movingMs = speed.map((sample, i) => (i === 0 ? 0 : sample.t - speed[i - 1]!.t));
-  if (pausedMs > 0) {
-    let left = pausedMs;
-    const longestFirst = movingMs.map((_, i) => i).sort((a, b) => movingMs[b]! - movingMs[a]!);
-    for (const i of longestFirst) {
-      if (left <= 0 || movingMs[i]! <= PAUSE_GAP_MS) break;
-      const paused = Math.min(left, movingMs[i]!);
-      movingMs[i]! -= paused;
-      left -= paused;
-    }
-  } else {
-    movingMs.forEach((ms, i) => {
-      if (ms > MAX_SPEED_GAP_MS) movingMs[i] = 0;
-    });
+  let left = pausedMs;
+  const longestFirst = movingMs.map((_, i) => i).sort((a, b) => movingMs[b]! - movingMs[a]!);
+  for (const i of longestFirst) {
+    if (left <= 0 || movingMs[i]! <= PAUSE_GAP_MS) break;
+    const paused = Math.min(left, movingMs[i]!);
+    movingMs[i]! -= paused;
+    left -= paused;
   }
+  movingMs.forEach((ms, i) => {
+    if (ms > MAX_SPEED_GAP_MS) movingMs[i] = 0;
+  });
 
   let total = 0;
   const cumulative = speed.map((sample, i) => (total += (sample.mps * movingMs[i]!) / 1000));

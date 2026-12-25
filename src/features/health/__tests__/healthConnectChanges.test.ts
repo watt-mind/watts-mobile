@@ -3,6 +3,9 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('react-native', () => ({ Platform: { OS: 'android' } }));
 
+vi.mock('expo-background-task', () => ({}));
+vi.mock('expo-task-manager', () => ({ isAvailableAsync: async () => false }));
+
 const getChanges = vi.fn();
 vi.mock('react-native-health-connect', () => ({
   SdkAvailabilityStatus: { SDK_AVAILABLE: 3 },
@@ -12,7 +15,11 @@ vi.mock('react-native-health-connect', () => ({
   getChanges: (...args: unknown[]) => getChanges(...args),
 }));
 
-import { drainHealthConnectChanges } from '../backgroundTask';
+import {
+  drainHealthConnectChanges,
+  registerHealthSyncBackgroundTask,
+  unregisterHealthSyncBackgroundTask,
+} from '../backgroundTask';
 import { _resetWatermarksForTests, getWatermark, setWatermark } from '../watermarks';
 
 const MARK = '2026-07-20T12:00:00.000Z';
@@ -59,5 +66,26 @@ describe('Health Connect changes that arrive late', () => {
     expect(getChanges.mock.calls[2]?.[0]).not.toHaveProperty('changesToken');
     expect(await readThrough('workout')).toBe(new Date(0).toISOString());
     expect(await readThrough('wellness')).toBe(new Date(0).toISOString());
+  });
+});
+
+describe('switching sync off while the first changes request runs', () => {
+  it('leaves no token and no polling behind', async () => {
+    vi.useFakeTimers();
+    try {
+      await AsyncStorage.clear();
+      getChanges.mockReset();
+      let answer!: (value: unknown) => void;
+      getChanges.mockReturnValue(new Promise((resolve) => (answer = resolve)));
+      const registering = registerHealthSyncBackgroundTask();
+      await vi.waitFor(() => expect(getChanges).toHaveBeenCalled());
+      await unregisterHealthSyncBackgroundTask();
+      answer({ upsertionChanges: [], nextChangesToken: 't2', hasMore: false });
+      await registering;
+      expect(await AsyncStorage.getAllKeys()).toEqual([]);
+      expect(vi.getTimerCount()).toBe(0);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

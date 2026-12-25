@@ -1706,6 +1706,7 @@
   "Sensitivity Factor": "Facteur de sensibilité",
   "September": "septembre",
   "Server": "Serveur",
+  "Server accepted the workout but did not process it ({attemptCount} attempts). Tap Retry to try again.": "Le serveur a accepté la séance mais ne l’a pas traitée ({attemptCount} tentatives). Touchez Réessayer pour recommencer.",
   "Server accepted the workout but never returned an id ({attemptCount} attempts). Tap Retry to try again.": "Le serveur a accepté la séance mais n’a jamais renvoyé d’identifiant ({attemptCount} tentatives). Touchez Réessayer pour recommencer.",
   "Server error ({status}) — try again shortly": "Erreur du serveur ({status}) : réessayez dans un instant",
   "Sesame": "Sésame",

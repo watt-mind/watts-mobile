@@ -1698,6 +1698,7 @@
   "Sensitivity Factor": "感度係数",
   "September": "9月",
   "Server": "サーバー",
+  "Server accepted the workout but did not process it ({attemptCount} attempts). Tap Retry to try again.": "サーバーはワークアウトを受け付けましたが、処理されませんでした（{attemptCount}回試行）。「再試行」をタップしてください。",
   "Server accepted the workout but never returned an id ({attemptCount} attempts). Tap Retry to try again.": "サーバーはワークアウトを受け付けましたが、IDが返されませんでした（{attemptCount}回試行）。「再試行」をタップしてください。",
   "Server error ({status}) — try again shortly": "サーバーエラー（{status}）。しばらくしてからお試しください",
   "Sesame": "ゴマ",

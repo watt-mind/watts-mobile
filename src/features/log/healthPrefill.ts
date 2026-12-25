@@ -5,11 +5,11 @@ import {
   bucketHealthKitSleep,
   clipHcSleepSessionToWindow,
   clipHealthKitSleepToWindow,
+  sleepWindowForDate,
   type HcSleepSession,
   type SleepStageBucket,
 } from '@/src/features/health/readers/sleepShared';
 
-import { lastNightSleepWindow } from './sleepIntervals';
 import type { HealthPrefill } from './healthPrefillTypes';
 
 export type { HealthPrefill } from './healthPrefillTypes';
@@ -21,11 +21,17 @@ function addLocalDays(d: Date, days: number): Date {
   return next;
 }
 
+/** The sleep that Health Sync counts for this day too, as far as it has passed. */
+function sleepWindowUntilNow(date: string, now: Date): { from: Date; to: Date } {
+  const { start, end } = sleepWindowForDate(date);
+  return { from: start, to: end < now ? end : now };
+}
+
 function sleepHoursText(bucket: SleepStageBucket | null): string | undefined {
   return bucket ? String(Math.round((bucket.sleepSecs / 3600) * 10) / 10) : undefined;
 }
 
-async function prefillFromHealthKit(): Promise<HealthPrefill | null> {
+async function prefillFromHealthKit(date: string): Promise<HealthPrefill | null> {
   const HK = await import('@kingstinct/react-native-healthkit');
   const available = HK.isHealthDataAvailable();
   if (!available) return null;
@@ -41,7 +47,7 @@ async function prefillFromHealthKit(): Promise<HealthPrefill | null> {
     result.weightKg = String(Math.round(weight.quantity * 10) / 10);
   }
 
-  const { from, to: now } = lastNightSleepWindow();
+  const { from, to } = sleepWindowUntilNow(date, new Date());
   const samples = await HK.queryCategorySamples('HKCategoryTypeIdentifierSleepAnalysis', {
     // All of them: a watch writes a sample per stage segment, easily a hundred a night.
     limit: 0,
@@ -49,7 +55,7 @@ async function prefillFromHealthKit(): Promise<HealthPrefill | null> {
     filter: {
       date: {
         startDate: from,
-        endDate: now,
+        endDate: to,
       },
     },
   });
@@ -60,14 +66,14 @@ async function prefillFromHealthKit(): Promise<HealthPrefill | null> {
     end: new Date(sample.endDate).getTime(),
   }));
   result.sleepHours = sleepHoursText(
-    bucketHealthKitSleep(clipHealthKitSleepToWindow(parsed, from.getTime(), now.getTime())),
+    bucketHealthKitSleep(clipHealthKitSleepToWindow(parsed, from.getTime(), to.getTime())),
   );
 
   if (!result.sleepHours && !result.weightKg) return null;
   return result;
 }
 
-async function prefillFromHealthConnect(): Promise<HealthPrefill | null> {
+async function prefillFromHealthConnect(date: string): Promise<HealthPrefill | null> {
   const HC = await import('react-native-health-connect');
   const status = await HC.getSdkStatus();
   // 3 = SDK_AVAILABLE
@@ -82,7 +88,8 @@ async function prefillFromHealthConnect(): Promise<HealthPrefill | null> {
     granted.some((permission) => permission.recordType === recordType);
 
   const result: HealthPrefill = { source: 'health_connect' };
-  const { from, to: now } = lastNightSleepWindow();
+  const now = new Date();
+  const { from, to } = sleepWindowUntilNow(date, now);
 
   const weightRes = canRead('Weight')
     ? await HC.readRecords('Weight', {
@@ -106,7 +113,7 @@ async function prefillFromHealthConnect(): Promise<HealthPrefill | null> {
         timeRangeFilter: {
           operator: 'between',
           startTime: from.toISOString(),
-          endTime: now.toISOString(),
+          endTime: to.toISOString(),
         },
         ascendingOrder: false,
         pageSize: 100,
@@ -123,7 +130,7 @@ async function prefillFromHealthConnect(): Promise<HealthPrefill | null> {
           stages: r.stages,
         },
         from.getTime(),
-        now.getTime(),
+        to.getTime(),
       );
     })
     .filter((session) => session != null);
@@ -134,14 +141,14 @@ async function prefillFromHealthConnect(): Promise<HealthPrefill | null> {
 }
 
 /**
- * Read last night's sleep + latest weight for Log prefill.
+ * Read the day's sleep + latest weight for Log prefill.
  * Never throws into analytics — caller handles errors with friendly copy.
  * Health values stay on-device until the athlete saves the check-in.
  */
-export async function fetchHealthPrefill(): Promise<HealthPrefill | null> {
+export async function fetchHealthPrefill(date: string): Promise<HealthPrefill | null> {
   try {
-    if (Platform.OS === 'ios') return await prefillFromHealthKit();
-    if (Platform.OS === 'android') return await prefillFromHealthConnect();
+    if (Platform.OS === 'ios') return await prefillFromHealthKit(date);
+    if (Platform.OS === 'android') return await prefillFromHealthConnect(date);
     return null;
   } catch {
     return null;

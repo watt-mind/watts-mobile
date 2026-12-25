@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('react-native', () => ({ Platform: { OS: 'ios' } }));
 
@@ -45,6 +45,8 @@ vi.mock('../readers', () => ({
   readPlatformWorkouts: vi.fn(async () => [] as unknown[]),
 }));
 
+import AsyncStorage from '@react-native-async-storage/async-storage';
+
 import { _resetSyncLedgerForTests, getLedgerItem } from '../ledger';
 import { wellnessLedgerId } from '../ledgerHelpers';
 import { localDateYmd } from '@/src/lib/date';
@@ -62,8 +64,11 @@ const todayId = wellnessLedgerId(today);
  * the watermark so each pass re-read the whole lookback window.
  */
 describe('wellness auto-retry backoff', () => {
-  beforeEach(() => {
+  afterEach(() => vi.useRealTimers());
+
+  beforeEach(async () => {
     vi.clearAllMocks();
+    await AsyncStorage.clear();
     _resetSyncLedgerForTests();
     _resetWatermarksForTests();
     uploadWellnessPayload.mockResolvedValue(undefined);
@@ -81,7 +86,8 @@ describe('wellness auto-retry backoff', () => {
     expect(healthy?.status).toBe('synced');
     expect(healthy?.attemptCount).toBe(0);
 
-    // One transient upload failure.
+    // One transient upload failure of a later sample.
+    readPlatformWellness.mockResolvedValue([{ date: today, platform: 'healthkit', steps: 5100 }]);
     uploadWellnessPayload.mockRejectedValueOnce(new Error('network down'));
     const failedPass = await runHealthSyncPass();
     expect(failedPass.wellnessFailed).toBe(1);
@@ -93,6 +99,32 @@ describe('wellness auto-retry backoff', () => {
     expect(recoveryPass.wellnessSynced).toBe(1);
     expect(recoveryPass.wellnessFailed).toBe(0);
     expect((await getLedgerItem(todayId))?.status).toBe('synced');
+  });
+
+  it('uploads unchanged data again only on request', async () => {
+    await runHealthSyncPass();
+    expect(await runHealthSyncPass()).toMatchObject({ wellnessAttempted: 0, foundLocalData: true });
+    expect(uploadWellnessPayload).toHaveBeenCalledTimes(1);
+    await runHealthSyncPass({ force: true });
+    expect(uploadWellnessPayload).toHaveBeenCalledTimes(2);
+
+    readPlatformWellness.mockResolvedValue([{ date: today, platform: 'healthkit', steps: 6000 }]);
+    await runHealthSyncPass();
+    expect(uploadWellnessPayload).toHaveBeenCalledTimes(3);
+  });
+
+  it('gives changed data new attempts, but not right after the last failure', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    uploadWellnessPayload.mockRejectedValue(new Error('server down'));
+    for (let i = 0; i < 5; i++) await runHealthSyncPass();
+
+    readPlatformWellness.mockResolvedValue([{ date: today, platform: 'healthkit', steps: 9000 }]);
+    await runHealthSyncPass();
+    expect(uploadWellnessPayload).toHaveBeenCalledTimes(5);
+
+    vi.setSystemTime(Date.now() + 31 * 60_000);
+    for (let i = 0; i < 8; i++) await runHealthSyncPass();
+    expect(uploadWellnessPayload).toHaveBeenCalledTimes(10);
   });
 
   it('still stops auto-retrying after MAX_AUTO_SYNC_ATTEMPTS consecutive failures', async () => {

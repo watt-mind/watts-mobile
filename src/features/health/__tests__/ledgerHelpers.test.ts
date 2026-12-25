@@ -109,6 +109,16 @@ describe('ledgerHelpers', () => {
     expect(after).toBe(synced);
   });
 
+  it('keeps every workout that a pass can still read', () => {
+    const recent = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
+    const workouts = (count: number, startedAt: string) =>
+      Array.from({ length: count }, (_, i) =>
+        item({ id: `workout:${startedAt}:${i}`, kind: 'workout', status: 'pending', startedAt }),
+      );
+    expect(applyLedgerRetention(workouts(150, recent))).toHaveLength(150);
+    expect(applyLedgerRetention(workouts(150, '2020-01-01T08:00:00Z'))).toHaveLength(100);
+  });
+
   it('applies retention caps', () => {
     const many = Array.from({ length: 95 }, (_, i) =>
       item({

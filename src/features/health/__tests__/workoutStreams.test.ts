@@ -124,6 +124,11 @@ describe('distance from speed', () => {
     expect(merged.at(-1)?.distanceMeters).toBeCloseTo(600, 0);
   });
 
+  it.each([0, 100, 60_000])('leaves an unexplained gap out with %i ms of pause', (pausedMs) => {
+    const merged = mergeWorkoutStreams({ speed: speed([0, 50, 100, 700, 750]), pausedMs });
+    expect(merged.at(-1)?.distanceMeters).toBeCloseTo(150 * 5, 0);
+  });
+
   it('leaves a pause out', () => {
     const merged = mergeWorkoutStreams({
       speed: speed([0, 50, 100, 700, 750]),

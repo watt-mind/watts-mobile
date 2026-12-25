@@ -133,6 +133,22 @@ describe('measurement', () => {
   });
 });
 
+describe('measurement form', () => {
+  it('stays open when an earlier one is saved late', async () => {
+    const save = Promise.withResolvers<unknown>();
+    api.createMeasurement.mockReturnValue(save.promise);
+    const onClose = vi.fn();
+    const { update } = show(<MeasurementSheet visible onClose={onClose} />);
+    press('Weight');
+    type(/^Value/, '72');
+    press('Save Measurement');
+    update(<MeasurementSheet visible={false} onClose={onClose} />);
+    update(<MeasurementSheet visible onClose={onClose} />);
+    await act(async () => save.resolve({}));
+    expect(onClose).not.toHaveBeenCalled();
+  });
+});
+
 describe('wellness check-in', () => {
   const sheet = (props: Partial<Parameters<typeof WellnessCheckinSheet>[0]> = {}) => (
     <WellnessCheckinSheet visible onClose={vi.fn()} weightUnits="Kilograms" {...props} />
@@ -157,6 +173,26 @@ describe('wellness check-in', () => {
     update(sheet());
     await act(async () => finish({ weightKg: '70', source: 'healthkit' }));
     expect(field(/^Weight/).value).toBe('');
+  });
+
+  it.each([
+    ['saved', (end: PromiseWithResolvers<unknown>) => end.resolve({ queuedOffline: false })],
+    ['failed', (end: PromiseWithResolvers<unknown>) => end.reject(new Error('Save failed'))],
+  ])('leaves a form alone that was opened before the last one %s', async (_, finish) => {
+    const save = Promise.withResolvers<unknown>();
+    api.saveCheckin.mockReturnValue(save.promise);
+    const onClose = vi.fn();
+    const { update } = show(sheet({ onClose }));
+    type(/^Weight/, '72');
+    press(/^Save/);
+    await waitFor(() => expect(api.saveCheckin).toHaveBeenCalled());
+    update(sheet({ onClose, visible: false }));
+    update(sheet({ onClose }));
+    type(/^Weight/, '75');
+    await act(async () => finish(save));
+    expect(onClose).not.toHaveBeenCalled();
+    expect(screen.queryByText('Save failed')).toBeNull();
+    expect(field(/^Weight/).value).toBe('75');
   });
 
   it('clears a saved weight', async () => {
