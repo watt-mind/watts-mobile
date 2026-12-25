@@ -59,6 +59,8 @@ export type NutritionLoggedItem = {
   amount?: number;
   unit?: string;
   loggedAt: string | null;
+  /** The item as the server has it: the values above are rounded, and it holds more fields. */
+  stored?: Record<string, unknown>;
 };
 
 export type NutritionDayTotals = {

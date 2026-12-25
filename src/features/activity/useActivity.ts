@@ -24,7 +24,7 @@ import { activityDetailQueryKey, activityDetailQueryPrefix } from './mapActivity
 import {
   ACTIVITY_GLANCE_PLANNED_KEY,
   ACTIVITY_GLANCE_WORKOUTS_KEY,
-  invalidatePlannedWorkoutCaches,
+  confirmPlannedChange,
   plannedDetailQueryKey,
   plannedFuelingQueryKey,
   RECENT_ACTIVITY_QUERY_KEY,
@@ -160,8 +160,8 @@ export function useCompletePlannedWorkout(id: string | undefined) {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (options?: { workoutId?: string }) => completePlannedWorkout(id!, options),
-    onSuccess: async () => {
-      await invalidatePlannedWorkoutCaches(queryClient, id);
+    onSuccess: () => {
+      void confirmPlannedChange(queryClient, id!, { completionStatus: 'COMPLETED' });
     },
   });
 }
@@ -170,8 +170,8 @@ export function useSkipPlannedWorkout(id: string | undefined) {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: () => skipPlannedWorkout(id!),
-    onSuccess: async () => {
-      await invalidatePlannedWorkoutCaches(queryClient, id);
+    onSuccess: () => {
+      void confirmPlannedChange(queryClient, id!, { completionStatus: 'SKIPPED' });
     },
   });
 }

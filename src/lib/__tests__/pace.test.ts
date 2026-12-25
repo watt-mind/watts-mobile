@@ -35,10 +35,14 @@ describe('parsePaceToMps — explicit units (CW-483)', () => {
     expect(parsePaceToMps('5:00')).toBeCloseTo(parsePaceToMps('5:00', 'per-km')!, 10);
   });
 
-  it('accepts decimal minutes, including comma decimals (CW-484)', () => {
-    expect(parsePaceToMps('5.5', 'per-km')).toBeCloseTo(1000 / 330, 6);
-    expect(parsePaceToMps('5,5', 'per-km')).toBeCloseTo(1000 / 330, 6);
-    expect(parsePaceToMps('1,75', 'per-100m')).toBeCloseTo(100 / 105, 6);
+  it('accepts whole minutes', () => {
+    expect(parsePaceToMps('5', 'per-km')).toBeCloseTo(1000 / 300, 6);
+  });
+
+  it('refuses a decimal, which can mean seconds or a part of a minute', () => {
+    for (const text of ['4.30', '4,30', '4.3', '5,5']) {
+      expect(parsePaceToMps(text, 'per-km')).toBeUndefined();
+    }
   });
 
   it('rejects blank, non-numeric, zero and negative input', () => {

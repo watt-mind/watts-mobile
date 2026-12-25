@@ -237,6 +237,7 @@ describe('a pace goal', () => {
   });
 
   it('is refused when it is no pace', () => {
+    expect(validateEventGoalWizardForm(pace('4.30'))).toMatch(/mm:ss/);
     expect(validateEventGoalWizardForm(pace('4:75'))).toMatch(/mm:ss/);
   });
 });

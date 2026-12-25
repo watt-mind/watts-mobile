@@ -154,7 +154,11 @@ function SportProfileForm({
     setSuccessMessage(null);
     if (formHasInvalidNumbers(values, includePace, paceUnit)) {
       hapticError();
-      setFormError(t('Enter valid numbers for each threshold you want to update.'));
+      setFormError(
+        formHasInvalidNumbers(values, false)
+          ? t('Enter valid numbers for each threshold you want to update.')
+          : thresholdPaceHelperText(paceUnit),
+      );
       return;
     }
     const body = toSportThresholdPatch(values, includePace, paceUnit);

@@ -269,4 +269,11 @@ describe('a saved day without a slot', () => {
     const [merged] = mergeAvailability([day], [2], ['Run']) ?? [];
     expect(merged).toMatchObject({ [period]: true, slots: [{ startTime }] });
   });
+
+  it('gets one for each period that is free', () => {
+    const day = { dayOfWeek: 2, morning: true, afternoon: false, evening: true, slots: null };
+    const [merged] = mergeAvailability([day], [2], ['Run']) ?? [];
+    expect(merged).toMatchObject({ morning: true, afternoon: false, evening: true });
+    expect(merged?.slots?.map((slot) => slot.startTime)).toEqual(['07:00', '18:00']);
+  });
 });

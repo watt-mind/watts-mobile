@@ -287,7 +287,9 @@ function MultiChips({
   );
 }
 
-function formFromState(state: NutritionSettingsState): NutritionSettingsFormValues {
+function formFromState(
+  state: NutritionSettingsFormValues & { weightKg?: number },
+): NutritionSettingsFormValues {
   const { weightKg: _w, ...form } = state;
   return form;
 }

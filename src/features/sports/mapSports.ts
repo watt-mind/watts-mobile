@@ -145,7 +145,7 @@ function parseOptionalInt(value: string): number | null | undefined {
   return Math.round(n);
 }
 
-/** Parse a threshold pace field (mm:ss or decimal minutes) into m/s for the API. */
+/** Parse a threshold pace field (mm:ss) into m/s for the API. */
 function parseOptionalPace(value: string, paceUnit: PaceUnit): number | null | undefined {
   const trimmed = value.trim();
   if (!trimmed) return null;

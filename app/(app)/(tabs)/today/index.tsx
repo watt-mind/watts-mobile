@@ -362,6 +362,7 @@ export default function TodayScreen() {
     const latest = await fetchTodayView();
     if (genTokenRef.current !== token) return;
     clearGeneratePoll(token);
+    void queryClient.cancelQueries({ queryKey: todayQueryKey() });
     queryClient.setQueryData(todayQueryKey(), latest);
     const unfinishedState = unfinishedAnalysis(latest.raw as ActivityRecommendationApi | null);
     if (unfinishedState === 'running') {

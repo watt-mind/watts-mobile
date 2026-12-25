@@ -213,16 +213,17 @@ export async function fetchPlan(planId: string): Promise<PlanInitializeResult> {
 }
 
 /**
- * The plan that got in the way of a new one: the one the server named, or else the newest of the
- * athlete's draft and active plan. Null when there is neither any more.
+ * The plan that got in the way of a new one: the one the server named, or, when it named none, the
+ * newest of the athlete's draft and active plan. Null when that plan is gone by now.
  */
 export async function fetchNewerPlan(planId?: string): Promise<PlanInitializeResult | null> {
   if (planId) {
     try {
       const named = await fetchPlan(planId);
-      if (named.plan?.status === 'DRAFT' || named.plan?.status === 'ACTIVE') return named;
+      return named.plan?.status === 'DRAFT' || named.plan?.status === 'ACTIVE' ? named : null;
     } catch (err) {
       if (httpStatus(err) !== 404) throw err;
+      return null;
     }
   }
   const [draft, { plan: active }] = await Promise.all([fetchDraftPlan(), fetchActivePlan()]);
@@ -233,6 +234,15 @@ export async function fetchNewerPlan(planId?: string): Promise<PlanInitializeRes
 
 function noLongerDraft(body?: unknown): PlanConflictError {
   return new PlanConflictError(t('This plan was discarded or replaced in the meantime.'), body);
+}
+
+/** The draft under review as the server has it now; refused with a conflict when it is gone. */
+export async function refetchDraft(planId: string): Promise<PlanInitializeResult> {
+  try {
+    return await fetchPlan(planId);
+  } catch (err) {
+    throw httpStatus(err) === 404 ? noLongerDraft() : err;
+  }
 }
 
 async function requestWeekPreview(blockId: string, weekId: string): Promise<{ jobId?: string }> {

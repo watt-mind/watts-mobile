@@ -27,7 +27,8 @@ export async function fetchActiveRecoveryToday(days = 7): Promise<RecoveryContex
   return filterActiveToday(await fetchRecoveryContext(days));
 }
 
-export async function createJourneyEvent(payload: JourneyEventPayload): Promise<void> {
+/** Resolves to the id of the new event, or null when the answer doesn't have it. */
+export async function createJourneyEvent(payload: JourneyEventPayload): Promise<string | null> {
   const response = await apiFetch('/api/recovery-context/journey', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
@@ -36,6 +37,8 @@ export async function createJourneyEvent(payload: JourneyEventPayload): Promise<
   if (!response.ok) {
     throw new Error(await readErrorMessage(response, `Failed to log event (${response.status})`));
   }
+  const body = (await response.json().catch(() => null)) as { id?: unknown } | null;
+  return typeof body?.id === 'string' ? body.id : null;
 }
 
 export async function updateJourneyEvent(id: string, payload: JourneyEventPayload): Promise<void> {

@@ -232,6 +232,44 @@ describe('generating a plan', () => {
     expect(onActivated).not.toHaveBeenCalled();
   });
 
+  it('keeps the review when a retried preview fails, and makes a new plan after an edit', async () => {
+    answer({
+      [PLANS]: () => json(initialized('p1')),
+      [PREVIEW]: () => new Response('{}', { status: 500 }),
+      '/api/plans/p1': () => new Response('{}', { status: 500 }),
+    });
+    await startGenerating();
+    generate();
+    await screen.findByText('Review your plan');
+    fireEvent.click(screen.getByTestId('plan-generator-retry'));
+    await waitFor(() => expect(apiFetch).toHaveBeenCalledWith('/api/plans/p1'));
+    await screen.findByText('Review your plan');
+    expect(inits()).toBe(1);
+
+    fireEvent.click(screen.getByText('Back to edit'));
+    fireEvent.click(screen.getByTestId('plan-generator-back-timeline'));
+    fireEvent.click(screen.getByTestId('plan-duration-8'));
+    fireEvent.click(screen.getByTestId('plan-generator-continue-approach'));
+    expect(screen.queryByTestId('plan-generator-retry')).toBeNull();
+    generate();
+    await waitFor(() => expect(inits()).toBe(2));
+    const [, init] = apiFetch.mock.calls.filter(([path]) => path === PLANS)[1]!;
+    expect(JSON.parse(init.body)).toMatchObject({ durationWeeks: 8 });
+  });
+
+  it('can not be tried again without a training day', async () => {
+    answer({ [PLANS]: () => new Response('{}', { status: 500 }) });
+    await startGenerating();
+    generate();
+    await screen.findByTestId('plan-generator-retry');
+    for (const step of ['timeline', 'sports', 'volume', 'days']) {
+      fireEvent.click(screen.getByTestId(`plan-generator-back-${step}`));
+    }
+    for (const day of [1, 3, 5]) fireEvent.click(screen.getByTestId(`plan-generator-day-${day}`));
+    expect(screen.queryByTestId('plan-generator-retry')).toBeNull();
+    expect(inits()).toBe(1);
+  });
+
   describe('when a newer plan was created in the meantime', () => {
     async function conflict(body: object = {}) {
       answer({ [PLANS]: () => new Response(JSON.stringify(body), { status: 409 }) });
@@ -248,6 +286,21 @@ describe('generating a plan', () => {
       expect(inits()).toBe(1);
 
       fireEvent.click(screen.getByTestId('plan-generator-replace-newer'));
+      await waitFor(() => expect(inits()).toBe(2));
+    });
+
+    it('offers a new plan when the one that the server names was discarded', async () => {
+      await conflict({ data: { newerPlanId: 'p2', newerPlanStatus: 'DRAFT' } });
+      answer({
+        '/api/plans/p2': () => new Response('{}', { status: 404 }),
+        '/api/plans/active': () => json({ plan: { id: 'older' } }),
+      });
+      fireEvent.click(screen.getByTestId('plan-generator-load-newer'));
+      await screen.findByText('This plan was discarded or replaced in the meantime.');
+      expect(onActivated).not.toHaveBeenCalled();
+      expect(screen.queryByTestId('plan-generator-replace-newer')).toBeNull();
+
+      fireEvent.click(screen.getByTestId('plan-generator-retry'));
       await waitFor(() => expect(inits()).toBe(2));
     });
 
@@ -374,6 +427,41 @@ describe('the training days', () => {
       [4, '06:15'],
       [6, '09:30'],
     ]);
+  });
+
+  it('come back with their own times when they are chosen again', async () => {
+    let schedule: object[] = [saved(2, '06:15'), saved(4, '09:30')];
+    const answers = apiFetch.getMockImplementation()!;
+    apiFetch.mockImplementation(async (path: string, init?: { method?: string; body?: string }) => {
+      if (path === '/api/plans/initialize') return new Response('{}', { status: 500 });
+      if (path !== '/api/availability') return answers(path, init);
+      if (init?.method) schedule = JSON.parse(init.body!).availability;
+      return json(schedule);
+    });
+    open();
+    for (const expected of [
+      [[4, '09:30']],
+      [
+        [2, '06:15'],
+        [4, '09:30'],
+      ],
+    ]) {
+      fireEvent.click(await screen.findByTestId('plan-generator-day-2'));
+      for (const step of ['volume', 'sports', 'timeline', 'approach']) {
+        fireEvent.click(screen.getByTestId(`plan-generator-continue-${step}`));
+      }
+      generate();
+      await screen.findByTestId('plan-generator-retry');
+      expect(
+        (schedule as ReturnType<typeof saved>[]).map((day) => [
+          day.dayOfWeek,
+          day.slots[0]?.startTime,
+        ]),
+      ).toEqual(expected);
+      for (const step of ['timeline', 'sports', 'volume', 'days']) {
+        fireEvent.click(screen.getByTestId(`plan-generator-back-${step}`));
+      }
+    }
   });
 
   it('can be loaded again after a failure, and not skipped', async () => {

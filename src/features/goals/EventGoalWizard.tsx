@@ -14,7 +14,7 @@ import { DateYmdField } from '@/src/components/DateYmdField';
 import { Skeleton } from '@/src/components/Skeleton';
 import { eventTypeLabel } from '@/src/features/events/mapEvents';
 import { useEventsListQuery } from '@/src/features/events/useEvents';
-import { convertPaceText, thresholdPaceHelperText } from '@/src/features/sports/mapSports';
+import { thresholdPaceHelperText } from '@/src/features/sports/mapSports';
 import { localDateFromYmd, localDateYmd } from '@/src/lib/date';
 import { hapticError, hapticLight, hapticSuccess } from '@/src/lib/haptics';
 import { APP_HREFS } from '@/src/linking/appHrefs';
@@ -159,10 +159,6 @@ export function EventGoalWizard({ testID = 'event-goal-wizard', onCreated, onCre
   };
 
   const paceInput = isPaceMetric(form.metric);
-  /** Shows a pace typed as decimal minutes for what it is: 4.3 becomes 4:18. */
-  const restatePace = (field: 'startValue' | 'targetValue') => {
-    if (paceInput) patchForm({ [field]: convertPaceText(form[field], 'per-km', 'per-km') });
-  };
 
   const onSubmit = async () => {
     const validation = validateEventGoalWizardForm(form, { allowEventDataStub });
@@ -519,7 +515,6 @@ export function EventGoalWizard({ testID = 'event-goal-wizard', onCreated, onCre
                     keyboardType={paceInput ? 'numbers-and-punctuation' : 'decimal-pad'}
                     value={form.startValue}
                     onChangeText={(startValue) => patchForm({ startValue })}
-                    onBlur={() => restatePace('startValue')}
                     placeholderTextColor={theme.textMuted}
                   />
                 </View>
@@ -533,7 +528,6 @@ export function EventGoalWizard({ testID = 'event-goal-wizard', onCreated, onCre
                     keyboardType={paceInput ? 'numbers-and-punctuation' : 'decimal-pad'}
                     value={form.targetValue}
                     onChangeText={(targetValue) => patchForm({ targetValue })}
-                    onBlur={() => restatePace('targetValue')}
                     placeholderTextColor={theme.textMuted}
                   />
                 </View>

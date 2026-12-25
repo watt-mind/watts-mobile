@@ -63,7 +63,7 @@ export function apiMealTypeLabel(mealType: ApiMealType): string {
   }
 }
 
-function mapLoggedItem(raw: unknown, mealType: ApiMealType): NutritionLoggedItem | null {
+export function mapLoggedItem(raw: unknown, mealType: ApiMealType): NutritionLoggedItem | null {
   if (!raw || typeof raw !== 'object') return null;
   const r = raw as Record<string, unknown>;
   const name = typeof r.name === 'string' && r.name.trim() ? r.name.trim() : t('Untitled item');
@@ -84,6 +84,7 @@ function mapLoggedItem(raw: unknown, mealType: ApiMealType): NutritionLoggedItem
         : typeof r.loggedAt === 'string' && r.loggedAt.trim()
           ? r.loggedAt.trim()
           : null,
+    stored: r,
   };
 }
 
@@ -101,10 +102,50 @@ export function mapNutritionLoggedItems(row: Record<string, unknown>): Nutrition
   return items;
 }
 
+/** The day with other items. Its totals can hold more than the items, so they change along. */
+function withItems(day: NutritionDayTotals, items: NutritionLoggedItem[]): NutritionDayTotals {
+  const total = (key: 'calories' | 'protein' | 'carbs' | 'fat') => {
+    const sum = (list: NutritionLoggedItem[]) => list.reduce((n, item) => n + item[key], 0);
+    return Math.max(0, roundMacro(day[key] + sum(items) - sum(day.items)));
+  };
+  const totals = {
+    calories: Math.round(total('calories')),
+    protein: total('protein'),
+    carbs: total('carbs'),
+    fat: total('fat'),
+  };
+  const isEmpty =
+    items.length === 0 && day.waterMl === 0 && Object.values(totals).every((value) => value === 0);
+  return { ...day, ...totals, items, isEmpty };
+}
+
 /** Optimistic helper: remove one item by id from a day totals snapshot. */
 export function removeItemFromDay(day: NutritionDayTotals, itemId: string): NutritionDayTotals {
-  const items = day.items.filter((item) => item.id !== itemId);
-  return { ...day, items, isEmpty: items.length === 0 && day.waterMl === 0 };
+  return withItems(
+    day,
+    day.items.filter((item) => item.id !== itemId),
+  );
+}
+
+/** The day after one of its items was edited, which may have moved it to another meal. */
+export function replaceItemInDay(
+  day: NutritionDayTotals,
+  saved: NutritionLoggedItem,
+): NutritionDayTotals {
+  const items = day.items.map((item) => (item.id === saved.id ? saved : item));
+  const order = (item: NutritionLoggedItem) => API_MEAL_TYPES.indexOf(item.mealType);
+  return withItems(
+    day,
+    items.sort((a, b) => order(a) - order(b)),
+  );
+}
+
+/** The day after something was logged. The answer to that lacks the targets, so they stay. */
+export function withLoggedDay(
+  day: NutritionDayTotals,
+  { id, calories, protein, carbs, fat, waterMl, isEmpty, items }: NutritionDayTotals,
+): NutritionDayTotals {
+  return { ...day, id, calories, protein, carbs, fat, waterMl, isEmpty, items };
 }
 
 export function emptyNutritionDay(date = localDateYmd()): NutritionDayTotals {

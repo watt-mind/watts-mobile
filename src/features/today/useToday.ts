@@ -5,10 +5,11 @@ import { invalidatePlannedWorkoutCaches } from '@/src/features/activity/plannedC
 import { followPlanJob } from '@/src/features/plans/api';
 import { pollUntilDone } from '@/src/features/plans/jobPoller';
 import { useLocalToday } from '@/src/hooks/useLocalToday';
+import { refreshQueries } from '@/src/query/refreshQueries';
 
 import { generateAdHocWorkout, type AdHocWorkoutRequest } from './adHocApi';
 import { acceptRecommendation, fetchTodayView, generateTodayRecommendation } from './api';
-import { unfinishedAnalysis } from './mapTodayPayload';
+import { mapTodayPayload, unfinishedAnalysis } from './mapTodayPayload';
 import {
   TODAY_QUERY_KEY,
   todayQueryKey,
@@ -81,7 +82,16 @@ export function useAcceptRecommendation(onStructureFailed: (plannedId: string) =
     mutationFn: async (id: string) => {
       const { structureGeneration, structureJobId, plannedWorkoutId } =
         await acceptRecommendation(id);
-      const refreshed = invalidatePlannedWorkoutCaches(queryClient);
+      const refreshed = invalidatePlannedWorkoutCaches(queryClient, undefined, () =>
+        queryClient.setQueriesData<TodayViewModel>({ queryKey: TODAY_QUERY_KEY }, (today) =>
+          today?.raw && today.recommendationId === id
+            ? mapTodayPayload({
+                ...(today.raw as ActivityRecommendationApi),
+                userAccepted: true,
+              })
+            : today,
+        ),
+      );
       let plannedId = plannedWorkoutId;
       if (!plannedId) {
         await refreshed;
@@ -105,7 +115,7 @@ export function useGenerateTodayRecommendation() {
     mutationFn: (userFeedback?: string) => generateTodayRecommendation(userFeedback),
     // Not awaited: the sheet that waits for the request must not also wait for the refetch.
     onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: TODAY_QUERY_KEY });
+      void refreshQueries(queryClient, TODAY_QUERY_KEY);
     },
   });
 }
