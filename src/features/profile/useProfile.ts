@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
-import { refreshQueries } from '@/src/query/refreshQueries';
+import { confirmSave } from '@/src/query/refreshQueries';
 
 import {
   fetchAiSettingsLite,
@@ -38,11 +38,12 @@ export function usePatchAthleteMetrics() {
   return useMutation({
     mutationFn: (patch: AthleteMetricsPatch) => patchAthleteMetrics(patch),
     onSuccess: (profile) => {
-      queryClient.setQueryData<AthleteProfile>(ATHLETE_PROFILE_KEY, (cached) =>
-        mergeSavedProfile(cached, profile),
-      );
       // The thresholds of the default sport profile change with these.
-      void refreshQueries(queryClient, ['profile']);
+      void confirmSave(queryClient, [['profile']], () =>
+        queryClient.setQueryData<AthleteProfile>(ATHLETE_PROFILE_KEY, (cached) =>
+          mergeSavedProfile(cached, profile),
+        ),
+      );
     },
   });
 }
@@ -52,10 +53,14 @@ export function usePatchUnitsLocale() {
   return useMutation({
     mutationFn: (patch: UnitsLocalePatch) => patchUnitsLocale(patch),
     onSuccess: (profile) => {
-      queryClient.setQueryData<AthleteProfile>(ATHLETE_PROFILE_KEY, (cached) =>
-        mergeSavedProfile(cached, profile),
+      void confirmSave(
+        queryClient,
+        [ATHLETE_PROFILE_KEY, ['activity'], ['today'], ['nutrition']],
+        () =>
+          queryClient.setQueryData<AthleteProfile>(ATHLETE_PROFILE_KEY, (cached) =>
+            mergeSavedProfile(cached, profile),
+          ),
       );
-      void refreshQueries(queryClient, ATHLETE_PROFILE_KEY, ['activity'], ['today'], ['nutrition']);
     },
   });
 }
@@ -65,10 +70,11 @@ export function usePatchCoachLanguage() {
   return useMutation({
     mutationFn: patchCoachLanguage,
     onSuccess: (profile) => {
-      queryClient.setQueryData<AthleteProfile>(ATHLETE_PROFILE_KEY, (cached) =>
-        mergeSavedProfile(cached, profile),
+      void confirmSave(queryClient, [ATHLETE_PROFILE_KEY], () =>
+        queryClient.setQueryData<AthleteProfile>(ATHLETE_PROFILE_KEY, (cached) =>
+          mergeSavedProfile(cached, profile),
+        ),
       );
-      void refreshQueries(queryClient, ATHLETE_PROFILE_KEY);
     },
   });
 }
@@ -107,13 +113,12 @@ export function usePatchCoachIdentity() {
       }
     },
     onSuccess: ({ profile, ai }, input) => {
-      queryClient.setQueryData<AthleteProfile>(ATHLETE_PROFILE_KEY, (cached) =>
-        mergeSavedProfile(cached, profile, input.profile),
-      );
-      if (ai) {
-        queryClient.setQueryData(AI_SETTINGS_LITE_KEY, ai);
-      }
-      void refreshQueries(queryClient, ATHLETE_PROFILE_KEY, AI_SETTINGS_LITE_KEY);
+      void confirmSave(queryClient, [ATHLETE_PROFILE_KEY, AI_SETTINGS_LITE_KEY], () => {
+        queryClient.setQueryData<AthleteProfile>(ATHLETE_PROFILE_KEY, (cached) =>
+          mergeSavedProfile(cached, profile, input.profile),
+        );
+        if (ai) queryClient.setQueryData(AI_SETTINGS_LITE_KEY, ai);
+      });
     },
   });
 }

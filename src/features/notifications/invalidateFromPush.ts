@@ -1,4 +1,4 @@
-import type { QueryClient } from '@tanstack/react-query';
+import { refreshQueries, type RefreshClient } from '@/src/query/refreshQueries';
 
 /** Extract a workout id from push `path`/`url` or explicit extra fields. */
 export function workoutIdFromPushData(
@@ -38,7 +38,7 @@ export function workoutIdFromPushData(
  * module stays free of React Native imports for unit tests.
  */
 export async function invalidateQueriesForPush(
-  queryClient: QueryClient,
+  queryClient: RefreshClient,
   data: Record<string, unknown> | undefined | null,
 ): Promise<void> {
   const queryKeys: string[][] = [['notifications', 'inbox']];
@@ -50,5 +50,5 @@ export async function invalidateQueriesForPush(
     queryKeys.push(['activity', 'recent']);
   }
 
-  await Promise.all(queryKeys.map((queryKey) => queryClient.invalidateQueries({ queryKey })));
+  await refreshQueries(queryClient, ...queryKeys);
 }

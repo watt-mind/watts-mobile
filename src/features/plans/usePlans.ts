@@ -5,6 +5,8 @@ import { friendlyError, httpStatus } from '@/src/api/errors';
 import { fetchPlannedForActivityGlance } from '@/src/features/activity/api';
 import {
   ACTIVE_PLAN_QUERY_KEY,
+  confirmPlannedChange,
+  confirmPlannedCreated,
   invalidatePlannedWorkoutCaches,
   PLAN_WEEK_SESSIONS_QUERY_KEY,
 } from '@/src/features/activity/plannedCaches';
@@ -37,9 +39,12 @@ import {
 } from './api';
 import { mapActivePlanShell } from './mapActivePlan';
 import type {
+  ActivePlanApi,
+  ActivePlanResponse,
   BlockCreateInput,
   BlockPatchInput,
   PlanAdaptationType,
+  PlanBlockApi,
   ReplanBlockInput,
   WeekTuneInput,
 } from './types';
@@ -182,6 +187,28 @@ export function useActivePlanQuery(options: { hasUsableData?: boolean } = {}) {
   });
 }
 
+/** Shows a confirmed change of the active plan. The refresh brings the dates that move with it. */
+function confirmActivePlan(
+  queryClient: QueryClient,
+  planId: string | undefined,
+  change: (plan: ActivePlanApi) => ActivePlanApi | null,
+): Promise<void> {
+  return invalidatePlannedWorkoutCaches(queryClient, undefined, () =>
+    queryClient.setQueryData<ActivePlanResponse>(ACTIVE_PLAN_QUERY_KEY, (active) =>
+      active?.plan && (!planId || active.plan.id === planId)
+        ? { ...active, plan: change(active.plan) }
+        : active,
+    ),
+  );
+}
+
+function withBlocks(
+  plan: ActivePlanApi,
+  change: (blocks: PlanBlockApi[]) => PlanBlockApi[],
+): ActivePlanApi {
+  return { ...plan, blocks: plan.blocks && change(plan.blocks) };
+}
+
 export function useAdaptPlanMutation() {
   const queryClient = useQueryClient();
   return useMutation({
@@ -204,8 +231,8 @@ export function useAbandonPlanMutation() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (planId: string) => abandonPlan(planId),
-    onSuccess: async () => {
-      await invalidatePlannedWorkoutCaches(queryClient);
+    onSuccess: (_data, planId) => {
+      void confirmActivePlan(queryClient, planId, () => null);
     },
   });
 }
@@ -226,8 +253,15 @@ export function usePatchWeekMutation() {
   return useMutation({
     mutationFn: ({ weekId, input }: { weekId: string; input: WeekTuneInput }) =>
       patchPlanWeek(weekId, input),
-    onSuccess: async () => {
-      await invalidatePlannedWorkoutCaches(queryClient);
+    onSuccess: (_data, { weekId, input }) => {
+      void confirmActivePlan(queryClient, undefined, (plan) =>
+        withBlocks(plan, (blocks) =>
+          blocks.map((block) => ({
+            ...block,
+            weeks: block.weeks?.map((week) => (week.id === weekId ? { ...week, ...input } : week)),
+          })),
+        ),
+      );
     },
   });
 }
@@ -236,8 +270,8 @@ export function useMovePlannedMutation() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: ({ id, date }: { id: string; date: string }) => movePlannedWorkout(id, date),
-    onSuccess: async (_data, vars) => {
-      await invalidatePlannedWorkoutCaches(queryClient, vars.id);
+    onSuccess: (_data, { id, date }) => {
+      void confirmPlannedChange(queryClient, id, { date });
     },
   });
 }
@@ -246,8 +280,8 @@ export function useCreatePlannedWorkoutMutation() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (input: PlannedWorkoutWriteInput) => createPlannedWorkout(input),
-    onSuccess: async () => {
-      await invalidatePlannedWorkoutCaches(queryClient);
+    onSuccess: (created) => {
+      void confirmPlannedCreated(queryClient, created);
     },
   });
 }
@@ -257,8 +291,8 @@ export function usePatchPlannedWorkoutMutation() {
   return useMutation({
     mutationFn: ({ id, input }: { id: string; input: PlannedWorkoutPatchInput }) =>
       patchPlannedWorkout(id, input),
-    onSuccess: async (_data, vars) => {
-      await invalidatePlannedWorkoutCaches(queryClient, vars.id);
+    onSuccess: (_data, { id, input }) => {
+      void confirmPlannedChange(queryClient, id, input);
     },
   });
 }
@@ -267,8 +301,8 @@ export function useDeletePlannedWorkoutMutation() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (id: string) => deletePlannedWorkout(id),
-    onSuccess: async (_data, id) => {
-      await invalidatePlannedWorkoutCaches(queryClient, id);
+    onSuccess: (_data, id) => {
+      void confirmPlannedChange(queryClient, id, null);
     },
   });
 }
@@ -341,12 +375,19 @@ export function useGenerateBlockMutation() {
 
 export function useBlockMutations() {
   const queryClient = useQueryClient();
-  const invalidate = async () => invalidatePlannedWorkoutCaches(queryClient);
+  // Awaited: a change moves the dates of the other blocks, which only the refresh knows.
+  const confirm = (planId: string, change: (blocks: PlanBlockApi[]) => PlanBlockApi[]) =>
+    confirmActivePlan(queryClient, planId, (plan) => withBlocks(plan, change));
 
   const create = useMutation({
     mutationFn: ({ planId, input }: { planId: string; input: BlockCreateInput }) =>
       createPlanBlock(planId, input),
-    onSuccess: invalidate,
+    onSuccess: (created, { planId }) => {
+      const added = created as PlanBlockApi | null;
+      return confirm(planId, (blocks) =>
+        added?.id ? [...blocks.filter(({ id }) => id !== added.id), added] : blocks,
+      );
+    },
   });
   const patch = useMutation({
     mutationFn: ({
@@ -358,17 +399,27 @@ export function useBlockMutations() {
       blockId: string;
       input: BlockPatchInput;
     }) => patchPlanBlock(planId, blockId, input),
-    onSuccess: invalidate,
+    onSuccess: (_data, { planId, blockId, input }) =>
+      confirm(planId, (blocks) =>
+        blocks.map((block) => (block.id === blockId ? { ...block, ...input } : block)),
+      ),
   });
   const remove = useMutation({
     mutationFn: ({ planId, blockId }: { planId: string; blockId: string }) =>
       deletePlanBlock(planId, blockId),
-    onSuccess: invalidate,
+    onSuccess: (_data, { planId, blockId }) =>
+      confirm(planId, (blocks) => blocks.filter((block) => block.id !== blockId)),
   });
   const reorder = useMutation({
     mutationFn: ({ planId, blocks }: { planId: string; blocks: { id: string; order: number }[] }) =>
       reorderPlanBlocks(planId, blocks),
-    onSuccess: invalidate,
+    onSuccess: (_data, { planId, blocks: orders }) =>
+      confirm(planId, (blocks) => {
+        const order = new Map(orders.map((item) => [item.id, item.order]));
+        return blocks
+          .map((block) => ({ ...block, order: order.get(block.id) ?? block.order }))
+          .sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
+      }),
   });
 
   return { create, patch, remove, reorder };

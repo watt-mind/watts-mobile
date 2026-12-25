@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { expect, it, vi } from 'vitest';
 
 const { create, router } = vi.hoisted(() => ({
@@ -36,15 +36,4 @@ it('leads to a new event from a list without the right one', () => {
   fireEvent.click(screen.getByText('Event Preparation'));
   press('goal-wizard-create-event');
   expect(router.push).toHaveBeenCalledOnce();
-});
-
-it('restates a pace typed as decimal minutes', async () => {
-  render(<EventGoalWizard onCreated={vi.fn()} />);
-  fireEvent.click(screen.getByText('Performance'));
-  fireEvent.click(screen.getByText('5k Pace (min/km)'));
-  const target = screen.getByTestId<HTMLInputElement>('goal-wizard-target-value');
-  fireEvent.focus(target);
-  fireEvent.change(target, { target: { value: '4.3' } });
-  fireEvent.blur(target);
-  await waitFor(() => expect(target.value).toBe('4:18'));
 });

@@ -186,6 +186,45 @@ export function isDescriptionValid(description: string): boolean {
   return description.length <= DESCRIPTION_MAX;
 }
 
+/** An event as it was just saved, in the shape of the list from the server. */
+function savedJourneyItem(id: string, payload: JourneyEventPayload): RecoveryContextItem {
+  const option = findOptionForCategoryType(payload.category, payload.eventType);
+  return {
+    id: `recovery:journey:${id}`,
+    sourceRecordId: id,
+    kind: 'journey_event',
+    sourceType: 'manual_event',
+    label: `${option.title} ${payload.severity}/10`,
+    description: payload.description || EMPTY_DESCRIPTION,
+    severity: payload.severity,
+    startAt: payload.timestamp,
+    endAt: payload.timestamp,
+    editable: true,
+    deletable: true,
+    origin: EMPTY_DESCRIPTION,
+    category: payload.category,
+    metadata: { eventType: payload.eventType },
+  };
+}
+
+/** The list after an event was added or changed, newest first like the server's. */
+export function withJourneyEvent(
+  items: RecoveryContextItem[],
+  id: string,
+  payload: JourneyEventPayload,
+): RecoveryContextItem[] {
+  return [savedJourneyItem(id, payload), ...withoutJourneyEvent(items, id)].sort(
+    (a, b) => Date.parse(b.startAt) - Date.parse(a.startAt),
+  );
+}
+
+export function withoutJourneyEvent(
+  items: RecoveryContextItem[],
+  id: string,
+): RecoveryContextItem[] {
+  return items.filter((item) => item.kind !== 'journey_event' || item.sourceRecordId !== id);
+}
+
 export function parseRecoveryContextItem(raw: unknown): RecoveryContextItem | null {
   if (!raw || typeof raw !== 'object') return null;
   const r = raw as Record<string, unknown>;

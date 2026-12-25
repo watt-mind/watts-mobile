@@ -238,13 +238,10 @@ describe('threshold pace form uses the resolved unit end to end', () => {
     );
   });
 
-  it('accepts a comma decimal in the pace field (CW-484)', () => {
-    const patch = toSportThresholdPatch(
-      { ftp: '250', lthr: '165', maxHr: '185', thresholdPace: '5,25' },
-      true,
-      'per-km',
-    );
-    expect(patch?.thresholdPace).toBeCloseTo(1000 / 315, 5);
+  it('refuses a decimal in the pace field', () => {
+    const values = { ftp: '250', lthr: '165', maxHr: '185', thresholdPace: '5,25' };
+    expect(formHasInvalidNumbers(values, true, 'per-km')).toBe(true);
+    expect(toSportThresholdPatch(values, true, 'per-km')).toBeNull();
   });
 });
 

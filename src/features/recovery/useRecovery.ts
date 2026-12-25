@@ -1,6 +1,6 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
 
-import { refreshQueries } from '@/src/query/refreshQueries';
+import { confirmSave } from '@/src/query/refreshQueries';
 
 import {
   createJourneyEvent,
@@ -8,8 +8,8 @@ import {
   fetchRecoveryContext,
   updateJourneyEvent,
 } from './api';
-import { filterActiveToday } from './mapRecovery';
-import type { JourneyEventPayload } from './types';
+import { filterActiveToday, withJourneyEvent, withoutJourneyEvent } from './mapRecovery';
+import type { JourneyEventPayload, RecoveryContextItem } from './types';
 
 /** Shared cache for GET /api/recovery-context (unfiltered window). */
 export const RECOVERY_CONTEXT_KEY = ['recovery-context', 7] as const;
@@ -30,12 +30,25 @@ export function useActiveRecoveryQuery() {
   };
 }
 
+function showEvents(
+  queryClient: QueryClient,
+  change: (items: RecoveryContextItem[]) => RecoveryContextItem[],
+): void {
+  const queryKey = ['recovery-context'];
+  void confirmSave(queryClient, [queryKey], () =>
+    queryClient.setQueriesData<RecoveryContextItem[]>(
+      { queryKey },
+      (items) => items && change(items),
+    ),
+  );
+}
+
 export function useCreateJourneyEvent() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (payload: JourneyEventPayload) => createJourneyEvent(payload),
-    onSuccess: () => {
-      void refreshQueries(queryClient, ['recovery-context']);
+    onSuccess: (id, payload) => {
+      showEvents(queryClient, (items) => (id ? withJourneyEvent(items, id, payload) : items));
     },
   });
 }
@@ -45,8 +58,8 @@ export function useUpdateJourneyEvent() {
   return useMutation({
     mutationFn: ({ id, payload }: { id: string; payload: JourneyEventPayload }) =>
       updateJourneyEvent(id, payload),
-    onSuccess: () => {
-      void refreshQueries(queryClient, ['recovery-context']);
+    onSuccess: (_result, { id, payload }) => {
+      showEvents(queryClient, (items) => withJourneyEvent(items, id, payload));
     },
   });
 }
@@ -55,8 +68,8 @@ export function useDeleteJourneyEvent() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (id: string) => deleteJourneyEvent(id),
-    onSuccess: () => {
-      void refreshQueries(queryClient, ['recovery-context']);
+    onSuccess: (_result, id) => {
+      showEvents(queryClient, (items) => withoutJourneyEvent(items, id));
     },
   });
 }

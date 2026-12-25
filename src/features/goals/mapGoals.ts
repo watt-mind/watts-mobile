@@ -123,7 +123,7 @@ export function mapGoalGlance(goal: GoalApi): GoalGlance {
     type,
     typeLabel: goalTypeLabel(type === 'GOAL' ? null : type),
     typeShort: goalTypeShort(type === 'GOAL' ? null : type),
-    targetDateLabel: asDateLabel(goal.eventDate ?? goal.targetDate ?? goal.events?.[0]?.date),
+    targetDateLabel: asDateLabel(goal.targetDate ?? goal.eventDate ?? goal.events?.[0]?.date),
     planEndDateKey: planEnd,
     status: goal.status ?? null,
     statusLabel: goalStatusLabel(goal.status),

@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { ATHLETE_PROFILE_KEY } from '@/src/features/profile/useProfile';
-import { refreshQueries } from '@/src/query/refreshQueries';
+import { confirmSave } from '@/src/query/refreshQueries';
 
 import { fetchSportProfiles, patchSportProfileThresholds } from './api';
 import type { SportProfile, SportThresholdPatch } from './types';
@@ -21,8 +21,9 @@ export function usePatchSportThresholds() {
     mutationFn: ({ profile, patch }: { profile: SportProfile; patch: SportThresholdPatch }) =>
       patchSportProfileThresholds(profile, patch),
     onSuccess: (profiles) => {
-      queryClient.setQueryData(SPORT_PROFILES_KEY, profiles);
-      void refreshQueries(queryClient, SPORT_PROFILES_KEY, ATHLETE_PROFILE_KEY, ['today']);
+      void confirmSave(queryClient, [SPORT_PROFILES_KEY, ATHLETE_PROFILE_KEY, ['today']], () =>
+        queryClient.setQueryData(SPORT_PROFILES_KEY, profiles),
+      );
     },
   });
 }

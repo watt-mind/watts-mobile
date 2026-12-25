@@ -49,7 +49,7 @@ function asCanonicalUnit(value: unknown): CanonicalUnit {
   return 'cm';
 }
 
-function parseEntry(raw: unknown): BodyMeasurementEntry | null {
+export function parseMeasurementEntry(raw: unknown): BodyMeasurementEntry | null {
   if (!raw || typeof raw !== 'object') return null;
   const r = raw as Record<string, unknown>;
   if (typeof r.id !== 'string' || typeof r.metricKey !== 'string') return null;
@@ -87,7 +87,7 @@ export function parseBodyMeasurementsResponse(json: unknown): BodyMeasurementsSn
   }
   const root = json as Record<string, unknown>;
   const items = Array.isArray(root.items)
-    ? root.items.map(parseEntry).filter((e): e is BodyMeasurementEntry => e != null)
+    ? root.items.map(parseMeasurementEntry).filter((e): e is BodyMeasurementEntry => e != null)
     : [];
 
   const latestMap =
@@ -95,11 +95,29 @@ export function parseBodyMeasurementsResponse(json: unknown): BodyMeasurementsSn
       ? (root.latestByMetric as Record<string, unknown>)
       : {};
   const latestByMetric = Object.entries(latestMap)
-    .map(([metricKey, raw]) => parseEntry(raw) ?? newestOf(items, metricKey))
+    .map(([metricKey, raw]) => parseMeasurementEntry(raw) ?? newestOf(items, metricKey))
     .filter((e): e is BodyMeasurementEntry => e != null)
     .sort((a, b) => new Date(b.recordedAt).getTime() - new Date(a.recordedAt).getTime());
 
   return { items, latestByMetric };
+}
+
+/** The snapshot after an entry was added, newest first like the server's. */
+export function withMeasurement(
+  { items, latestByMetric }: BodyMeasurementsSnapshot,
+  entry: BodyMeasurementEntry,
+): BodyMeasurementsSnapshot {
+  const newestFirst = (a: BodyMeasurementEntry, b: BodyMeasurementEntry) =>
+    Date.parse(b.recordedAt) - Date.parse(a.recordedAt);
+  const sameMetric = latestByMetric.filter((item) => item.metricKey === entry.metricKey);
+  const latest = newestOf([entry, ...sameMetric], entry.metricKey) ?? entry;
+  return {
+    items: [entry, ...items.filter((item) => item.id !== entry.id)].sort(newestFirst),
+    latestByMetric: [
+      latest,
+      ...latestByMetric.filter((item) => item.metricKey !== entry.metricKey),
+    ].sort(newestFirst),
+  };
 }
 
 /** The snapshot after an entry was deleted: the one before it becomes the latest. */

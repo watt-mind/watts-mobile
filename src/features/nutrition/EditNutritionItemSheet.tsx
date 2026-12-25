@@ -10,7 +10,7 @@ import { Button } from '@/src/components/Button';
 import { hapticError, hapticLight, hapticSuccess } from '@/src/lib/haptics';
 import { useThemeColors } from '@/src/theme/useThemeColors';
 
-import { parseEditNutritionItemForm } from './editNutritionItemForm';
+import { parseEditNutritionItemForm, toSavedItemValues } from './editNutritionItemForm';
 import { apiMealTypeToMealSlot, mealSlotToApiMealType } from './mapNutrition';
 import type { ApiMealType, MealSlot, NutritionLoggedItem } from './types';
 import { MEAL_OPTIONS } from './types';
@@ -91,7 +91,6 @@ function EditForm({
       setError(parsed.error);
       return;
     }
-    const { name: trimmed, calories: cal, protein: pro, carbs: carb, fat: f } = parsed.value;
     const mealType: ApiMealType = mealSlotToApiMealType(meal);
 
     setError(null);
@@ -104,15 +103,12 @@ function EditForm({
           mealType,
           item: {
             id: item.id,
-            name: trimmed,
-            calories: cal,
-            protein: pro,
-            carbs: carb,
-            fat: f,
+            ...toSavedItemValues(item, parsed.value),
             ...(item.amount != null ? { amount: item.amount } : {}),
             ...(item.unit ? { unit: item.unit } : {}),
             ...(item.loggedAt ? { logged_at: item.loggedAt } : {}),
           },
+          ...(item.stored ? { original: item.stored, originalMealType: item.mealType } : {}),
         },
       });
       hapticSuccess();

@@ -12,6 +12,8 @@
 import { parseDecimal } from '@/src/lib/parseDecimal';
 import { t } from '@/src/i18n';
 
+import type { NutritionLoggedItem } from './types';
+
 export type EditNutritionItemFormValues = {
   name: string;
   calories: string;
@@ -68,5 +70,31 @@ export function parseEditNutritionItemForm(
   return {
     ok: true,
     value: { name, calories: Math.round(calories), protein, carbs, fat },
+  };
+}
+
+/**
+ * What to save of an edit. The sheet shows rounded values, so a field that was left alone keeps
+ * the stored one: the server compares both to tell what the athlete changed.
+ */
+export function toSavedItemValues(
+  item: NutritionLoggedItem,
+  edited: ParsedEditNutritionItem,
+): ParsedEditNutritionItem {
+  const { stored } = item;
+  if (!stored) return edited;
+  const keep = (key: 'calories' | 'protein' | 'carbs' | 'fat') => {
+    const value = stored[key];
+    return edited[key] === item[key] && typeof value === 'number' ? value : edited[key];
+  };
+  return {
+    name:
+      edited.name === item.name && typeof stored.name === 'string' && stored.name.trim()
+        ? stored.name
+        : edited.name,
+    calories: keep('calories'),
+    protein: keep('protein'),
+    carbs: keep('carbs'),
+    fat: keep('fat'),
   };
 }

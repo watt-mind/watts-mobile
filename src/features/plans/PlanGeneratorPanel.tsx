@@ -14,6 +14,7 @@ import { Skeleton } from '@/src/components/Skeleton';
 import { SportIcon } from '@/src/components/SportIcon';
 import { localDateKey, localDateYmd, nextMondayYmd } from '@/src/lib/date';
 import { invalidatePlannedWorkoutCaches } from '@/src/features/activity/plannedCaches';
+import { confirmSave, refreshQueries } from '@/src/query/refreshQueries';
 import { useGoalsQuery, usePrimaryGoalQuery } from '@/src/features/goals/useGoals';
 import { hapticError, hapticLight, hapticSuccess } from '@/src/lib/haptics';
 import { blockTypeColor } from '@/src/theme/colors';
@@ -29,11 +30,12 @@ import {
   fetchAvailability,
   fetchDraftPlan,
   fetchNewerPlan,
-  fetchPlan,
   generateFirstWeekPreview,
   initializePlan,
   PlanConflictError,
+  refetchDraft,
   saveAvailability,
+  type AvailabilityDay,
 } from './api';
 import { formatDayChipLabel, humanizeBlockType } from './formatPlanCopy';
 import {
@@ -79,11 +81,33 @@ const SPORTS = [
 
 const FORM_STEPS = ['goal', 'days', 'volume', 'sports', 'timeline', 'approach'] as const;
 type FormStep = (typeof FORM_STEPS)[number];
-type LastAction = 'generate' | 'preview' | 'activate';
+
+/** The draft under review. */
+type Draft = {
+  planId: string;
+  startsOn: string | null;
+  phases: PhaseGlance[];
+  preview: PlannedWorkoutPreview[];
+};
+
+/**
+ * What went wrong last. An edit makes it outdated, except for a conflict: another plan was created
+ * while this one was, and replacing that one takes a decision.
+ */
+type Failure = {
+  message: string;
+  of: 'generate' | 'preview' | 'activate' | 'dropped' | 'conflict';
+  /** The edits of the athlete at that time. */
+  edits: string;
+  newerPlanId?: string;
+  outOfAllowance?: boolean;
+};
 
 const DEFAULT_TRAINING_DAYS = [1, 3, 5];
 const AVAILABILITY_QUERY_KEY = ['plans', 'availability'] as const;
 const DRAFT_QUERY_KEY = ['plans', 'draft'] as const;
+/** Days that this app took out of the saved schedule, so that they can come back as they were. */
+const REMOVED_DAYS_KEY = ['plans', 'removed-days'] as const;
 
 type DayChanges = Partial<Record<number, boolean>>;
 
@@ -279,17 +303,29 @@ export function PlanGeneratorPanel({
   const [durationWeeks, setDurationWeeks] = useState(12);
   const [phase, setPhase] = useState<'form' | 'working' | 'preview'>('form');
   const [formStep, setFormStep] = useState<FormStep>('goal');
-  const [planId, setPlanId] = useState<string | null>(null);
-  const [activateStartYmd, setActivateStartYmd] = useState<string | null>(null);
-  const [preview, setPreview] = useState<PlannedWorkoutPreview[]>([]);
-  const [phases, setPhases] = useState<PhaseGlance[]>([]);
+  const [draft, setDraft] = useState<Draft | null>(null);
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  useAnnounce(error);
-  const [outOfAllowance, setOutOfAllowance] = useState(false);
-  /** Another plan was created while this one was: replacing it takes a decision. */
-  const [newerPlan, setNewerPlan] = useState<{ id?: string } | null>(null);
-  const [lastAction, setLastAction] = useState<LastAction | null>(null);
+  const edits = JSON.stringify([
+    selectedGoalIdOverride,
+    dayChanges,
+    volumeHours,
+    sports,
+    startYmd,
+    preferDurationEnd,
+    durationWeeks,
+    strategy,
+    recoveryRhythm,
+    startingPhase,
+    customInstructions,
+  ]);
+  const [lastFailure, setLastFailure] = useState<Failure | null>(null);
+  const failure =
+    lastFailure?.of === 'conflict' || lastFailure?.edits === edits ? lastFailure : null;
+  useAnnounce(failure?.message ?? null);
+  const fail = (details: Omit<Failure, 'edits'>) => {
+    setLastFailure({ ...details, edits });
+    hapticError();
+  };
   const [generateStartedAt, setGenerateStartedAt] = useState<number | null>(null);
   const [generateElapsedMs, setGenerateElapsedMs] = useState(0);
   const generateAbortRef = useRef<AbortController | null>(null);
@@ -355,10 +391,12 @@ export function PlanGeneratorPanel({
     });
   };
 
-  const canGenerate = useMemo(
-    () => Boolean(selectedGoalId) && days.length > 0 && sports.length > 0 && endReady,
-    [selectedGoalId, days.length, sports.length, endReady],
-  );
+  const canGenerate =
+    Boolean(selectedGoalId) &&
+    availabilityQuery.data != null &&
+    days.length > 0 &&
+    sports.length > 0 &&
+    endReady;
 
   const volumeBand =
     volumeHours <= 5
@@ -370,17 +408,21 @@ export function PlanGeneratorPanel({
   const todayYmd = localDateYmd();
   const mondayYmd = nextMondayYmd();
 
-  const showPlan = (draft: PlanInitializeResult, startsOn: string | null) => {
-    setPlanId(draft.planId);
-    setActivateStartYmd(startsOn);
-    setPhases(mapPhaseGlance(draft.plan?.blocks));
-    setPreview(extractFirstWeekPreview(draft));
+  const showPlan = (result: PlanInitializeResult, startsOn: string | null) => {
+    setDraft({
+      planId: result.planId,
+      startsOn,
+      phases: mapPhaseGlance(result.plan?.blocks),
+      preview: extractFirstWeekPreview(result),
+    });
   };
 
   /** Runs a step of plan creation in the working phase; `step` gets the signal of Cancel. */
-  const runWorking = async (step: (signal: AbortSignal) => Promise<void>) => {
-    setError(null);
-    setNewerPlan(null);
+  const runWorking = async (
+    step: (signal: AbortSignal) => Promise<void>,
+    onFailed: (err: unknown) => void,
+  ) => {
+    setLastFailure(null);
     setBusy(true);
     setPhase('working');
     setGenerateStartedAt(Date.now());
@@ -394,11 +436,7 @@ export function PlanGeneratorPanel({
     } catch (err) {
       // Whoever aborts (cancel, a superseding generate, unmount) owns the UI state from then on.
       if (controller.signal.aborted) return;
-      setPhase('form');
-      setFormStep('approach');
-      setNewerPlan(err instanceof PlanConflictError ? { id: err.newerPlanId } : null);
-      setError(friendlyError(err, t('Could not generate plan')));
-      hapticError();
+      onFailed(err);
     } finally {
       if (generateAbortRef.current === controller) {
         generateAbortRef.current = null;
@@ -410,65 +448,74 @@ export function PlanGeneratorPanel({
 
   /** Hands a plan that is active already to the host. */
   const openActivePlan = async (id: string) => {
-    void queryClient.invalidateQueries({ queryKey: DRAFT_QUERY_KEY });
+    void refreshQueries(queryClient, DRAFT_QUERY_KEY);
     void invalidatePlannedWorkoutCaches(queryClient);
     await onActivated(id);
   };
 
   /** The reviewed draft was discarded or replaced elsewhere: back to the start of the form. */
   const dropDraft = (reason: PlanConflictError) => {
-    queryClient.setQueryData(DRAFT_QUERY_KEY, null);
-    void queryClient.invalidateQueries({ queryKey: DRAFT_QUERY_KEY });
+    void confirmSave(queryClient, [DRAFT_QUERY_KEY], () =>
+      queryClient.setQueryData(DRAFT_QUERY_KEY, null),
+    );
     void invalidatePlannedWorkoutCaches(queryClient);
-    setPlanId(null);
-    setLastAction(null);
-    setOutOfAllowance(false);
+    setDraft(null);
     setPhase('form');
     setFormStep('goal');
-    setError(reason.message);
-    hapticError();
+    fail({ of: 'dropped', message: reason.message });
+  };
+
+  /** The draft is there all the same, so the review stays, where it can be tried again. */
+  const failPreview = (err: unknown) => {
+    const quotaReached = parseQuotaError(err, 'WORKOUT_GENERATION') != null;
+    fail({
+      of: 'preview',
+      outOfAllowance: quotaReached,
+      message: `${friendlyError(err, t('Could not generate the first week'))} ${
+        // Activating draws on the same allowance.
+        quotaReached
+          ? t('Your plan is saved, so you can activate it later.')
+          : t('Your plan is saved, and you can activate it without the preview.')
+      }`,
+    });
+    setPhase('preview');
   };
 
   /**
    * Fill in the draft's first week. The draft is usable without it, so a failure (such as
    * a used-up allowance) still leads to the review, where the plan can be activated.
    */
-  const previewFirstWeek = async (draft: PlanInitializeResult, signal: AbortSignal) => {
-    setLastAction('preview');
+  const previewFirstWeek = async (result: PlanInitializeResult, signal: AbortSignal) => {
     try {
-      const workouts = await generateFirstWeekPreview(draft, { signal });
+      const workouts = await generateFirstWeekPreview(result, { signal });
       if (signal.aborted) return;
-      setPreview(workouts);
+      setDraft((current) => current && { ...current, preview: workouts });
+      setPhase('preview');
       hapticSuccess();
     } catch (err) {
       if (signal.aborted) throw err;
-      if (err instanceof PlanConflictError) {
-        const { plan } = await fetchActivePlan();
-        if (signal.aborted) return;
-        if (plan?.id !== draft.planId) {
-          dropDraft(err);
-          return;
-        }
-        await openActivePlan(plan.id);
-        Alert.alert(
-          t('Your plan is already active'),
-          t('It was activated in the meantime, so no preview was generated.'),
-        );
+      if (!(err instanceof PlanConflictError)) {
+        failPreview(err);
         return;
       }
-      const quotaReached = parseQuotaError(err, 'WORKOUT_GENERATION') != null;
-      setOutOfAllowance(quotaReached);
-      setError(
-        `${friendlyError(err, t('Could not generate the first week'))} ${
-          // Activating draws on the same allowance.
-          quotaReached
-            ? t('Your plan is saved, so you can activate it later.')
-            : t('Your plan is saved, and you can activate it without the preview.')
-        }`,
+      let active: string | undefined;
+      try {
+        active = (await fetchActivePlan()).plan?.id;
+      } catch (checkErr) {
+        if (!signal.aborted) failPreview(checkErr);
+        return;
+      }
+      if (signal.aborted) return;
+      if (active !== result.planId) {
+        dropDraft(err);
+        return;
+      }
+      await openActivePlan(active);
+      Alert.alert(
+        t('Your plan is already active'),
+        t('It was activated in the meantime, so no preview was generated.'),
       );
-      hapticError();
     }
-    setPhase('preview');
   };
 
   /** Saves the schedule and creates the draft; null when cancelled before the server got to it. */
@@ -478,9 +525,28 @@ export function PlanGeneratorPanel({
     // Saving replaces the whole schedule, so build on the one the server has now.
     const saved = await fetchAvailability();
     if (signal.aborted) return null;
-    const daysNow = applyDayChanges(trainingDaysOf(saved), dayChanges);
-    const schedule = mergeAvailability(saved, daysNow.length > 0 ? daysNow : days, sports);
-    if (schedule) await saveAvailability(schedule);
+    const savedNow = trainingDaysOf(saved);
+    const changed = applyDayChanges(savedNow, dayChanges);
+    const daysNow = changed.length > 0 ? changed : days;
+    const removed = queryClient.getQueryData<AvailabilityDay[]>(REMOVED_DAYS_KEY) ?? [];
+    const schedule = mergeAvailability(saved, daysNow, sports, removed);
+    if (schedule) {
+      const dropped = saved.filter(
+        ({ dayOfWeek }) => savedNow.includes(dayOfWeek) && !daysNow.includes(dayOfWeek),
+      );
+      if (dropped.length > 0) {
+        // Before saving, as the server may get the schedule although its answer is lost.
+        queryClient.setQueryData<AvailabilityDay[]>(REMOVED_DAYS_KEY, [
+          ...dropped,
+          ...removed.filter((day) => !dropped.some((d) => d.dayOfWeek === day.dayOfWeek)),
+        ]);
+      }
+      await saveAvailability(schedule);
+      void confirmSave(queryClient, [AVAILABILITY_QUERY_KEY], () => {
+        // After an abort the athlete may even have signed out, so only ask the server again.
+        if (!signal.aborted) queryClient.setQueryData(AVAILABILITY_QUERY_KEY, schedule);
+      });
+    }
     if (signal.aborted) return null;
 
     // The server replaces any earlier draft from here on, also when Cancel is tapped meanwhile.
@@ -505,43 +571,47 @@ export function PlanGeneratorPanel({
     } finally {
       // After an abort the athlete may even have signed out, so ask the server again.
       if (result && !signal.aborted) queryClient.setQueryData(DRAFT_QUERY_KEY, result);
-      else void queryClient.invalidateQueries({ queryKey: DRAFT_QUERY_KEY });
+      else void refreshQueries(queryClient, DRAFT_QUERY_KEY);
     }
   };
 
   const onGenerate = async () => {
-    setLastAction('generate');
-    if (!selectedGoalId) {
-      setError(t('Select a goal first, then generate.'));
-      hapticError();
-      return;
-    }
-    if (!endYmd || !isPlanSpanValid(startYmd, endYmd, endMode)) {
-      setError(t('Pick a target date or duration of at least 4 weeks.'));
-      hapticError();
-      return;
-    }
+    // Whatever button this came from, only complete inputs make a plan.
+    if (!canGenerate || !selectedGoalId || !endYmd) return;
     onGenerateStart?.();
-    await runWorking(async (signal) => {
-      const result = await changeDraft(() => createDraft(selectedGoalId, endYmd, signal));
-      if (!result || signal.aborted) return;
-      showPlan(result, startYmd);
-      await previewFirstWeek(result, signal);
-    });
+    await runWorking(
+      async (signal) => {
+        const result = await changeDraft(() => createDraft(selectedGoalId, endYmd, signal));
+        if (!result || signal.aborted) return;
+        showPlan(result, startYmd);
+        await previewFirstWeek(result, signal);
+      },
+      (err) => {
+        setPhase('form');
+        setFormStep('approach');
+        const isConflict = err instanceof PlanConflictError;
+        fail({
+          of: isConflict ? 'conflict' : 'generate',
+          message: friendlyError(err, t('Could not generate plan')),
+          newerPlanId: isConflict ? err.newerPlanId : undefined,
+        });
+      },
+    );
   };
 
   const onRetryPreview = async () => {
-    if (!planId) return;
-    // The week may have arrived after the last attempt gave up waiting.
-    await runWorking(async (signal) => previewFirstWeek(await fetchPlan(planId), signal));
+    if (!draft) return;
+    await runWorking(
+      // The week may have arrived after the last attempt gave up waiting.
+      async (signal) => previewFirstWeek(await refetchDraft(draft.planId), signal),
+      (err) => (err instanceof PlanConflictError ? dropDraft(err) : failPreview(err)),
+    );
   };
 
-  const resumeDraft = (draft: PlanInitializeResult) => {
-    const start = localDateKey(draft.plan?.startDate);
-    setError(null);
-    setNewerPlan(null);
-    setLastAction(null);
-    showPlan(draft, start && start > localDateYmd() ? start : localDateYmd());
+  const resumeDraft = (result: PlanInitializeResult) => {
+    const start = localDateKey(result.plan?.startDate);
+    setLastFailure(null);
+    showPlan(result, start && start > localDateYmd() ? start : localDateYmd());
     setPhase('preview');
   };
 
@@ -555,13 +625,22 @@ export function PlanGeneratorPanel({
     hapticLight();
     setBusy(true);
     try {
-      const newer = await fetchNewerPlan(newerPlan?.id);
-      if (!newer) setError(t('Something went wrong'));
-      else if (newer.plan?.status === 'ACTIVE') await openActivePlan(newer.planId);
+      const newer = await fetchNewerPlan(failure?.newerPlanId);
+      if (!newer) {
+        // Nothing is in the way any more, so a new plan can be generated.
+        void refreshQueries(queryClient, DRAFT_QUERY_KEY);
+        fail({
+          of: 'generate',
+          message: t('This plan was discarded or replaced in the meantime.'),
+        });
+      } else if (newer.plan?.status === 'ACTIVE') await openActivePlan(newer.planId);
       else resumeDraft(newer);
     } catch (err) {
-      setError(friendlyError(err, t('Something went wrong')));
-      hapticError();
+      fail({
+        of: 'conflict',
+        message: friendlyError(err, t('Something went wrong')),
+        newerPlanId: failure?.newerPlanId,
+      });
     } finally {
       setBusy(false);
     }
@@ -575,31 +654,34 @@ export function PlanGeneratorPanel({
     controller?.abort();
     setBusy(false);
     setGenerateStartedAt(null);
-    setError(null);
+    setLastFailure(null);
     setPhase('form');
     setFormStep('approach');
   };
 
   const onActivate = async () => {
-    if (!planId) return;
-    setLastAction('activate');
+    if (!draft) return;
     setBusy(true);
-    setError(null);
+    setLastFailure(null);
     try {
-      const activation = await activatePlan(planId, activateStartYmd ?? undefined);
-      queryClient.setQueryData(DRAFT_QUERY_KEY, null);
+      const activation = await activatePlan(draft.planId, draft.startsOn ?? undefined);
+      void confirmSave(queryClient, [DRAFT_QUERY_KEY], () =>
+        queryClient.setQueryData(DRAFT_QUERY_KEY, null),
+      );
       followActivation(queryClient, activation);
       await invalidatePlannedWorkoutCaches(queryClient);
       hapticSuccess();
-      await onActivated(planId);
+      await onActivated(draft.planId);
     } catch (err) {
       if (err instanceof PlanConflictError) {
         dropDraft(err);
         return;
       }
-      setOutOfAllowance(parseQuotaError(err, 'WORKOUT_GENERATION') != null);
-      setError(friendlyError(err, t('Could not activate plan')));
-      hapticError();
+      fail({
+        of: 'activate',
+        outOfAllowance: parseQuotaError(err, 'WORKOUT_GENERATION') != null,
+        message: friendlyError(err, t('Could not activate plan')),
+      });
     } finally {
       setBusy(false);
     }
@@ -607,15 +689,9 @@ export function PlanGeneratorPanel({
 
   const onRetry = () => {
     hapticLight();
-    if (lastAction === 'activate') {
-      void onActivate();
-      return;
-    }
-    if (lastAction === 'preview') {
-      void onRetryPreview();
-      return;
-    }
-    void onGenerate();
+    if (failure?.of === 'activate') void onActivate();
+    else if (failure?.of === 'preview') void onRetryPreview();
+    else void onGenerate();
   };
 
   const goalsLoading = goalsQuery.isLoading && goals.length === 0;
@@ -625,12 +701,12 @@ export function PlanGeneratorPanel({
 
   return (
     <View testID="plan-generator" className="gap-4">
-      {error ? (
+      {failure ? (
         <View className="rounded-xl border border-danger/40 bg-tint-error p-3">
           <Text accessibilityLiveRegion="polite" className="text-sm text-danger">
-            {error}
+            {failure.message}
           </Text>
-          {newerPlan ? (
+          {failure.of === 'conflict' ? (
             <>
               <AnimatedPressable
                 hitSlop={8}
@@ -648,7 +724,7 @@ export function PlanGeneratorPanel({
                   hapticLight();
                   void onGenerate();
                 }}
-                disabled={busy}
+                disabled={busy || !canGenerate}
                 accessibilityRole="button"
                 className="mt-3 self-start"
                 testID="plan-generator-replace-newer"
@@ -658,7 +734,7 @@ export function PlanGeneratorPanel({
                 </Text>
               </AnimatedPressable>
             </>
-          ) : lastAction ? (
+          ) : failure.of !== 'dropped' && (failure.of !== 'generate' || canGenerate) ? (
             <AnimatedPressable
               hitSlop={8}
               onPress={onRetry}
@@ -670,7 +746,7 @@ export function PlanGeneratorPanel({
               <Text className="text-sm font-semibold text-brand">{t('Retry')}</Text>
             </AnimatedPressable>
           ) : null}
-          {outOfAllowance && onContinueWithoutPlan ? (
+          {failure.outOfAllowance && onContinueWithoutPlan ? (
             <AnimatedPressable
               hitSlop={8}
               onPress={onContinueWithoutPlan}
@@ -1347,13 +1423,13 @@ export function PlanGeneratorPanel({
             label={t('Generate plan')}
             onPress={() => void onGenerate()}
             loading={busy}
-            disabled={!canGenerate || busy || newerPlan != null}
+            disabled={!canGenerate || busy || failure?.of === 'conflict'}
             testID="plan-generator-generate"
           />
         </>
       ) : null}
 
-      {phase === 'preview' ? (
+      {phase === 'preview' && draft ? (
         <View className="gap-3">
           <Text className="text-base font-semibold text-text-primary">{t('Review your plan')}</Text>
           <Text className="text-sm text-text-muted">
@@ -1362,10 +1438,10 @@ export function PlanGeneratorPanel({
             )}
           </Text>
 
-          {phases.length > 0 ? (
+          {draft.phases.length > 0 ? (
             <View className="gap-2">
               <Text className="text-sm font-semibold text-text-primary">{t('Season phases')}</Text>
-              {phases.map((p) => {
+              {draft.phases.map((p) => {
                 const accent = blockTypeColor(theme, p.type);
                 return (
                   <View
@@ -1400,14 +1476,14 @@ export function PlanGeneratorPanel({
           ) : null}
 
           <Text className="text-sm font-semibold text-text-primary">{t('First week')}</Text>
-          {preview.length === 0 ? (
+          {draft.preview.length === 0 ? (
             <Text className="text-sm text-text-muted">
               {t(
                 'No sessions in the preview yet. You can still activate and generate weeks on Plan.',
               )}
             </Text>
           ) : (
-            preview.map((w, i) => {
+            draft.preview.map((w, i) => {
               const dateKey = w.date?.slice?.(0, 10);
               return (
                 <View
@@ -1448,9 +1524,7 @@ export function PlanGeneratorPanel({
             onPress={() => {
               hapticLight();
               // Trying again would still be about the plan from before the edit.
-              setLastAction(null);
-              setOutOfAllowance(false);
-              setError(null);
+              setLastFailure(null);
               setPhase('form');
               setFormStep('approach');
             }}

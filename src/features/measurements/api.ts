@@ -1,7 +1,11 @@
 import { apiFetch } from '@/src/api/client';
 
-import { parseBodyMeasurementsResponse } from './mapMeasurements';
-import type { BodyMeasurementsSnapshot, CreateBodyMeasurementPayload } from './types';
+import { parseBodyMeasurementsResponse, parseMeasurementEntry } from './mapMeasurements';
+import type {
+  BodyMeasurementEntry,
+  BodyMeasurementsSnapshot,
+  CreateBodyMeasurementPayload,
+} from './types';
 
 async function readErrorMessage(response: Response, fallback: string): Promise<string> {
   try {
@@ -23,7 +27,10 @@ export async function fetchBodyMeasurements(limit = 50): Promise<BodyMeasurement
   return parseBodyMeasurementsResponse(await response.json());
 }
 
-export async function createBodyMeasurement(payload: CreateBodyMeasurementPayload): Promise<void> {
+/** Resolves to the saved entry, or null when the answer doesn't have it. */
+export async function createBodyMeasurement(
+  payload: CreateBodyMeasurementPayload,
+): Promise<BodyMeasurementEntry | null> {
   const response = await apiFetch('/api/body-measurements', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
@@ -34,6 +41,8 @@ export async function createBodyMeasurement(payload: CreateBodyMeasurementPayloa
       await readErrorMessage(response, `Failed to save measurement (${response.status})`),
     );
   }
+  const body = (await response.json().catch(() => null)) as { entry?: unknown } | null;
+  return parseMeasurementEntry(body?.entry);
 }
 
 export async function softDeleteBodyMeasurement(id: string): Promise<void> {

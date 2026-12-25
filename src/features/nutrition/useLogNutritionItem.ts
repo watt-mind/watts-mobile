@@ -7,9 +7,10 @@ import {
 
 import { localDateYmd } from '@/src/lib/date';
 import { settleWithin } from '@/src/lib/settleWithin';
+import { confirmSave } from '@/src/query/refreshQueries';
 
 import { fetchTodayNutrition, logNutritionItem } from './api';
-import { toNutritionUploadPayload, type MealSchedule } from './mapNutrition';
+import { toNutritionUploadPayload, withLoggedDay, type MealSchedule } from './mapNutrition';
 import { fetchNutritionSettings } from './nutritionSettingsApi';
 import type { NutritionSettingsState } from './nutritionSettingsTypes';
 import type { NutritionDayTotals, NutritionQuickLogForm } from './types';
@@ -52,11 +53,16 @@ export function useLogNutritionItem() {
     mutationFn: async ({ form, date, now }: MealToLog) => {
       const isEarlierDay = date !== localDateYmd(now);
       const schedule = isEarlierDay ? await loadMealSchedule(queryClient, date) : undefined;
-      await logNutritionItem(toNutritionUploadPayload(form, date, now, schedule));
+      return logNutritionItem(toNutritionUploadPayload(form, date, now, schedule));
     },
     // Not awaited: offline, the refetch would keep the sheet busy.
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: ['nutrition'] });
+    onSuccess: (saved, { date }) => {
+      void confirmSave(queryClient, [['nutrition']], () =>
+        queryClient.setQueryData<NutritionDayTotals>(
+          ['nutrition', 'day', date],
+          (day) => day && (saved ? withLoggedDay(day, saved) : day),
+        ),
+      );
     },
   });
 }

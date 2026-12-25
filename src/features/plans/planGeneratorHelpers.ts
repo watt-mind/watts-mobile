@@ -144,16 +144,16 @@ export function mapPhaseGlance(
 export const DURATION_WEEK_CHIPS = [8, 12, 16, 20, 24] as const;
 
 const DAY_PERIODS = [
-  { key: 'afternoon', name: 'Afternoon', startTime: '14:00' },
   { key: 'morning', name: 'Morning', startTime: '07:00' },
+  { key: 'afternoon', name: 'Afternoon', startTime: '14:00' },
   { key: 'evening', name: 'Evening', startTime: '18:00' },
 ] as const;
 
-/** Training slot so week gen does not treat the day as rest: in the afternoon, unless told otherwise. */
+/** Training slots so week gen does not treat the day as rest: in the afternoon, unless told otherwise. */
 export function buildAvailabilityDays(
   dayOfWeeks: number[],
   sports: string[],
-  period: (typeof DAY_PERIODS)[number] = DAY_PERIODS[0],
+  periods: readonly (typeof DAY_PERIODS)[number][] = [DAY_PERIODS[1]],
 ): AvailabilityDay[] {
   const activityTypes = sports.length > 0 ? sports : ['Ride'];
   const gymAccess = activityTypes.some((s) => /gym|weight/i.test(s));
@@ -161,20 +161,18 @@ export function buildAvailabilityDays(
 
   return dayOfWeeks.map((dayOfWeek) => ({
     dayOfWeek,
-    morning: period.key === 'morning',
-    afternoon: period.key === 'afternoon',
-    evening: period.key === 'evening',
-    slots: [
-      {
-        name: period.name,
-        startTime: period.startTime,
-        duration: 90,
-        activityTypes,
-        gymAccess,
-        bikeAccess,
-        indoorOnly: gymAccess && !bikeAccess,
-      },
-    ],
+    morning: periods.some(({ key }) => key === 'morning'),
+    afternoon: periods.some(({ key }) => key === 'afternoon'),
+    evening: periods.some(({ key }) => key === 'evening'),
+    slots: periods.map(({ name, startTime }) => ({
+      name,
+      startTime,
+      duration: 90,
+      activityTypes,
+      gymAccess,
+      bikeAccess,
+      indoorOnly: gymAccess && !bikeAccess,
+    })),
   }));
 }
 
@@ -189,12 +187,14 @@ export function trainingDaysOf(schedule: AvailabilityDay[]): number[] {
 /**
  * The schedule to save for a plan, or null when the saved one already fits. The panel only
  * knows days and sports, while saving replaces the whole schedule, so every kept day keeps
- * its slots, equipment and notes from the web.
+ * its slots, equipment and notes from the web. `removed` are days that an earlier plan of the
+ * athlete left out: chosen again, they come back as they were.
  */
 export function mergeAvailability(
   saved: AvailabilityDay[],
   dayOfWeeks: number[],
   sports: string[],
+  removed: AvailabilityDay[] = [],
 ): AvailabilityDay[] | null {
   const savedDays = trainingDaysOf(saved);
   const sameDays =
@@ -204,31 +204,31 @@ export function mergeAvailability(
     .filter((day) => savedDays.includes(day.dayOfWeek))
     .every((day) => day.slots?.length);
   // A slot without sports takes any.
-  const slots = saved
-    .filter((day) => dayOfWeeks.includes(day.dayOfWeek))
-    .flatMap((day) => day.slots ?? []);
+  const known = [
+    ...saved.filter((day) => savedDays.includes(day.dayOfWeek)),
+    ...removed.filter((day) => !savedDays.includes(day.dayOfWeek)),
+  ].filter((day) => dayOfWeeks.includes(day.dayOfWeek));
+  const slots = known.flatMap((day) => day.slots ?? []);
   const missingSports = slots.some((slot) => !slot.activityTypes?.length)
     ? []
     : sports.filter((sport) => !slots.some((slot) => slot.activityTypes.includes(sport)));
   if (sameDays && allHaveSlots && missingSports.length === 0) return null;
 
-  const kept = saved
-    .filter((day) => savedDays.includes(day.dayOfWeek) && dayOfWeeks.includes(day.dayOfWeek))
-    .map((day) => ({
-      ...day,
-      slots: day.slots?.length
-        ? day.slots.map((slot) =>
-            slot.activityTypes?.length
-              ? { ...slot, activityTypes: [...slot.activityTypes, ...missingSports] }
-              : slot,
-          )
-        : buildAvailabilityDays(
-            [day.dayOfWeek],
-            sports,
-            DAY_PERIODS.find(({ key }) => day[key]),
-          )[0]?.slots,
-    }));
-  const added = dayOfWeeks.filter((day) => !savedDays.includes(day));
+  const kept = known.map((day) => ({
+    ...day,
+    slots: day.slots?.length
+      ? day.slots.map((slot) =>
+          slot.activityTypes?.length
+            ? { ...slot, activityTypes: [...slot.activityTypes, ...missingSports] }
+            : slot,
+        )
+      : buildAvailabilityDays(
+          [day.dayOfWeek],
+          sports,
+          DAY_PERIODS.filter(({ key }) => day[key]),
+        )[0]?.slots,
+  }));
+  const added = dayOfWeeks.filter((day) => !known.some(({ dayOfWeek }) => dayOfWeek === day));
   return [...kept, ...buildAvailabilityDays(added, sports)].sort(
     (a, b) => a.dayOfWeek - b.dayOfWeek,
   );

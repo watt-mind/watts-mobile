@@ -11,7 +11,6 @@
  * runner's `1:45 /km` collapse into the same (wrong) m/s.
  */
 
-import { parseDecimal } from './parseDecimal';
 import { t } from '@/src/i18n';
 
 /** Reference distance a mm:ss pace is measured over. */
@@ -77,25 +76,13 @@ export function mpsToPaceLabel(mps: number, suffix = '', unit: PaceUnit = 'per-k
 
 /**
  * Parse a pace string back to m/s for the given unit. Accepts `mm:ss` (e.g.
- * "5:15") or a plain/decimal number of minutes (e.g. "5.25" / "5,25").
- * Returns undefined when the input isn't a valid positive pace.
+ * "5:15") or whole minutes (e.g. "5"). "4.30" is refused: it can mean 4:30 as
+ * well as 4:18. Returns undefined when the input isn't a valid positive pace.
  */
 export function parsePaceToMps(value: string, unit: PaceUnit = 'per-km'): number | undefined {
-  const trimmed = value.trim();
-  if (!trimmed) return undefined;
-
-  const colonMatch = trimmed.match(/^(\d+):([0-5]?\d)$/);
-  let totalMinutes: number;
-  if (colonMatch) {
-    const mins = Number(colonMatch[1]);
-    const secs = Number(colonMatch[2]);
-    if (!Number.isFinite(mins) || !Number.isFinite(secs)) return undefined;
-    totalMinutes = mins + secs / 60;
-  } else {
-    const n = parseDecimal(trimmed);
-    if (n == null) return undefined;
-    totalMinutes = n;
-  }
+  const match = value.trim().match(/^(\d+)(?::([0-5]?\d))?$/);
+  if (!match) return undefined;
+  const totalMinutes = Number(match[1]) + Number(match[2] ?? 0) / 60;
 
   if (totalMinutes <= 0) return undefined;
   const mps = PACE_UNIT_METERS[unit] / (totalMinutes * 60);
