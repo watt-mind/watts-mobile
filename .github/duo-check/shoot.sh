@@ -42,31 +42,24 @@ restart_app() {
 }
 
 xcrun simctl io "$udid" enumerate | tee "$out/displays.txt"
-touch /tmp/duo-signed-out
-restart_app
-maestro --udid "$udid" test -e 'TARGET=Close' .github/duo-check/tap.yaml
-shoot login
-
-rm /tmp/duo-signed-out
-
 # A sheet stays open when a link changes the screen under it, so each one gets a fresh start.
 open_sheet() {
+  local name=$1 path=$2 target
+  shift 2
   restart_app
-  xcrun simctl openurl "$udid" "coachwatts://$2"
-  shoot "before-$1"
-  maestro --udid "$udid" test -e "TARGET=$3" .github/duo-check/tap.yaml
-  shoot "$1"
+  xcrun simctl openurl "$udid" "coachwatts://$path"
+  shoot "before-$name"
+  for target in "$@"; do
+    maestro --udid "$udid" test -e "TARGET=$target" .github/duo-check/tap.yaml
+  done
+  shoot "$name"
 }
-open_sheet sheet-meal log 'Log meal.*'
 open_sheet sheet-water log 'Add water.*'
-open_sheet sheet-measurement log 'Measurement.*'
-open_sheet sheet-recovery log 'Recovery event.*'
-open_sheet sheet-checkin log 'Coach check-in.*'
-open_sheet sheet-wellness log 'Start wellness check-in'
-open_sheet sheet-more-actions today 'More'
-open_sheet sheet-recommendation today 'Proceed as planned.*'
-open_sheet sheet-attach coach 'Attach.*'
-open_sheet screen-nutrition plan 'Nutrition'
-open_sheet screen-settings more 'Settings.*'
+open_sheet sheet-checkin today 'Daily Coach Check-In'
+open_sheet sheet-recommendation today 'More' 'View details'
+open_sheet sheet-refine today 'Refine'
+open_sheet sheet-adhoc today 'More' 'Generate ad-hoc workout'
+open_sheet sheet-goal more 'Goals.*'
+open_sheet sheet-meal-keyboard log 'Log meal.*' 'e.g. Banana.*'
 rm -f "$out"/before-*.png "$out"/*-inner.png
 exit 0
