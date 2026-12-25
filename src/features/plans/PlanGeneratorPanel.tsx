@@ -55,6 +55,7 @@ import {
   recommendStrategy,
   RECOVERY_RHYTHM_OPTIONS,
   resolvePlanEndDateYmd,
+  settingsOfDraft,
   STARTING_PHASE_OPTIONS,
   trainingDaysOf,
   VOLUME_HOUR_CHIPS,
@@ -610,8 +611,24 @@ export function PlanGeneratorPanel({
 
   const resumeDraft = (result: PlanInitializeResult) => {
     const start = localDateKey(result.plan?.startDate);
+    const startsOn = start && start > localDateYmd() ? start : localDateYmd();
     setLastFailure(null);
-    showPlan(result, start && start > localDateYmd() ? start : localDateYmd());
+    // The form may be used to change this plan, so it has to start from the settings of the plan.
+    const settings = settingsOfDraft(result.plan);
+    const goalEnd = goals.find((goal) => goal.id === settings.goalId)?.planEndDateKey;
+    setSelectedGoalIdOverride(settings.goalId);
+    setDayChanges({});
+    setStartYmd(startsOn);
+    setPreferDurationEnd(settings.endYmd !== goalEnd);
+    if (settings.durationWeeks) setDurationWeeks(settings.durationWeeks);
+    if (settings.volumeHours) setVolumeHours(settings.volumeHours);
+    if (settings.sports) setSports(settings.sports);
+    if (settings.strategy) setStrategy(settings.strategy);
+    setStrategyRationale(null);
+    if (settings.recoveryRhythm) setRecoveryRhythm(settings.recoveryRhythm);
+    if (settings.startingPhase) setStartingPhase(settings.startingPhase);
+    setCustomInstructions(settings.customInstructions);
+    showPlan(result, startsOn);
     setPhase('preview');
   };
 

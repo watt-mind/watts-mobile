@@ -363,6 +363,59 @@ describe('generating a plan', () => {
   });
 });
 
+describe('editing a saved draft', () => {
+  it('generates it again with its own settings, except for what was changed', async () => {
+    const week = (minutes: number, isRecovery = false) => ({
+      volumeTargetMinutes: minutes,
+      isRecovery,
+      workouts: [],
+    });
+    const draft = {
+      id: 'p1',
+      status: 'DRAFT',
+      goalId: 'g1',
+      startDate: `${localDateYmd()}T00:00:00.000Z`,
+      targetDate: '2099-01-01T00:00:00.000Z',
+      strategy: 'POLARIZED',
+      activityTypes: ['Run'],
+      customInstructions: 'No hills',
+      recoveryRhythm: 3,
+      blocks: [
+        { id: 'b1', type: 'BUILD', weeks: Array.from({ length: 16 }, () => week(480)) },
+        { id: 'b2', type: 'PEAK', weeks: [week(400), week(288, true), week(360), week(240)] },
+      ],
+    };
+    const answers = apiFetch.getMockImplementation()!;
+    apiFetch.mockImplementation(async (path: string, init?: { method?: string }) => {
+      if (path === '/api/plans') return json([draft]);
+      if (path === '/api/plans/p1') return json(draft);
+      return answers(path, init);
+    });
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <PlanGeneratorPanel onActivated={onActivated} />
+      </QueryClientProvider>,
+    );
+    fireEvent.click(await screen.findByTestId('plan-generator-resume-draft'));
+    fireEvent.click(screen.getByTestId('plan-generator-back-edit'));
+    fireEvent.change(screen.getByDisplayValue('No hills'), { target: { value: 'Flat only' } });
+    generate();
+    await waitFor(() => expect(writes()).toContain('/api/plans/initialize'));
+    const [, init] = apiFetch.mock.calls.find(([path]) => path === '/api/plans/initialize')!;
+    expect(JSON.parse(init.body)).toMatchObject({
+      goalId: 'g1',
+      startDate: localDateYmd(),
+      durationWeeks: 20,
+      volumeHours: 8,
+      preferredActivityTypes: ['Run'],
+      strategy: 'POLARIZED',
+      recoveryRhythm: 3,
+      startingPhase: 'BUILD',
+      customInstructions: 'Flat only',
+    });
+  });
+});
+
 describe('the training days', () => {
   const slot = (startTime: string) => ({
     name: 'Own slot',

@@ -5,6 +5,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { ApiError } from '@/src/api/errors';
 import type { PlannedListItem } from '@/src/features/activity/types';
+import type { PlanAdjustAction } from '@/src/features/plans/PlanAdjustSheet';
 import type { ActivePlanShell, PlanWeekShell } from '@/src/features/plans/types';
 import { localDateYmd } from '@/src/lib/date';
 
@@ -30,7 +31,17 @@ vi.mock('@/src/components/SportIcon', () => ({ SportIcon: Nothing }));
 vi.mock('@/src/features/activity/charts/StructureProfile', () => ({ StructureProfile: Nothing }));
 vi.mock('@/src/features/nutrition/useNutrition', () => ({ useNutritionPlanQuery: () => ({}) }));
 vi.mock('@/src/features/profile/useProfile', () => ({ useAthleteProfileQuery: () => ({}) }));
-vi.mock('@/src/features/plans/PlanAdjustSheet', () => ({ PlanAdjustSheet: Nothing }));
+vi.mock('@/src/features/plans/PlanAdjustSheet', async () => {
+  const { Text } = await import('react-native');
+  return {
+    PlanAdjustSheet: ({ thisWeek }: { thisWeek: PlanAdjustAction[] }) =>
+      thisWeek.map(({ id, label, onPress }) => (
+        <Text key={id} onPress={onPress}>
+          {label}
+        </Text>
+      )),
+  };
+});
 vi.mock('@/src/features/plans/PlanSessionEditorSheet', () => ({ PlanSessionEditorSheet: Nothing }));
 vi.mock('@/src/features/plans/SeasonTimeline', () => ({
   SeasonTimeline: Nothing,
@@ -86,11 +97,11 @@ const session = (row: object) => ({
 
 let sessions: () => Response;
 
-function renderPlan() {
+function renderPlan(plan = shell) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   render(
     <QueryClientProvider client={client}>
-      <PlanTrainingSegment shell={shell} loading={false} error={null} onRetry={vi.fn()} />
+      <PlanTrainingSegment shell={plan} loading={false} error={null} onRetry={vi.fn()} />
     </QueryClientProvider>,
   );
 }
@@ -117,6 +128,32 @@ describe('the training plan', () => {
     await screen.findByTestId('plan-week-empty');
   });
 
+  it('changes the targets of a week, but does not pretend to remove them', async () => {
+    sessions = () => json([]);
+    const tuned = { ...thisWeek, focusLabel: 'Base', volumeTargetMinutes: 300, tssTarget: 250 };
+    renderPlan({ ...shell, weeks: [tuned], currentWeek: tuned });
+    fireEvent.click(screen.getByText('Tune this week'));
+    const type = (label: string, value: string) =>
+      fireEvent.change(screen.getByLabelText(label), { target: { value } });
+
+    type('Focus', '');
+    type('TSS target', '');
+    fireEvent.click(screen.getByText('Save'));
+    expect(screen.getByText('Enter valid numbers for volume and TSS.')).toBeTruthy();
+    expect(calls('PATCH')).toEqual([]);
+
+    type('TSS target', '200');
+    fireEvent.click(screen.getByText('Save'));
+    await waitFor(() =>
+      expect(calls('PATCH')).toEqual([
+        [
+          '/api/plans/weeks/w2',
+          { focusLabel: '', volumeTargetMinutes: 300, tssTarget: 200, isRecovery: false },
+        ],
+      ]),
+    );
+  });
+
   it('offers a retry, not an empty week, when the sessions do not load', async () => {
     sessions = () => json({}, 503);
     renderPlan();
@@ -133,7 +170,7 @@ describe('the training plan', () => {
     sessions = () => json([session({ structuredWorkout: oneStep })]);
     renderPlan();
     await screen.findByText('Long ride');
-    expect(screen.queryByText(/Generate structures/)).toBeNull();
+    expect(screen.queryByText(/Generate structures \(/)).toBeNull();
   });
 
   it('leaves finished and skipped sessions out of the generation for the week', async () => {

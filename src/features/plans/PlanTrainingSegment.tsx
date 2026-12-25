@@ -333,7 +333,9 @@ export function PlanTrainingSegment({
   const volumeTarget = parseNonNegativeDecimal(volumeMins);
   const tssTarget = parseNonNegativeDecimal(tss);
   const weekTargetsInvalid =
-    (volumeMins.trim() !== '' && volumeTarget == null) || (tss.trim() !== '' && tssTarget == null);
+    // The server has no week without targets, so one that is set can be changed but not removed.
+    (volumeTarget == null && (volumeMins.trim() !== '' || weekMeta?.volumeTargetMinutes != null)) ||
+    (tssTarget == null && (tss.trim() !== '' || weekMeta?.tssTarget != null));
 
   const openWeekTune = () => {
     if (!weekMeta) return;
@@ -994,7 +996,7 @@ export function PlanTrainingSegment({
               await patchWeek.mutateAsync({
                 weekId: weekMeta.id,
                 input: {
-                  focusLabel: focusLabel.trim() || undefined,
+                  focusLabel: focusLabel.trim(),
                   volumeTargetMinutes: volumeTarget != null ? Math.round(volumeTarget) : undefined,
                   tssTarget: tssTarget != null ? Math.round(tssTarget) : undefined,
                   isRecovery,

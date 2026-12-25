@@ -254,11 +254,13 @@ export function usePatchWeekMutation() {
     mutationFn: ({ weekId, input }: { weekId: string; input: WeekTuneInput }) =>
       patchPlanWeek(weekId, input),
     onSuccess: (_data, { weekId, input }) => {
+      // An omitted target was not saved. JSON leaves these out in the same way.
+      const saved = JSON.parse(JSON.stringify(input)) as WeekTuneInput;
       void confirmActivePlan(queryClient, undefined, (plan) =>
         withBlocks(plan, (blocks) =>
           blocks.map((block) => ({
             ...block,
-            weeks: block.weeks?.map((week) => (week.id === weekId ? { ...week, ...input } : week)),
+            weeks: block.weeks?.map((week) => (week.id === weekId ? { ...week, ...saved } : week)),
           })),
         ),
       );

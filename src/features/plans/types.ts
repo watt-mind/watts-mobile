@@ -40,6 +40,12 @@ export type PlanInitializeResult = {
     status?: string | null;
     createdAt?: string | null;
     startDate?: string | null;
+    targetDate?: string | null;
+    goalId?: string | null;
+    strategy?: string | null;
+    activityTypes?: unknown;
+    customInstructions?: string | null;
+    recoveryRhythm?: number | null;
     blocks?: {
       id?: string;
       name?: string | null;
@@ -51,6 +57,8 @@ export type PlanInitializeResult = {
         workouts?: PlannedWorkoutPreview[];
         startDate?: string;
         weekNumber?: number;
+        isRecovery?: boolean | null;
+        volumeTargetMinutes?: number | null;
       }[];
     }[];
   };
