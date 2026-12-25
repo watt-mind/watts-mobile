@@ -141,7 +141,7 @@ export default function LanguageSettingsScreen() {
       <SafeAreaView testID="language-screen" style={{ flex: 1, backgroundColor: theme.surface }}>
         <ScrollView
           className="flex-1 bg-surface"
-          contentContainerClassName="px-6 pt-4"
+          contentContainerClassName="content-column px-6 pt-4"
           contentContainerStyle={{ paddingBottom: tabBottomPad }}
         >
           <Text accessibilityRole="header" className="text-lg font-semibold text-text-primary">

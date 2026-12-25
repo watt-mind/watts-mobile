@@ -381,7 +381,7 @@ export default function ActivitySummaryScreen() {
       {isLoading && !data ? (
         <DetailSkeleton />
       ) : isError && !data ? (
-        <View className="flex-1 bg-surface px-6 pt-6">
+        <View className="content-column flex-1 bg-surface px-6 pt-6">
           <View className="rounded-xl border border-danger/40 bg-tint-error p-4">
             <Text className="text-base text-danger">
               {friendlyError(error, t('Failed to load activity'))}
@@ -397,7 +397,10 @@ export default function ActivitySummaryScreen() {
           </View>
         </View>
       ) : data ? (
-        <ScrollView className="flex-1 bg-surface" contentContainerClassName="px-6 pb-10 pt-4">
+        <ScrollView
+          className="flex-1 bg-surface"
+          contentContainerClassName="content-column px-6 pb-10 pt-4"
+        >
           <OfflineBanner visible={showCachedOffline} lastUpdatedLabel={lastUpdatedLabel} />
           <View className="flex-row items-center gap-3">
             <SportIcon type={data.type} size={40} />

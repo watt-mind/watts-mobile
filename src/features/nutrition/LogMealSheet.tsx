@@ -1765,7 +1765,7 @@ export function LogMealSheet({
     return (
       <SafeAreaView className="flex-1 bg-surface" edges={['top', 'bottom']}>
         <KeepScreenOpen active={logMutation.isPending} />
-        <View ref={screenContainerRef} className="flex-1 bg-surface px-6 pt-3">
+        <View ref={screenContainerRef} className="content-column flex-1 bg-surface px-6 pt-3">
           {content}
         </View>
       </SafeAreaView>

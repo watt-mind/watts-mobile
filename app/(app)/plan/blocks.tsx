@@ -165,7 +165,10 @@ export default function PlanBlocksScreen() {
       {plan.isLoading && !shell ? (
         <ListSkeleton rows={4} />
       ) : (
-        <ScrollView className="flex-1 bg-surface" contentContainerClassName="px-6 pb-12 pt-4">
+        <ScrollView
+          className="flex-1 bg-surface"
+          contentContainerClassName="content-column px-6 pb-12 pt-4"
+        >
           {!shell ? (
             <View className="gap-3">
               <Text className="text-base text-text-muted">{t('No active plan.')}</Text>

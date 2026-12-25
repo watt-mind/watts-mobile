@@ -2,6 +2,17 @@
 @tailwind components;
 @tailwind utilities;
 
+@layer components {
+  /**
+   * Content of a screen or sheet: full width on a phone, a centered column where the window is
+   * wider (unfolded iPhone Duo). Set it on scroll content, not on the ScrollView, so that the
+   * whole width keeps scrolling.
+   */
+  .content-column {
+    @apply mx-auto w-full max-w-[640px];
+  }
+}
+
 /*
  * Theme tokens, the same values as src/theme/colors.ts (a test compares them): light in :root,
  * dark via prefers-color-scheme. Space-separated RGB so Tailwind `<alpha-value>` works (card/80).

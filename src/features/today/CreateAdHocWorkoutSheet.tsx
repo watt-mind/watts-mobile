@@ -156,7 +156,7 @@ export function CreateAdHocWorkoutSheet({
           <ScrollView
             ref={scrollRef}
             className="flex-1"
-            contentContainerClassName="px-5 pb-10 pt-5"
+            contentContainerClassName="content-column px-5 pb-10 pt-5"
             keyboardShouldPersistTaps="handled"
           >
             <Text
@@ -242,14 +242,16 @@ export function CreateAdHocWorkoutSheet({
             ) : null}
           </ScrollView>
 
-          <View className="gap-3 border-t border-border px-5 py-4">
-            {error ? (
-              <Text accessibilityLiveRegion="polite" className="text-sm leading-5 text-danger">
-                {error}
-              </Text>
-            ) : null}
-            <Button label={t('Generate Workout')} onPress={submit} loading={submitting} />
-            <Button variant="secondary" label={closeLabel} onPress={close} />
+          <View className="border-t border-border">
+            <View className="content-column gap-3 px-5 py-4">
+              {error ? (
+                <Text accessibilityLiveRegion="polite" className="text-sm leading-5 text-danger">
+                  {error}
+                </Text>
+              ) : null}
+              <Button label={t('Generate Workout')} onPress={submit} loading={submitting} />
+              <Button variant="secondary" label={closeLabel} onPress={close} />
+            </View>
           </View>
         </View>
       </SafeAreaView>

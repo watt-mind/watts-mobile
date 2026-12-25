@@ -82,7 +82,7 @@ export function NutritionMacroExplainSheet({
       onRequestClose={onClose}
     >
       <SafeAreaView className="flex-1 bg-surface" edges={PAGE_SHEET_EDGES}>
-        <ScrollView className="flex-1" contentContainerClassName="px-6 pb-8 pt-5">
+        <ScrollView className="flex-1" contentContainerClassName="content-column px-6 pb-8 pt-5">
           <View className="flex-row items-center justify-between">
             <View className="min-w-0 flex-1 flex-row items-center gap-2 pr-3">
               <AppIcon name={accent.icon} size={22} tintColor={accent.color} />

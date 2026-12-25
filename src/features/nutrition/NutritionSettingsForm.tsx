@@ -340,7 +340,7 @@ export function NutritionSettingsForm({ initial }: { initial: NutritionSettingsS
   return (
     <ScrollView
       className="flex-1 bg-surface"
-      contentContainerClassName="px-6 pt-4"
+      contentContainerClassName="content-column px-6 pt-4"
       contentContainerStyle={{ paddingBottom: tabBottomPad }}
       keyboardShouldPersistTaps="handled"
     >

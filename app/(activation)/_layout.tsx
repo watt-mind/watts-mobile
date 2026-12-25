@@ -39,7 +39,7 @@ export default function ActivationLayout() {
   if (activationQuery.isLoading && !activationQuery.data) {
     return (
       <SkeletonScreen>
-        <View className="flex-1 bg-surface px-6 pt-4">
+        <View className="content-column flex-1 bg-surface px-6 pt-4">
           <Skeleton className="h-7 w-3/4" />
           <Skeleton className="mt-3 h-4 w-1/2" />
           <Skeleton className="mt-8 h-28 rounded-xl" />

@@ -109,7 +109,7 @@ export default function UpcomingPlannedScreen() {
       {isLoading && !data ? (
         <ListSkeleton />
       ) : isError && !data ? (
-        <View className="flex-1 bg-surface px-6 pt-6">
+        <View className="content-column flex-1 bg-surface px-6 pt-6">
           <View className="rounded-xl border border-danger/40 bg-tint-error p-4">
             <Text className="text-base text-danger">
               {friendlyError(error, t('Failed to load upcoming workouts'))}
@@ -127,7 +127,7 @@ export default function UpcomingPlannedScreen() {
       ) : (
         <SectionList
           className="flex-1 bg-surface"
-          contentContainerClassName="px-6 pb-10 pt-4"
+          contentContainerClassName="content-column px-6 pb-10 pt-4"
           sections={sections}
           keyExtractor={(item) => item.id}
           stickySectionHeadersEnabled={false}

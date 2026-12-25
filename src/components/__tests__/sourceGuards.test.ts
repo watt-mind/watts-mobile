@@ -123,3 +123,27 @@ describe('left and right safe area (iPhone Duo)', () => {
     ).toEqual(['src/components/ActionSheet.tsx']);
   });
 });
+
+describe('content width (unfolded iPhone Duo)', () => {
+  it('is limited in every screen that scrolls', () => {
+    const screens = files.filter(
+      ({ name, source }) =>
+        name.startsWith('app/') && /<(ScrollView|FlatList|SectionList)\s/.test(source),
+    );
+    expect(screens.length).toBeGreaterThan(30);
+    expect(
+      screens.filter(({ source }) => !source.includes('content-column')).map(({ name }) => name),
+    ).toEqual([]);
+  });
+
+  it('is limited in every page sheet that scrolls', () => {
+    const sheets = files.filter(
+      ({ source }) =>
+        source.includes('presentationStyle="pageSheet"') && /<(ScrollView|FlatList)\s/.test(source),
+    );
+    expect(sheets.length).toBeGreaterThan(5);
+    expect(
+      sheets.filter(({ source }) => !source.includes('content-column')).map(({ name }) => name),
+    ).toEqual([]);
+  });
+});

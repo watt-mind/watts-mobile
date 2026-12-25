@@ -154,7 +154,7 @@ export function WellnessOverviewSheet({
         </View>
 
         {query.isLoading && !query.data ? (
-          <View className="flex-1 px-5 pt-5">
+          <View className="content-column flex-1 px-5 pt-5">
             <Skeleton className="h-5 w-40" />
             <Skeleton className="mt-4 h-16 rounded-xl" />
             <Skeleton className="mt-3 h-16 rounded-xl" />
@@ -162,7 +162,7 @@ export function WellnessOverviewSheet({
             <Skeleton className="mt-6 h-28 rounded-xl" />
           </View>
         ) : query.isError ? (
-          <View className="flex-1 px-5 pt-8">
+          <View className="content-column flex-1 px-5 pt-8">
             <Text className="text-danger">
               {friendlyError(query.error, t('Failed to load wellness overview'))}
             </Text>
@@ -175,7 +175,7 @@ export function WellnessOverviewSheet({
             </Pressable>
           </View>
         ) : !query.data ? (
-          <View className="flex-1 px-5 pt-8">
+          <View className="content-column flex-1 px-5 pt-8">
             <Text className="text-base text-text-muted">{t('No wellness data for this day.')}</Text>
             <Pressable
               accessibilityRole="button"
@@ -188,7 +188,7 @@ export function WellnessOverviewSheet({
         ) : (
           <ScrollView
             className="flex-1"
-            contentContainerClassName="px-5 pb-10 pt-5"
+            contentContainerClassName="content-column px-5 pb-10 pt-5"
             showsVerticalScrollIndicator={false}
           >
             <View className="flex-row flex-wrap justify-between gap-y-3">

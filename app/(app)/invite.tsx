@@ -88,7 +88,7 @@ export default function InviteFriendsScreen() {
 
       <ScrollView
         className="flex-1"
-        contentContainerClassName="px-6 pb-10 pt-2"
+        contentContainerClassName="content-column px-6 pb-10 pt-2"
         contentContainerStyle={{ flexGrow: 1 }}
       >
         <Text className="text-sm leading-5 text-text-muted">

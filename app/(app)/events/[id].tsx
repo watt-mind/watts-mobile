@@ -70,7 +70,7 @@ export default function EventDetailScreen() {
       {isLoading && !data ? (
         <DetailSkeleton />
       ) : isError && !data ? (
-        <View className="flex-1 bg-surface px-6 pt-6">
+        <View className="content-column flex-1 bg-surface px-6 pt-6">
           <Text className="text-danger">{friendlyError(error, t('Failed to load event'))}</Text>
           <AnimatedPressable
             accessibilityRole="button"
@@ -82,7 +82,10 @@ export default function EventDetailScreen() {
           </AnimatedPressable>
         </View>
       ) : data ? (
-        <ScrollView className="flex-1 bg-surface" contentContainerClassName="px-6 pb-10 pt-4">
+        <ScrollView
+          className="flex-1 bg-surface"
+          contentContainerClassName="content-column px-6 pb-10 pt-4"
+        >
           <OfflineBanner visible={showCachedOffline} lastUpdatedLabel={lastUpdatedLabel} />
 
           {data.dateLabel ? (

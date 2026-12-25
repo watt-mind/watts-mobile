@@ -85,7 +85,7 @@ export default function LoginScreen() {
       <ScrollView
         // Scrolls once a large text size or a small phone makes the page taller than the screen.
         contentContainerStyle={{ flexGrow: 1 }}
-        contentContainerClassName="justify-center px-6 py-6"
+        contentContainerClassName="content-column justify-center px-6 py-6"
         alwaysBounceVertical={false}
       >
         <EnterSection order={0} reduceMotion={reduceMotion}>

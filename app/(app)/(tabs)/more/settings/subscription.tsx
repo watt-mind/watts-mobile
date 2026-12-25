@@ -93,7 +93,7 @@ export default function SubscriptionScreen() {
         <ScrollView
           ref={scrollRef}
           className="flex-1 bg-surface"
-          contentContainerClassName="px-6 pt-5"
+          contentContainerClassName="content-column px-6 pt-5"
           contentContainerStyle={{ paddingBottom: tabBottomPad }}
           refreshControl={
             <RefreshControl

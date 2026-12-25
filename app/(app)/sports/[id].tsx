@@ -50,7 +50,7 @@ export default function SportProfileEditorScreen() {
       {isLoading && !profiles ? (
         <DetailSkeleton />
       ) : isError && !profiles ? (
-        <View className="flex-1 bg-surface px-6 pt-6">
+        <View className="content-column flex-1 bg-surface px-6 pt-6">
           <Text className="text-danger">
             {friendlyError(error, t('Failed to load sport profiles'))}
           </Text>
@@ -64,7 +64,7 @@ export default function SportProfileEditorScreen() {
           </Pressable>
         </View>
       ) : !profile ? (
-        <View className="flex-1 bg-surface px-6 pt-6">
+        <View className="content-column flex-1 bg-surface px-6 pt-6">
           <Text className="text-base text-text-muted">
             {t('This sport profile is no longer available.')}
           </Text>
@@ -171,7 +171,7 @@ function SportProfileForm({
     <View ref={containerRef} className="flex-1 bg-surface">
       <ScrollView
         className="flex-1"
-        contentContainerClassName="px-6 pt-4"
+        contentContainerClassName="content-column px-6 pt-4"
         contentContainerStyle={{ paddingBottom: 40 + overlap }}
         keyboardShouldPersistTaps="handled"
       >

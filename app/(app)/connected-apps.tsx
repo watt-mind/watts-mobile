@@ -135,7 +135,10 @@ export default function ConnectedAppsLiteScreen() {
     <>
       <Stack.Screen options={{ title: t('Connected apps') }} />
       <SafeAreaView edges={{ bottom: true }} style={{ flex: 1, backgroundColor: theme.surface }}>
-        <ScrollView className="flex-1 bg-surface" contentContainerClassName="px-6 pb-12 pt-4">
+        <ScrollView
+          className="flex-1 bg-surface"
+          contentContainerClassName="content-column px-6 pb-12 pt-4"
+        >
           <Text className="text-sm text-text-muted">
             {t(
               'Phone health and Coach Watts Connected Apps are different pipes. Connect wearables here so Coach Watts can sync them on the server; use Health Sync for data already on this phone.',

@@ -106,7 +106,7 @@ function Paywall() {
         <ScrollView
           ref={scrollRef}
           className="flex-1 bg-surface"
-          contentContainerClassName="px-6 pb-12 pt-5"
+          contentContainerClassName="content-column px-6 pb-12 pt-5"
           refreshControl={
             <RefreshControl
               refreshing={summary.isRefetching || offerings.isRefetching}

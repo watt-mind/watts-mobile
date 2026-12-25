@@ -45,7 +45,7 @@ export default function InstanceScreen() {
         style={{ flex: 1 }}
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
       >
-        <View className="flex-1 justify-center px-6">
+        <View className="content-column flex-1 justify-center px-6">
           <Text accessibilityRole="header" className="text-3xl font-semibold text-text-primary">
             {t('Coach Watts')}
           </Text>

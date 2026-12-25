@@ -138,7 +138,7 @@ export function RecommendationDetailSheet({
           </Pressable>
         </View>
 
-        <ScrollView className="flex-1" contentContainerClassName="px-5 pb-10 pt-5">
+        <ScrollView className="flex-1" contentContainerClassName="content-column px-5 pb-10 pt-5">
           {!detail ? (
             <Text className="text-sm text-text-muted">
               {t('No recommendation details available.')}
@@ -262,11 +262,13 @@ export function RecommendationDetailSheet({
           )}
         </ScrollView>
 
-        <View className="gap-3 border-t border-border px-5 py-4">
-          {detail?.canAccept ? (
-            <Button label={t('Accept Changes')} onPress={onAccept} loading={accepting} />
-          ) : null}
-          <Button variant="secondary" label={t('Close')} onPress={onClose} />
+        <View className="border-t border-border">
+          <View className="content-column gap-3 px-5 py-4">
+            {detail?.canAccept ? (
+              <Button label={t('Accept Changes')} onPress={onAccept} loading={accepting} />
+            ) : null}
+            <Button variant="secondary" label={t('Close')} onPress={onClose} />
+          </View>
         </View>
       </SafeAreaView>
     </Modal>
