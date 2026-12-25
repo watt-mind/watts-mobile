@@ -1,4 +1,6 @@
+import { useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { AppState } from 'react-native';
 
 import { friendlyError } from '@/src/api/errors';
 
@@ -79,69 +81,65 @@ function useCoachDictationNative(options: UseCoachDictationOptions): UseCoachDic
   const roomIdRef = useRef(roomId);
   const busyRef = useRef(false);
   const ownsRecordingModeRef = useRef(false);
-  const mountedRef = useRef(true);
+  /** Changes when a recording is dropped, also while it is still being prepared. */
+  const recordingRef = useRef(0);
 
   useEffect(() => {
     inputRef.current = input;
   }, [input]);
 
-  useEffect(() => {
-    mountedRef.current = true;
-    return () => {
-      mountedRef.current = false;
-      if (!ownsRecordingModeRef.current) return;
-      if (recorder.isRecording) {
-        void recorder
-          .stop()
-          .catch(() => {
-            // ignore cleanup errors
-          })
-          .finally(() => {
-            ownsRecordingModeRef.current = false;
-            void setAudioModeAsync({ allowsRecording: false });
-          });
-      } else {
-        ownsRecordingModeRef.current = false;
-        void setAudioModeAsync({ allowsRecording: false });
+  const discardRecording = useCallback(() => {
+    recordingRef.current += 1;
+    if (!ownsRecordingModeRef.current) return;
+    ownsRecordingModeRef.current = false;
+    void (async () => {
+      try {
+        await recorder.stop();
+        if (recorder.uri) deleteRecording(recorder.uri);
+      } catch {
+        // Not recording yet or anymore.
       }
-    };
-    // Recorder instance is stable for the component lifetime.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+      await setAudioModeAsync({ allowsRecording: false }).catch(() => {});
+    })();
+  }, [recorder, setAudioModeAsync]);
+
+  // The tab stays mounted when the athlete leaves it.
+  useFocusEffect(useCallback(() => discardRecording, [discardRecording]));
+
+  useEffect(() => {
+    const subscription = AppState.addEventListener('change', (state) => {
+      // Android also reports the permission dialog, when there is nothing to drop yet.
+      if (state === 'background' && ownsRecordingModeRef.current) discardRecording();
+    });
+    return () => subscription.remove();
+  }, [discardRecording]);
 
   useEffect(() => {
     if (roomIdRef.current === roomId) return;
     roomIdRef.current = roomId;
     // The Stop button isn't reachable in every room, so the recording can't go on there.
-    if (!ownsRecordingModeRef.current) return;
-    ownsRecordingModeRef.current = false;
-    void recorder
-      .stop()
-      .catch(() => {
-        // Not recording yet or anymore.
-      })
-      .finally(() => void setAudioModeAsync({ allowsRecording: false }));
-  }, [recorder, roomId, setAudioModeAsync]);
+    discardRecording();
+  }, [discardRecording, roomId]);
 
   const clearError = useCallback(() => setError(null), []);
 
   const startRecording = useCallback(async () => {
     setError(null);
-    const startedInRoom = roomIdRef.current;
+    const recording = (recordingRef.current += 1);
+    const isAbandoned = () => recordingRef.current !== recording;
     const granted = await requestAccess(
       getRecordingPermissionsAsync,
       requestRecordingPermissionsAsync,
       MICROPHONE_BLOCKED,
     );
-    if (!mountedRef.current || roomIdRef.current !== startedInRoom) return;
+    if (isAbandoned()) return;
     if (!granted) {
       setError(t('Allow microphone access to use dictation.'));
       return;
     }
 
-    /** The chat was changed or closed during the setup, which had nothing to clean up yet. */
-    const isAbandoned = () => !mountedRef.current || roomIdRef.current !== startedInRoom;
     const restorePlayback = () => setAudioModeAsync({ allowsRecording: false }).catch(() => {});
+    ownsRecordingModeRef.current = true;
     try {
       await setAudioModeAsync({
         playsInSilentMode: true,
@@ -151,10 +149,9 @@ function useCoachDictationNative(options: UseCoachDictationOptions): UseCoachDic
         await restorePlayback();
         return;
       }
-      ownsRecordingModeRef.current = true;
       await recorder.prepareToRecordAsync();
       if (isAbandoned()) {
-        // Again, in case the cleanup ran before the recorder was ready.
+        // Again, in case it was dropped before the recorder was ready.
         await restorePlayback();
         return;
       }
@@ -163,6 +160,7 @@ function useCoachDictationNative(options: UseCoachDictationOptions): UseCoachDic
       ownsRecordingModeRef.current = false;
       // Preserves the original recording error.
       await restorePlayback();
+      if (isAbandoned()) return;
       throw err;
     }
   }, [getRecordingPermissionsAsync, recorder, requestRecordingPermissionsAsync, setAudioModeAsync]);
@@ -170,12 +168,13 @@ function useCoachDictationNative(options: UseCoachDictationOptions): UseCoachDic
   const stopAndTranscribe = useCallback(async () => {
     setError(null);
     const recordedInRoom = roomIdRef.current;
+    // From here on it is a finished voice note, which leaving the screen doesn't drop.
+    ownsRecordingModeRef.current = false;
     try {
       await recorder.stop();
     } finally {
       // `setAudioModeAsync` is app-global. Restore playback mode before the
       // network transcription so Coach chat does not retain play-and-record.
-      ownsRecordingModeRef.current = false;
       await setAudioModeAsync({ allowsRecording: false }).catch(() => {
         // A mode-reset failure must not discard an otherwise valid recording.
       });

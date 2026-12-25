@@ -622,3 +622,154 @@ describe('a discussion started from another screen', () => {
     expect(post).not.toHaveBeenCalled();
   });
 });
+
+describe('an approval that failed while the chat went on', () => {
+  const next = { turnId: 't3', turnStatus: 'COMPLETED' };
+  const failed = { turnId: 't2', turnStatus: 'FAILED', turnFailureReason: 'Out of memory.' };
+  const goOn = () =>
+    history.a!.push(
+      row('u3', 'user', 'And tomorrow?', next),
+      row('a3', 'assistant', 'Rest.', next),
+    );
+  const outcome = /^Couldn't complete Log Nutrition Meal/;
+
+  it('is reported where it was asked for', async () => {
+    history.a!.push(mealRequest(), approvalRow('ok', 'c1', failed));
+    goOn();
+    render(<CoachChat targetRoomId="a" />, { wrapper });
+    await pass(100);
+    expect(screen.getByText(outcome)).toBeTruthy();
+    expect(screen.queryByText('Approve')).toBeNull();
+  });
+
+  it('warns when the change may be saved', async () => {
+    const uncertain = { ...failed, turnFailureCode: 'chat_uncertain_change' };
+    history.a!.push(mealRequest(), approvalRow('ok', 'c1', uncertain));
+    goOn();
+    render(<CoachChat targetRoomId="a" />, { wrapper });
+    await pass(100);
+    expect(screen.getByText(/may already be saved/)).toBeTruthy();
+  });
+
+  it('is settled by a retry that worked, and a refusal needs no report', async () => {
+    const done = { turnId: 't4', turnStatus: 'COMPLETED' };
+    const refusal = approvalRow('no', 'c2', { ...failed, turnId: 't5' });
+    refusal.parts[0]!.approved = false;
+    history.a!.push(
+      mealRequest(),
+      row('ask2', 'assistant', 'Another?', {
+        pendingApprovals: [{ toolCallId: 'c2', toolName: 'log_nutrition_meal' }],
+      }),
+      approvalRow('ok', 'c1', failed),
+      refusal,
+      { ...row('ok2', 'tool', '', done), parts: [{ type: 'tool-result', toolCallId: 'c1' }] },
+    );
+    goOn();
+    render(<CoachChat targetRoomId="a" />, { wrapper });
+    await pass(100);
+    expect(screen.getByText('Rest.')).toBeTruthy();
+    expect(screen.queryByText(outcome)).toBeNull();
+  });
+});
+
+describe('a message that never shows up in the history', () => {
+  it('comes back with an error although the state of the chat cannot be read', async () => {
+    const chat = await openChat();
+    api.fetchRoomState.mockRejectedValue(new Error('Server error'));
+    await act(async () => void chat.current.send('How was my ride?'));
+    await pass(120_000);
+    expect(chat.current.awaitingReply).toBe(true);
+    const requests = api.fetchRoomState.mock.calls.length;
+    expect(requests).toBeLessThan(50);
+    await pass(60_000);
+    expect(chat.current.awaitingReply).toBe(false);
+    expect(chat.current.sendError).toContain('could not finish this answer');
+    expect(chat.current.input).toBe('How was my ride?');
+    expect(texts(chat)).toEqual(['Hi', 'Hello']);
+
+    const before = api.fetchRoomState.mock.calls.length;
+    await pass(60_000);
+    expect(api.fetchRoomState.mock.calls.length).toBe(before);
+    await act(async () => void chat.current.send());
+    await pass(100);
+    const [first, second] = sentBodies().map((body) => body.messages.at(-1)!.id);
+    expect(second).toBe(first);
+  });
+
+  it('leaves a message alone that an older server keeps without its turn', async () => {
+    const chat = await openChat();
+    await act(async () => void chat.current.send('How was my ride?'));
+    history.a!.push(row(sentBodies()[0]!.messages.at(-1)!.id, 'user', 'How was my ride?'));
+    await pass(60_000);
+    expect(chat.current.awaitingReply).toBe(false);
+    expect(chat.current.input).toBe('');
+    expect(texts(chat).at(-1)).toBe('How was my ride?');
+  });
+});
+
+it('stops asking about a lost approval after a while without a server', async () => {
+  history.a!.push(mealRequest());
+  const chat = await openChat();
+  const lost = new TypeError('Network request failed');
+  api.submitChatToolApproval.mockRejectedValue(lost);
+  api.fetchChatMessages.mockRejectedValue(lost);
+  api.fetchRoomState.mockRejectedValue(lost);
+  await act(async () => void chat.current.submitToolApproval({ approvalId: 'c1', approved: true }));
+  await pass(200_000);
+  expect(chat.current.awaitingReply).toBe(false);
+  expect(chat.current.sendError).toContain('may already be saved');
+  const requests = api.fetchRoomState.mock.calls.length;
+  await pass(60_000);
+  expect(api.fetchRoomState.mock.calls.length).toBe(requests);
+});
+
+describe('what was not sent in a chat', () => {
+  it('is still there after a discussion in a new one', async () => {
+    const photo = { id: 'p', localUri: 'file:///lunch.jpg', mediaType: 'image/jpeg' };
+    pickImages.mockResolvedValue({ ok: true, attachments: [{ ...photo, filename: 'lunch.jpg' }] });
+    const chat = await openChat();
+    await act(async () => void chat.current.attachFromLibrary());
+    act(() => chat.current.setInput('How much is this?'));
+    await act(async () => void chat.current.startDiscussion('Discuss', null));
+    await pass(100);
+    expect(chat.current.roomId).toBe('new');
+    expect(chat.current.input).toBe('');
+    expect(chat.current.pendingAttachments).toEqual([]);
+    await act(async () => void chat.current.selectRoom('a'));
+    await pass(100);
+    expect(chat.current.input).toBe('How much is this?');
+    expect(chat.current.pendingAttachments).toMatchObject([photo]);
+  });
+
+  it('includes a message cut off on its way, unless it did arrive', async () => {
+    const chat = await openChat();
+    post.mockReturnValue(new Promise(() => {}));
+    await act(async () => void chat.current.send('How was my ride?'));
+    await act(async () => void chat.current.selectRoom('b'));
+    await pass(100);
+    expect(chat.current.input).toBe('');
+    await act(async () => void chat.current.selectRoom('a'));
+    await pass(100);
+    expect(chat.current.input).toBe('How was my ride?');
+
+    await act(async () => void chat.current.selectRoom('b'));
+    history.a!.push(row(sentBodies()[0]!.messages.at(-1)!.id, 'user', 'How was my ride?'));
+    await act(async () => void chat.current.selectRoom('a'));
+    await pass(100);
+    expect(chat.current.input).toBe('');
+    expect(texts(chat).at(-1)).toBe('How was my ride?');
+  });
+
+  it('keeps a discussion that failed, to be started again', async () => {
+    api.createChatRoom.mockRejectedValueOnce(new Error('offline'));
+    const chat = await openChat();
+    await act(async () => void chat.current.startDiscussion('Discuss', null));
+    await act(async () => void chat.current.selectRoom('b'));
+    await pass(100);
+    expect(chat.current.failedDiscussion).toBeNull();
+    await act(async () => void chat.current.selectRoom('a'));
+    await pass(100);
+    expect(chat.current.failedDiscussion).toEqual({ prompt: 'Discuss', session: null });
+    expect(chat.current.sendError).toBeTruthy();
+  });
+});

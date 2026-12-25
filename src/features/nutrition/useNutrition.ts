@@ -11,7 +11,6 @@ import {
   fetchTodayNutrition,
   generateNutritionPlanDraft,
   lockNutritionPlanMeal,
-  logNutritionItem,
   patchNutritionItems,
   patchNutritionNotes,
   patchNutritionPlanMeal,
@@ -31,7 +30,7 @@ import {
   mapEnergyHorizonPoints,
   mapNutritionStrategy,
 } from './mapNutritionStrategy';
-import type { HydrationQuickAddPayload, NutritionDayTotals, NutritionUploadPayload } from './types';
+import type { HydrationQuickAddPayload, NutritionDayTotals } from './types';
 
 export const TODAY_NUTRITION_KEY = ['nutrition', 'today'] as const;
 export const NEXT_FUELING_WINDOW_KEY = ['nutrition', 'next-window'] as const;
@@ -50,17 +49,6 @@ export function useTodayNutritionQuery(
     queryKey: ['nutrition', 'day', date],
     queryFn: () => fetchTodayNutrition(date),
     enabled: opts?.enabled ?? true,
-  });
-}
-
-export function useLogNutritionItem() {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: (payload: NutritionUploadPayload) => logNutritionItem(payload),
-    // Not awaited: offline, the refetch would keep the sheet busy.
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: ['nutrition'] });
-    },
   });
 }
 

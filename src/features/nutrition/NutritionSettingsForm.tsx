@@ -3,10 +3,10 @@ import {
   useContext,
   useEffect,
   useMemo,
-  useRef,
   useState,
+  type Dispatch,
   type ReactNode,
-  type RefObject,
+  type SetStateAction,
 } from 'react';
 import { Pressable, ScrollView, Switch, Text, TextInput, View } from 'react-native';
 
@@ -24,6 +24,7 @@ import {
   computeTargetCalories,
   computeTdee,
   defaultAdjustmentForGoal,
+  invalidMealFields,
   QUICK_ADD_VOLUME_ML,
   quickAddVolumesError,
   settingsFormEquals,
@@ -95,8 +96,9 @@ type WholeNumberRange = { min: number; max: number };
 
 const METABOLIC_FLOOR_PERCENT: WholeNumberRange = { min: 10, max: 95 };
 
-/** The labels of the number fields whose visible text can't be saved. */
-const InvalidFieldsContext = createContext<RefObject<Set<string>> | null>(null);
+/** The number fields whose visible text can't be saved, and whether the athlete typed that text. */
+type InvalidFields = Record<string, { isEdited: boolean }>;
+const SetInvalidFieldsContext = createContext<Dispatch<SetStateAction<InvalidFields>>>(() => {});
 
 function parseField(text: string, range?: WholeNumberRange): number | null {
   const n = parseDecimal(text);
@@ -119,7 +121,7 @@ function NumberField({
   range?: WholeNumberRange;
 }) {
   const theme = useThemeColors();
-  const invalidFields = useContext(InvalidFieldsContext);
+  const setInvalidFields = useContext(SetInvalidFieldsContext);
   const [text, setText] = useState(value == null ? '' : String(value));
   const [focused, setFocused] = useState(false);
   const [previousValue, setPreviousValue] = useState(value);
@@ -130,14 +132,16 @@ function NumberField({
   }
 
   const invalid = parseField(text, range) == null;
+  const isEdited = text !== (value == null ? '' : String(value));
   useEffect(() => {
-    const labels = invalidFields?.current;
-    if (!invalid || !labels) return;
-    labels.add(label);
-    return () => {
-      labels.delete(label);
-    };
-  }, [invalid, invalidFields, label]);
+    if (!invalid) return;
+    setInvalidFields((prev) => ({ ...prev, [label]: { isEdited } }));
+    return () =>
+      setInvalidFields((prev) => {
+        const { [label]: _valid, ...rest } = prev;
+        return rest;
+      });
+  }, [invalid, isEdited, label, setInvalidFields]);
 
   return (
     <View className="border-b border-border/80 px-4 py-3">
@@ -267,16 +271,21 @@ function formFromState(state: NutritionSettingsState): NutritionSettingsFormValu
 }
 
 export function NutritionSettingsForm({ initial }: { initial: NutritionSettingsState }) {
-  const invalidFields = useRef(new Set<string>());
+  const [invalidFields, setInvalidFields] = useState<InvalidFields>({});
   return (
-    <InvalidFieldsContext.Provider value={invalidFields}>
-      <SettingsFields initial={initial} />
-    </InvalidFieldsContext.Provider>
+    <SetInvalidFieldsContext.Provider value={setInvalidFields}>
+      <SettingsFields initial={initial} invalidFields={invalidFields} />
+    </SetInvalidFieldsContext.Provider>
   );
 }
 
-function SettingsFields({ initial }: { initial: NutritionSettingsState }) {
-  const invalidFields = useContext(InvalidFieldsContext);
+function SettingsFields({
+  initial,
+  invalidFields,
+}: {
+  initial: NutritionSettingsState;
+  invalidFields: InvalidFields;
+}) {
   const { instanceUrl } = useAuth();
   const paidTierBadge = canAcquireNativeSubscription(instanceUrl) ? 'Pro' : undefined;
   const tabBottomPad = useTabScrollPadding();
@@ -290,18 +299,24 @@ function SettingsFields({ initial }: { initial: NutritionSettingsState }) {
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
   const [previousInitial, setPreviousInitial] = useState(initial);
 
+  // A number that is not valid yet is not in the form, but it is an edit all the same.
+  const hasInvalidEdit = Object.values(invalidFields).some(({ isEdited }) => isEdited);
+  const dirty = useMemo(
+    () => hasInvalidEdit || !settingsFormEquals(form, baseline),
+    [form, baseline, hasInvalidEdit],
+  );
+
   // Background refetches update the prop; keep in-progress edits. This guarded
   // render-time adjustment follows React's derived-state pattern.
   if (initial !== previousInitial) {
     setPreviousInitial(initial);
     const next = formFromState(initial);
-    if (settingsFormEquals(form, baseline)) {
+    if (!dirty) {
       setBaseline(next);
       setForm(next);
     }
   }
 
-  const dirty = useMemo(() => !settingsFormEquals(form, baseline), [form, baseline]);
   // The save payload de-duplicates quick-add volumes, so a typed duplicate would
   // otherwise leave Save silently greyed out (`dirty` false) with no explanation.
   // Surface the reason instead, and block Save on it (CW-542).
@@ -365,7 +380,7 @@ function SettingsFields({ initial }: { initial: NutritionSettingsState }) {
       hapticError();
       return;
     }
-    const invalid = [...(invalidFields?.current ?? [])];
+    const invalid = [...Object.keys(invalidFields), ...invalidMealFields(form.mealPattern)];
     if (invalid.length > 0) {
       setFormError(t('Check these fields: {fields}', { fields: invalid.join(', ') }));
       hapticError();

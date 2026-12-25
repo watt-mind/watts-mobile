@@ -46,7 +46,6 @@ import {
   quickLogHasContent,
   quickLogValidationError,
   toMealHistoryEntry,
-  toNutritionUploadPayload,
 } from '@/src/features/nutrition/mapNutrition';
 import {
   confidenceLabel,
@@ -61,7 +60,8 @@ import {
   type MealSlot,
   type NutritionQuickLogForm,
 } from '@/src/features/nutrition/types';
-import { useLogNutritionItem, useTodayNutritionQuery } from '@/src/features/nutrition/useNutrition';
+import { useLogNutritionItem } from '@/src/features/nutrition/useLogNutritionItem';
+import { useTodayNutritionQuery } from '@/src/features/nutrition/useNutrition';
 import { useNutritionSettingsQuery } from '@/src/features/nutrition/useNutritionSettings';
 import { useSelectedDay } from '@/src/features/nutrition/useSelectedDay';
 import {
@@ -590,7 +590,7 @@ export function LogMealSheet({
   const [searchError, setSearchError] = useState<string | null>(null);
   /** Monotonic id so only the newest food search may write results. */
   const searchRequestRef = useRef(0);
-  /** Monotonic id so only the newest photo-analysis request may apply its estimate. */
+  /** Monotonic id so only the newest photo, from the picker to its estimate, may change the form. */
   const photoRequestRef = useRef(0);
   /** Set at once, unlike `isPending`: a second tap must not log the meal twice. */
   const savingRef = useRef(false);
@@ -605,9 +605,8 @@ export function LogMealSheet({
   const nutritionQuery = useTodayNutritionQuery(loggedMeal?.date ?? selectedDateYmd, {
     enabled: visible,
   });
-  const settingsQuery = useNutritionSettingsQuery({
-    enabled: visible && selectedDateYmd !== today,
-  });
+  // Ready by the time a meal is logged for an earlier day.
+  useNutritionSettingsQuery({ enabled: visible && selectedDateYmd !== today });
   const { data: dayNutrition, isLoading: isNutritionLoading, isFetching } = nutritionQuery;
 
   useEffect(() => {
@@ -854,12 +853,7 @@ export function LogMealSheet({
     const date = dayOfChange();
     savingRef.current = true;
     try {
-      await logMutation.mutateAsync(
-        toNutritionUploadPayload(form, date, new Date(), {
-          windows: dayNutrition?.fuelingPlan?.windows,
-          mealPattern: settingsQuery.data?.mealPattern,
-        }),
-      );
+      await logMutation.mutateAsync({ form, date, now: new Date() });
 
       // Same parsing as the upload above (CW-519) — raw Number() dropped comma decimals.
       const updatedHistory = await saveMealToHistory(toMealHistoryEntry(form));
@@ -917,9 +911,11 @@ export function LogMealSheet({
 
   const beginAnalyzeFromPickerAsset = async (
     asset: { uri?: string | null; base64?: string | null; mimeType?: string | null },
+    isCurrent: () => boolean,
     options?: { saveCapturedToLibrary?: boolean },
   ) => {
     const photo = await resolvePickerPhoto(asset);
+    if (!isCurrent()) return;
     if (!photo) {
       hapticError();
       setError(t('Could not read the selected photo. Try again or pick a different image.'));
@@ -938,6 +934,7 @@ export function LogMealSheet({
         },
         deviceMediaLibraryPort,
       );
+      if (!isCurrent()) return;
       const feedback = resolveSaveToLibraryFeedback(outcome);
       setLibraryNotice(feedback.notice);
       if (feedback.disableSetting) {
@@ -949,7 +946,14 @@ export function LogMealSheet({
     await analyzeCapturedPhoto(photo);
   };
 
+  /** Tells whether the sheet still waits for the photo that is being chosen now. */
+  const startPhotoRequest = () => {
+    const requestId = ++photoRequestRef.current;
+    return () => requestId === photoRequestRef.current;
+  };
+
   const handleTakePhoto = async (options?: { saveToLibrary?: boolean }) => {
+    const isCurrent = startPhotoRequest();
     hapticLight();
     setError(null);
     setLibraryNotice(null);
@@ -960,6 +964,7 @@ export function LogMealSheet({
         () => ImagePicker.requestCameraPermissionsAsync(),
         CAMERA_BLOCKED,
       );
+      if (!isCurrent()) return;
       if (!granted) {
         setError(t('Camera permission is required to analyze meal photos.'));
         handlePickerDismissedWithoutPhoto();
@@ -971,15 +976,17 @@ export function LogMealSheet({
         quality: 0.8,
         base64: true,
       });
+      if (!isCurrent()) return;
       if (result.canceled || !result.assets?.[0]) {
         handlePickerDismissedWithoutPhoto();
         return;
       }
 
-      await beginAnalyzeFromPickerAsset(result.assets[0], {
+      await beginAnalyzeFromPickerAsset(result.assets[0], isCurrent, {
         saveCapturedToLibrary: options?.saveToLibrary ?? saveToLibrary,
       });
     } catch (err) {
+      if (!isCurrent()) return;
       hapticError();
       setError(friendlyError(err, t('Could not analyze meal photo')));
       handlePickerDismissedWithoutPhoto();
@@ -987,6 +994,7 @@ export function LogMealSheet({
   };
 
   const handlePickPhoto = async () => {
+    const isCurrent = startPhotoRequest();
     hapticLight();
     setError(null);
     try {
@@ -996,6 +1004,7 @@ export function LogMealSheet({
         () => ImagePicker.requestMediaLibraryPermissionsAsync(),
         PHOTOS_BLOCKED,
       );
+      if (!isCurrent()) return;
       if (!granted) {
         setError(t('Photo library permission is required to select meal photos.'));
         handlePickerDismissedWithoutPhoto();
@@ -1007,13 +1016,15 @@ export function LogMealSheet({
         quality: 0.8,
         base64: true,
       });
+      if (!isCurrent()) return;
       if (result.canceled || !result.assets?.[0]) {
         handlePickerDismissedWithoutPhoto();
         return;
       }
 
-      await beginAnalyzeFromPickerAsset(result.assets[0]);
+      await beginAnalyzeFromPickerAsset(result.assets[0], isCurrent);
     } catch (err) {
+      if (!isCurrent()) return;
       hapticError();
       setError(friendlyError(err, t('Could not analyze meal photo')));
       handlePickerDismissedWithoutPhoto();
@@ -1021,8 +1032,11 @@ export function LogMealSheet({
   };
 
   const launchPhotoSourceAfterAlert = (launch: () => void) => {
+    const isCurrent = startPhotoRequest();
     // Alert dismissal + system picker back-to-back often no-ops on the first try.
-    setTimeout(launch, 100);
+    setTimeout(() => {
+      if (isCurrent()) launch();
+    }, 100);
   };
 
   /**
