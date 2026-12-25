@@ -149,6 +149,62 @@ export function summarizeRoute(
   };
 }
 
+function haversineMeters(from: MergedStreamPoint, to: MergedStreamPoint): number {
+  if (from.lat == null || from.lon == null || to.lat == null || to.lon == null) return 0;
+  const toRad = Math.PI / 180;
+  const dLat = (to.lat - from.lat) * toRad;
+  const dLon = (to.lon - from.lon) * toRad;
+  const a =
+    Math.sin(dLat / 2) ** 2 +
+    Math.cos(from.lat * toRad) * Math.cos(to.lat * toRad) * Math.sin(dLon / 2) ** 2;
+  const clampedA = Math.min(1, Math.max(0, a));
+  return 6_371_000 * 2 * Math.atan2(Math.sqrt(clampedA), Math.sqrt(1 - clampedA));
+}
+
+/** Sensors report at least this often while moving, so a pause can only be in a longer gap. */
+const PAUSE_GAP_MS = 60_000;
+/** Without a known pause, a gap longer than this says nothing about how far the athlete got. */
+const MAX_SPEED_GAP_MS = 5 * 60_000;
+
+/**
+ * Distance covered at any time of the workout, from its speed samples. Paused time is taken
+ * out of the longest gaps between samples, since nothing is recorded during a pause.
+ * Ask for times in ascending order.
+ */
+function distanceFromSpeed(
+  speed: { t: number; mps: number }[],
+  pausedMs: number,
+): (t: number) => number {
+  const movingMs = speed.map((sample, i) => (i === 0 ? 0 : sample.t - speed[i - 1]!.t));
+  if (pausedMs > 0) {
+    let left = pausedMs;
+    const longestFirst = movingMs.map((_, i) => i).sort((a, b) => movingMs[b]! - movingMs[a]!);
+    for (const i of longestFirst) {
+      if (left <= 0 || movingMs[i]! <= PAUSE_GAP_MS) break;
+      const paused = Math.min(left, movingMs[i]!);
+      movingMs[i]! -= paused;
+      left -= paused;
+    }
+  } else {
+    movingMs.forEach((ms, i) => {
+      if (ms > MAX_SPEED_GAP_MS) movingMs[i] = 0;
+    });
+  }
+
+  let total = 0;
+  const cumulative = speed.map((sample, i) => (total += (sample.mps * movingMs[i]!) / 1000));
+
+  let next = 0;
+  return (t) => {
+    while (next < speed.length && speed[next]!.t < t) next++;
+    if (next === speed.length) return total;
+    if (next === 0) return 0;
+    const from = speed[next - 1]!;
+    const share = (t - from.t) / (speed[next]!.t - from.t);
+    return cumulative[next - 1]! + share * (cumulative[next]! - cumulative[next - 1]!);
+  };
+}
+
 /**
  * Merge discrete streams onto a shared timeline for FIT `record` messages.
  * Every stream that exists is nearest-neighbor aligned at every emitted timestamp,
@@ -160,6 +216,8 @@ export function mergeWorkoutStreams(input: {
   cadence?: WorkoutCadenceSample[];
   speed?: WorkoutSpeedSample[];
   route?: WorkoutRoutePoint[];
+  /** Time between start and end that the athlete was not moving, when the platform reports it. */
+  pausedMs?: number;
 }): MergedStreamPoint[] {
   const withMs = <T extends { t: string }>(samples: T[] | undefined) =>
     (samples ?? [])
@@ -216,32 +274,19 @@ export function mergeWorkoutStreams(input: {
     };
   });
 
-  if (aligned.length > 0 && (route.length > 1 || speed.length > 1)) {
-    aligned[0]!.distanceMeters = 0;
+  if (route.length > 1) {
     let cumulative = 0;
-    for (let i = 1; i < aligned.length; i++) {
-      const previous = aligned[i - 1]!;
-      const current = aligned[i]!;
-      if (
-        route.length > 1 &&
-        previous.lat != null &&
-        previous.lon != null &&
-        current.lat != null &&
-        current.lon != null
-      ) {
-        const toRad = Math.PI / 180;
-        const dLat = (current.lat - previous.lat) * toRad;
-        const dLon = (current.lon - previous.lon) * toRad;
-        const a =
-          Math.sin(dLat / 2) ** 2 +
-          Math.cos(previous.lat * toRad) * Math.cos(current.lat * toRad) * Math.sin(dLon / 2) ** 2;
-        const clampedA = Math.min(1, Math.max(0, a));
-        cumulative += 6_371_000 * 2 * Math.atan2(Math.sqrt(clampedA), Math.sqrt(1 - clampedA));
-      } else if (speed.length > 1 && current.mps != null) {
-        cumulative += current.mps * Math.max(0, (current.t - previous.t) / 1000);
-      }
+    aligned.forEach((current, i) => {
+      const previous = aligned[i - 1];
+      if (previous) cumulative += haversineMeters(previous, current);
       current.distanceMeters = cumulative;
-    }
+    });
+  } else if (speed.length > 1) {
+    const distanceAt = distanceFromSpeed(
+      speed.map(({ t, sample }) => ({ t, mps: sample.mps })),
+      input.pausedMs ?? 0,
+    );
+    for (const point of aligned) point.distanceMeters = distanceAt(point.t);
   }
 
   return downsampleKeepLast(aligned, MAX_STREAM_SAMPLES);

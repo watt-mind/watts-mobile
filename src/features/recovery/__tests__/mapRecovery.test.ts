@@ -8,6 +8,7 @@ import {
   fromLocalDateTimeValue,
   isLocalTimestampValid,
   parseRecoveryContextList,
+  recoveryItemHref,
   recoveryItemOption,
   toJourneyPayload,
 } from '../mapRecovery';
@@ -279,5 +280,62 @@ describe('parseRecoveryContextList', () => {
     ]);
     expect(items).toHaveLength(1);
     expect(formFromRecoveryItem(items[0]!).optionId).toBe('illness');
+  });
+});
+
+describe('editing an event', () => {
+  const item: RecoveryContextItem = {
+    id: 'journey:1',
+    sourceRecordId: '1',
+    kind: 'journey_event',
+    sourceType: 'manual_event',
+    label: 'Sleep 10/10',
+    description: 'Logged manually',
+    severity: 10,
+    startAt: '2026-07-19T06:30:42.123Z',
+    endAt: '2026-07-19T06:30:42.123Z',
+    editable: true,
+    deletable: true,
+    origin: 'Logged manually',
+    category: 'SLEEP',
+    metadata: { eventType: 'SYMPTOM' },
+  };
+
+  it('sends fields that were left alone as they were', () => {
+    const form = formFromRecoveryItem(item);
+    expect(form.description).toBe('');
+    expect(toJourneyPayload({ ...form, description: 'Hot night' })).toEqual({
+      timestamp: '2026-07-19T06:30:42.123Z',
+      eventType: 'SYMPTOM',
+      category: 'SLEEP',
+      severity: 10,
+      description: 'Hot night',
+    });
+  });
+
+  it('sends what was changed, and an emptied description', () => {
+    const form = formFromRecoveryItem({ ...item, description: 'Hot night' });
+    const payload = toJourneyPayload({
+      ...form,
+      severityPreset: 'mild',
+      optionId: 'mood',
+      description: '',
+    });
+    expect(payload).toMatchObject({ severity: 3, category: 'MOOD', description: null });
+  });
+
+  it('opens a daily check-in on its own screen', () => {
+    expect(recoveryItemHref(item)).toBe('/(app)/recovery-event?id=1');
+    expect(recoveryItemHref({ ...item, kind: 'daily_checkin' })).toBe('/(app)/daily-checkin');
+  });
+});
+
+describe('earlier today', () => {
+  it.each([
+    [new Date(2026, 6, 20, 15, 0), '2026-07-20T08:00'],
+    [new Date(2026, 6, 20, 6, 30), '2026-07-20T05:30'],
+    [new Date(2026, 6, 20, 0, 20), '2026-07-20T00:00'],
+  ])('at %s is %s', (now, expected) => {
+    expect(applyTimePreset('earlier-today', now)).toBe(expected);
   });
 });

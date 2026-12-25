@@ -17,6 +17,7 @@ import {
   retireSupersededWellness,
   wellnessQueueSession,
   wellnessQueueTimestamp,
+  withWellnessUpload,
 } from '../offlineWellnessQueue';
 
 const LEGACY_QUEUE_KEY = 'watts.offline.wellnessCheckin.v1';
@@ -290,5 +291,37 @@ describe('a check-in the server does not accept', () => {
 
     expect(saveWellnessCheckin).toHaveBeenLastCalledWith({ date: '2026-07-20', mood: 5 });
     expect(await loadPendingWellnessCheckins()).toEqual([]);
+  });
+});
+
+describe('withWellnessUpload', () => {
+  it('sends an online save of a day after the queued one that is under way', async () => {
+    await clearPendingWellnessCheckin();
+    const order: string[] = [];
+    let finishFlush!: () => void;
+    vi.mocked(saveWellnessCheckin).mockImplementationOnce(async () => {
+      order.push('queued sent');
+      await new Promise<void>((resolve) => (finishFlush = resolve));
+      order.push('queued done');
+    });
+    await enqueueWellnessCheckin({ date: '2026-07-20', mood: 2 });
+    const flush = flushPendingWellnessCheckin();
+    await vi.waitFor(() => expect(order).toEqual(['queued sent']));
+
+    const session = wellnessQueueSession();
+    const online = withWellnessUpload('2026-07-20', session, async () => order.push('online'));
+    const otherDay = withWellnessUpload('2026-07-21', session, async () => order.push('other day'));
+    await otherDay;
+    finishFlush();
+    await Promise.all([flush, online]);
+    expect(order).toEqual(['queued sent', 'other day', 'queued done', 'online']);
+  });
+
+  it('goes on after a failed save', async () => {
+    const failed = withWellnessUpload('2026-07-20', 's', async () => {
+      throw new Error('offline');
+    });
+    await expect(failed).rejects.toThrow('offline');
+    await expect(withWellnessUpload('2026-07-20', 's', async () => 'ok')).resolves.toBe('ok');
   });
 });

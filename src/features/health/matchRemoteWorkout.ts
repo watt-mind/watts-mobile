@@ -5,6 +5,18 @@ import { WORKOUT_MATCH_TOLERANCE_MS } from './types';
 import { dateLocale, t } from '@/src/i18n';
 
 const DATE_ONLY_RE = /^(\d{4}-\d{2}-\d{2})(?:[T ]00:00:00(?:\.0+)?(?:Z|[+-]00:?00)?)?$/;
+
+/**
+ * The calendar day of a remote workout without a start time. Connected sources always send
+ * the real start, so midnight UTC from them is a start time like any other.
+ */
+function dateOnlyDay(remote: RemoteWorkoutMatchCandidate): string | null {
+  const day = DATE_ONLY_RE.exec(remote.date ?? '')?.[1];
+  if (!day) return null;
+  const isTimed = remote.source != null && remote.source !== 'manual';
+  return remote.date === day || !isTimed ? day : null;
+}
+
 /** Max duration difference accepted when only a calendar date is available. */
 const DATE_ONLY_DURATION_TOLERANCE_S = 10 * 60;
 
@@ -34,10 +46,20 @@ function areDurationsIncompatible(a: number, b: number): boolean {
 function normalizedSport(value?: string | null): string | null {
   if (!value) return null;
   const sport = value.toLowerCase().replace(/[^a-z]/g, '');
-  if (/^(ride|riding|bike|biking|cycling)$/.test(sport)) return 'cycling';
-  if (/^(run|running|trailrun|trailrunning)$/.test(sport)) return 'running';
-  if (/^(swim|swimming)$/.test(sport)) return 'swimming';
-  if (/^(walk|walking|hike|hiking)$/.test(sport)) return 'walking';
+  // Providers name one sport in many ways, such as VirtualRide or MountainBikeRide.
+  if (/(ride|biking|bike|cycling|spinning)$/.test(sport) && !sport.includes('horse')) {
+    return 'cycling';
+  }
+  if (/(run|running|treadmill)$/.test(sport)) return 'running';
+  if (/swim/.test(sport)) return 'swimming';
+  if (/(walk|walking|hike|hiking)$/.test(sport)) return 'walking';
+  if (/(rowing|row|rower)$/.test(sport)) return 'rowing';
+  if (/^gym$|strength|weighttraining|weightlifting|powerlifting/.test(sport)) {
+    return 'strength';
+  }
+  if (/^(crossfit|crosstraining)$/.test(sport)) return 'crosstraining';
+  if (/^(elliptical|ellipticaltrainer)$/.test(sport)) return 'elliptical';
+  if (/^(hiit|highintensityintervaltraining)$/.test(sport)) return 'hiit';
   return sport;
 }
 
@@ -70,12 +92,12 @@ export function matchRemoteWorkout(
     if (sessionSport && remoteSport && sessionSport !== remoteSport) continue;
 
     let score: number;
-    const dateOnlyMatch = DATE_ONLY_RE.exec(remote.date);
-    if (dateOnlyMatch) {
+    const remoteDay = dateOnlyDay(remote);
+    if (remoteDay) {
       // No time component (or midnight-UTC normalized) — match on calendar
       // day taken directly from the date string, requiring duration
       // agreement when both sides have one so same-day workouts don't collide.
-      if (dateOnlyMatch[1] !== sessionYmd && dateOnlyMatch[1] !== sessionUtcYmd) continue;
+      if (remoteDay !== sessionYmd && remoteDay !== sessionUtcYmd) continue;
       if (session.durationSec == null || remote.durationSec == null) continue;
       const durDelta =
         session.durationSec != null &&

@@ -43,6 +43,27 @@ function withQueue<T>(operation: () => Promise<T>): Promise<T> {
   return result;
 }
 
+const uploads = new Map<string, Promise<unknown>>();
+/**
+ * Every save of one day runs alone, from reading what to send until the queue is updated.
+ * Two requests at once can arrive in the wrong order, and the older value would stay.
+ */
+export function withWellnessUpload<T>(
+  date: string,
+  session: string,
+  operation: () => Promise<T>,
+): Promise<T> {
+  const key = `${session}:${date}`;
+  const result = (uploads.get(key) ?? Promise.resolve()).then(operation);
+  const settled = result
+    .catch(() => undefined)
+    .then(() => {
+      if (uploads.get(key) === settled) uploads.delete(key);
+    });
+  uploads.set(key, settled);
+  return result;
+}
+
 // `Date.now()` alone can collide when two check-ins are queued within the
 // same millisecond (e.g. a save arriving while a flush's POST is in flight).
 // A monotonic per-process counter as a tiebreaker guarantees each enqueue
@@ -211,6 +232,26 @@ async function clearEntryIfUnchanged(
   });
 }
 
+/** Send what is queued for one day. Returns false when there was nothing (left) to send. */
+async function flushDay(date: string, session: string): Promise<boolean> {
+  // Read again: an online save may have replaced values while an earlier entry was sent.
+  const entry = (await withQueue(readQueue)).find((item) => item.payload.date === date);
+  if (!entry || session !== wellnessQueueSession()) return false;
+  try {
+    await saveWellnessCheckin(entry.payload);
+  } catch (error) {
+    if (error instanceof ApiError && (error.status === 400 || error.status === 422)) {
+      // It will never be accepted, and would hold back every later day.
+      console.warn('Dropping an offline check-in the server does not accept', error);
+      await clearEntryIfUnchanged(entry, session);
+      return false;
+    }
+    throw error;
+  }
+  await clearEntryIfUnchanged(entry, session);
+  return true;
+}
+
 /**
  * Flush every queued check-in, oldest first. Returns true if at least one
  * payload was synced. A failure part-way through keeps the un-synced entries
@@ -223,26 +264,18 @@ export async function flushPendingWellnessCheckin(): Promise<boolean> {
 
   let synced = false;
   for (const { payload } of entries) {
-    // Read again: an online save may have replaced values while an earlier entry was sent.
-    const entry = (await withQueue(readQueue)).find((item) => item.payload.date === payload.date);
-    if (session !== wellnessQueueSession()) return synced;
-    if (!entry) continue;
     try {
-      await saveWellnessCheckin(entry.payload);
+      const sent = await withWellnessUpload(payload.date, session, () =>
+        flushDay(payload.date, session),
+      );
+      if (session !== wellnessQueueSession()) return synced || sent;
+      synced ||= sent;
     } catch (error) {
-      if (error instanceof ApiError && (error.status === 400 || error.status === 422)) {
-        // It will never be accepted, and would hold back every later day.
-        console.warn('Dropping an offline check-in the server does not accept', error);
-        await clearEntryIfUnchanged(entry, session);
-        continue;
-      }
       // Almost certainly connectivity: stop here so the rest stay queued.
       if (!synced) throw error;
       console.warn('Partial offline wellness flush; remaining check-ins stay queued', error);
       return synced;
     }
-    await clearEntryIfUnchanged(entry, session);
-    synced = true;
   }
   return synced;
 }

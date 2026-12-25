@@ -24,7 +24,11 @@ import {
   wellnessContentFingerprint,
   wellnessHistoryTitle,
 } from './mapToWellnessPayload';
-import { matchRemoteWorkout, workoutHistoryTitle } from './matchRemoteWorkout';
+import {
+  matchRemoteWorkout,
+  platformWorkoutExternalId,
+  workoutHistoryTitle,
+} from './matchRemoteWorkout';
 import { readPlatformWellness, readPlatformWorkouts } from './readers';
 import { isUnsyncedRecentStatus } from './recentWorkoutRows';
 import { findPlatformWorkoutSession, listRecentPlatformWorkoutsWithStatus } from './recentWorkouts';
@@ -34,14 +38,20 @@ import type {
   HealthPlatform,
   PlatformWorkoutSession,
   SyncLedgerItem,
+  SyncLedgerKind,
 } from './types';
 import { LOOKBACK_DAYS } from './types';
 import { uploadWellnessPayload } from './uploadWellness';
 import { uploadPlatformWorkout } from './uploadWorkout';
-import { clearWatermarks, resolveReadWindow, setWatermark } from './watermarks';
+import { clearWatermarks, getWatermark, resolveReadWindow, setWatermark } from './watermarks';
 import { t } from '@/src/i18n';
 
-let inFlight: Promise<SyncPassResult> | null = null;
+type PassRequest = { force: boolean; fullResync: boolean };
+type SyncPass = { request: PassRequest; generation: number; promise: Promise<SyncPassResult> };
+
+let inFlight: SyncPass | null = null;
+/** One pass waiting for `inFlight` to end, because that one does less than was asked for. */
+let followUp: SyncPass | null = null;
 
 /**
  * Manual sync entry points (retryLedgerItem, syncWorkoutByPlatformSessionId,
@@ -108,7 +118,8 @@ function isHealthSyncGenerationCurrent(generation: number): boolean {
  */
 export async function awaitInFlightHealthSyncPass(): Promise<void> {
   const pending: Promise<unknown>[] = [...manualSyncInFlight];
-  if (inFlight) pending.push(inFlight);
+  if (inFlight) pending.push(inFlight.promise);
+  if (followUp) pending.push(followUp.promise);
   if (pending.length === 0) return;
   await Promise.all(
     pending.map((p) =>
@@ -266,12 +277,13 @@ async function syncWorkoutSession(
   remotes: Awaited<ReturnType<typeof fetchRemoteWorkoutsForMatch>>,
   force = false,
   generation?: number,
+  refreshExisting = false,
 ): Promise<WorkoutSyncStatus> {
   if (generation !== undefined && !isHealthSyncGenerationCurrent(generation)) return 'cancelled';
 
   const id = workoutLedgerId(session.platformSessionId);
   return ledgerItemLock(id, () =>
-    syncWorkoutSessionLocked(id, session, remotes, force, generation),
+    syncWorkoutSessionLocked(id, session, remotes, force, generation, refreshExisting),
   );
 }
 
@@ -281,6 +293,7 @@ async function syncWorkoutSessionLocked(
   remotes: Awaited<ReturnType<typeof fetchRemoteWorkoutsForMatch>>,
   force: boolean,
   generation: number | undefined,
+  refreshExisting: boolean,
 ): Promise<WorkoutSyncStatus> {
   const existing = await getLedgerItem(id);
 
@@ -292,7 +305,10 @@ async function syncWorkoutSessionLocked(
   if (generation !== undefined && !isHealthSyncGenerationCurrent(generation)) return 'cancelled';
 
   const matched = matchRemoteWorkout(session, remotes);
-  if (matched) {
+  // Only the copy uploaded from this phone can be refreshed, not one from another source.
+  const refreshMatched =
+    refreshExisting && matched?.externalId === platformWorkoutExternalId(session);
+  if (matched && !refreshMatched) {
     const item = completeLedgerSuccess(
       existing ??
         seedNeedsSync('workout', {
@@ -309,7 +325,16 @@ async function syncWorkoutSessionLocked(
     return 'synced';
   }
 
+  // Already given up on: only a remote match (above) or a manual retry moves it on.
+  if (!force && existing?.status === 'failed' && existing.abandoned) return 'abandoned';
+
   if (!force && existing?.status === 'pending') {
+    if (existing.lastAttemptAt) {
+      const queuedAt = new Date(existing.lastAttemptAt).getTime();
+      if (Number.isFinite(queuedAt) && Date.now() - queuedAt < QUEUED_RETRY_AFTER_MS) {
+        return 'pending';
+      }
+    }
     // A queued item that never resolves must not pin the watermark forever:
     // give up after a bounded number of rounds, record why, and let the pass
     // move on (manual Retry still forces another attempt) — see CW-463.
@@ -323,14 +348,8 @@ async function syncWorkoutSessionLocked(
       );
       if (generation !== undefined && !isHealthSyncGenerationCurrent(generation))
         return 'cancelled';
-      await saveLedgerItem(abandoned);
+      await saveLedgerItem({ ...abandoned, abandoned: true });
       return 'abandoned';
-    }
-    if (existing.lastAttemptAt) {
-      const queuedAt = new Date(existing.lastAttemptAt).getTime();
-      if (Number.isFinite(queuedAt) && Date.now() - queuedAt < QUEUED_RETRY_AFTER_MS) {
-        return 'pending';
-      }
     }
   }
 
@@ -361,7 +380,7 @@ async function syncWorkoutSessionLocked(
   await saveLedgerItem(item);
 
   try {
-    const result = await uploadPlatformWorkout(session);
+    const result = await uploadPlatformWorkout(session, { refreshExisting });
     if (generation !== undefined && !isHealthSyncGenerationCurrent(generation)) return 'cancelled';
     if (result.queued && !result.remoteWorkoutId) {
       if (result.duplicate) {
@@ -390,173 +409,221 @@ async function syncWorkoutSessionLocked(
   }
 }
 
+/** Move the watermark on, unless late data moved it back while the pass was reading. */
+async function advanceWatermark(
+  kind: SyncLedgerKind,
+  platform: HealthPlatform,
+  readThrough: string,
+  markBefore: string | undefined,
+  generation: number,
+): Promise<void> {
+  const mark = await getWatermark(kind, platform);
+  if (mark?.lastReadThrough !== markBefore || !isHealthSyncGenerationCurrent(generation)) return;
+  await setWatermark(kind, readThrough, platform);
+}
+
+function startPass(request: PassRequest, generation: number): Promise<SyncPassResult> {
+  const promise = performHealthSyncPass(request, generation).finally(() => {
+    inFlight = null;
+  });
+  inFlight = { request, generation, promise };
+  return promise;
+}
+
 /**
- * Full sync pass. Single-flight — concurrent callers await the same promise.
- * Incremental watermark reads by default; `fullResync` clears watermarks and
- * backfills the lookback window. Recent wellness days are always re-read.
+ * Full sync pass. Single-flight — concurrent callers await the same promise, except when
+ * they ask for more than the running pass does: those share one pass that follows it.
+ * Incremental watermark reads by default; `fullResync` clears watermarks, backfills the
+ * lookback window and refreshes workouts the server already has. Recent wellness days are
+ * always re-read.
  */
 export async function runHealthSyncPass(
   options: { force?: boolean; fullResync?: boolean } = {},
 ): Promise<SyncPassResult> {
-  if (inFlight) return inFlight;
-
+  const fullResync = options.fullResync === true;
+  const request: PassRequest = { force: fullResync || options.force === true, fullResync };
   // Capture the generation this pass runs under. If sign-out bumps it mid-pass,
   // every write below is gated on it staying current — see isHealthSyncGenerationCurrent.
   const generation = healthSyncGeneration;
 
-  inFlight = (async () => {
-    const prefs = await loadHealthSyncPreferences();
-    if (!prefs.syncEnabled) {
-      return emptyResult({ skipped: true, reason: 'sync_disabled' });
-    }
-    if (!(await ensureAuthenticated())) {
-      return emptyResult({ skipped: true, reason: 'not_authenticated' });
-    }
-    if (!onlineManager.isOnline()) {
-      return emptyResult({ skipped: true, reason: 'offline' });
-    }
-    // Uploaded health data feeds AI coaching. The background task outlives the
-    // permission gate, so every pass checks for itself.
-    if (!(await isCurrentAccountGranted())) {
-      return emptyResult({ skipped: true, reason: 'ai_consent_missing' });
-    }
-    if (!isHealthSyncGenerationCurrent(generation)) {
-      return emptyResult({ skipped: true, reason: 'signed_out', signedOutMidPass: true });
-    }
+  if (!inFlight) return startPass(request, generation);
 
-    if (options.fullResync) {
-      await clearWatermarks();
+  const running = inFlight;
+  if (
+    running.generation === generation &&
+    (running.request.force || !request.force) &&
+    (running.request.fullResync || !request.fullResync)
+  ) {
+    return running.promise;
+  }
+
+  if (followUp?.generation === generation) {
+    followUp.request.force ||= request.force;
+    followUp.request.fullResync ||= request.fullResync;
+    return followUp.promise;
+  }
+
+  const next: Omit<SyncPass, 'promise'> = { request, generation };
+  const promise = (async () => {
+    while (inFlight) await inFlight.promise.catch(() => undefined);
+    if (followUp?.request === request) followUp = null;
+    return startPass(request, generation);
+  })();
+  followUp = { ...next, promise };
+  return promise;
+}
+
+async function performHealthSyncPass(
+  options: PassRequest,
+  generation: number,
+): Promise<SyncPassResult> {
+  const prefs = await loadHealthSyncPreferences();
+  if (!prefs.syncEnabled) {
+    return emptyResult({ skipped: true, reason: 'sync_disabled' });
+  }
+  if (!(await ensureAuthenticated())) {
+    return emptyResult({ skipped: true, reason: 'not_authenticated' });
+  }
+  if (!onlineManager.isOnline()) {
+    return emptyResult({ skipped: true, reason: 'offline' });
+  }
+  // Uploaded health data feeds AI coaching. The background task outlives the
+  // permission gate, so every pass checks for itself.
+  if (!(await isCurrentAccountGranted())) {
+    return emptyResult({ skipped: true, reason: 'ai_consent_missing' });
+  }
+  if (!isHealthSyncGenerationCurrent(generation)) {
+    return emptyResult({ skipped: true, reason: 'signed_out', signedOutMidPass: true });
+  }
+
+  if (options.fullResync) {
+    await clearWatermarks();
+  }
+
+  const { force, fullResync } = options;
+  const result = emptyResult({ skipped: false });
+  const platform = currentPlatform();
+  const passEndedAt = new Date().toISOString();
+
+  try {
+    const markBefore = platform
+      ? (await getWatermark('wellness', platform))?.lastReadThrough
+      : undefined;
+    const wellnessWindow = await resolveReadWindow('wellness', {
+      fullResync: options.fullResync,
+      lookbackDays: LOOKBACK_DAYS,
+    });
+    const samples = await readPlatformWellness(wellnessWindow);
+    let wellnessFoundData = false;
+    for (const sample of samples) {
+      if (!sampleHasMetrics(sample)) continue;
+      wellnessFoundData = true;
+      result.foundLocalData = true;
+      const status = await syncWellnessSample(sample, force, generation);
+      if (status === 'skipped') continue;
+      if (status === 'cancelled') {
+        result.signedOutMidPass = true;
+        return result;
+      }
+      result.wellnessAttempted += 1;
+      if (status === 'synced') result.wellnessSynced += 1;
+      else result.wellnessFailed += 1;
     }
+    // Advance watermark only after a successful push so failures retry next pass,
+    // and only when the read actually surfaced usable data — an empty result can
+    // mean the platform store is silently denying/unavailable rather than "nothing
+    // new happened", and advancing on that would permanently skip the gap once
+    // permission is later granted (see foundLocalData doc above). Also gated on
+    // the sign-out generation staying current, so a stale pass can't write after
+    // sign-out has cleared the ledger.
+    if (
+      platform &&
+      result.wellnessFailed === 0 &&
+      wellnessFoundData &&
+      isHealthSyncGenerationCurrent(generation)
+    ) {
+      await advanceWatermark('wellness', platform, passEndedAt, markBefore, generation);
+    }
+  } catch (err) {
+    result.wellnessPassError = true;
+    console.warn('[HealthSync] wellness pass error', err instanceof Error ? err.message : 'error');
+  }
 
-    const force = options.force === true || options.fullResync === true;
-    const result = emptyResult({ skipped: false });
-    const platform = currentPlatform();
-    const passEndedAt = new Date().toISOString();
+  if (!isHealthSyncGenerationCurrent(generation)) {
+    result.signedOutMidPass = true;
+    return result;
+  }
 
+  if (prefs.syncWorkouts) {
     try {
-      const wellnessWindow = await resolveReadWindow('wellness', {
+      const markBefore = platform
+        ? (await getWatermark('workout', platform))?.lastReadThrough
+        : undefined;
+      const workoutWindow = await resolveReadWindow('workout', {
         fullResync: options.fullResync,
         lookbackDays: LOOKBACK_DAYS,
       });
-      const samples = await readPlatformWellness(wellnessWindow);
-      let wellnessFoundData = false;
-      for (const sample of samples) {
-        if (!sampleHasMetrics(sample)) continue;
-        wellnessFoundData = true;
-        result.foundLocalData = true;
-        const status = await syncWellnessSample(sample, force, generation);
+      const sessions = await readPlatformWorkouts(workoutWindow);
+      const workoutsFoundData = sessions.length > 0;
+      if (workoutsFoundData) result.foundLocalData = true;
+      const remotes = await fetchRemoteWorkoutsForMatch(LOOKBACK_DAYS);
+      for (const session of sessions) {
+        if (!isHealthSyncGenerationCurrent(generation)) {
+          result.signedOutMidPass = true;
+          return result;
+        }
+        const id = workoutLedgerId(session.platformSessionId);
+        const existing = await getLedgerItem(id);
+        if (!existing) {
+          if (!isHealthSyncGenerationCurrent(generation)) {
+            result.signedOutMidPass = true;
+            return result;
+          }
+          await saveLedgerItem(
+            seedNeedsSync('workout', {
+              id,
+              kind: 'workout',
+              platform: session.platform,
+              title: workoutHistoryTitle(session),
+              startedAt: session.startedAt,
+            }),
+          );
+        }
+        if (!force && isWorkoutLedgerConverged(existing)) continue;
+        const status = await syncWorkoutSession(session, remotes, force, generation, fullResync);
         if (status === 'skipped') continue;
         if (status === 'cancelled') {
           result.signedOutMidPass = true;
           return result;
         }
-        result.wellnessAttempted += 1;
-        if (status === 'synced') result.wellnessSynced += 1;
-        else result.wellnessFailed += 1;
+        result.workoutsAttempted += 1;
+        if (status === 'synced') result.workoutsSynced += 1;
+        else if (status === 'pending') result.workoutsPending += 1;
+        // An abandoned item is terminal and recorded on its own ledger row —
+        // it deliberately does not block watermark advancement (CW-463).
+        else if (status === 'abandoned') result.workoutsAbandoned += 1;
+        else result.workoutsFailed += 1;
       }
-      // Advance watermark only after a successful push so failures retry next pass,
-      // and only when the read actually surfaced usable data — an empty result can
-      // mean the platform store is silently denying/unavailable rather than "nothing
-      // new happened", and advancing on that would permanently skip the gap once
-      // permission is later granted (see foundLocalData doc above). Also gated on
-      // the sign-out generation staying current, so a stale pass can't write after
-      // sign-out has cleared the ledger.
+      // Same rule as wellness: only advance once the read actually returned
+      // sessions, not merely "nothing failed" — an empty read may just mean
+      // permission was denied or the store was unavailable this pass. Also
+      // gated on the sign-out generation staying current.
       if (
         platform &&
-        result.wellnessFailed === 0 &&
-        wellnessFoundData &&
+        result.workoutsFailed === 0 &&
+        result.workoutsPending === 0 &&
+        workoutsFoundData &&
         isHealthSyncGenerationCurrent(generation)
       ) {
-        await setWatermark('wellness', passEndedAt, platform);
+        await advanceWatermark('workout', platform, passEndedAt, markBefore, generation);
       }
     } catch (err) {
-      result.wellnessPassError = true;
-      console.warn(
-        '[HealthSync] wellness pass error',
-        err instanceof Error ? err.message : 'error',
-      );
+      result.workoutPassError = true;
+      console.warn('[HealthSync] workout pass error', err instanceof Error ? err.message : 'error');
     }
+  }
 
-    if (!isHealthSyncGenerationCurrent(generation)) {
-      result.signedOutMidPass = true;
-      return result;
-    }
-
-    if (prefs.syncWorkouts) {
-      try {
-        const workoutWindow = await resolveReadWindow('workout', {
-          fullResync: options.fullResync,
-          lookbackDays: LOOKBACK_DAYS,
-        });
-        const sessions = await readPlatformWorkouts(workoutWindow);
-        const workoutsFoundData = sessions.length > 0;
-        if (workoutsFoundData) result.foundLocalData = true;
-        const remotes = await fetchRemoteWorkoutsForMatch(LOOKBACK_DAYS);
-        for (const session of sessions) {
-          if (!isHealthSyncGenerationCurrent(generation)) {
-            result.signedOutMidPass = true;
-            return result;
-          }
-          const id = workoutLedgerId(session.platformSessionId);
-          const existing = await getLedgerItem(id);
-          if (!existing) {
-            if (!isHealthSyncGenerationCurrent(generation)) {
-              result.signedOutMidPass = true;
-              return result;
-            }
-            await saveLedgerItem(
-              seedNeedsSync('workout', {
-                id,
-                kind: 'workout',
-                platform: session.platform,
-                title: workoutHistoryTitle(session),
-                startedAt: session.startedAt,
-              }),
-            );
-          }
-          if (!force && isWorkoutLedgerConverged(existing)) continue;
-          const status = await syncWorkoutSession(session, remotes, force, generation);
-          if (status === 'skipped') continue;
-          if (status === 'cancelled') {
-            result.signedOutMidPass = true;
-            return result;
-          }
-          result.workoutsAttempted += 1;
-          if (status === 'synced') result.workoutsSynced += 1;
-          else if (status === 'pending') result.workoutsPending += 1;
-          // An abandoned item is terminal and recorded on its own ledger row —
-          // it deliberately does not block watermark advancement (CW-463).
-          else if (status === 'abandoned') result.workoutsAbandoned += 1;
-          else result.workoutsFailed += 1;
-        }
-        // Same rule as wellness: only advance once the read actually returned
-        // sessions, not merely "nothing failed" — an empty read may just mean
-        // permission was denied or the store was unavailable this pass. Also
-        // gated on the sign-out generation staying current.
-        if (
-          platform &&
-          result.workoutsFailed === 0 &&
-          result.workoutsPending === 0 &&
-          workoutsFoundData &&
-          isHealthSyncGenerationCurrent(generation)
-        ) {
-          await setWatermark('workout', passEndedAt, platform);
-        }
-      } catch (err) {
-        result.workoutPassError = true;
-        console.warn(
-          '[HealthSync] workout pass error',
-          err instanceof Error ? err.message : 'error',
-        );
-      }
-    }
-
-    return result;
-  })().finally(() => {
-    inFlight = null;
-  });
-
-  return inFlight;
+  return result;
 }
 
 /** Hard cap on how far back a manual retry may widen the platform read. */
@@ -601,9 +668,15 @@ export function retryLookbackDays(anchor: string | undefined, now: Date = new Da
  * surface it too. Without this, precondition failures were invisible — the user
  * tapped Retry, felt an error haptic, and nothing on screen ever changed.
  */
-async function failLedgerItemWith(item: SyncLedgerItem, message: string): Promise<never> {
+async function failLedgerItemWith(
+  item: SyncLedgerItem,
+  message: string,
+  generation: number,
+): Promise<never> {
   try {
-    await saveLedgerItem(completeLedgerFailure(item, message));
+    if (isHealthSyncGenerationCurrent(generation)) {
+      await saveLedgerItem(completeLedgerFailure(item, message));
+    }
   } catch {
     // Persisting the reason is best-effort — the throw below still surfaces it.
   }
@@ -664,13 +737,15 @@ async function retryLedgerItemImpl(id: string): Promise<void> {
   if (!item) throw new Error('Sync item not found');
 
   if (item.kind === 'wellness') {
-    if (!item.localDate) throw await failLedgerItemWith(item, t('Missing wellness date'));
+    if (!item.localDate)
+      throw await failLedgerItemWith(item, t('Missing wellness date'), generation);
     // Widen the read so it covers this item's own day, not just the pass window.
     const lookbackDays = retryLookbackDays(item.localDate);
     const samples = await readPlatformWellness({ lookbackDays });
+    if (!isHealthSyncGenerationCurrent(generation)) return;
     const sample = samples.find((s) => s.date === item.localDate);
     if (!sample || !sampleHasMetrics(sample)) {
-      throw await failLedgerItemWith(item, t('No on-device metrics for that day'));
+      throw await failLedgerItemWith(item, t('No on-device metrics for that day'), generation);
     }
     const status = await syncWellnessSample(sample, true, generation);
     if (status === 'failed') await throwLedgerFailure(id);
@@ -682,11 +757,12 @@ async function retryLedgerItemImpl(id: string): Promise<void> {
   }
   const lookbackDays = retryLookbackDays(item.startedAt);
   const sessions = await readPlatformWorkouts({ lookbackDays });
+  if (!isHealthSyncGenerationCurrent(generation)) return;
   const sessionId = id.replace(/^workout:/, '');
   const session = sessions.find((s) => s.platformSessionId === sessionId);
-  if (!session) throw await failLedgerItemWith(item, t('Workout no longer on device'));
+  if (!session) throw await failLedgerItemWith(item, t('Workout no longer on device'), generation);
   const remotes = await fetchRemoteWorkoutsForMatch(lookbackDays);
-  const status = await syncWorkoutSession(session, remotes, true, generation);
+  const status = await syncWorkoutSession(session, remotes, true, generation, true);
   if (status === 'failed' || status === 'abandoned') await throwLedgerFailure(id);
 }
 
@@ -713,7 +789,7 @@ async function syncWorkoutByPlatformSessionIdImpl(
 
   const remotes = await fetchRemoteWorkoutsForMatch(LOOKBACK_DAYS);
   const force = options.force === true;
-  const status = await syncWorkoutSession(session, remotes, force, generation);
+  const status = await syncWorkoutSession(session, remotes, force, generation, force);
   if (status === 'failed' || status === 'abandoned') {
     await throwLedgerFailure(workoutLedgerId(platformSessionId));
   }

@@ -1,4 +1,7 @@
+import type { Href } from 'expo-router';
+
 import { localDateYmd } from '@/src/lib/date';
+import { APP_HREFS } from '@/src/linking/appHrefs';
 
 import {
   DESCRIPTION_MAX,
@@ -9,7 +12,9 @@ import {
   type JourneyEventOption,
 } from './taxonomy';
 import type {
+  JourneyEventCategory,
   JourneyEventPayload,
+  JourneyEventType,
   RecoveryContextItem,
   RecoveryEventFormValues,
   TimePresetId,
@@ -72,7 +77,12 @@ export function applyTimePreset(preset: TimePresetId, now = new Date()): string 
     return toLocalDateTimeValue(now);
   }
   if (preset === 'earlier-today') {
-    return toLocalDateTimeValue(setLocalTime(now, 8, 0));
+    const morning = setLocalTime(now, 8, 0);
+    if (morning < now) return toLocalDateTimeValue(morning);
+    // Before 08:00 that would be in the future.
+    const hourAgo = new Date(now.getTime() - 60 * 60 * 1000);
+    const midnight = setLocalTime(now, 0, 0);
+    return toLocalDateTimeValue(hourAgo > midnight ? hourAgo : midnight);
   }
   // yesterday
   const yesterday = new Date(now);
@@ -106,14 +116,34 @@ export function recoveryItemOption(item: RecoveryContextItem): JourneyEventOptio
   return findOptionForCategoryType(item.category, eventType);
 }
 
+/** The server sends this text for an event without a description. */
+const EMPTY_DESCRIPTION = 'Logged manually';
+
 export function formFromRecoveryItem(item: RecoveryContextItem): RecoveryEventFormValues {
   const option = recoveryItemOption(item);
+  const severityPreset = severityPresetFromValue(item.severity);
+  const localTimestamp = toLocalDateTimeValue(new Date(item.startAt));
+  const description = item.description === EMPTY_DESCRIPTION ? '' : (item.description ?? '');
+  const eventType = item.metadata?.eventType;
   return {
     optionId: option.id,
-    severityPreset: severityPresetFromValue(item.severity),
+    severityPreset,
     timePreset: 'custom',
-    localTimestamp: toLocalDateTimeValue(new Date(item.startAt)),
-    description: item.description ?? '',
+    localTimestamp,
+    description,
+    original: {
+      optionId: option.id,
+      severityPreset,
+      localTimestamp,
+      payload: {
+        timestamp: item.startAt,
+        eventType:
+          typeof eventType === 'string' ? (eventType as JourneyEventType) : option.eventType,
+        category: (item.category as JourneyEventCategory | null) ?? option.category,
+        severity: item.severity ?? severityValueFromPreset(severityPreset),
+        description,
+      },
+    },
   };
 }
 
@@ -134,7 +164,21 @@ export function toJourneyPayload(values: RecoveryEventFormValues): JourneyEventP
     category: option.category,
     severity: severityValueFromPreset(values.severityPreset),
   };
+  const { original } = values;
+  if (original) {
+    if (values.localTimestamp === original.localTimestamp) {
+      payload.timestamp = original.payload.timestamp;
+    }
+    if (values.optionId === original.optionId) {
+      payload.eventType = original.payload.eventType;
+      payload.category = original.payload.category;
+    }
+    if (values.severityPreset === original.severityPreset) {
+      payload.severity = original.payload.severity;
+    }
+  }
   if (description) payload.description = description;
+  else if (original?.payload.description) payload.description = null;
   return payload;
 }
 
@@ -184,6 +228,12 @@ export function parseRecoveryContextItem(raw: unknown): RecoveryContextItem | nu
 export function parseRecoveryContextList(raw: unknown): RecoveryContextItem[] {
   if (!Array.isArray(raw)) return [];
   return raw.map(parseRecoveryContextItem).filter((item): item is RecoveryContextItem => !!item);
+}
+
+/** Where an item opens. Daily check-ins have their own screen. */
+export function recoveryItemHref(item: Pick<RecoveryContextItem, 'kind' | 'sourceRecordId'>): Href {
+  if (item.kind === 'daily_checkin') return APP_HREFS.dailyCheckin as Href;
+  return APP_HREFS.recoveryEventEdit(item.sourceRecordId) as Href;
 }
 
 /**

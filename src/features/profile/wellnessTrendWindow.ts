@@ -1,29 +1,20 @@
-import { localDateKey } from '@/src/lib/date';
+import { localDateKey, shiftYmd } from '@/src/lib/date';
 
 /**
- * Local-day window for the wellness trend baseline (CW-492).
+ * Window for the wellness trend baseline: the 7 days before the latest wellness day (CW-492).
  *
- * The baseline is "the 7 days *before* the latest wellness day", so the day
- * key and the range boundaries must both be the athlete's local calendar day.
- * Deriving them in UTC put an athlete at UTC+12 a day ahead of their own
- * "today": yesterday was excluded from the baseline and today was left inside
- * it, quietly diluting (and near midnight inverting) every trend.
+ * Wellness days are stored at midnight UTC, so the range is cut at UTC midnights of the
+ * calendar days. Local boundaries lose or add a day at the edges.
  */
-export function wellnessTrendWindow(latestDate: Date): {
+export function wellnessTrendWindow(latestDateKey: string): {
   latestDateKey: string;
   startDateStr: string;
   endDateStr: string;
 } {
-  const key = localDateKey(latestDate) ?? localDateKey(new Date())!;
-  const [y, m, d] = key.split('-').map(Number) as [number, number, number];
-  // Local wall-clock boundaries; the Date constructor normalizes a negative
-  // day-of-month across month/year edges.
-  const start = new Date(y, m - 1, d - 8, 0, 0, 0, 0);
-  const end = new Date(y, m - 1, d, 23, 59, 59, 999);
   return {
-    latestDateKey: key,
-    startDateStr: start.toISOString(),
-    endDateStr: end.toISOString(),
+    latestDateKey,
+    startDateStr: `${shiftYmd(latestDateKey, -7)}T00:00:00.000Z`,
+    endDateStr: `${latestDateKey}T23:59:59.999Z`,
   };
 }
 

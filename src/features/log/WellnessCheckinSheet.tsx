@@ -8,6 +8,7 @@ import { Button } from '@/src/components/Button';
 import { applyHealthPrefill } from '@/src/features/log/applyHealthPrefill';
 import { fetchHealthPrefill } from '@/src/features/log/healthPrefill';
 import {
+  clearedLogFields,
   convertWeightText,
   editedLogFields,
   emptyLogForm,
@@ -67,6 +68,8 @@ export function WellnessCheckinSheet({
   const { scrollRef, contentRef } = useScrollToFocusedField(keyboardInset);
   const saveMutation = useSaveWellnessCheckin();
   const wasVisibleRef = useRef(false);
+  /** The open form, for a Health read that ends after the profile arrived or the sheet closed. */
+  const openFormRef = useRef({ id: 0, units: weightUnits });
   const offlineCloseTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const [values, setValues] = useState<LogFormValues>(initialValues ?? emptyLogForm());
@@ -97,6 +100,8 @@ export function WellnessCheckinSheet({
   }
 
   useEffect(() => {
+    if (visible !== wasVisibleRef.current) openFormRef.current.id += 1;
+    openFormRef.current.units = weightUnits;
     if (visible && !wasVisibleRef.current) {
       const opened = initialValues ?? emptyLogForm();
       setValues(opened);
@@ -134,8 +139,11 @@ export function WellnessCheckinSheet({
     setHealthBusy(true);
     setHealthHint(null);
     setError(null);
+    const formId = openFormRef.current.id;
+    const isSameForm = () => openFormRef.current.id === formId;
     try {
       const prefill = await fetchHealthPrefill();
+      if (!isSameForm()) return;
       if (!prefill) {
         setHealthHint(t('No sleep or weight found in Health.'));
         return;
@@ -144,7 +152,7 @@ export function WellnessCheckinSheet({
       let weightFilled = false;
       setValues((prev) => {
         const next = applyHealthPrefill(prev, prefill, {
-          weightUnit: weightUnitLabel === t('lbs') ? 'lb' : 'kg',
+          weightUnit: openFormRef.current.units === 'Pounds' ? 'lb' : 'kg',
         });
         sleepFilled = !prev.sleepHours.trim() && Boolean(next.sleepHours);
         weightFilled = !prev.weight.trim() && Boolean(next.weight);
@@ -155,15 +163,19 @@ export function WellnessCheckinSheet({
       hapticSuccess();
       setHealthHint(t('Prefilled from Health'));
     } catch (err) {
+      if (!isSameForm()) return;
       hapticError();
       setError(friendlyError(err, t('Could not read Health data')));
     } finally {
-      setHealthBusy(false);
+      if (isSameForm()) setHealthBusy(false);
     }
   };
 
+  const cleared = clearedLogFields(values, draft.opened);
+  const canSave = formHasContent(values) || Object.keys(cleared).length > 0;
+
   const onSave = async () => {
-    if (!formHasContent(values)) {
+    if (!canSave) {
       hapticError();
       setError(t('Select at least one metric before saving.'));
       return;
@@ -179,16 +191,17 @@ export function WellnessCheckinSheet({
       return;
     }
     const edited = editedLogFields(values, draft.opened);
-    if (!formHasContent(edited)) {
+    if (!formHasContent(edited) && Object.keys(cleared).length === 0) {
       onClose();
       return;
     }
     setError(null);
     setSaveNotice(null);
     try {
-      const result = await saveMutation.mutateAsync(
-        toWellnessPayload(edited, draft.date, draft.units),
-      );
+      const result = await saveMutation.mutateAsync({
+        ...toWellnessPayload(edited, draft.date, draft.units),
+        ...cleared,
+      });
       hapticSuccess();
       if (result.queuedOffline) {
         setSaveNotice(t('Saved offline — will sync when you’re back online.'));
@@ -331,7 +344,7 @@ export function WellnessCheckinSheet({
             label={t('Save Check-in')}
             onPress={() => void onSave()}
             loading={saveMutation.isPending}
-            disabled={!formHasContent(values) || saveNotice != null}
+            disabled={!canSave || saveNotice != null}
           />
         </SheetBody>
       </View>

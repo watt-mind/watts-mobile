@@ -127,7 +127,10 @@ export default function RecoveryEventScreen() {
   const deleteMutation = useDeleteJourneyEvent();
 
   const existing = useMemo(
-    () => recoveryItems?.find((item) => item.sourceRecordId === sourceRecordId) ?? null,
+    () =>
+      recoveryItems?.find(
+        (item) => item.kind !== 'daily_checkin' && item.sourceRecordId === sourceRecordId,
+      ) ?? null,
     [recoveryItems, sourceRecordId],
   );
 

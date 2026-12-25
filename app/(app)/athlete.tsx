@@ -13,10 +13,12 @@ import { AppIcon, type IconName } from '@/src/components/AppIcon';
 import { Button } from '@/src/components/Button';
 import { Skeleton, SkeletonScreen } from '@/src/components/Skeleton';
 import { openInstanceWeb } from '@/src/features/account/openInstanceWeb';
+import { convertWeightText } from '@/src/features/log/mapLogForm';
 import { GoalsLiteSection } from '@/src/features/goals/GoalsLiteSection';
 import { AthleteProfileOverview } from '@/src/features/profile/AthleteProfileOverview';
 import {
   athleteProfileWebPath,
+  editedMetrics,
   emptyAthleteForm,
   formFromAthleteProfile,
   formHasInvalidNumbers,
@@ -25,12 +27,8 @@ import {
   toAthleteMetricsPatch,
   weightUnitLabel,
 } from '@/src/features/profile/mapProfile';
-import type { AthleteMetricsFormValues, AthleteProfile } from '@/src/features/profile/types';
-import {
-  ATHLETE_PROFILE_KEY,
-  useAthleteProfileQuery,
-  usePatchAthleteMetrics,
-} from '@/src/features/profile/useProfile';
+import type { AthleteMetricsFormValues, WeightUnits } from '@/src/features/profile/types';
+import { useAthleteProfileQuery, usePatchAthleteMetrics } from '@/src/features/profile/useProfile';
 import { useKeyboardOverlap } from '@/src/hooks/useKeyboardOverlap';
 import { hapticError, hapticLight, hapticSuccess } from '@/src/lib/haptics';
 import { APP_HREFS } from '@/src/linking/appHrefs';
@@ -48,28 +46,28 @@ export default function AthleteMetricsScreen() {
   const saveMutation = usePatchAthleteMetrics();
   const { containerRef, overlap } = useKeyboardOverlap();
 
-  const [values, setValues] = useState<AthleteMetricsFormValues>(() => {
-    const cached = queryClient.getQueryData<AthleteProfile>(ATHLETE_PROFILE_KEY);
-    return cached ? formFromAthleteProfile(cached) : emptyAthleteForm();
-  });
+  const [draft, setDraft] = useState<{
+    edits: Partial<AthleteMetricsFormValues>;
+    units: WeightUnits;
+  }>({ edits: {}, units: data?.weightUnits ?? 'Kilograms' });
+  // The unit can change while a new weight is typed: keep the weight, restated in its unit.
+  if (data && draft.units !== data.weightUnits) {
+    const { weight, ...others } = draft.edits;
+    setDraft({
+      units: data.weightUnits,
+      edits:
+        weight === undefined
+          ? others
+          : { ...others, weight: convertWeightText(weight, draft.units, data.weightUnits) },
+    });
+  }
+  const loaded = data ? formFromAthleteProfile(data) : emptyAthleteForm();
+  const values = { ...loaded, ...draft.edits };
   const [formError, setFormError] = useState<string | null>(null);
   useAnnounce(formError);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
   useAnnounce(successMessage);
   const [metricsOpen, setMetricsOpen] = useState(false);
-  const [previousProfile, setPreviousProfile] = useState<AthleteProfile | undefined>();
-
-  // Guarded render-time sync from query data (React derived-state pattern).
-  // A refetch must not discard typed numbers.
-  if (data && data !== previousProfile) {
-    // A typed weight means something else in another unit, so then the form starts over.
-    const saved =
-      previousProfile?.weightUnits === data.weightUnits
-        ? formFromAthleteProfile(previousProfile)
-        : undefined;
-    setPreviousProfile(data);
-    setValues((form) => keepEdits(form, saved, formFromAthleteProfile(data)));
-  }
 
   const patch = <K extends keyof AthleteMetricsFormValues>(
     key: K,
@@ -77,7 +75,7 @@ export default function AthleteMetricsScreen() {
   ) => {
     setFormError(null);
     setSuccessMessage(null);
-    setValues((prev) => ({ ...prev, [key]: value }));
+    setDraft((prev) => ({ ...prev, edits: { ...prev.edits, [key]: value } }));
   };
 
   const openWebSettings = async () => {
@@ -99,7 +97,7 @@ export default function AthleteMetricsScreen() {
       return;
     }
 
-    const body = toAthleteMetricsPatch(values, data.weightUnits);
+    const body = toAthleteMetricsPatch(editedMetrics(values, loaded), data.weightUnits);
     if (!patchHasFields(body)) {
       hapticError();
       setFormError(t('Enter at least one metric to save.'));
@@ -107,8 +105,8 @@ export default function AthleteMetricsScreen() {
     }
 
     try {
-      const updated = await saveMutation.mutateAsync(body);
-      setValues(formFromAthleteProfile(updated));
+      await saveMutation.mutateAsync(body);
+      setDraft((prev) => ({ ...prev, edits: {} }));
       setSuccessMessage(t('Metrics saved.'));
       hapticSuccess();
       try {
