@@ -213,6 +213,21 @@ export function formFromAthleteProfile(profile: AthleteProfile): AthleteMetricsF
   };
 }
 
+/**
+ * Only the metrics that differ from the loaded profile. The server takes every field it gets
+ * as a change: it logs the weight for today and settles advice about the thresholds.
+ */
+export function editedMetrics(
+  values: AthleteMetricsFormValues,
+  loaded: AthleteMetricsFormValues,
+): AthleteMetricsFormValues {
+  const edited = emptyAthleteForm();
+  for (const key of ['weight', 'ftp', 'maxHr', 'lthr'] as const) {
+    if (values[key].trim() !== loaded[key]) edited[key] = values[key];
+  }
+  return edited;
+}
+
 function parseOptionalNumber(value: string): number | undefined {
   return parseDecimal(value) ?? undefined;
 }

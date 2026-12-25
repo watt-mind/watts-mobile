@@ -13,6 +13,7 @@ export type UploadWorkoutResult = {
 
 export async function uploadPlatformWorkout(
   session: PlatformWorkoutSession,
+  options: { refreshExisting?: boolean } = {},
 ): Promise<UploadWorkoutResult> {
   const fitBytes = buildMinimalFit(session);
   const filename = fitFilename(session);
@@ -40,6 +41,8 @@ export async function uploadPlatformWorkout(
         sportType: session.sportType,
       }),
     );
+    // Without this the server keeps the file it already has for this workout.
+    if (options.refreshExisting) form.append('refreshExisting', 'true');
     if (session.title) {
       form.append('name', session.title);
     }

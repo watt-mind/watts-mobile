@@ -1,5 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
+import { useLocalToday } from '@/src/hooks/useLocalToday';
+
 import {
   fetchTodayDailyCheckin,
   generateDailyCheckin,
@@ -9,8 +11,10 @@ import {
 export const DAILY_CHECKIN_QUERY_KEY = ['log', 'dailyCheckin', 'today'] as const;
 
 export function useDailyCheckinQuery() {
+  // Yesterday's check-in, kept in the cache, must not count as today's.
+  const today = useLocalToday();
   return useQuery({
-    queryKey: DAILY_CHECKIN_QUERY_KEY,
+    queryKey: [...DAILY_CHECKIN_QUERY_KEY, today],
     queryFn: fetchTodayDailyCheckin,
     staleTime: 30_000,
   });
@@ -20,7 +24,8 @@ export function useGenerateDailyCheckin() {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: (force?: boolean) => generateDailyCheckin(force),
+    // `day` tells the screen which day it already asked questions for.
+    mutationFn: ({ force }: { force: boolean; day: string }) => generateDailyCheckin(force),
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: DAILY_CHECKIN_QUERY_KEY });
     },

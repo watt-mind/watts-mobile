@@ -58,6 +58,7 @@ export function beginLedgerAttempt(
     lastAttemptAt: at,
     attemptCount: item.attemptCount + 1,
     lastError: undefined,
+    abandoned: undefined,
   };
 }
 
@@ -87,6 +88,7 @@ export function completeLedgerSuccess(
     lastAttemptAt: at,
     attemptCount: 0,
     lastError: undefined,
+    abandoned: undefined,
     remoteWorkoutId: opts.remoteWorkoutId ?? item.remoteWorkoutId,
     serverDuplicateNoId: opts.serverDuplicateNoId ?? item.serverDuplicateNoId,
     contentFingerprint: opts.contentFingerprint ?? item.contentFingerprint,

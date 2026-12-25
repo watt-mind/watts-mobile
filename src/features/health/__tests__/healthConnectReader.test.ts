@@ -181,3 +181,14 @@ describe('readHealthConnectWorkouts cadence', () => {
     expect(workout?.cadenceSamples?.map((s) => s.rpm)).toEqual([170]);
   });
 });
+
+describe('reading several pages of workouts', () => {
+  it('fails instead of returning the first page as the whole list', async () => {
+    readRecords.mockImplementation((async (type: string, opts?: { pageToken?: string }) => {
+      if (type !== 'ExerciseSession') return { records: [], pageToken: undefined };
+      if (opts?.pageToken) throw new Error('rate limited');
+      return { records: [{}], pageToken: 'p2' };
+    }) as unknown as typeof readRecords);
+    await expect(readHealthConnectWorkouts({ lookbackDays: 3 })).rejects.toThrow('rate limited');
+  });
+});

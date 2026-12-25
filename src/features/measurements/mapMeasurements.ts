@@ -65,6 +65,7 @@ function parseEntry(raw: unknown): BodyMeasurementEntry | null {
     unit: asCanonicalUnit(r.unit),
     recordedAt: r.recordedAt,
     source: typeof r.source === 'string' ? r.source : 'unknown',
+    sourceRefType: typeof r.sourceRefType === 'string' ? r.sourceRefType : null,
     notes: typeof r.notes === 'string' ? r.notes : null,
   };
 }
@@ -177,9 +178,16 @@ export function formatSource(source: string): string {
   return source.replace(/_/g, ' ');
 }
 
-export function formatRecordedAt(iso: string): string {
-  const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return iso;
+export function formatRecordedAt({
+  recordedAt,
+  sourceRefType,
+}: Pick<BodyMeasurementEntry, 'recordedAt' | 'sourceRefType'>): string {
+  const d = new Date(recordedAt);
+  if (Number.isNaN(d.getTime())) return recordedAt;
+  if (sourceRefType === 'wellness') {
+    // A wellness day is stored at midnight UTC: it has no time, and its day is the UTC one.
+    return d.toLocaleDateString(dateLocale(), { month: 'short', day: 'numeric', timeZone: 'UTC' });
+  }
   return d.toLocaleString(dateLocale(), {
     month: 'short',
     day: 'numeric',

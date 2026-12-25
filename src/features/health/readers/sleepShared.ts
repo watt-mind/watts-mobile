@@ -1,4 +1,8 @@
-import { mergeIntervalDurationMs } from '@/src/features/log/sleepIntervals';
+import {
+  mergeIntervalDurationMs,
+  subtractIntervals,
+  type TimeInterval,
+} from '@/src/features/log/sleepIntervals';
 
 /** HealthKit asleep category values (core/deep/rem/asleepUnspecified). */
 export const HK_ASLEEP_UNSPECIFIED = 1;
@@ -22,17 +26,28 @@ export function sleepSecsFromIntervals(intervals: { start: number; end: number }
 
 type HkSleepSample = { value: number; start: number; end: number };
 
+/** Sleep without stages is less exact at its ends: a shorter rest beside stages isn't counted. */
+const MIN_UNSTAGED_REST_MS = 30 * 60 * 1000;
+
+function unstagedRest<T extends TimeInterval>(sleep: T, staged: TimeInterval[]): T[] {
+  const rest = subtractIntervals(sleep, staged);
+  const isWhole = rest.length === 1 && rest[0] === sleep;
+  return isWhole ? rest : rest.filter((r) => r.end - r.start >= MIN_UNSTAGED_REST_MS);
+}
+
 /**
  * Asleep samples to count. A phone's plain "asleep" sample next to watch stages covers the
- * same sleep less exactly, awake time included, so stages win where the two overlap. Plain
- * samples elsewhere, such as an afternoon nap, are sleep of their own.
+ * same sleep less exactly, awake time included, so stages win where the two overlap. What
+ * they leave of a plain sample, for example after the watch stopped, is still sleep.
  */
 export function filterHealthKitSleepSamples(samples: HkSleepSample[]): HkSleepSample[] {
-  const parsed = samples.filter((s) => HK_ALL_ASLEEP.has(s.value) && s.end > s.start);
-  const staged = parsed.filter((s) => HK_STAGE_VALUES.has(s.value));
-  return parsed.filter(
-    (s) => HK_STAGE_VALUES.has(s.value) || !staged.some((t) => t.start < s.end && s.start < t.end),
-  );
+  const known = samples.filter((s) => HK_STAGE_VALUES.has(s.value) || s.value === HK_AWAKE);
+  return samples
+    .filter((s) => HK_ALL_ASLEEP.has(s.value) && s.end > s.start)
+    .flatMap((s) => {
+      if (HK_STAGE_VALUES.has(s.value)) return [s];
+      return unstagedRest(s, known);
+    });
 }
 
 /** Keep only the part of each sample inside the window; see {@link clipHcSleepSessionToWindow}. */
@@ -87,10 +102,12 @@ export const HC_STAGE_REM = 6;
 /** Stages counting toward time asleep. AWAKE / OUT_OF_BED / AWAKE_IN_BED are excluded. */
 const HC_ASLEEP_STAGES = new Set([HC_STAGE_SLEEPING, HC_STAGE_LIGHT, HC_STAGE_DEEP, HC_STAGE_REM]);
 
+type HcSleepStage = { startTime?: string; endTime?: string; stage?: number };
+
 export type HcSleepSession = {
   start: number;
   end: number;
-  stages?: { startTime?: string; endTime?: string; stage?: number }[];
+  stages?: HcSleepStage[];
 };
 
 /**
@@ -133,7 +150,15 @@ export function clipHcSleepSessionToWindow(
     ];
   });
 
+  // A staged session without stages in this window has no known sleep in it.
+  if (stages.length === 0 && session.stages.some(isKnownStage)) return null;
   return { start, end, stages };
+}
+
+/** True for a well-formed stage; type 0 is "unknown" and says no more than having no stages. */
+function isKnownStage(stage: HcSleepStage): boolean {
+  if (!stage.startTime || !stage.endTime || !stage.stage) return false;
+  return new Date(stage.endTime).getTime() > new Date(stage.startTime).getTime();
 }
 
 /**
@@ -141,34 +166,37 @@ export function clipHcSleepSessionToWindow(
  *
  * Every bucket merges overlapping intervals rather than summing raw durations —
  * two apps writing the same night (watch + phone) would otherwise double-count.
- * Falls back to the merged in-bed span only when no session carries stages.
+ * A session without stages counts with its whole span, less what another session's stages
+ * say about that time.
  */
 export function bucketHealthConnectSleep(sessions: HcSleepSession[]): SleepStageBucket | null {
   if (!sessions.length) return null;
 
-  const byStage = new Map<number, { start: number; end: number }[]>();
+  const byStage = new Map<number, TimeInterval[]>();
+  const unstaged: TimeInterval[] = [];
   for (const session of sessions) {
-    for (const stage of session.stages ?? []) {
-      if (!stage.startTime || !stage.endTime || stage.stage == null) continue;
-      const start = new Date(stage.startTime).getTime();
-      const end = new Date(stage.endTime).getTime();
-      if (!Number.isFinite(start) || !Number.isFinite(end) || end <= start) continue;
-      const bucket = byStage.get(stage.stage) ?? [];
-      bucket.push({ start, end });
-      byStage.set(stage.stage, bucket);
+    const stages = (session.stages ?? []).filter(isKnownStage);
+    if (stages.length === 0) unstaged.push({ start: session.start, end: session.end });
+    for (const stage of stages) {
+      const bucket = byStage.get(stage.stage!) ?? [];
+      bucket.push({
+        start: new Date(stage.startTime!).getTime(),
+        end: new Date(stage.endTime!).getTime(),
+      });
+      byStage.set(stage.stage!, bucket);
     }
   }
 
   const stageSecs = (stage: number) => sleepSecsFromIntervals(byStage.get(stage) ?? []);
+  const staged = [...byStage.values()].flat();
   const asleepIntervals = [...byStage.entries()]
     .filter(([stage]) => HC_ASLEEP_STAGES.has(stage))
-    .flatMap(([, intervals]) => intervals);
+    .flatMap(([, intervals]) => intervals)
+    .concat(unstaged.flatMap((span) => unstagedRest(span, staged)));
 
   // Merge across stage types too, so an overlap between e.g. a generic SLEEPING
   // block and a staged DEEP block from another source is counted once.
-  const sleepSecs = asleepIntervals.length
-    ? sleepSecsFromIntervals(asleepIntervals)
-    : sleepSecsFromIntervals(sessions.map((s) => ({ start: s.start, end: s.end })));
+  const sleepSecs = sleepSecsFromIntervals(asleepIntervals);
   if (sleepSecs <= 0) return null;
 
   const deep = stageSecs(HC_STAGE_DEEP);

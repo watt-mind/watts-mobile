@@ -55,6 +55,7 @@ async function readHcRecords(
   start: Date,
   end: Date,
   pageSize = 100,
+  options: { mustBeComplete?: boolean } = {},
 ): Promise<unknown[]> {
   const out: unknown[] = [];
   let pageToken: string | undefined;
@@ -88,6 +89,8 @@ async function readHcRecords(
       );
     }
   } catch (err) {
+    // A partial list looks like a finished read, and the sync would never come back for the rest.
+    if (options.mustBeComplete && out.length > 0) throw err;
     // Return whatever pages we already collected, but say so: a permission
     // denial and an empty store are otherwise indistinguishable here (CW-481).
     console.warn(
@@ -405,7 +408,7 @@ export async function readHealthConnectWorkouts(
   const today = new Date();
   const from = resolveFrom(window, today);
   const [recs, hrRecs, powerRecs, speedRecs, cadenceRecs, stepsCadenceRecs] = await Promise.all([
-    readHcRecords(HC, 'ExerciseSession', from, today, 50),
+    readHcRecords(HC, 'ExerciseSession', from, today, 50, { mustBeComplete: true }),
     readHcRecords(HC, 'HeartRate', from, today, 500),
     readHcRecords(HC, 'Power', from, today, 500),
     readHcRecords(HC, 'Speed', from, today, 500),

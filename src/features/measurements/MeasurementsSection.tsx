@@ -6,7 +6,7 @@ import { friendlyError } from '@/src/api/errors';
 import { useAuth } from '@/src/auth/AuthContext';
 import { Button } from '@/src/components/Button';
 import { Spinner } from '@/src/components/Spinner';
-import { weightUnit } from '@/src/features/profile/mapProfile';
+import { weightUnitLabel } from '@/src/features/profile/mapProfile';
 import { useAthleteProfileQuery } from '@/src/features/profile/useProfile';
 import { hapticError, hapticLight, hapticSuccess } from '@/src/lib/haptics';
 import { useThemeColors } from '@/src/theme/useThemeColors';
@@ -14,8 +14,9 @@ import { useThemeColors } from '@/src/theme/useThemeColors';
 import {
   CUSTOM_UNIT_OPTIONS,
   DEFAULT_METRIC_KEY,
-  MEASUREMENT_METRICS,
   findMetricOption,
+  metricsInCategory,
+  type MeasurementCategoryId,
 } from './catalog';
 import {
   displayUnitLabel,
@@ -30,6 +31,7 @@ import {
   toDisplayValue,
 } from './mapMeasurements';
 import type { BodyMeasurementEntry, CanonicalUnit, MeasurementFormValues } from './types';
+import { useDraftUnits } from './useDraftUnits';
 import {
   useBodyMeasurementsQuery,
   useCreateBodyMeasurement,
@@ -38,31 +40,17 @@ import {
 import { openInstanceWeb } from '@/src/features/account/openInstanceWeb';
 import { t } from '@/src/i18n';
 
-const METRIC_CATEGORIES = [
+const METRIC_CATEGORIES: { id: MeasurementCategoryId; label: string }[] = [
   { id: 'all', label: t('All Metrics') },
-  { id: 'body', label: t('Body Composition'), keys: ['weight', 'body_fat_pct', 'muscle_mass_kg'] },
-  {
-    id: 'vitals',
-    label: t('Vitals & Cardiac'),
-    keys: ['resting_hr', 'hrv_sdnn_ms', 'blood_pressure_sys', 'blood_glucose_mg_dl', 'spo2_pct'],
-  },
-  {
-    id: 'dimensions',
-    label: t('Dimensions'),
-    keys: ['waist_cm', 'chest_cm', 'thigh_cm', 'arm_cm', 'hips_cm'],
-  },
+  { id: 'body', label: t('Body Composition') },
+  { id: 'dimensions', label: t('Dimensions') },
 ];
 
 function MetricPicker({ value, onChange }: { value: string; onChange: (next: string) => void }) {
   const theme = useThemeColors();
-  const [activeCategory, setActiveCategory] = useState('all');
+  const [activeCategory, setActiveCategory] = useState<MeasurementCategoryId>('all');
 
-  const filteredMetrics = useMemo(() => {
-    if (activeCategory === 'all') return MEASUREMENT_METRICS;
-    const cat = METRIC_CATEGORIES.find((c) => c.id === activeCategory);
-    if (!cat?.keys) return MEASUREMENT_METRICS;
-    return MEASUREMENT_METRICS.filter((m) => cat.keys.includes(m.key) || m.key === 'custom');
-  }, [activeCategory]);
+  const filteredMetrics = metricsInCategory(activeCategory, value);
 
   return (
     <View className="mt-4 rounded-xl border border-border bg-card p-4">
@@ -175,7 +163,7 @@ function LatestCard({
           </View>
 
           <Text className="mt-1 text-xs text-text-muted">
-            {formatRecordedAt(entry.recordedAt)} · {formatSource(entry.source)}
+            {formatRecordedAt(entry)} · {formatSource(entry.source)}
           </Text>
 
           {entry.notes ? (
@@ -223,13 +211,14 @@ export function MeasurementsSection() {
   const [justSaved, setJustSaved] = useState(false);
   const [deletingId, setDeletingId] = useState<string | null>(null);
 
+  const draftUnits = useDraftUnits(form.value, unitOpts);
   const selectedOption = findMetricOption(form.metricKey);
   const canonicalUnit: CanonicalUnit =
     form.metricKey === 'custom' ? form.customUnit : (selectedOption?.unit ?? 'cm');
   const unitLabel = displayUnitLabel(
     form.metricKey === 'custom' ? `custom:${form.customName || 'x'}` : form.metricKey,
     canonicalUnit,
-    unitOpts,
+    draftUnits,
   );
 
   const touch = () => {
@@ -247,7 +236,7 @@ export function MeasurementsSection() {
       );
       return;
     }
-    const payload = toCreatePayload(form, unitOpts);
+    const payload = toCreatePayload(form, draftUnits);
     if (!payload) {
       hapticError();
       setFormError(t('Enter a valid number.'));
@@ -270,7 +259,7 @@ export function MeasurementsSection() {
       t('Delete measurement?'),
       t('{metricName} from {recordedAt} will be removed.', {
         metricName: formatMetricName(entry),
-        recordedAt: formatRecordedAt(entry.recordedAt),
+        recordedAt: formatRecordedAt(entry),
       }),
       [
         { text: t('Cancel'), style: 'cancel' },
@@ -448,7 +437,11 @@ export function MeasurementsSection() {
             className="rounded-xl border border-border-strong bg-surface px-4 py-3 text-base font-semibold text-text-primary"
             placeholderTextColor={theme.textMuted}
             placeholder={
-              form.metricKey === 'weight' ? (prefersImperialMass(weightUnits) ? '165' : '75') : '0'
+              form.metricKey === 'weight'
+                ? prefersImperialMass(draftUnits.weightUnits)
+                  ? '165'
+                  : '75'
+                : '0'
             }
             value={form.value}
             onChangeText={(text) => {
@@ -459,7 +452,9 @@ export function MeasurementsSection() {
           />
           {form.metricKey === 'weight' ? (
             <Text className="mt-1 text-xs text-text-muted">
-              {t('Using profile unit ({weightUnit}).', { weightUnit: weightUnit(profile) })}
+              {t('Using profile unit ({weightUnit}).', {
+                weightUnit: weightUnitLabel(draftUnits.weightUnits),
+              })}
             </Text>
           ) : null}
         </View>

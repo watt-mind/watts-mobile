@@ -2,12 +2,15 @@ import { describe, expect, it, vi } from 'vitest';
 
 import {
   emptyMeasurementForm,
+  formatRecordedAt,
   fromDisplayValue,
   measurementFormHasContent,
   parseBodyMeasurementsResponse,
   toCreatePayload,
   toDisplayValue,
 } from '../mapMeasurements';
+import { metricsInCategory, slugifyCustomMetric } from '../catalog';
+import { CRITICAL_TIME_ZONES, withTimeZone } from '@/src/test/timezone';
 
 describe('mapMeasurements', () => {
   it('requires a numeric value (and custom name when custom)', () => {
@@ -234,5 +237,51 @@ describe('readings of zero', () => {
     });
     expect(parsed.items.map((item) => item.id)).toEqual(['older', 'newer']);
     expect(parsed.latestByMetric.map((item) => item.id)).toEqual(['newer']);
+  });
+});
+
+describe('metric categories', () => {
+  const keys = (category: 'body' | 'dimensions', selected = 'waist') =>
+    metricsInCategory(category, selected).map((m) => m.key);
+
+  it('shows body composition and dimensions apart, with custom in both', () => {
+    expect(keys('body', 'weight')).toEqual([
+      'weight',
+      'body_fat_pct',
+      'muscle_mass_kg',
+      'bone_mass_kg',
+      'custom',
+    ]);
+    expect(keys('dimensions')).toEqual(expect.arrayContaining(['height', 'waist', 'custom']));
+    expect(keys('dimensions')).not.toContain('weight');
+  });
+
+  it('keeps the selected metric in the list', () => {
+    expect(keys('body', 'waist')).toContain('waist');
+  });
+});
+
+describe('slugifyCustomMetric', () => {
+  it.each([
+    ['Left bicep (flexed)', 'left_bicep_flexed'],
+    ['Größe', 'gr_e'],
+    ['Бицепс левый', 'бицепс_левый'],
+    ['左上腕・力', '左上腕・力'],
+    ['VO2 тест', 'vo2_тест'],
+    ['!!!', ''],
+  ])('%s becomes %s', (name, slug) => {
+    expect(slugifyCustomMetric(name)).toBe(slug);
+  });
+});
+
+describe('formatRecordedAt', () => {
+  it('shows the stored day of a wellness value, without a time', () => {
+    for (const tz of CRITICAL_TIME_ZONES) {
+      withTimeZone(tz, () => {
+        const recordedAt = '2026-07-20T00:00:00.000Z';
+        expect(formatRecordedAt({ recordedAt, sourceRefType: 'wellness' })).toBe('Jul 20');
+        expect(formatRecordedAt({ recordedAt })).toMatch(/:/);
+      });
+    }
   });
 });

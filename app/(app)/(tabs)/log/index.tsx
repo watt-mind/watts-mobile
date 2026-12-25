@@ -16,6 +16,11 @@ import { useLogTabPreference } from '@/src/features/log/useLogTabPreference';
 import { useTodayWellnessQuery } from '@/src/features/log/useLog';
 import { MeasurementSheet } from '@/src/features/measurements/MeasurementSheet';
 import { MeasurementsDetailSheet } from '@/src/features/measurements/MeasurementsDetailSheet';
+import {
+  displayUnitLabel,
+  formatMetricName,
+  toDisplayValue,
+} from '@/src/features/measurements/mapMeasurements';
 import { useBodyMeasurementsQuery } from '@/src/features/measurements/useMeasurements';
 import { HydrationQuickAddSheet } from '@/src/features/nutrition/HydrationQuickAddSheet';
 import { LogMealSheet } from '@/src/features/nutrition/LogMealSheet';
@@ -28,11 +33,13 @@ import {
 import { useTodayNutritionQuery } from '@/src/features/nutrition/useNutrition';
 import { isNutritionTrackingEnabled, weightUnit } from '@/src/features/profile/mapProfile';
 import { useAthleteProfileQuery } from '@/src/features/profile/useProfile';
-import { filterActiveToday } from '@/src/features/recovery/mapRecovery';
+import { filterActiveToday, recoveryItemHref } from '@/src/features/recovery/mapRecovery';
 import { useRecoveryContextQuery } from '@/src/features/recovery/useRecovery';
 import { useKeyboardOverlap } from '@/src/hooks/useKeyboardOverlap';
+import { useLocalToday } from '@/src/hooks/useLocalToday';
 import { useTabScrollPadding } from '@/src/hooks/useTabScrollPadding';
 import { hapticLight } from '@/src/lib/haptics';
+import { localDateFromYmd } from '@/src/lib/date';
 import { APP_HREFS } from '@/src/linking/appHrefs';
 import { Colors } from '@/src/theme/colors';
 import { useThemeColors } from '@/src/theme/useThemeColors';
@@ -55,14 +62,34 @@ export default function LogScreen() {
   const { data: todayNutrition } = useTodayNutritionQuery();
   const { data: recoveryItems } = useRecoveryContextQuery();
   const { data: measurementsData } = useBodyMeasurementsQuery();
+  const weightUnits = athleteProfile?.weightUnits ?? 'Kilograms';
+  const distanceUnits = athleteProfile?.distanceUnits ?? 'Kilometers';
+  const latestMeasurements = useMemo(
+    () =>
+      measurementsData?.latestByMetric.slice(0, 3).map((entry) => {
+        const units = { weightUnits, distanceUnits };
+        const value = toDisplayValue(entry.value, entry.metricKey, entry.unit, units);
+        return {
+          id: entry.id,
+          name: formatMetricName(entry),
+          value: `${value} ${displayUnitLabel(entry.metricKey, entry.unit, units)}`,
+        };
+      }) ?? [],
+    [measurementsData, weightUnits, distanceUnits],
+  );
+  const today = useLocalToday();
   const checkinCompleted = isDailyCheckinCompleted(dailyCheckin);
   const showCoachCheckinPending = !dailyCheckinLoading && !checkinCompleted;
 
   // Active recovery items for today
   const activeTodayRecovery = useMemo(
-    () => (recoveryItems ? filterActiveToday(recoveryItems) : []),
-    [recoveryItems],
+    () => (recoveryItems ? filterActiveToday(recoveryItems, today) : []),
+    [recoveryItems, today],
   );
+  // The coach check-in has its own line in the status card.
+  const activeRecoveryCount = activeTodayRecovery.filter(
+    (item) => item.kind !== 'daily_checkin',
+  ).length;
 
   // Modal Sheet States
   const [mealSheetOpen, setMealSheetOpen] = useState(false);
@@ -164,11 +191,11 @@ export default function LogScreen() {
   const isWellnessDone = todayWellness != null && formHasContent(formFromWellness(todayWellness));
   const todayDateStr = useMemo(
     () =>
-      new Date().toLocaleDateString(dateLocale(), {
+      localDateFromYmd(today).toLocaleDateString(dateLocale(), {
         month: 'short',
         day: 'numeric',
       }),
-    [],
+    [today],
   );
 
   // Today's Entries Feed Items
@@ -215,25 +242,28 @@ export default function LogScreen() {
         entries.push({
           id: `recovery-${item.id}`,
           time: t('Active'),
-          title: t('Recovery: {label}', { label: item.label }),
-          sub: t('Severity {severity}/10', { severity: item.severity ?? 5 }),
+          title:
+            item.kind === 'daily_checkin'
+              ? item.label
+              : t('Recovery: {label}', { label: item.label }),
+          sub:
+            item.severity != null
+              ? t('Severity {severity}/10', { severity: item.severity })
+              : (item.description ?? ''),
           type: 'recovery',
           actionLabel: t('View'),
-          onAction: () =>
-            router.push(
-              `/(app)/recovery-event?id=${encodeURIComponent(item.sourceRecordId)}` as Href,
-            ),
+          onAction: () => router.push(recoveryItemHref(item)),
         });
       });
     }
 
-    const topMeasurement = measurementsData?.latestByMetric[0];
+    const topMeasurement = latestMeasurements[0];
     if (topMeasurement) {
       entries.push({
         id: `measurement-${topMeasurement.id}`,
         time: t('Latest'),
-        title: t('Measurement: {metricKey}', { metricKey: topMeasurement.metricKey }),
-        sub: `${topMeasurement.value} ${topMeasurement.unit}`,
+        title: t('Measurement: {metricKey}', { metricKey: topMeasurement.name }),
+        sub: topMeasurement.value,
         type: 'measurement',
         actionLabel: t('View'),
         onAction: () => setMeasurementsDetailSheetOpen(true),
@@ -241,7 +271,7 @@ export default function LogScreen() {
     }
 
     return entries;
-  }, [isWellnessDone, todayWellness, todayNutrition, activeTodayRecovery, measurementsData]);
+  }, [isWellnessDone, todayWellness, todayNutrition, activeTodayRecovery, latestMeasurements]);
 
   return (
     <SafeAreaView
@@ -279,8 +309,8 @@ export default function LogScreen() {
                   />
                   <Text className="text-sm font-medium text-text-primary">
                     {isWellnessDone ? t('Wellness completed') : t('Wellness pending')}
-                    {activeTodayRecovery.length > 0
-                      ? ` · ${tn(activeTodayRecovery.length, '{count} recovery event', '{count} recovery events')}`
+                    {activeRecoveryCount > 0
+                      ? ` · ${tn(activeRecoveryCount, '{count} recovery event', '{count} recovery events')}`
                       : ''}
                   </Text>
                 </View>
@@ -522,10 +552,7 @@ export default function LogScreen() {
               accessibilityRole="button"
               accessibilityLabel={t('Body Measurements Summary')}
               accessibilityValue={{
-                text: measurementsData.latestByMetric
-                  .slice(0, 3)
-                  .map((m) => `${m.metricKey} ${m.value} ${m.unit}`)
-                  .join(', '),
+                text: latestMeasurements.map((m) => `${m.name} ${m.value}`).join(', '),
               }}
               className="mb-3 rounded-xl border border-border bg-card p-4 active:opacity-80"
               onPress={() => {
@@ -540,16 +567,14 @@ export default function LogScreen() {
                 <Text className="text-xs font-semibold text-brand">{t('View Details ›')}</Text>
               </View>
 
-              {measurementsData.latestByMetric.length > 0 ? (
+              {latestMeasurements.length > 0 ? (
                 <View className="flex-row flex-wrap gap-3">
-                  {measurementsData.latestByMetric.slice(0, 3).map((m) => (
+                  {latestMeasurements.map((m) => (
                     <View key={m.id} className="rounded-lg bg-surface px-3 py-2">
                       <Text className="text-[11px] font-bold uppercase text-text-muted">
-                        {m.metricKey}
+                        {m.name}
                       </Text>
-                      <Text className="text-sm font-bold text-text-primary">
-                        {m.value} {m.unit}
-                      </Text>
+                      <Text className="text-sm font-bold text-text-primary">{m.value}</Text>
                     </View>
                   ))}
                 </View>

@@ -32,6 +32,26 @@ export const MEASUREMENT_METRICS: MeasurementMetricOption[] = [
   { key: 'custom', label: t('Custom'), unit: 'cm', category: 'length' },
 ];
 
+export type MeasurementCategoryId = 'all' | 'body' | 'dimensions';
+
+/**
+ * Metrics to offer under a category. The selected one stays, or the form below the list
+ * would edit a metric that is not shown as selected anywhere.
+ */
+export function metricsInCategory(
+  categoryId: MeasurementCategoryId,
+  selectedKey: string,
+): MeasurementMetricOption[] {
+  if (categoryId === 'all') return MEASUREMENT_METRICS;
+  const isBody = categoryId === 'body';
+  return MEASUREMENT_METRICS.filter(
+    ({ key, category }) =>
+      key === 'custom' ||
+      key === selectedKey ||
+      (category === 'mass' || category === 'percent') === isBody,
+  );
+}
+
 export const CUSTOM_UNIT_OPTIONS: { value: CanonicalUnit; label: string }[] = [
   { value: 'cm', label: t('Length (cm/in)') },
   { value: 'kg', label: t('Mass (kg/lbs)') },
@@ -56,10 +76,16 @@ export function metricCategoryFor(metricKey: string, canonicalUnit?: string): Me
   return findMetricOption(metricKey)?.category ?? 'length';
 }
 
+// Greek to the end of Hangul, without the punctuation blocks. Listed as ranges
+// because not every Hermes version supports `\p{L}`.
+const NON_LATIN = /[\u0370-\u1dff\u1f00-\u1fff\u2c00-\u2dff\u3040-\ud7ff\uf900-\ufaff]/;
+const PUNCTUATION =
+  /[\u0000-\u002f\u003a-\u0060\u007b-\u00bf\u2000-\u206f\u3000-\u303f\uff00-\uff0f]+/g;
+
 export function slugifyCustomMetric(name: string): string {
-  return name
-    .trim()
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, '_')
-    .replace(/^_+|_+$/g, '');
+  const text = name.trim().normalize('NFC').toLowerCase();
+  const slug = text.replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '');
+  // Latin names keep the key they always had, or their history would split in two.
+  if (slug && !NON_LATIN.test(text)) return slug;
+  return text.replace(PUNCTUATION, '_').replace(/^_+|_+$/g, '');
 }

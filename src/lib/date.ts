@@ -86,6 +86,13 @@ export function localDateFromYmd(ymd: string): Date {
   return new Date(y, m - 1, d);
 }
 
+/** The calendar day `days` after (or, when negative, before) a `YYYY-MM-DD` key. */
+export function shiftYmd(ymd: string, days: number): string {
+  const day = localDateFromYmd(ymd);
+  day.setDate(day.getDate() + days);
+  return localDateYmd(day);
+}
+
 /** Monday-start week containing `now` (local). */
 export function weekRangeContaining(now = new Date()): { start: Date; end: Date; keys: string[] } {
   const today = startOfLocalDay(now);

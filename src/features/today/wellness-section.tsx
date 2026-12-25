@@ -6,6 +6,7 @@ import { SectionHeader } from '@/src/components/SectionHeader';
 
 import { AppIcon, type IconName } from '@/src/components/AppIcon';
 import { useRecentWellness } from '@/src/features/profile/useRecentWellness';
+import { recoveryItemHref } from '@/src/features/recovery/mapRecovery';
 import type { RecoveryContextItem } from '@/src/features/recovery/types';
 import { WellnessOverviewSheet } from '@/src/features/wellness/WellnessOverviewSheet';
 import { localDateYmd } from '@/src/lib/date';
@@ -99,7 +100,7 @@ function goToWellnessCheckIn() {
 
 function openRecoveryEvent(item?: RecoveryContextItem) {
   if (item) {
-    router.push(`/(app)/recovery-event?id=${encodeURIComponent(item.sourceRecordId)}` as Href);
+    router.push(recoveryItemHref(item));
     return;
   }
   router.push('/(app)/recovery-event' as Href);

@@ -151,3 +151,24 @@ describe('heuristicCoachNote', () => {
     ).toMatch(/well recovered/i);
   });
 });
+
+describe('seven-day bars', () => {
+  it('keeps a slot for each day without data and ends at the shown day', () => {
+    const overview = mapWellnessOverview({
+      date: '2026-07-18',
+      trends: {
+        hrv: {
+          value: 55,
+          history: [
+            { date: '2026-07-02', value: 40 },
+            { date: '2026-07-13', value: 52 },
+            { date: '2026-07-17', value: 49 },
+          ],
+        },
+      },
+    });
+    const points = overview!.barSeries.find((s) => s.key === 'hrv')!.points;
+    expect(points.map((p) => p.value)).toEqual([null, 52, null, null, null, 49, null]);
+    expect(points[0]!.date).toBe('2026-07-12');
+  });
+});

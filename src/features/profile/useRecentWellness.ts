@@ -7,6 +7,8 @@ import {
   plausibleSleepHistory,
 } from '@/src/features/wellness/plausibility';
 
+import { localDateYmd } from '@/src/lib/date';
+
 import { fetchDashboardProfile, fetchWellnessTrend } from './dashboardApi';
 import { calculateTrend } from './trend';
 import { priorWellnessHistory, wellnessTrendWindow } from './wellnessTrendWindow';
@@ -22,12 +24,10 @@ export function useRecentWellness() {
 
   const profile = profileQuery.data;
 
-  // 7-day range calculation — look back 8 local days so we have 7 prior days
-  // excluding the latest one.
-  const latestDate = profile?.latestWellnessDate
-    ? new Date(profile.latestWellnessDate)
-    : new Date();
-  const { latestDateKey, startDateStr, endDateStr } = wellnessTrendWindow(latestDate);
+  // The latest day is stored at midnight UTC: read as an instant it is the day before in America.
+  const { latestDateKey, startDateStr, endDateStr } = wellnessTrendWindow(
+    profile?.latestWellnessDate?.slice(0, 10) ?? localDateYmd(),
+  );
 
   const trendQuery = useQuery({
     queryKey: ['wellness', 'trend', startDateStr, endDateStr] as const,

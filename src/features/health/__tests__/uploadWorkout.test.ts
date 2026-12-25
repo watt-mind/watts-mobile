@@ -120,6 +120,14 @@ describe('uploadPlatformWorkout', () => {
     expect(text).toContain('"platformSessionId":"hk-123"');
   });
 
+  it('asks to refresh an existing workout only when told to', async () => {
+    const { uploadPlatformWorkout } = await import('../uploadWorkout');
+    await uploadPlatformWorkout(session);
+    expect(new TextDecoder().decode(serialized)).not.toContain('refreshExisting');
+    await uploadPlatformWorkout(session, { refreshExisting: true });
+    expect(new TextDecoder().decode(serialized)).toMatch(/name="refreshExisting"\s+true/);
+  });
+
   it('serialized body contains the FIT payload bytes', async () => {
     const { uploadPlatformWorkout } = await import('../uploadWorkout');
     await uploadPlatformWorkout(session);

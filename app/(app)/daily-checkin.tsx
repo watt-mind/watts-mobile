@@ -18,6 +18,7 @@ import {
   useSubmitDailyCheckin,
 } from '@/src/features/log/useDailyCheckin';
 import { useTodayQuery } from '@/src/features/today/useToday';
+import { useLocalToday } from '@/src/hooks/useLocalToday';
 import { useKeyboardOverlap } from '@/src/hooks/useKeyboardOverlap';
 import { hapticLight, hapticError, hapticSuccess } from '@/src/lib/haptics';
 import { useThemeColors } from '@/src/theme/useThemeColors';
@@ -26,37 +27,57 @@ import { t } from '@/src/i18n';
 const POLL_MS = 2500;
 const MAX_POLL_ATTEMPTS = 30; // ~75s
 
+/** Edits of this visit. They belong to one check-in: the next day brings another one. */
+type CheckinDraft = {
+  checkinId: string | undefined;
+  answers: Record<string, 'YES' | 'NO'>;
+  notes: string | null;
+};
+
 export default function DailyCheckinScreen() {
   const theme = useThemeColors();
   const { instanceUrl } = useAuth();
   const todayQuery = useTodayQuery();
-  const { data: checkin, isLoading, isError, error, refetch } = useDailyCheckinQuery();
+  const { data: checkin, isLoading, isSuccess, isError, error, refetch } = useDailyCheckinQuery();
+  const today = useLocalToday();
   const generateMutation = useGenerateDailyCheckin();
   const submitMutation = useSubmitDailyCheckin();
   const { containerRef, overlap } = useKeyboardOverlap();
   const generateCheckin = generateMutation.mutate;
 
-  const [answerOverrides, setAnswerOverrides] = useState<Record<string, 'YES' | 'NO'>>({});
-  const [userNotesOverride, setUserNotesOverride] = useState<string | null>(null);
+  const [storedDraft, setStoredDraft] = useState<CheckinDraft | null>(null);
+  const checkinId = checkin?.id;
+  const draft = useMemo<CheckinDraft>(
+    () =>
+      storedDraft && storedDraft.checkinId === checkinId
+        ? storedDraft
+        : { checkinId, answers: {}, notes: null },
+    [storedDraft, checkinId],
+  );
   const [actionError, setActionError] = useState<string | null>(null);
   useAnnounce(actionError);
   const [timedOut, setTimedOut] = useState(false);
   const pollAttemptsRef = useRef(0);
 
   const status = checkin?.status;
-  const isGenerating = status === 'PENDING' || status === 'PROCESSING';
+  const askedToday = generateMutation.variables?.day === today;
+  // The server creates the check-in when the questions are ready, some time after it accepted.
+  const isWaitingForCheckin = !checkin && askedToday && generateMutation.isSuccess;
+  const isGenerating = status === 'PENDING' || status === 'PROCESSING' || isWaitingForCheckin;
 
   // 1. Auto-trigger generation on mount if no check-in exists for today
   useEffect(() => {
-    if (!isLoading && !checkin && !generateMutation.isPending && !generateMutation.isError) {
+    if (isSuccess && !checkin && !generateMutation.isPending && !askedToday) {
       pollAttemptsRef.current = 0;
-      generateCheckin(false, {
+      const request = { force: false, day: today };
+      generateCheckin(request, {
+        onSuccess: () => setTimedOut(false),
         onError: (err) => {
           setActionError(friendlyError(err, t('Failed to generate questions')));
         },
       });
     }
-  }, [checkin, generateCheckin, generateMutation.isError, generateMutation.isPending, isLoading]);
+  }, [askedToday, checkin, generateCheckin, generateMutation.isPending, isSuccess, today]);
 
   // 2. Poll today check-in while generating; cap ~75s then offer Retry / Open web
   useEffect(() => {
@@ -82,16 +103,13 @@ export default function DailyCheckinScreen() {
     checkin?.questions?.forEach((q) => {
       if (q.answer === 'YES' || q.answer === 'NO') saved[q.id] = q.answer;
     });
-    return { ...saved, ...answerOverrides };
-  }, [answerOverrides, checkin?.questions]);
-  const userNotes = userNotesOverride ?? checkin?.userNotes ?? '';
+    return { ...saved, ...draft.answers };
+  }, [draft.answers, checkin?.questions]);
+  const userNotes = draft.notes ?? checkin?.userNotes ?? '';
 
   const onAnswer = (qId: string, value: 'YES' | 'NO') => {
     hapticLight();
-    setAnswerOverrides((prev) => ({
-      ...prev,
-      [qId]: value,
-    }));
+    setStoredDraft({ ...draft, answers: { ...draft.answers, [qId]: value } });
   };
 
   const openWeb = () => void openInstanceWeb(instanceUrl, '/');
@@ -103,7 +121,8 @@ export default function DailyCheckinScreen() {
       await submitMutation.mutateAsync({
         checkinId: checkin.id,
         answers,
-        userNotes: userNotes.trim() || undefined,
+        // An empty note clears the saved one; only an untouched note is left out.
+        userNotes: draft.notes?.trim(),
       });
       hapticSuccess();
       void todayQuery.refetch();
@@ -118,7 +137,7 @@ export default function DailyCheckinScreen() {
     setActionError(null);
     setTimedOut(false);
     pollAttemptsRef.current = 0;
-    generateMutation.mutate(true);
+    generateMutation.mutate({ force: true, day: today });
   };
 
   const allAnswered =
@@ -307,7 +326,7 @@ export default function DailyCheckinScreen() {
             numberOfLines={3}
             textAlignVertical="top"
             value={userNotes}
-            onChangeText={setUserNotesOverride}
+            onChangeText={(notes) => setStoredDraft({ ...draft, notes })}
           />
         </View>
 

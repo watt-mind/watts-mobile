@@ -22,6 +22,8 @@ export type SyncLedgerItem = {
    * converged so the item stops re-uploading every pass — see CW-463.
    */
   serverDuplicateNoId?: boolean;
+  /** Queued by the server round after round without a result; only a manual retry uploads it again. */
+  abandoned?: boolean;
   /** Stable hash of last-uploaded content; used to skip unchanged re-pushes. */
   contentFingerprint?: string;
   attemptCount: number;

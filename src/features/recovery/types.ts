@@ -60,4 +60,11 @@ export type RecoveryEventFormValues = {
   /** Local datetime string `YYYY-MM-DDTHH:mm` for custom / display */
   localTimestamp: string;
   description: string;
+  /** Edit only. The form is coarser than the event, so fields left alone are sent back as they were. */
+  original?: {
+    payload: JourneyEventPayload;
+    optionId: JourneyEventOptionId;
+    severityPreset: SeverityPresetId;
+    localTimestamp: string;
+  };
 };

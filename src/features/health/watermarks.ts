@@ -71,6 +71,18 @@ export async function setWatermark(
   await persist();
 }
 
+/** Make the next pass read from `to` on, when data arrived for days that were read before. */
+export async function rewindWatermark(
+  kind: SyncLedgerKind,
+  to: Date,
+  source: HealthPlatform = currentPlatform() ?? 'healthkit',
+): Promise<void> {
+  const mark = await getWatermark(kind, source);
+  if (!mark) return;
+  const covered = new Date(mark.lastReadThrough).getTime() - WATERMARK_OVERLAP_MS;
+  if (to.getTime() < covered) await setWatermark(kind, to.toISOString(), source);
+}
+
 export async function clearWatermarks(): Promise<void> {
   // A read still running would put the old values back.
   await hydrationPromise;

@@ -33,8 +33,12 @@ vi.mock('../uploadWellness', () => ({
   uploadWellnessPayload: vi.fn(async () => {}),
 }));
 
+const uploadPlatformWorkout = vi.fn(async (..._args: unknown[]) => ({
+  queued: false,
+  remoteWorkoutId: 'r1',
+}));
 vi.mock('../uploadWorkout', () => ({
-  uploadPlatformWorkout: vi.fn(async () => ({ queued: false, remoteWorkoutId: 'r1' })),
+  uploadPlatformWorkout: (...args: unknown[]) => uploadPlatformWorkout(...args),
 }));
 
 type ReadWindowArg = { lookbackDays?: number; from?: Date } | number | undefined;
@@ -47,10 +51,20 @@ vi.mock('../readers', () => ({
     readPlatformWorkouts(...args),
 }));
 
+import AsyncStorage from '@react-native-async-storage/async-storage';
+
 import { _resetSyncLedgerForTests, getLedgerItem, saveLedgerItem } from '../ledger';
 import { seedNeedsSync, wellnessLedgerId, workoutLedgerId } from '../ledgerHelpers';
 import { localDateYmd } from '@/src/lib/date';
-import { retryLedgerItem, retryLookbackDays } from '../orchestrator';
+import { platformWorkoutExternalId } from '../matchRemoteWorkout';
+import {
+  bumpHealthSyncGeneration,
+  retryLedgerItem,
+  retryLookbackDays,
+  runHealthSyncPass,
+} from '../orchestrator';
+import type { PlatformWorkoutSession } from '../types';
+import { _resetWatermarksForTests } from '../watermarks';
 import { LOOKBACK_DAYS } from '../types';
 
 function ymdDaysAgo(days: number): string {
@@ -183,5 +197,77 @@ describe('retryLedgerItem read window', () => {
     const item = await getLedgerItem(id);
     expect(item?.status).toBe('failed');
     expect(item?.lastError).toBe('Workout no longer on device');
+  });
+});
+
+describe('workouts the server already has', () => {
+  const session: PlatformWorkoutSession = {
+    platformSessionId: 'sess-9',
+    platform: 'healthkit',
+    startedAt: isoDaysAgo(1),
+    durationSec: 3600,
+  };
+  const remote = {
+    id: 'remote-9',
+    date: session.startedAt,
+    durationSec: 3600,
+    externalId: platformWorkoutExternalId(session),
+  };
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    _resetSyncLedgerForTests();
+    _resetWatermarksForTests();
+    readPlatformWellness.mockResolvedValue([]);
+    readPlatformWorkouts.mockResolvedValue([session]);
+    fetchRemoteWorkoutsForMatch.mockResolvedValue([remote]);
+  });
+
+  it('are not uploaded by an automatic pass or by Sync now', async () => {
+    await runHealthSyncPass();
+    await runHealthSyncPass({ force: true });
+    expect(uploadPlatformWorkout).not.toHaveBeenCalled();
+  });
+
+  it('are refreshed by a full resync and by a retry', async () => {
+    await runHealthSyncPass({ fullResync: true });
+    expect(uploadPlatformWorkout).toHaveBeenLastCalledWith(session, { refreshExisting: true });
+    await retryLedgerItem(workoutLedgerId(session.platformSessionId));
+    expect(uploadPlatformWorkout).toHaveBeenCalledTimes(2);
+    expect(uploadPlatformWorkout).toHaveBeenLastCalledWith(session, { refreshExisting: true });
+  });
+
+  it('are left alone when they came from another source', async () => {
+    fetchRemoteWorkoutsForMatch.mockResolvedValue([{ ...remote, externalId: 'garmin-1' }]);
+    await runHealthSyncPass({ fullResync: true });
+    expect(uploadPlatformWorkout).not.toHaveBeenCalled();
+  });
+});
+
+describe('a retry that ends after sign-out', () => {
+  it('writes nothing for the next account', async () => {
+    _resetSyncLedgerForTests();
+    const date = ymdDaysAgo(3);
+    const id = wellnessLedgerId(date);
+    await saveLedgerItem(
+      seedNeedsSync('wellness', {
+        id,
+        kind: 'wellness',
+        platform: 'healthkit',
+        title: date,
+        localDate: date,
+      }),
+    );
+    let finishRead!: (samples: unknown[]) => void;
+    readPlatformWellness.mockReturnValue(new Promise((resolve) => (finishRead = resolve)));
+    const retry = retryLedgerItem(id).catch(() => undefined);
+    await vi.waitFor(() => expect(readPlatformWellness).toHaveBeenCalled());
+
+    bumpHealthSyncGeneration();
+    await AsyncStorage.clear();
+    _resetSyncLedgerForTests();
+    finishRead([]);
+    await retry;
+    expect(await getLedgerItem(id)).toBeUndefined();
   });
 });

@@ -9,8 +9,9 @@ import { Button } from '@/src/components/Button';
 import {
   CUSTOM_UNIT_OPTIONS,
   DEFAULT_METRIC_KEY,
-  MEASUREMENT_METRICS,
   findMetricOption,
+  metricsInCategory,
+  type MeasurementCategoryId,
 } from '@/src/features/measurements/catalog';
 import {
   displayUnitLabel,
@@ -20,27 +21,19 @@ import {
   toCreatePayload,
 } from '@/src/features/measurements/mapMeasurements';
 import type { CanonicalUnit, MeasurementFormValues } from '@/src/features/measurements/types';
+import { useDraftUnits } from '@/src/features/measurements/useDraftUnits';
 import { useCreateBodyMeasurement } from '@/src/features/measurements/useMeasurements';
-import { weightUnit } from '@/src/features/profile/mapProfile';
+import { weightUnitLabel } from '@/src/features/profile/mapProfile';
 import { useAthleteProfileQuery } from '@/src/features/profile/useProfile';
 
 import { hapticError, hapticLight, hapticSuccess } from '@/src/lib/haptics';
 import { useThemeColors } from '@/src/theme/useThemeColors';
 import { t } from '@/src/i18n';
 
-const METRIC_CATEGORIES = [
+const METRIC_CATEGORIES: { id: MeasurementCategoryId; label: string }[] = [
   { id: 'all', label: t('All Metrics') },
-  { id: 'body', label: t('Body Comp'), keys: ['weight', 'body_fat_pct', 'muscle_mass_kg'] },
-  {
-    id: 'vitals',
-    label: t('Vitals'),
-    keys: ['resting_hr', 'hrv_sdnn_ms', 'blood_pressure_sys', 'blood_glucose_mg_dl', 'spo2_pct'],
-  },
-  {
-    id: 'dimensions',
-    label: t('Dimensions'),
-    keys: ['waist_cm', 'chest_cm', 'thigh_cm', 'arm_cm', 'hips_cm'],
-  },
+  { id: 'body', label: t('Body Comp') },
+  { id: 'dimensions', label: t('Dimensions') },
 ];
 
 interface MeasurementSheetProps {
@@ -57,7 +50,7 @@ export function MeasurementSheet({ visible, onClose }: MeasurementSheetProps) {
   const distanceUnits = profile?.distanceUnits ?? 'Kilometers';
   const unitOpts = useMemo(() => ({ weightUnits, distanceUnits }), [weightUnits, distanceUnits]);
 
-  const [activeCategory, setActiveCategory] = useState('all');
+  const [activeCategory, setActiveCategory] = useState<MeasurementCategoryId>('all');
   const [form, setForm] = useState<MeasurementFormValues>(emptyMeasurementForm(DEFAULT_METRIC_KEY));
   const [error, setError] = useState<string | null>(null);
   useAnnounce(error);
@@ -72,21 +65,17 @@ export function MeasurementSheet({ visible, onClose }: MeasurementSheetProps) {
     }
   }
 
+  const draftUnits = useDraftUnits(form.value, unitOpts);
   const selectedOption = findMetricOption(form.metricKey);
   const canonicalUnit: CanonicalUnit =
     form.metricKey === 'custom' ? form.customUnit : (selectedOption?.unit ?? 'cm');
   const unitLabel = displayUnitLabel(
     form.metricKey === 'custom' ? `custom:${form.customName || 'x'}` : form.metricKey,
     canonicalUnit,
-    unitOpts,
+    draftUnits,
   );
 
-  const filteredMetrics = useMemo(() => {
-    if (activeCategory === 'all') return MEASUREMENT_METRICS;
-    const cat = METRIC_CATEGORIES.find((c) => c.id === activeCategory);
-    if (!cat?.keys) return MEASUREMENT_METRICS;
-    return MEASUREMENT_METRICS.filter((m) => cat.keys.includes(m.key) || m.key === 'custom');
-  }, [activeCategory]);
+  const filteredMetrics = metricsInCategory(activeCategory, form.metricKey);
 
   const touch = () => {
     setError(null);
@@ -98,7 +87,7 @@ export function MeasurementSheet({ visible, onClose }: MeasurementSheetProps) {
       setError(t('Enter a value before saving.'));
       return;
     }
-    const payload = toCreatePayload(form, unitOpts);
+    const payload = toCreatePayload(form, draftUnits);
     if (!payload) {
       hapticError();
       setError(t('Enter a valid number.'));
@@ -296,7 +285,7 @@ export function MeasurementSheet({ visible, onClose }: MeasurementSheetProps) {
                   placeholderTextColor={theme.textMuted}
                   placeholder={
                     form.metricKey === 'weight'
-                      ? prefersImperialMass(weightUnits)
+                      ? prefersImperialMass(draftUnits.weightUnits)
                         ? '165'
                         : '75'
                       : '0'
@@ -310,7 +299,9 @@ export function MeasurementSheet({ visible, onClose }: MeasurementSheetProps) {
                 />
                 {form.metricKey === 'weight' ? (
                   <Text className="mt-1 text-xs text-text-muted">
-                    {t('Using profile unit ({weightUnit}).', { weightUnit: weightUnit(profile) })}
+                    {t('Using profile unit ({weightUnit}).', {
+                      weightUnit: weightUnitLabel(draftUnits.weightUnits),
+                    })}
                   </Text>
                 ) : null}
               </View>

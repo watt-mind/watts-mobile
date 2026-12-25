@@ -151,6 +151,18 @@ export function editedLogFields(values: LogFormValues, opened: LogFormValues): L
   return edited;
 }
 
+/** Fields that had a saved value and were emptied: `editedLogFields` can't tell them from untouched. */
+export function clearedLogFields(
+  values: LogFormValues,
+  opened: LogFormValues,
+): Partial<Record<'sleepHours' | 'weight', null>> {
+  const cleared: Partial<Record<'sleepHours' | 'weight', null>> = {};
+  for (const field of ['sleepHours', 'weight'] as const) {
+    if (opened[field].trim() && !values[field].trim()) cleared[field] = null;
+  }
+  return cleared;
+}
+
 /** Restate a weight typed or shown in one unit in another one; unreadable text stays as it is. */
 export function convertWeightText(text: string, from: WeightUnits, to: WeightUnits): string {
   const weight = parseDecimal(text);

@@ -1,8 +1,15 @@
 import { Platform } from 'react-native';
 
-import { filterHealthKitSleepSamples } from '@/src/features/health/readers/sleepShared';
+import {
+  bucketHealthConnectSleep,
+  bucketHealthKitSleep,
+  clipHcSleepSessionToWindow,
+  clipHealthKitSleepToWindow,
+  type HcSleepSession,
+  type SleepStageBucket,
+} from '@/src/features/health/readers/sleepShared';
 
-import { lastNightSleepWindow, mergeIntervalDurationMs } from './sleepIntervals';
+import { lastNightSleepWindow } from './sleepIntervals';
 import type { HealthPrefill } from './healthPrefillTypes';
 
 export type { HealthPrefill } from './healthPrefillTypes';
@@ -12,6 +19,10 @@ function addLocalDays(d: Date, days: number): Date {
   const next = new Date(d);
   next.setDate(next.getDate() + days);
   return next;
+}
+
+function sleepHoursText(bucket: SleepStageBucket | null): string | undefined {
+  return bucket ? String(Math.round((bucket.sleepSecs / 3600) * 10) / 10) : undefined;
 }
 
 async function prefillFromHealthKit(): Promise<HealthPrefill | null> {
@@ -32,7 +43,8 @@ async function prefillFromHealthKit(): Promise<HealthPrefill | null> {
 
   const { from, to: now } = lastNightSleepWindow();
   const samples = await HK.queryCategorySamples('HKCategoryTypeIdentifierSleepAnalysis', {
-    limit: 80,
+    // All of them: a watch writes a sample per stage segment, easily a hundred a night.
+    limit: 0,
     ascending: false,
     filter: {
       date: {
@@ -42,19 +54,14 @@ async function prefillFromHealthKit(): Promise<HealthPrefill | null> {
     },
   });
 
-  const accepted = filterHealthKitSleepSamples(
-    samples.map((sample) => ({
-      value: typeof sample.value === 'number' ? sample.value : Number(sample.value),
-      start: new Date(sample.startDate).getTime(),
-      end: new Date(sample.endDate).getTime(),
-    })),
+  const parsed = samples.map((sample) => ({
+    value: typeof sample.value === 'number' ? sample.value : Number(sample.value),
+    start: new Date(sample.startDate).getTime(),
+    end: new Date(sample.endDate).getTime(),
+  }));
+  result.sleepHours = sleepHoursText(
+    bucketHealthKitSleep(clipHealthKitSleepToWindow(parsed, from.getTime(), now.getTime())),
   );
-
-  const asleepMs = mergeIntervalDurationMs(accepted.map((s) => ({ start: s.start, end: s.end })));
-  if (asleepMs > 0) {
-    const hours = asleepMs / (1000 * 60 * 60);
-    result.sleepHours = String(Math.round(hours * 10) / 10);
-  }
 
   if (!result.sleepHours && !result.weightKg) return null;
   return result;
@@ -102,25 +109,25 @@ async function prefillFromHealthConnect(): Promise<HealthPrefill | null> {
           endTime: now.toISOString(),
         },
         ascendingOrder: false,
-        pageSize: 10,
+        pageSize: 100,
       })
     : null;
-  const intervals = (sleepRes?.records ?? [])
+  const sessions = (sleepRes?.records ?? [])
     .map((rec) => {
-      const r = rec as { startTime?: string; endTime?: string };
+      const r = rec as { startTime?: string; endTime?: string; stages?: HcSleepSession['stages'] };
       if (!r.startTime || !r.endTime) return null;
-      return {
-        start: new Date(r.startTime).getTime(),
-        end: new Date(r.endTime).getTime(),
-      };
+      return clipHcSleepSessionToWindow(
+        {
+          start: new Date(r.startTime).getTime(),
+          end: new Date(r.endTime).getTime(),
+          stages: r.stages,
+        },
+        from.getTime(),
+        now.getTime(),
+      );
     })
-    .filter((i): i is { start: number; end: number } => i != null);
-
-  const asleepMs = mergeIntervalDurationMs(intervals);
-  if (asleepMs > 0) {
-    const hours = asleepMs / (1000 * 60 * 60);
-    result.sleepHours = String(Math.round(hours * 10) / 10);
-  }
+    .filter((session) => session != null);
+  result.sleepHours = sleepHoursText(bucketHealthConnectSleep(sessions));
 
   if (!result.sleepHours && !result.weightKg) return null;
   return result;
