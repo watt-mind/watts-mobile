@@ -368,6 +368,31 @@ describe('accepting a changed session', () => {
     });
   });
 
+  it.each([
+    ['offers to create the steps when their job fails', [], 1],
+    ['stays quiet when the session got steps in another way', [{ durationSeconds: 600 }], 0],
+  ])('%s', async (_, steps, offers) => {
+    const alert = vi.spyOn(Alert, 'alert').mockImplementation(() => {});
+    alert.mockClear();
+    api.fetchTodayView.mockClear();
+    api.fetchTodayView.mockResolvedValue({ ...recommendation, plannedWorkout: planned });
+    api.acceptRecommendation.mockResolvedValue({
+      structureGeneration: 'queued',
+      structureJobId: 'run-1',
+    });
+    const detail = { id: 'p1', structuredWorkout: { steps } };
+    const job = { completed: true, output: { success: false, reason: 'QUOTA_EXCEEDED' } };
+    api.apiFetch.mockImplementation(
+      async (path: string) =>
+        new Response(JSON.stringify(path === '/api/plans/status?jobId=run-1' ? job : detail)),
+    );
+    await openSheet('Accept recommendation');
+    // When it loads, after accepting, and when the job has ended.
+    await waitFor(() => expect(api.fetchTodayView).toHaveBeenCalledTimes(3));
+    await act(async () => {});
+    expect(alert).toHaveBeenCalledTimes(offers);
+  });
+
   it('refreshes the session once its queued steps are there', async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     try {

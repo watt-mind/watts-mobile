@@ -78,9 +78,20 @@ describe('weekGlance', () => {
       [],
       new Date(2026, 6, 18, 12),
     );
-    expect(glance.doneTss).toBe(50 + 0 + 75 + 40 + 60);
+    expect(glance.doneTss).toBe(50 + 0 + 75 + 40);
+    expect(glance.doneTrimp).toBe(60);
+    expect(glance.summaryLine).toMatch(/· 165 TSS · 60 TRIMP$/);
     // The last one has no load at all: its bar comes from the hour it took.
     expect(glance.days.map((d) => Math.round(d.height * 100))).toEqual([50, 0, 75, 40, 60, 100, 0]);
+  });
+
+  it('shows TRIMP next to the planned TSS, not as progress towards it', () => {
+    const glance = computeWeekGlance(
+      [{ ...activity({ date: '2026-07-14T10:00:00' }), tss: null, trimp: 85 }],
+      [planned({ date: '2026-07-16T10:00:00', tss: 90 })],
+      new Date(2026, 6, 15, 12),
+    );
+    expect(glance.summaryLine).toBe('This week: 1h · 0 TSS of ~90 planned · 85 TRIMP');
   });
 
   it('localDateKey uses local calendar day', () => {

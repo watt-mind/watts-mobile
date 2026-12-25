@@ -5,7 +5,7 @@ import { useAnnounce } from '@/src/hooks/useAnnounce';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Text, TextInput, View } from 'react-native';
+import { Alert, Text, TextInput, View } from 'react-native';
 
 import { friendlyError } from '@/src/api/errors';
 import { AnimatedPressable } from '@/src/components/AnimatedPressable';
@@ -25,11 +25,13 @@ import {
   activatePlan,
   changeDraft,
   extractFirstWeekPreview,
+  fetchActivePlan,
   fetchAvailability,
   fetchDraftPlan,
   fetchPlan,
   generateFirstWeekPreview,
   initializePlan,
+  PlanConflictError,
   saveAvailability,
 } from './api';
 import { formatDayChipLabel, humanizeBlockType } from './formatPlanCopy';
@@ -55,7 +57,7 @@ import {
   VOLUME_HOUR_CHIPS,
   volumePreferenceFromHours,
 } from './planGeneratorHelpers';
-import { refreshWhilePlanFills } from './usePlans';
+import { followActivation } from './usePlans';
 import { StrategySparkline } from './StrategySparkline';
 import type {
   PlanInitializeResult,
@@ -245,6 +247,8 @@ export function PlanGeneratorPanel({
   const [error, setError] = useState<string | null>(null);
   useAnnounce(error);
   const [outOfAllowance, setOutOfAllowance] = useState(false);
+  /** Another plan was created while this one was: replacing it takes a decision. */
+  const [newerPlan, setNewerPlan] = useState(false);
   const [lastAction, setLastAction] = useState<LastAction | null>(null);
   const [generateStartedAt, setGenerateStartedAt] = useState<number | null>(null);
   const [generateElapsedMs, setGenerateElapsedMs] = useState(0);
@@ -336,6 +340,7 @@ export function PlanGeneratorPanel({
   /** Runs a step of plan creation in the working phase; `step` gets the signal of Cancel. */
   const runWorking = async (step: (signal: AbortSignal) => Promise<void>) => {
     setError(null);
+    setNewerPlan(false);
     setBusy(true);
     setPhase('working');
     setGenerateStartedAt(Date.now());
@@ -351,6 +356,7 @@ export function PlanGeneratorPanel({
       if (controller.signal.aborted) return;
       setPhase('form');
       setFormStep('approach');
+      setNewerPlan(err instanceof PlanConflictError);
       setError(friendlyError(err, t('Could not generate plan')));
       hapticError();
     } finally {
@@ -360,6 +366,16 @@ export function PlanGeneratorPanel({
         setBusy(false);
       }
     }
+  };
+
+  /** Hands the athlete's active plan to the host; false when there is none. */
+  const openActivePlan = async (signal?: AbortSignal) => {
+    const { plan } = await fetchActivePlan();
+    if (!plan || signal?.aborted) return false;
+    void queryClient.invalidateQueries({ queryKey: DRAFT_QUERY_KEY });
+    void invalidatePlannedWorkoutCaches(queryClient);
+    await onActivated(plan.id);
+    return true;
   };
 
   /**
@@ -375,6 +391,14 @@ export function PlanGeneratorPanel({
       hapticSuccess();
     } catch (err) {
       if (signal.aborted) throw err;
+      if (err instanceof PlanConflictError) {
+        if (!(await openActivePlan(signal))) throw err;
+        Alert.alert(
+          t('Your plan is already active'),
+          t('It was activated in the meantime, so no preview was generated.'),
+        );
+        return;
+      }
       const quotaReached = parseQuotaError(err, 'WORKOUT_GENERATION') != null;
       setOutOfAllowance(quotaReached);
       setError(
@@ -456,14 +480,34 @@ export function PlanGeneratorPanel({
     await runWorking(async (signal) => previewFirstWeek(await fetchPlan(planId), signal));
   };
 
-  const onResumeDraft = () => {
-    const draft = draftQuery.data;
-    if (!draft) return;
-    hapticLight();
+  const resumeDraft = (draft: PlanInitializeResult) => {
+    const start = localDateKey(draft.plan?.startDate);
     setError(null);
+    setNewerPlan(false);
     setLastAction(null);
-    showPlan(draft, draftStart && draftStart > localDateYmd() ? draftStart : localDateYmd());
+    showPlan(draft, start && start > localDateYmd() ? start : localDateYmd());
     setPhase('preview');
+  };
+
+  const onResumeDraft = () => {
+    if (!draftQuery.data) return;
+    hapticLight();
+    resumeDraft(draftQuery.data);
+  };
+
+  const onLoadNewerPlan = async () => {
+    hapticLight();
+    setBusy(true);
+    try {
+      const draft = await fetchDraftPlan();
+      if (draft) resumeDraft(draft);
+      else if (!(await openActivePlan())) setError(t('Something went wrong'));
+    } catch (err) {
+      setError(friendlyError(err, t('Something went wrong')));
+      hapticError();
+    } finally {
+      setBusy(false);
+    }
   };
 
   /** The only way out of the working phase for the athlete — see the panel below. */
@@ -487,7 +531,7 @@ export function PlanGeneratorPanel({
     try {
       const activation = await activatePlan(planId, activateStartYmd ?? undefined);
       queryClient.setQueryData(DRAFT_QUERY_KEY, null);
-      void refreshWhilePlanFills(queryClient, activation);
+      followActivation(queryClient, activation);
       await invalidatePlannedWorkoutCaches(queryClient);
       hapticSuccess();
       await onActivated(planId);
@@ -522,7 +566,35 @@ export function PlanGeneratorPanel({
           <Text accessibilityLiveRegion="polite" className="text-sm text-danger">
             {error}
           </Text>
-          {lastAction ? (
+          {newerPlan ? (
+            <>
+              <AnimatedPressable
+                hitSlop={8}
+                onPress={() => void onLoadNewerPlan()}
+                disabled={busy}
+                accessibilityRole="button"
+                className="mt-2 self-start"
+                testID="plan-generator-load-newer"
+              >
+                <Text className="text-sm font-semibold text-brand">{t('Load the newer plan')}</Text>
+              </AnimatedPressable>
+              <AnimatedPressable
+                hitSlop={8}
+                onPress={() => {
+                  hapticLight();
+                  void onGenerate();
+                }}
+                disabled={busy}
+                accessibilityRole="button"
+                className="mt-3 self-start"
+                testID="plan-generator-replace-newer"
+              >
+                <Text className="text-sm font-semibold text-brand">
+                  {t('Replace it with a new plan')}
+                </Text>
+              </AnimatedPressable>
+            </>
+          ) : lastAction ? (
             <AnimatedPressable
               hitSlop={8}
               onPress={onRetry}
@@ -1192,7 +1264,7 @@ export function PlanGeneratorPanel({
             label={t('Generate plan')}
             onPress={() => void onGenerate()}
             loading={busy}
-            disabled={!canGenerate || busy}
+            disabled={!canGenerate || busy || newerPlan}
             testID="plan-generator-generate"
           />
         </>

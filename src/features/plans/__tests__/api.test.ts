@@ -3,8 +3,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   activatePlan,
   extractFirstWeekPreview,
+  followPlanJob,
   generateFirstWeekPreview,
   initializePlan,
+  PlanConflictError,
 } from '../api';
 import type { PlanInitializeResult } from '../types';
 
@@ -66,7 +68,7 @@ describe('plan preview', () => {
     expect(apiFetch).toHaveBeenNthCalledWith(1, '/api/plans/generate-ai-week', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ blockId: 'block-1', weekId: 'week-1' }),
+      body: JSON.stringify({ blockId: 'block-1', weekId: 'week-1', preview: true }),
     });
     expect(apiFetch).toHaveBeenNthCalledWith(2, '/api/plans/plan-1');
   });
@@ -111,6 +113,47 @@ describe('a preview job that ends without workouts', () => {
   it('reports a finished job that left the week empty', async () => {
     const error = await previewError({ status: 'COMPLETED', completed: true });
     expect(error).toMatchObject({ message: expect.stringMatching(/No workouts were generated/) });
+  });
+});
+
+describe('a preview of a plan that was activated in the meantime', () => {
+  beforeEach(() => apiFetch.mockReset());
+
+  it('is not requested when the plan says so, whatever the server would do', async () => {
+    const active = { planId: 'plan-1', plan: { ...initialized.plan!, status: 'ACTIVE' } };
+    await expect(generateFirstWeekPreview(active)).rejects.toBeInstanceOf(PlanConflictError);
+    expect(apiFetch).not.toHaveBeenCalled();
+  });
+
+  it('ends when the server refuses it', async () => {
+    apiFetch.mockResolvedValue(json({}, 409));
+    await expect(generateFirstWeekPreview(initialized)).rejects.toBeInstanceOf(PlanConflictError);
+    expect(apiFetch).toHaveBeenCalledOnce();
+  });
+});
+
+describe('followPlanJob', () => {
+  const COMPLETED = { status: 'COMPLETED', completed: true };
+
+  it.each([
+    ['done', { ...COMPLETED, output: { success: true } }],
+    ['failed', { ...COMPLETED, output: { success: false, reason: 'QUOTA_EXCEEDED' } }],
+    ['failed', { status: 'CRASHED', completed: true }],
+    ['unknown', { ...COMPLETED, output: { success: false, stale: true } }],
+  ])('is %s after %o', async (outcome, status) => {
+    apiFetch.mockResolvedValue(json(status));
+    expect(await followPlanJob('run-1')).toBe(outcome);
+  });
+
+  it('goes on after a lost connection, but not when the job is not there', async () => {
+    apiFetch.mockReset();
+    apiFetch
+      .mockRejectedValueOnce(new TypeError('Network request failed'))
+      .mockResolvedValueOnce(json({}, 502))
+      .mockResolvedValueOnce(json(COMPLETED));
+    expect(await followPlanJob('run-1', { pollMs: 1 })).toBe('done');
+    apiFetch.mockResolvedValue(json({}, 404));
+    expect(await followPlanJob('run-1', { pollMs: 1 })).toBe('unknown');
   });
 });
 

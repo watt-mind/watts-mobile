@@ -79,6 +79,26 @@ describe('buildComplianceIndex', () => {
     expect(index.forActivity.get('a1')).toBe('modified');
   });
 
+  it.each([
+    [900, 'modified'],
+    [5400, 'done'],
+    [null, 'done'],
+  ])('judges a linked recording of another sport by its duration: %s s is %s', (sec, mark) => {
+    const ride = act({
+      id: 'a1',
+      date: '2026-07-18T10:00:00',
+      type: 'VirtualRide',
+      plannedWorkoutId: 'p1',
+    });
+    const index = buildComplianceIndex(
+      [{ ...ride, durationSec: sec }],
+      [plan({ id: 'p1', date: '2026-07-18', durationSec: 5400 })],
+      now,
+    );
+    expect(index.forActivity.get('a1')).toBe(mark);
+    expect(index.forPlanned.get('p1')).toBe(mark);
+  });
+
   it('marks past unpaired planned as missed', () => {
     const index = buildComplianceIndex([], [plan({ id: 'p1', date: '2026-07-17T08:00:00' })], now);
     expect(index.forPlanned.get('p1')).toBe('missed');

@@ -1,5 +1,6 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { Alert } from 'react-native';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const { apiFetch } = vi.hoisted(() => ({ apiFetch: vi.fn() }));
@@ -30,10 +31,12 @@ const writes = () =>
 /** Holds back the answer to one request until the test releases it. */
 let hold: { path: string; method?: string; answer: Promise<Response> } | null;
 
+const onActivated = vi.fn();
+
 async function startGenerating() {
   render(
     <QueryClientProvider client={new QueryClient()}>
-      <PlanGeneratorPanel onActivated={vi.fn()} />
+      <PlanGeneratorPanel onActivated={onActivated} />
     </QueryClientProvider>,
   );
   await waitFor(() => expect(apiFetch).toHaveBeenCalledWith('/api/availability'));
@@ -47,6 +50,7 @@ const cancel = () => fireEvent.click(screen.getByTestId('plan-generator-cancel')
 
 beforeEach(() => {
   hold = null;
+  onActivated.mockReset();
   apiFetch.mockReset();
   apiFetch.mockImplementation(async (path: string, init?: { method?: string }) => {
     if (hold && path === hold.path && init?.method === hold.method) return hold.answer;
@@ -160,5 +164,75 @@ describe('generating a plan', () => {
     await answerPlan(initialized('p1', workouts).plan);
     expect(writes()).toHaveLength(before);
     expect(screen.queryByText('Review your plan')).toBeNull();
+  });
+
+  /** Answers some requests in its own way, the others as before. */
+  function answer(routes: Record<string, () => Response>) {
+    const answers = apiFetch.getMockImplementation()!;
+    apiFetch.mockImplementation(async (path: string, init?: object) =>
+      routes[path] ? routes[path]() : answers(path, init),
+    );
+  }
+
+  it('leads to the active plan when a retried preview is no longer one of a draft', async () => {
+    const alert = vi.spyOn(Alert, 'alert').mockImplementation(() => {});
+    answer({
+      [PLANS]: () => json(initialized('p1')),
+      [PREVIEW]: () => new Response('{}', { status: 500 }),
+    });
+    await startGenerating();
+    generate();
+    await screen.findByText('Review your plan');
+    const before = writes().length;
+
+    answer({
+      '/api/plans/p1': () => json({ ...initialized('p1').plan, status: 'ACTIVE' }),
+      '/api/plans/active': () => json({ plan: { id: 'p1' } }),
+    });
+    fireEvent.click(screen.getByTestId('plan-generator-retry'));
+    await waitFor(() => expect(onActivated).toHaveBeenCalledWith('p1'));
+    await waitFor(() =>
+      expect(alert).toHaveBeenCalledWith('Your plan is already active', expect.any(String)),
+    );
+    expect(writes()).toHaveLength(before);
+  });
+
+  describe('when a newer plan was created in the meantime', () => {
+    async function conflict() {
+      answer({ [PLANS]: () => new Response('{}', { status: 409 }) });
+      await startGenerating();
+      generate();
+      await screen.findByText(/A newer plan was created/);
+    }
+
+    it('does not replace it by trying again', async () => {
+      await conflict();
+      expect(screen.queryByTestId('plan-generator-retry')).toBeNull();
+      generate();
+      await act(async () => {});
+      expect(inits()).toBe(1);
+
+      fireEvent.click(screen.getByTestId('plan-generator-replace-newer'));
+      await waitFor(() => expect(inits()).toBe(2));
+    });
+
+    it('loads the newer draft', async () => {
+      await conflict();
+      answer({
+        '/api/plans': () => json([{ id: 'p2', status: 'DRAFT' }]),
+        '/api/plans/p2': () => json(initialized('p2', [{ title: 'Newer ride' }]).plan),
+      });
+      fireEvent.click(screen.getByTestId('plan-generator-load-newer'));
+      await screen.findByText('Newer ride');
+      expect(inits()).toBe(1);
+      expect(screen.queryByText(/A newer plan was created/)).toBeNull();
+    });
+
+    it('leads to the newer plan when it is active already', async () => {
+      await conflict();
+      answer({ '/api/plans/active': () => json({ plan: { id: 'p2' } }) });
+      fireEvent.click(screen.getByTestId('plan-generator-load-newer'));
+      await waitFor(() => expect(onActivated).toHaveBeenCalledWith('p2'));
+    });
   });
 });
