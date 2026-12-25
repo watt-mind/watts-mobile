@@ -182,49 +182,29 @@ export function transformStoredMessage(msg: StoredChatMessage): CoachUIMessage {
 }
 
 /** Approvals the athlete already answered. The answer, or later its result, is in a tool row. */
-function answeredApprovalIds(stored: StoredChatMessage[]): Set<unknown> {
-  return new Set(
-    stored
-      .filter((msg) => msg.role === 'tool')
-      .flatMap((msg) => msg.parts || [])
-      .filter((part) => part?.type === 'tool-approval-response' || part?.type === 'tool-result')
-      .flatMap((part) => [part.toolCallId, part.approvalId])
-      .filter(Boolean),
-  );
-}
-
-function withoutAnsweredApprovals(
-  msg: StoredChatMessage,
-  answeredIds: Set<unknown>,
-): StoredChatMessage {
-  if (msg.role !== 'assistant' || answeredIds.size === 0) return msg;
-  const pendingApprovals = msg.metadata?.pendingApprovals;
-  return {
-    ...msg,
-    parts: msg.parts?.filter((part) => {
-      if (part?.type !== 'tool-approval-request' && part?.state !== 'approval-requested') {
-        return true;
-      }
-      const approval = part.approval as { id?: string } | undefined;
-      return !answeredIds.has(part.approvalId || approval?.id || part.toolCallId);
-    }),
-    metadata: Array.isArray(pendingApprovals)
-      ? {
-          ...msg.metadata,
-          pendingApprovals: pendingApprovals.filter(
-            (approval) => !answeredIds.has(approval?.toolCallId),
-          ),
-        }
-      : msg.metadata,
-  };
+function findAnsweredApprovalIds(stored: StoredChatMessage[]): string[] {
+  const ids = stored
+    .filter((msg) => msg.role === 'tool')
+    .flatMap((msg) => msg.parts || [])
+    .filter((part) => part?.type === 'tool-approval-response' || part?.type === 'tool-result')
+    .flatMap((part) => [part.toolCallId, part.approvalId])
+    .filter((id): id is string => typeof id === 'string' && id.length > 0);
+  return [...new Set(ids)];
 }
 
 /** Keep user/assistant rows for `useChat`; drop tool/system noise except via synthesized parts. */
 export function hydrateCoachMessages(stored: StoredChatMessage[]): CoachUIMessage[] {
-  const answeredIds = answeredApprovalIds(stored);
+  const answeredIds = findAnsweredApprovalIds(stored);
   return stored
     .filter((msg) => msg.role === 'user' || msg.role === 'assistant')
-    .map((msg) => transformStoredMessage(withoutAnsweredApprovals(msg, answeredIds)));
+    .map((msg) => {
+      const message = transformStoredMessage(msg);
+      const answeredApprovalIds = extractPendingApprovals(message)
+        .map((approval) => approval.toolCallId)
+        .filter((id) => answeredIds.includes(id));
+      if (answeredApprovalIds.length === 0) return message;
+      return { ...message, metadata: { ...message.metadata, answeredApprovalIds } };
+    });
 }
 
 export function getLatestAssistantMessage(
@@ -309,6 +289,7 @@ export function extractPendingApprovals(message: CoachUIMessage): PendingChatApp
   for (const item of [...fromMeta, ...fromParts]) {
     if (item?.toolCallId) byId.set(item.toolCallId, item);
   }
+  for (const id of message.metadata?.answeredApprovalIds || []) byId.delete(id);
   return [...byId.values()];
 }
 

@@ -67,7 +67,7 @@ describe('mapMessages', () => {
       toolName: 'create_planned_workout',
       args: { title: 'Easy ride' },
     });
-    const [message] = hydrateCoachMessages([
+    const stored = [
       {
         id: 'a1',
         role: 'assistant',
@@ -75,13 +75,17 @@ describe('mapMessages', () => {
         parts: [draft('call-1'), draft('call-2'), { type: 'text', text: 'Shall I add these?' }],
         metadata: { pendingApprovals: [pending('call-1'), pending('call-2')] },
       },
-      { id: 't1', role: 'tool', parts: [answer] },
-    ]);
+    ];
+    const openIds = (messages: CoachUIMessage[]) =>
+      extractPendingApprovals(messages[0]!).map((approval) => approval.toolCallId);
 
-    expect(extractPendingApprovals(message!).map((approval) => approval.toolCallId)).toEqual([
-      'call-2',
-    ]);
-    expect(messageText(message)).toBe('Shall I add these?');
+    const open = hydrateCoachMessages(stored);
+    expect(openIds(open)).toEqual(['call-1', 'call-2']);
+
+    const reloaded = hydrateCoachMessages([...stored, { id: 't1', role: 'tool', parts: [answer] }]);
+    expect(openIds(reloaded)).toEqual(['call-2']);
+    expect(openIds(mergeLoadedMessages(open, reloaded))).toEqual(['call-2']);
+    expect(messageText(reloaded[0])).toBe('Shall I add these?');
   });
 
   it('applies assistant text deltas without losing prior text', () => {
