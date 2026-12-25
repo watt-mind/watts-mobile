@@ -181,11 +181,50 @@ export function transformStoredMessage(msg: StoredChatMessage): CoachUIMessage {
   };
 }
 
+/** Approvals the athlete already answered. The answer, or later its result, is in a tool row. */
+function answeredApprovalIds(stored: StoredChatMessage[]): Set<unknown> {
+  return new Set(
+    stored
+      .filter((msg) => msg.role === 'tool')
+      .flatMap((msg) => msg.parts || [])
+      .filter((part) => part?.type === 'tool-approval-response' || part?.type === 'tool-result')
+      .flatMap((part) => [part.toolCallId, part.approvalId])
+      .filter(Boolean),
+  );
+}
+
+function withoutAnsweredApprovals(
+  msg: StoredChatMessage,
+  answeredIds: Set<unknown>,
+): StoredChatMessage {
+  if (msg.role !== 'assistant' || answeredIds.size === 0) return msg;
+  const pendingApprovals = msg.metadata?.pendingApprovals;
+  return {
+    ...msg,
+    parts: msg.parts?.filter((part) => {
+      if (part?.type !== 'tool-approval-request' && part?.state !== 'approval-requested') {
+        return true;
+      }
+      const approval = part.approval as { id?: string } | undefined;
+      return !answeredIds.has(part.approvalId || approval?.id || part.toolCallId);
+    }),
+    metadata: Array.isArray(pendingApprovals)
+      ? {
+          ...msg.metadata,
+          pendingApprovals: pendingApprovals.filter(
+            (approval) => !answeredIds.has(approval?.toolCallId),
+          ),
+        }
+      : msg.metadata,
+  };
+}
+
 /** Keep user/assistant rows for `useChat`; drop tool/system noise except via synthesized parts. */
 export function hydrateCoachMessages(stored: StoredChatMessage[]): CoachUIMessage[] {
+  const answeredIds = answeredApprovalIds(stored);
   return stored
     .filter((msg) => msg.role === 'user' || msg.role === 'assistant')
-    .map(transformStoredMessage);
+    .map((msg) => transformStoredMessage(withoutAnsweredApprovals(msg, answeredIds)));
 }
 
 export function getLatestAssistantMessage(
