@@ -180,17 +180,17 @@ export function LineSeriesChart({
                   const last = item.points[item.points.length - 1];
                   return (
                     <G key={item.key}>
-                      <Path d={band} fill={item.color} fillOpacity={0.1} />
+                      <Path d={band} fill={theme[item.color]} fillOpacity={0.1} />
                       <Polyline
                         points={mean}
                         fill="none"
-                        stroke={item.color}
+                        stroke={theme[item.color]}
                         strokeWidth={2}
                         strokeLinejoin="round"
                         strokeLinecap="round"
                       />
                       {last ? (
-                        <Circle cx={toX(last.x)} cy={toY(last.y)} r={3} fill={item.color} />
+                        <Circle cx={toX(last.x)} cy={toY(last.y)} r={3} fill={theme[item.color]} />
                       ) : null}
                     </G>
                   );
@@ -216,7 +216,10 @@ export function LineSeriesChart({
         <View className="mt-2 flex-row flex-wrap">
           {series.map((s) => (
             <View key={s.key} className="mb-1 mr-4 flex-row items-center">
-              <View className="mr-1.5 h-2 w-2 rounded-full" style={{ backgroundColor: s.color }} />
+              <View
+                className="mr-1.5 h-2 w-2 rounded-full"
+                style={{ backgroundColor: theme[s.color] }}
+              />
               <Text className="text-xs text-text-body">
                 {s.label} ({s.unit})
               </Text>

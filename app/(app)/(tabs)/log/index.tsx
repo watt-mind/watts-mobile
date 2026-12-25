@@ -34,7 +34,6 @@ import { useKeyboardOverlap } from '@/src/hooks/useKeyboardOverlap';
 import { useTabScrollPadding } from '@/src/hooks/useTabScrollPadding';
 import { hapticLight } from '@/src/lib/haptics';
 import { APP_HREFS } from '@/src/linking/appHrefs';
-import { Colors } from '@/src/theme/colors';
 import { useThemeColors } from '@/src/theme/useThemeColors';
 import { dateLocale, t, tc, tn } from '@/src/i18n';
 
@@ -274,7 +273,7 @@ export default function LogScreen() {
                   <View
                     className="h-2.5 w-2.5 rounded-full"
                     style={{
-                      backgroundColor: isWellnessDone ? theme.brand : Colors.modify,
+                      backgroundColor: isWellnessDone ? theme.brand : theme.modify,
                     }}
                   />
                   <Text className="text-sm font-medium text-text-primary">
@@ -317,7 +316,7 @@ export default function LogScreen() {
                     <View className="min-w-0 flex-1 flex-row items-center gap-2.5">
                       <View
                         className="h-2.5 w-2.5 rounded-full"
-                        style={{ backgroundColor: Colors.modify }}
+                        style={{ backgroundColor: theme.modify }}
                       />
                       <Text className="text-sm font-medium text-text-primary">
                         {t('Coach check-in pending')}

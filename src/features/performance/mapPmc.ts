@@ -1,5 +1,4 @@
 import type { StreamSeries } from '@/src/features/activity/chartTypes';
-import { Colors } from '@/src/theme/colors';
 
 import type { PmcPayload, PmcPoint, PmcSummary } from './types';
 import { dateLocale, t } from '@/src/i18n';
@@ -108,7 +107,7 @@ export function mapPmcChartSeries(points: PmcPoint[]): {
       label: t('Fitness'),
       unit: 'CTL',
       scaleGroup: 'training-load',
-      color: Colors.chartGreen,
+      color: 'chartGreen',
       points: points.map((p, i) => ({ x: i, y: p.ctl })),
     },
     {
@@ -116,7 +115,7 @@ export function mapPmcChartSeries(points: PmcPoint[]): {
       label: t('Fatigue'),
       unit: 'ATL',
       scaleGroup: 'training-load',
-      color: Colors.modify,
+      color: 'lineAmber',
       points: points.map((p, i) => ({ x: i, y: p.atl })),
     },
     {
@@ -124,7 +123,7 @@ export function mapPmcChartSeries(points: PmcPoint[]): {
       label: t('Form'),
       unit: 'TSB',
       scaleGroup: 'training-load',
-      color: Colors.recovery,
+      color: 'recovery',
       points: points.map((p, i) => ({ x: i, y: p.tsb })),
     },
   ];

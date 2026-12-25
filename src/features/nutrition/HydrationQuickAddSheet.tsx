@@ -13,7 +13,7 @@ import { DEFAULT_QUICK_ADD_VOLUMES } from '@/src/features/nutrition/nutritionSet
 import { useQuickAddHydration } from '@/src/features/nutrition/useNutrition';
 import { useNutritionSettingsQuery } from '@/src/features/nutrition/useNutritionSettings';
 import { hapticError, hapticLight, hapticSuccess } from '@/src/lib/haptics';
-import { NutritionAccents } from '@/src/theme/nutritionAccents';
+import { useThemeColors } from '@/src/theme/useThemeColors';
 import { t } from '@/src/i18n';
 import { SheetBody } from '@/src/components/SheetBody';
 
@@ -30,6 +30,7 @@ export function HydrationQuickAddSheet({
   currentWaterMl = 0,
   targetWaterMl,
 }: HydrationQuickAddSheetProps) {
+  const theme = useThemeColors();
   const hydrationMutation = useQuickAddHydration();
   const { data: settings } = useNutritionSettingsQuery({ enabled: visible });
 
@@ -72,7 +73,7 @@ export function HydrationQuickAddSheet({
 
             <View className="mb-2 flex-row items-center justify-between">
               <View className="flex-row items-center gap-2">
-                <AppIcon name="drop" size={20} tintColor={NutritionAccents.hydration} />
+                <AppIcon name="drop" size={20} tintColor={theme.hydrationOnSurface} />
                 <Text
                   accessibilityRole="header"
                   className="text-lg font-semibold text-text-primary"

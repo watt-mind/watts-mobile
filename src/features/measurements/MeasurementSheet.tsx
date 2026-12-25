@@ -204,7 +204,7 @@ export function MeasurementSheet({ visible, onClose }: MeasurementSheetProps) {
                         active
                           ? {
                               borderColor: theme.brand,
-                              backgroundColor: 'rgba(0, 220, 130, 0.1)',
+                              backgroundColor: `${theme.brand}1a`,
                             }
                           : {
                               borderColor: theme.borderStrong,
@@ -238,7 +238,7 @@ export function MeasurementSheet({ visible, onClose }: MeasurementSheetProps) {
                   <Text className="mb-1 text-xs text-text-muted">{t('Custom Metric Name')}</Text>
                   <TextInput
                     accessibilityLabel={t('Custom Metric Name')}
-                    className="mb-3 rounded-xl border border-border-strong bg-card px-4 py-3 text-base text-text-primary"
+                    className="mb-3 rounded-xl border border-border-control bg-card px-4 py-3 text-base text-text-primary"
                     placeholderTextColor={theme.textMuted}
                     placeholder={t('e.g. Left bicep flexed')}
                     value={form.customName}
@@ -263,7 +263,7 @@ export function MeasurementSheet({ visible, onClose }: MeasurementSheetProps) {
                             active
                               ? {
                                   borderColor: theme.brand,
-                                  backgroundColor: 'rgba(0, 220, 130, 0.1)',
+                                  backgroundColor: `${theme.brand}1a`,
                                 }
                               : { borderColor: theme.borderStrong }
                           }
@@ -293,7 +293,7 @@ export function MeasurementSheet({ visible, onClose }: MeasurementSheetProps) {
                 </Text>
                 <TextInput
                   accessibilityLabel={t('Value ({unitLabel})', { unitLabel })}
-                  className="rounded-xl border border-border-strong bg-card px-4 py-3 text-base font-semibold text-text-primary"
+                  className="rounded-xl border border-border-control bg-card px-4 py-3 text-base font-semibold text-text-primary"
                   placeholderTextColor={theme.textMuted}
                   placeholder={
                     form.metricKey === 'weight'
@@ -323,7 +323,7 @@ export function MeasurementSheet({ visible, onClose }: MeasurementSheetProps) {
                 </Text>
                 <TextInput
                   accessibilityLabel={t('Notes (optional)')}
-                  className="rounded-xl border border-border-strong bg-card px-4 py-3 text-base text-text-primary"
+                  className="rounded-xl border border-border-control bg-card px-4 py-3 text-base text-text-primary"
                   placeholderTextColor={theme.textMuted}
                   placeholder={t('Morning, post-ride, fasting…')}
                   value={form.notes}

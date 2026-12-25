@@ -24,7 +24,6 @@ import {
 } from '@/src/features/profile/mapProfile';
 import { useAthleteProfileQuery } from '@/src/features/profile/useProfile';
 import { themePreferenceLabel } from '@/src/theme/themePreference';
-import { Colors } from '@/src/theme/colors';
 import { useThemeColors } from '@/src/theme/useThemeColors';
 import { useThemePreference } from '@/src/theme/useThemePreference';
 import { confirmAccountDeletion } from '@/src/features/account/confirmAccountDeletion';
@@ -40,7 +39,11 @@ function RowIcon({ icon, isDestructive = false }: { icon: IconName; isDestructiv
   const theme = useThemeColors();
   return (
     <View className="mr-3 h-5 w-5 items-center justify-center">
-      <AppIcon name={icon} size={18} tintColor={isDestructive ? Colors.danger : theme.textMuted} />
+      <AppIcon
+        name={icon}
+        size={18}
+        tintColor={isDestructive ? theme.dangerOnSurface : theme.textMuted}
+      />
     </View>
   );
 }

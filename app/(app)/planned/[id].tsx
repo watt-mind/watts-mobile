@@ -38,7 +38,8 @@ import { useOfflineCached } from '@/src/hooks/useOfflineCached';
 import { humanizeWorkoutType } from '@/src/lib/humanizeWorkoutType';
 import { APP_HREFS } from '@/src/linking/appHrefs';
 import { localDateKey } from '@/src/lib/date';
-import { zoneColor, Colors } from '@/src/theme/colors';
+import { zoneColor } from '@/src/theme/colors';
+import { useThemeColors } from '@/src/theme/useThemeColors';
 import { t } from '@/src/i18n';
 
 function plannedHeroStats(data: {
@@ -60,6 +61,7 @@ function plannedHeroStats(data: {
 }
 
 export default function PlannedWorkoutDetailScreen() {
+  const theme = useThemeColors();
   const { id } = useLocalSearchParams<{ id: string }>();
   const { instanceUrl } = useAuth();
   const { data, isLoading, isError, error, dataUpdatedAt, refetch } = usePlannedDetailQuery(id);
@@ -351,7 +353,7 @@ export default function PlannedWorkoutDetailScreen() {
                   .join(' · ');
                 const intensity = stepIntensity(step);
                 const zoneIndex = step.zoneIndex ?? intensity.zoneIndex;
-                const color = zoneIndex != null ? zoneColor(zoneIndex) : Colors.zoneNeutral;
+                const color = zoneColor(theme, zoneIndex);
                 const isSectionCue = Boolean(step.isSection);
                 return (
                   <View
@@ -406,7 +408,7 @@ export default function PlannedWorkoutDetailScreen() {
               )}
               {(structureSteps.length === 0 || zonesExpanded) &&
                 data.zoneSummary.bands.map((band, index) => {
-                  const color = zoneColor(zoneIndexFromBandName(band.name, index));
+                  const color = zoneColor(theme, zoneIndexFromBandName(band.name, index));
                   return (
                     <View
                       key={`${band.name}-${band.rangeLabel}`}

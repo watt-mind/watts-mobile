@@ -2,8 +2,8 @@
 import { Text, View } from 'react-native';
 
 import { Spinner } from '@/src/components/Spinner';
-import { Colors } from '@/src/theme/colors';
 
+import { useThemeColors } from '@/src/theme/useThemeColors';
 import { BarSeriesChart, powerCurveToItems, zoneBarsToItems } from './charts/BarSeriesChart';
 import { LineSeriesChart } from './charts/LineSeriesChart';
 import { useActivityPowerCurveQuery, useActivityStreamsQuery } from './useActivity';
@@ -23,6 +23,7 @@ export function streamSeriesTitle(labels: string[]): string {
 }
 
 export function ActivityCharts({ workoutId }: Props) {
+  const theme = useThemeColors();
   const streams = useActivityStreamsQuery(workoutId);
   const curve = useActivityPowerCurveQuery(workoutId);
 
@@ -83,7 +84,7 @@ export function ActivityCharts({ workoutId }: Props) {
           <Text className="mb-1 text-sm font-medium text-text-body">
             {streamData.zones.channelLabel}
           </Text>
-          <BarSeriesChart items={zoneBarsToItems(streamData.zones.bars)} />
+          <BarSeriesChart items={zoneBarsToItems(streamData.zones.bars, theme)} />
         </View>
       ) : null}
 
@@ -95,7 +96,7 @@ export function ActivityCharts({ workoutId }: Props) {
               {t('Peak 20 min · {peak20min} W', { peak20min: curveData.peak20min })}
             </Text>
           ) : null}
-          <BarSeriesChart items={powerCurveToItems(curveData.points)} accent={Colors.chartGreen} />
+          <BarSeriesChart items={powerCurveToItems(curveData.points)} />
         </View>
       ) : null}
     </View>

@@ -10,32 +10,32 @@ module.exports = {
     extend: {
       colors: {
         /**
-         * `brand` marks and tints (dots, underlines, outlines), one shade per theme.
+         * `brand` marks and tints (dots, underlines, outlines).
          * `brand-action` fills buttons and selected controls, always under `text-on-brand`.
          */
         brand: {
-          DEFAULT: 'rgb(var(--color-brand-on-surface) / <alpha-value>)',
-          action: '#006b39',
+          DEFAULT: 'rgb(var(--color-brand) / <alpha-value>)',
+          action: 'rgb(var(--color-brand-action) / <alpha-value>)',
         },
-        'on-brand': '#ffffff',
-        recovery: '#1f6feb',
-        modify: '#f2a20c',
-        danger: '#e0362c',
-        success: '#0a9150',
-        /** Nutrition macros — keep in sync with Colors.macro* / NutritionAccents */
+        'on-brand': 'rgb(var(--color-on-brand) / <alpha-value>)',
+        recovery: 'rgb(var(--color-recovery) / <alpha-value>)',
+        modify: 'rgb(var(--color-modify) / <alpha-value>)',
+        danger: 'rgb(var(--color-danger) / <alpha-value>)',
+        success: 'rgb(var(--color-success) / <alpha-value>)',
         macro: {
-          calories: '#f0641e',
-          carbs: '#f2a20c',
-          protein: '#1f6feb',
-          fat: '#7c4ddb',
+          calories: 'rgb(var(--color-macro-calories) / <alpha-value>)',
+          carbs: 'rgb(var(--color-macro-carbs) / <alpha-value>)',
+          protein: 'rgb(var(--color-macro-protein) / <alpha-value>)',
+          fat: 'rgb(var(--color-macro-fat) / <alpha-value>)',
         },
-        hydration: '#0c9db0',
-        /** Semantic neutrals — CSS variables resolve per OS appearance */
+        hydration: 'rgb(var(--color-hydration) / <alpha-value>)',
+        /** Neutrals */
         surface: 'rgb(var(--color-surface) / <alpha-value>)',
         card: 'rgb(var(--color-card) / <alpha-value>)',
         border: {
           DEFAULT: 'rgb(var(--color-border) / <alpha-value>)',
           strong: 'rgb(var(--color-border-strong) / <alpha-value>)',
+          control: 'rgb(var(--color-border-control) / <alpha-value>)',
         },
         text: {
           primary: 'rgb(var(--color-text-primary) / <alpha-value>)',
@@ -46,25 +46,21 @@ module.exports = {
           error: 'rgb(var(--color-tint-error) / <alpha-value>)',
           success: 'rgb(var(--color-tint-success) / <alpha-value>)',
         },
-        // Z1→Z7 — keep in sync with Colors.zones in src/theme/colors.ts
         zone: {
-          1: '#0a9150',
-          2: '#1f6feb',
-          3: '#f2a20c',
-          4: '#f0641e',
-          5: '#e0362c',
-          6: '#7c4ddb',
-          7: '#d63a8a',
-          neutral: '#8b938e',
+          1: 'rgb(var(--color-zone-1) / <alpha-value>)',
+          2: 'rgb(var(--color-zone-2) / <alpha-value>)',
+          3: 'rgb(var(--color-zone-3) / <alpha-value>)',
+          4: 'rgb(var(--color-zone-4) / <alpha-value>)',
+          5: 'rgb(var(--color-zone-5) / <alpha-value>)',
+          6: 'rgb(var(--color-zone-6) / <alpha-value>)',
+          7: 'rgb(var(--color-zone-7) / <alpha-value>)',
+          neutral: 'rgb(var(--color-zone-neutral) / <alpha-value>)',
         },
       },
       /**
-       * Accents resolve per theme as TEXT; as fills (`bg-*` / `border-*`) they
-       * stay the vivid invariant value. Tailwind's `textColor` scale only feeds
-       * text utilities, so the two diverge without touching a single call site.
-       *
-       * No accent reaches 4.5:1 as text on both the light and the dark surface, so text takes a
-       * darker or lighter shade. Values are in global.css; docs/DESIGN.md explains the rule.
+       * As text an accent takes a darker shade on light and a lighter one on dark than as a fill,
+       * to reach 4.5:1. Tailwind's `textColor` only feeds text utilities, so `text-modify` and
+       * `bg-modify` can differ. docs/DESIGN.md explains the rule.
        */
       textColor: {
         brand: 'rgb(var(--color-brand-on-surface) / <alpha-value>)',

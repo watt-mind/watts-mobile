@@ -58,7 +58,7 @@ export default function InstanceScreen() {
           <Text className="mb-2 mt-8 text-sm text-text-muted">{t('Instance URL')}</Text>
           <TextInput
             accessibilityLabel={t('Instance URL')}
-            className="rounded-xl border border-border-strong bg-card px-4 py-3 text-base text-text-primary"
+            className="rounded-xl border border-border-control bg-card px-4 py-3 text-base text-text-primary"
             autoCapitalize="none"
             autoCorrect={false}
             keyboardType="url"

@@ -13,7 +13,6 @@ import { Spinner } from '@/src/components/Spinner';
 import { openInstanceWeb } from '@/src/features/account/openInstanceWeb';
 import { useAthleteProfileQuery } from '@/src/features/profile/useProfile';
 import { hapticError, hapticLight, hapticSuccess } from '@/src/lib/haptics';
-import { NutritionAccents } from '@/src/theme/nutritionAccents';
 import { useThemeColors } from '@/src/theme/useThemeColors';
 
 import { EditNutritionItemSheet } from './EditNutritionItemSheet';
@@ -86,7 +85,7 @@ function DayNotesEditor({
       <Text className="text-sm font-semibold text-text-primary">{t('Day notes')}</Text>
       <TextInput
         testID="nutrition-day-notes-input"
-        className="mt-2 min-h-[72px] rounded-xl border border-border-strong bg-surface px-3 py-2.5 text-base text-text-primary"
+        className="mt-2 min-h-[72px] rounded-xl border border-border-control bg-surface px-3 py-2.5 text-base text-text-primary"
         placeholderTextColor={theme.textMuted}
         placeholder={t('Optional note for this day')}
         accessibilityLabel={t('Day notes')}
@@ -232,7 +231,7 @@ function MacroField({
     <View className="mt-3 flex-1">
       <Text className="mb-1 text-xs text-text-muted">{label}</Text>
       <TextInput
-        className="rounded-xl border border-border-strong bg-card px-3 py-2.5 text-base text-text-primary"
+        className="rounded-xl border border-border-control bg-card px-3 py-2.5 text-base text-text-primary"
         placeholderTextColor={theme.textMuted}
         accessibilityLabel={label}
         placeholder={placeholder}
@@ -539,7 +538,7 @@ export function NutritionSection({ entriesMode = 'full' }: NutritionSectionProps
                     <Text className="text-[11px] font-bold uppercase tracking-wide text-text-muted">
                       {t('Hydration')}
                     </Text>
-                    <AppIcon name="drop" size={14} tintColor={NutritionAccents.hydration} />
+                    <AppIcon name="drop" size={14} tintColor={theme.hydrationOnSurface} />
                   </View>
                   <Text className="mt-2 text-2xl font-semibold text-text-primary">
                     {formatFluid(today.waterMl)}
@@ -783,7 +782,7 @@ export function NutritionSection({ entriesMode = 'full' }: NutritionSectionProps
         <View className="mt-3">
           <Text className="mb-1 text-xs text-text-muted">{t('Item Description (optional)')}</Text>
           <TextInput
-            className="rounded-xl border border-border-strong bg-surface px-3 py-2.5 text-base text-text-primary"
+            className="rounded-xl border border-border-control bg-surface px-3 py-2.5 text-base text-text-primary"
             placeholderTextColor={theme.textMuted}
             placeholder={t('e.g. Oatmeal with blueberries & whey')}
             accessibilityLabel={t('Item Description (optional)')}
