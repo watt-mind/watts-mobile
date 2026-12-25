@@ -41,6 +41,20 @@ export function hasSameAttachments(a: PendingAttachment[], b: PendingAttachment[
   return a.length === b.length && a.every((item, index) => item.id === b[index]?.id);
 }
 
+/** The athlete opens a workout anew each time, so its values may differ. */
+export function isSameDiscussion(
+  a: Pick<OutgoingMessage, 'text' | 'discussion'>,
+  b: Pick<OutgoingMessage, 'text' | 'discussion'>,
+): boolean {
+  return (
+    a.discussion !== null &&
+    b.discussion !== null &&
+    a.text === b.text &&
+    a.discussion.session?.kind === b.discussion.session?.kind &&
+    a.discussion.session?.id === b.discussion.session?.id
+  );
+}
+
 /**
  * A lost connection doesn't tell whether the server has the message. It answers each message id
  * once, so the same message has to go out with the same id.
@@ -49,11 +63,7 @@ export function isSameMessage(
   failed: OutgoingMessage & { accepted: boolean },
   next: Pick<OutgoingMessage, 'text' | 'attachments' | 'discussion'>,
 ): boolean {
-  return (
-    !failed.accepted &&
-    failed.text === next.text &&
-    hasSameAttachments(failed.attachments, next.attachments) &&
-    Boolean(failed.discussion) === Boolean(next.discussion) &&
-    failed.discussion?.session === next.discussion?.session
-  );
+  if (failed.accepted) return false;
+  if (failed.discussion || next.discussion) return isSameDiscussion(failed, next);
+  return failed.text === next.text && hasSameAttachments(failed.attachments, next.attachments);
 }

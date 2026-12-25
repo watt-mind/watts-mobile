@@ -18,6 +18,8 @@ export type WorkoutListItemApi = {
   trimp?: number | null;
   /** The planned workout it completed; older servers leave it out of lists. */
   plannedWorkoutId?: string | null;
+  /** The athlete unlinked it from its planned workout; older servers leave it out. */
+  plannedMatchDisabled?: boolean | null;
   aiAnalysisStatus?: WorkoutAnalysisStatus | null;
   streams?: { id?: string } | null;
   source?: string | null;
@@ -83,6 +85,8 @@ export type WorkoutSummaryApi = WorkoutListItemApi & {
   exercises?: WorkoutExerciseApi[] | null;
   aiAnalysis?: string | null;
   aiAnalysisJson?: unknown;
+  /** The workout changed since its last successful analysis; older servers leave it out. */
+  analysisOutdated?: boolean | null;
   updatedAt?: string | Date | null;
   aiAnalyzedAt?: string | Date | null;
   overallScore?: number | null;
@@ -143,6 +147,8 @@ export type ActivityListItem = {
   hrLoad?: number | null;
   trimp?: number | null;
   plannedWorkoutId?: string | null;
+  /** No planned workout may be guessed for it. */
+  plannedMatchDisabled?: boolean;
   status: ActivityRowStatus;
   summaryPolyline?: string | null;
 };

@@ -772,6 +772,79 @@ describe('what was not sent in a chat', () => {
     expect(chat.current.failedDiscussion).toEqual({ prompt: 'Discuss', session: null });
     expect(chat.current.sendError).toBeTruthy();
   });
+
+  describe('of a discussion', () => {
+    const ride = (metricsLine: string) => ({
+      kind: 'planned' as const,
+      id: 'h',
+      title: 'Hill ride',
+      metricsLine,
+    });
+    const failToStart = async () => {
+      api.createChatRoom.mockRejectedValueOnce(new Error('offline'));
+      const chat = await openChat();
+      act(() => chat.current.setInput('My draft'));
+      await act(async () => void chat.current.startDiscussion('Discuss', ride('45 min')));
+      await pass(100);
+      expect(chat.current.failedDiscussion).not.toBeNull();
+      return chat;
+    };
+
+    it('is gone from the chat it failed in once it went out from there', async () => {
+      const chat = await failToStart();
+      const { prompt, session } = chat.current.failedDiscussion!;
+      await act(async () => {
+        void chat.current.startDiscussion(prompt, session);
+        void chat.current.startDiscussion(prompt, session);
+      });
+      await pass(100);
+      expect(chat.current.roomId).toBe('new');
+      expect(sentBodies()).toHaveLength(1);
+      expect(api.createChatRoom).toHaveBeenCalledTimes(2);
+
+      await act(async () => void chat.current.selectRoom('a'));
+      await pass(100);
+      expect(chat.current.failedDiscussion).toBeNull();
+      expect(chat.current.sendError).toBeNull();
+      expect(chat.current.input).toBe('My draft');
+    });
+
+    it('is gone too when it was started from another chat or screen', async () => {
+      const chat = await failToStart();
+      await act(async () => void chat.current.selectRoom('b'));
+      await pass(100);
+      await act(async () => void chat.current.startDiscussion('Discuss', ride('50 min')));
+      await pass(100);
+      expect(sentBodies()[0]!.roomId).toBe('b');
+      await act(async () => void chat.current.selectRoom('a'));
+      await pass(100);
+      expect(chat.current.failedDiscussion).toBeNull();
+      expect(chat.current.sendError).toBeNull();
+    });
+
+    it('waits in the new chat alone when it fails again there', async () => {
+      const chat = await failToStart();
+      const { prompt, session } = chat.current.failedDiscussion!;
+      post.mockRejectedValueOnce(new TypeError('Network request failed'));
+      await act(async () => void chat.current.startDiscussion(prompt, session));
+      await pass(100);
+      expect(chat.current.roomId).toBe('new');
+      expect(chat.current.failedDiscussion).toEqual({ prompt, session });
+      await act(async () => void chat.current.selectRoom('a'));
+      await pass(100);
+      expect(chat.current.failedDiscussion).toBeNull();
+      await act(async () => void chat.current.selectRoom('new'));
+      await pass(100);
+      expect(chat.current.failedDiscussion).toEqual({ prompt, session });
+
+      await act(async () => void chat.current.startDiscussion(prompt, session));
+      await pass(100);
+      expect(chat.current.failedDiscussion).toBeNull();
+      const [first, second] = sentBodies();
+      expect(second!.roomId).toBe('new');
+      expect(second!.messages.at(-1)!.id).toBe(first!.messages.at(-1)!.id);
+    });
+  });
 });
 
 describe('a failed message and what the athlete wrote since', () => {

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { buildComplianceIndex } from '@/src/features/activity/compliance';
+import { mapWorkoutListItem } from '@/src/features/activity/mapActivity';
 import type { ActivityListItem, PlannedListItem } from '@/src/features/activity/types';
 import { TZ_NEW_YORK, withTimeZone } from '@/src/test/timezone';
 
@@ -97,6 +98,16 @@ describe('buildComplianceIndex', () => {
     );
     expect(index.forActivity.get('a1')).toBe(mark);
     expect(index.forPlanned.get('p1')).toBe(mark);
+  });
+
+  it('guesses no session for a recording that the athlete unlinked', () => {
+    const ride = { id: 'a1', date: '2026-07-18T10:00:00.000Z', type: 'Ride', durationSec: 3600 };
+    const session = plan({ id: 'p1', date: '2026-07-18' });
+    const marks = (plannedMatchDisabled?: boolean) =>
+      buildComplianceIndex([mapWorkoutListItem({ ...ride, plannedMatchDisabled })], [session], now);
+    expect(marks(true).forActivity.has('a1')).toBe(false);
+    expect(marks(true).forPlanned.get('p1')).toBe('missed');
+    expect(marks().forActivity.get('a1')).toBe('done');
   });
 
   it('marks past unpaired planned as missed', () => {
