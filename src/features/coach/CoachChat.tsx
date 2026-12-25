@@ -341,10 +341,10 @@ function AttachSheet({
       <Pressable accessible={false} className="flex-1 justify-end bg-black/50" onPress={onClose}>
         <Pressable
           accessible={false}
-          className="rounded-t-3xl border-t border-border-strong bg-card px-5 pb-10 pt-4"
+          className="rounded-t-3xl border-t border-border-strong bg-card"
           onPress={(event) => event.stopPropagation()}
         >
-          <SheetBody>
+          <SheetBody className="px-5 pb-10 pt-4">
             <View className="mb-4 items-center">
               <View className="h-1 w-10 rounded-full bg-border-strong" />
             </View>

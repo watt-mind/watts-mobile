@@ -66,8 +66,8 @@ export function HydrationQuickAddSheet({
   return (
     <Modal visible={visible} animationType="slide" transparent onRequestClose={onClose}>
       <Pressable accessible={false} className="flex-1 justify-end bg-black/60" onPress={onClose}>
-        <Pressable accessible={false} className="rounded-t-3xl bg-surface px-6 pb-10 pt-4">
-          <SheetBody>
+        <Pressable accessible={false} className="rounded-t-3xl bg-surface">
+          <SheetBody className="px-6 pb-10 pt-4">
             <View className="mb-4 h-1 w-10 self-center rounded-full bg-border-strong" />
 
             <View className="mb-2 flex-row items-center justify-between">
