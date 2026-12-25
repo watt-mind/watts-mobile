@@ -1,7 +1,8 @@
 import { Text, View } from 'react-native';
 
 import type { ZoneBar } from '../chartTypes';
-import { Colors, zoneColor } from '@/src/theme/colors';
+import { zoneColor, type ThemeColors } from '@/src/theme/colors';
+import { useThemeColors } from '@/src/theme/useThemeColors';
 import { t } from '@/src/i18n';
 
 type BarItem = {
@@ -10,16 +11,16 @@ type BarItem = {
   detail?: string;
   valueLabel: string;
   fraction: number;
-  /** Per-bar fill; falls back to chart `accent` when omitted. */
+  /** Per-bar fill; the first chart colour when omitted. */
   color?: string;
 };
 
 type Props = {
   items: BarItem[];
-  accent?: string;
 };
 
-export function BarSeriesChart({ items, accent = Colors.chartGreen }: Props) {
+export function BarSeriesChart({ items }: Props) {
+  const theme = useThemeColors();
   if (items.length === 0) return null;
 
   return (
@@ -38,7 +39,7 @@ export function BarSeriesChart({ items, accent = Colors.chartGreen }: Props) {
               className="h-2 rounded-full"
               style={{
                 width: `${Math.max(Math.round(item.fraction * 100), item.fraction > 0 ? 2 : 0)}%`,
-                backgroundColor: item.color ?? accent,
+                backgroundColor: item.color ?? theme.chartGreen,
               }}
             />
           </View>
@@ -48,7 +49,7 @@ export function BarSeriesChart({ items, accent = Colors.chartGreen }: Props) {
   );
 }
 
-export function zoneBarsToItems(bars: ZoneBar[]): BarItem[] {
+export function zoneBarsToItems(bars: ZoneBar[], theme: ThemeColors): BarItem[] {
   return bars.map((b, index) => ({
     key: b.key,
     label: b.label,
@@ -57,7 +58,7 @@ export function zoneBarsToItems(bars: ZoneBar[]): BarItem[] {
       minutes: b.minutes < 10 ? b.minutes.toFixed(1) : Math.round(b.minutes),
     }),
     fraction: b.fraction,
-    color: zoneColor(index),
+    color: zoneColor(theme, index),
   }));
 }
 

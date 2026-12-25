@@ -129,7 +129,7 @@ export function PortionCalculatorModal({
               </Text>
               <View className="flex-row items-center gap-3">
                 <TextInput
-                  className="flex-1 rounded-lg border border-border-strong bg-surface px-4 py-2.5 text-xl font-bold text-text-primary"
+                  className="flex-1 rounded-lg border border-border-control bg-surface px-4 py-2.5 text-xl font-bold text-text-primary"
                   keyboardType="numeric"
                   value={gramsInput}
                   onChangeText={setGramsInput}

@@ -121,7 +121,7 @@ export function SleepDurationInput({
             </Pressable>
             <TextInput
               accessibilityLabel={t('Sleep hours')}
-              className="min-h-11 flex-1 rounded-xl border border-border-strong bg-surface px-4 py-2 text-center text-base font-semibold text-text-primary"
+              className="min-h-11 flex-1 rounded-xl border border-border-control bg-surface px-4 py-2 text-center text-base font-semibold text-text-primary"
               placeholderTextColor={theme.textMuted}
               placeholder="7.5"
               value={value}

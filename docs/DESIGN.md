@@ -11,25 +11,28 @@ UI conventions for this app. Brand tokens originate in coach-wattz `BRANDING.md`
 
 ## Tokens
 
-Source of truth: [`src/theme/colors.ts`](../src/theme/colors.ts) (JS access) and [`tailwind.config.js`](../tailwind.config.js) (className access). Keep them in sync.
+The palette is the web app's. To change a colour:
 
-The palette is the web app's (coach `app/assets/css/main.css` and `app/utils/chart-colors.ts`). When a value changes there, change it in `src/theme/colors.ts`, `tailwind.config.js` and `global.css`; `brandContrast.test.ts` fails if the three differ.
+1. Change it in `shared/colors/tokens.json` in the web repo (coach) and copy the file to [`src/theme/tokens.json`](../src/theme/tokens.json).
+2. Run `pnpm colors`. It writes [`global.css`](../global.css) from [`src/theme/colors.ts`](../src/theme/colors.ts), which gives the values their names in this app.
+3. Run the tests. They check contrast, and name the files that have to repeat a colour because they cannot import the theme: `app.json`, `app/+html.tsx` and the iOS widget.
 
-### Neutrals, one value per theme
+In code, use the Tailwind class or `useThemeColors()`. There is no palette without a theme: a function outside React takes the theme, or returns the name of a colour (`SeriesColor`) that the chart looks up.
+
+### Neutrals
 
 | Semantic token | Dark | Light | Tailwind |
-|----------------|------|-------|----------|
-| surface (the page) | `#0b1210` | `#e7efea` | `bg-surface` |
-| card | `#141e1a` | `#ffffff` | `bg-card` |
-| border | `#2a3932` | `#cdd5cf` | `border-border` |
-| border-strong | `#41554b` | `#aab5ad` | `border-border-strong` (inputs, buttons) |
-| text-primary | `#f4f9f6` | `#09090b` | `text-text-primary` |
-| text-body | `#dce6e0` | `#27272a` | `text-text-body` |
-| text-muted | `#a9bab1` | `#52525b` | `text-text-muted` |
-| tint-error | `#3a1513` | `#fdeceb` | `bg-tint-error` |
-| tint-success | `#12301f` | `#e0f3e8` | `bg-tint-success` |
-
-Wired via CSS variables in `global.css` (`:root` light + `prefers-color-scheme: dark`) mapped in `tailwind.config.js` with `<alpha-value>` slots. JS access: `useThemeColors()` / `Themes.dark|light` in `src/theme/colors.ts`.
+|---|---|---|---|
+| surface (the page) | `#131715` | `#f1f3ee` | `bg-surface` |
+| card | `#1b201e` | `#ffffff` | `bg-card` |
+| border | `#2e3632` | `#dadfd8` | `border-border` |
+| border-strong | `#465049` | `#b4bdb5` | `border-border-strong` (buttons, chips) |
+| border-control | `#6d7872` | `#828b85` | `border-border-control` (text fields) |
+| text-primary | `#e8ece9` | `#1f2923` | `text-text-primary` |
+| text-body | `#d0d6d2` | `#333d37` | `text-text-body` |
+| text-muted | `#a9b2ac` | `#535d57` | `text-text-muted` |
+| tint-error | `#2f2c2a` | `#f6ebec` | `bg-tint-error` |
+| tint-success | `#23302a` | `#e9f0ed` | `bg-tint-success` |
 
 **Cards** are opaque (`bg-card`, no `/80`): the page is tinted, so a see-through card looks dirty. Both themes use a hairline `border-border` and no shadow.
 
@@ -37,46 +40,46 @@ Wired via CSS variables in `global.css` (`:root` light + `prefers-color-scheme: 
 
 | Token | Value | Tailwind | Use |
 |-------|-------|----------|-----|
-| brand action | `#006b39` in both themes | `bg-brand-action` | Fill of buttons and selected controls |
+| brand action | `#206a4a` in both themes | `bg-brand-action` | Fill of buttons and selected controls |
 | on brand | `#ffffff` in both themes | `text-on-brand`, `theme.onBrand` | Text and icons on `bg-brand-action`, and on any other full-strength fill |
-| brand | dark `#4fcf94`, light `#006b39` | `bg-brand`, `border-brand`, `text-brand` | Dots, underlines, selected outlines, tints (`bg-brand/10`), links |
-| chart green | `#0a9150` | `Colors.chartGreen` | First series of a chart |
+| brand | dark `#6cbd96`, light `#206a4a` | `bg-brand`, `border-brand`, `text-brand` | Dots, underlines, selected outlines, tints (`bg-brand/10`), links |
 
 ### Accents: fill and foreground
 
-- **As a fill** (`bg-*`, `border-*`, chart shapes) an accent has one value for both themes.
-- **As a foreground** (text, icon `tintColor`, spinners, chart strokes) it takes a darker shade on light and a lighter one on dark, so that it reaches 4.5:1 on the page and on cards.
+- **As a fill** (`bg-*`, `border-*`, chart shapes) an accent has the web's chart colour of the theme.
+- **As a foreground** (text, icon `tintColor`, spinners) it takes a darker shade on light and a lighter one on dark, so that it reaches 4.5:1 on the page and on cards.
+- **Amber** is too pale for a thin line on a white card. Such a line uses `lineAmber`.
 
-| Accent | Fill | Foreground dark | Foreground light | Use |
-|---|---|---|---|---|
-| recovery | `#1f6feb` | `#60a5fa` | `#1d4ed8` | Rest and recovery |
-| modify | `#f2a20c` | `#fbbf24` | `#9e3f00` | Changed sessions, warnings |
-| danger | `#e0362c` | `#f87171` | `#b91c1c` | Errors, destructive actions |
-| success | `#0a9150` | `#4fcf94` | `#006b39` | Confirmations |
-| hydration | `#0c9db0` | `#22d3ee` | `#0e6e80` | Fluids |
-| macro calories | `#f0641e` | `#fb923c` | `#b03a08` | Nutrition |
-| macro carbs | `#f2a20c` | `#fbbf24` | `#855000` | Nutrition |
-| macro protein | `#1f6feb` | `#60a5fa` | `#1d4ed8` | Nutrition |
-| macro fat | `#7c4ddb` | `#a98bff` | `#6032c4` | Nutrition |
+| Accent | Fill dark | Fill light | Foreground dark | Foreground light | Use |
+|---|---|---|---|---|---|
+| recovery | `#7aabee` | `#4c84d4` | `#8eb1e5` | `#33609f` | Rest and recovery |
+| modify | `#e8c367` | `#e3b34c` | `#dcb163` | `#8a4812` | Changed sessions, warnings |
+| danger | `#cf5560` | `#b03b4a` | `#e79a9a` | `#a5363d` | Errors, destructive actions |
+| success | `#58a883` | `#2e815d` | `#6cbd96` | `#206a4a` | Confirmations |
+| hydration | `#55b3c2` | `#2f8794` | `#6dbdb8` | `#2b7373` | Fluids |
+| macro calories | `#e68a45` | `#d8703a` | `#e69a68` | `#a54d1b` | Nutrition |
+| macro carbs | `#e8c367` | `#e3b34c` | `#dcb163` | `#8a4812` | Nutrition |
+| macro protein | `#7aabee` | `#4c84d4` | `#8eb1e5` | `#33609f` | Nutrition |
+| macro fat | `#9c8ae6` | `#7861bf` | `#b3a3e6` | `#7158b0` | Nutrition |
 
 Tailwind: `bg-modify` is the fill, `text-modify` the foreground. JS: `theme.modify` and `theme.modifyOnSurface`.
 
 **Rules:**
 
-1. Never read a foreground off the static `Colors` export. It is the dark map, so it fails in light mode. Use `useThemeColors().<accent>OnSurface`, the `text-*` class, or `<Spinner />`.
+1. Never use a fill as text or as an icon colour. Use `useThemeColors().<accent>OnSurface`, the `text-*` class, or `<Spinner />`.
 2. Don't use Tailwind's own palette (`text-red-400`, `bg-emerald-500`). It ignores the theme.
 
-`src/theme/__tests__/brandContrast.test.ts` asserts the contrast of every foreground, of tinted chips and cards, of labels on fills and of the sport tiles, and that the three token files agree.
+`src/theme/__tests__/brandContrast.test.ts` asserts the contrast of every foreground, of tinted chips and cards, of labels on fills and of the sport tiles, and that the files with colours agree.
 
 ### Zone ramp (Z1→Z7)
 
-Shared by activity zone bars, planned zone rows, and the structure-profile silhouette. Access via `Colors.zones` / `zoneColor(index)` (0-based, clamps to last) or Tailwind `bg-zone-1` … `bg-zone-7`. Unknown intensity uses `Colors.zoneNeutral` / `bg-zone-neutral`.
+Shared by activity zone bars, planned zone rows, and the structure-profile silhouette. Access via `zoneColor(theme, index)` (0-based, clamps to last) or Tailwind `bg-zone-1` … `bg-zone-7`. Unknown intensity uses `theme.zoneNeutral` / `bg-zone-neutral`.
 
-Z1 green `#0a9150`, Z2 blue `#1f6feb`, Z3 amber `#f2a20c`, Z4 orange `#f0641e`, Z5 red `#e0362c`, Z6 purple `#7c4ddb`, Z7 pink `#d63a8a`, unknown `#8b938e`.
+Z1 green, Z2 blue, Z3 amber, Z4 orange, Z5 red, Z6 purple, Z7 pink, unknown gray. The values are `data` in `tokens.json`, one set per theme.
 
 ### Plan block accents
 
-Season timeline phase colours. Access via `Colors.planBlocks` / `blockTypeColor(type)`, never a parallel hex map in feature code: PREP gray, BASE blue, BUILD amber, PEAK red, RACE purple, TRANSITION green.
+Season timeline phase colours. Access via `blockTypeColor(theme, type)`, never a parallel hex map in feature code: PREP gray, BASE blue, BUILD amber, PEAK red, RACE purple, TRANSITION green.
 
 ## Icons
 
@@ -101,7 +104,7 @@ Comments are not scanned, since docs legitimately quote hex while explaining a t
 
 | File | Literals | Why |
 |---|---|---|
-| `app/+html.tsx` | `#e7efea` `#0b1210` | Static `<head>` CSS for the web build, emitted as a string before React mounts — no theme context exists, and it drives `prefers-color-scheme` itself. |
+| `app/+html.tsx` | `#f1f3ee` `#131715` | Static `<head>` CSS for the web build, emitted as a string before React mounts — no theme context exists, and it drives `prefers-color-scheme` itself. |
 | `app/(app)/invite.tsx` | `#000000` `#ffffff` | QR modules must stay pure black on pure white to hold the contrast scanners require. |
 | `src/features/nutrition/BarcodeScannerModal.tsx` | `#ffffff` | Chrome over the live camera viewfinder — no theme surface behind the preview. |
 

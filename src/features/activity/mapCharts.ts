@@ -1,4 +1,4 @@
-import { Colors } from '@/src/theme/colors';
+import type { SeriesColor } from '@/src/theme/colors';
 
 import type {
   ActivityStreamCharts,
@@ -29,7 +29,7 @@ function mapSeries(
   key: 'watts' | 'heartrate',
   label: string,
   unit: string,
-  color: string,
+  color: SeriesColor,
   time: number[] | null | undefined,
   values: number[] | null | undefined,
 ): StreamSeries | null {
@@ -118,13 +118,13 @@ export function mapZoneBars(
 
 export function mapActivityStreamCharts(raw: WorkoutStreamsApi): ActivityStreamCharts | null {
   const series: StreamSeries[] = [];
-  const power = mapSeries('watts', t('Power'), 'W', Colors.chartGreen, raw.time, raw.watts ?? null);
+  const power = mapSeries('watts', t('Power'), 'W', 'chartGreen', raw.time, raw.watts ?? null);
   if (power) series.push(power);
   const hr = mapSeries(
     'heartrate',
     t('Heart rate'),
     t('bpm'),
-    Colors.recovery,
+    'recovery',
     raw.time,
     raw.heartrate ?? null,
   );

@@ -8,7 +8,7 @@ import { AuthFlowError } from '@/src/auth/authErrors';
 import { getAuthSessionGeneration } from '@/src/auth/authSessionGeneration';
 import { COMPANION_SCOPES } from '@/src/auth/scopes';
 import { saveTokens, type StoredTokens } from '@/src/auth/tokenStorage';
-import { Colors } from '@/src/theme/colors';
+import { Themes } from '@/src/theme/colors';
 
 WebBrowser.maybeCompleteAuthSession();
 
@@ -93,8 +93,8 @@ export async function authorizeWithPkce(instanceBaseUrl: string): Promise<NewTok
       {
         preferEphemeralSession: false,
         showInRecents: true,
-        toolbarColor: Colors.background,
-        secondaryToolbarColor: Colors.background,
+        toolbarColor: Themes.dark.surface,
+        secondaryToolbarColor: Themes.dark.surface,
         showTitle: false,
         enableDefaultShareMenuItem: false,
       },

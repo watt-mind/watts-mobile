@@ -5,7 +5,9 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { AppIcon, type IconName } from '@/src/components/AppIcon';
 import { Button } from '@/src/components/Button';
 import { PAGE_SHEET_EDGES } from '@/src/lib/pageSheetEdges';
-import { NutritionAccentClasses, NutritionAccents } from '@/src/theme/nutritionAccents';
+import type { ThemeColors } from '@/src/theme/colors';
+import { NutritionAccentClasses } from '@/src/theme/nutritionAccents';
+import { useThemeColors } from '@/src/theme/useThemeColors';
 
 import { buildMacroExplainModel } from './macroExplain';
 import { goalProgressPct } from './mapNutrition';
@@ -13,24 +15,27 @@ import type { MacroExplainLabel, NutritionDayTotals } from './types';
 import { useNutritionSettingsQuery } from './useNutritionSettings';
 import { t, tTerm } from '@/src/i18n';
 
-const ACCENT: Record<MacroExplainLabel, { color: string; barClass: string; icon: IconName }> = {
+const ACCENT: Record<
+  MacroExplainLabel,
+  { color: keyof ThemeColors & `macro${string}OnSurface`; barClass: string; icon: IconName }
+> = {
   Calories: {
-    color: NutritionAccents.calories,
+    color: 'macroCaloriesOnSurface',
     barClass: NutritionAccentClasses.calories.bg,
     icon: 'fire',
   },
   Carbs: {
-    color: NutritionAccents.carbs,
+    color: 'macroCarbsOnSurface',
     barClass: NutritionAccentClasses.carbs.bg,
     icon: 'grains',
   },
   Protein: {
-    color: NutritionAccents.protein,
+    color: 'macroProteinOnSurface',
     barClass: NutritionAccentClasses.protein.bg,
     icon: 'barbell',
   },
   Fat: {
-    color: NutritionAccents.fat,
+    color: 'macroFatOnSurface',
     barClass: NutritionAccentClasses.fat.bg,
     icon: 'drop-half',
   },
@@ -49,6 +54,7 @@ export function NutritionMacroExplainSheet({
   weightKg?: number | null;
   onClose: () => void;
 }) {
+  const theme = useThemeColors();
   const { data: settings } = useNutritionSettingsQuery({ enabled: visible && !!label && !!day });
 
   if (!label || !day) return null;
@@ -85,12 +91,12 @@ export function NutritionMacroExplainSheet({
         <ScrollView className="flex-1" contentContainerClassName="px-6 pb-8 pt-5">
           <View className="flex-row items-center justify-between">
             <View className="min-w-0 flex-1 flex-row items-center gap-2 pr-3">
-              <AppIcon name={accent.icon} size={22} tintColor={accent.color} />
+              <AppIcon name={accent.icon} size={22} tintColor={theme[accent.color]} />
               <Text accessibilityRole="header" className="text-lg font-semibold text-text-primary">
                 {t('{label} analysis', { label: tTerm(label) })}
               </Text>
             </View>
-            <Text className="text-2xl font-semibold" style={{ color: accent.color }}>
+            <Text className="text-2xl font-semibold" style={{ color: theme[accent.color] }}>
               {Math.round(model.actual)}
               {model.unit}
             </Text>

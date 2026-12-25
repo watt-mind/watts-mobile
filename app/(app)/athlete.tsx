@@ -373,7 +373,7 @@ function Field({
       <Text className="text-xs uppercase tracking-wide text-text-muted">{label}</Text>
       <TextInput
         accessibilityLabel={label}
-        className="mt-2 rounded-xl border border-border-strong bg-card px-4 py-3 text-base text-text-primary"
+        className="mt-2 rounded-xl border border-border-control bg-card px-4 py-3 text-base text-text-primary"
         value={value}
         onChangeText={onChangeText}
         keyboardType={keyboardType}

@@ -1155,7 +1155,7 @@ export function PlanGeneratorPanel({
               {t('Anything else? (optional)')}
             </Text>
             <TextInput
-              className="min-h-[72px] rounded-xl border border-border-strong bg-card px-3 py-2 text-text-primary"
+              className="min-h-[72px] rounded-xl border border-border-control bg-card px-3 py-2 text-text-primary"
               multiline
               value={customInstructions}
               onChangeText={setCustomInstructions}
@@ -1189,7 +1189,7 @@ export function PlanGeneratorPanel({
             <View className="gap-2">
               <Text className="text-sm font-semibold text-text-primary">{t('Season phases')}</Text>
               {phases.map((p) => {
-                const accent = blockTypeColor(p.type);
+                const accent = blockTypeColor(theme, p.type);
                 return (
                   <View
                     key={p.id}

@@ -85,7 +85,7 @@ export default function NewEventScreen() {
             <TextInput
               accessibilityLabel={t('Title')}
               testID="event-create-title"
-              className="mt-2 rounded-xl border border-border-strong bg-card px-4 py-3 text-base text-text-primary"
+              className="mt-2 rounded-xl border border-border-control bg-card px-4 py-3 text-base text-text-primary"
               placeholder={t('e.g. Autumn gran fondo')}
               placeholderTextColor={theme.textMuted}
               value={title}
@@ -169,7 +169,7 @@ export default function NewEventScreen() {
             <TextInput
               accessibilityLabel={t('Location (optional)')}
               testID="event-create-location"
-              className="mt-2 rounded-xl border border-border-strong bg-card px-4 py-3 text-base text-text-primary"
+              className="mt-2 rounded-xl border border-border-control bg-card px-4 py-3 text-base text-text-primary"
               placeholder={t('City or venue')}
               placeholderTextColor={theme.textMuted}
               value={location}
@@ -182,7 +182,7 @@ export default function NewEventScreen() {
             <TextInput
               accessibilityLabel={t('Start time (optional)')}
               testID="event-create-start-time"
-              className="mt-2 rounded-xl border border-border-strong bg-card px-4 py-3 text-base text-text-primary"
+              className="mt-2 rounded-xl border border-border-control bg-card px-4 py-3 text-base text-text-primary"
               placeholder="09:00"
               placeholderTextColor={theme.textMuted}
               value={startTime}
@@ -196,7 +196,7 @@ export default function NewEventScreen() {
             <TextInput
               accessibilityLabel={t('Notes (optional)')}
               testID="event-create-notes"
-              className="mt-2 min-h-[88px] rounded-xl border border-border-strong bg-card px-4 py-3 text-base text-text-primary"
+              className="mt-2 min-h-[88px] rounded-xl border border-border-control bg-card px-4 py-3 text-base text-text-primary"
               placeholder={t('Course notes, travel, etc.')}
               placeholderTextColor={theme.textMuted}
               value={description}

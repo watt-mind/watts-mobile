@@ -13,9 +13,9 @@ export type TodaySessionWidgetProps = {
 const TodaySessionWidget = (props: TodaySessionWidgetProps, env: WidgetEnvironment) => {
   'widget';
   const dark = env.colorScheme !== 'light';
-  const muted = dark ? '#a9bab1' : '#52525b';
-  const primary = dark ? '#f4f9f6' : '#09090b';
-  const brand = dark ? '#4fcf94' : '#006b39';
+  const muted = dark ? '#a9b2ac' : '#535d57';
+  const primary = dark ? '#e8ece9' : '#1f2923';
+  const brand = dark ? '#6cbd96' : '#206a4a';
 
   return (
     <VStack modifiers={[padding({ all: 12 })]}>

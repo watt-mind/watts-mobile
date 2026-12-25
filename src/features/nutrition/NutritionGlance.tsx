@@ -9,7 +9,6 @@ import { Skeleton } from '@/src/components/Skeleton';
 import { isNutritionTrackingEnabled } from '@/src/features/profile/mapProfile';
 import { useAthleteProfileQuery } from '@/src/features/profile/useProfile';
 import { hapticLight } from '@/src/lib/haptics';
-import { NutritionAccents } from '@/src/theme/nutritionAccents';
 import { useThemeColors } from '@/src/theme/useThemeColors';
 
 import { NutritionMacroExplainSheet } from './NutritionMacroExplainSheet';
@@ -219,7 +218,7 @@ export function NutritionGlance() {
                   label="Carbs"
                   value={today.carbs}
                   goal={today.carbsGoal}
-                  color={NutritionAccents.carbs}
+                  color={theme.macroCarbs}
                   onPress={
                     canExplainMetric(today, 'Carbs') ? () => openExplain('Carbs') : undefined
                   }
@@ -228,7 +227,7 @@ export function NutritionGlance() {
                   label="Protein"
                   value={today.protein}
                   goal={today.proteinGoal}
-                  color={NutritionAccents.protein}
+                  color={theme.macroProtein}
                   onPress={
                     canExplainMetric(today, 'Protein') ? () => openExplain('Protein') : undefined
                   }
@@ -237,14 +236,14 @@ export function NutritionGlance() {
                   label="Fat"
                   value={today.fat}
                   goal={today.fatGoal}
-                  color={NutritionAccents.fat}
+                  color={theme.macroFat}
                   onPress={canExplainMetric(today, 'Fat') ? () => openExplain('Fat') : undefined}
                 />
               </View>
 
               {/* Hydration Row */}
               <View className="mt-3.5 flex-row items-center gap-2">
-                <AppIcon name="drop" size={13} tintColor={NutritionAccents.hydration} />
+                <AppIcon name="drop" size={13} tintColor={theme.hydrationOnSurface} />
                 <Text className="text-sm font-semibold text-text-primary">
                   {formatFluid(today.waterMl)}
                   <Text className="text-sm font-normal text-text-muted">
@@ -254,7 +253,7 @@ export function NutritionGlance() {
                 <View className="flex-1">
                   <GoalBar
                     pct={goalProgressPct(today.waterMl, today.fluidGoalMl)}
-                    color={NutritionAccents.hydration}
+                    color={theme.hydration}
                   />
                 </View>
               </View>
@@ -277,7 +276,7 @@ export function NutritionGlance() {
                   >
                     <Text
                       className="text-xs font-semibold"
-                      style={{ color: NutritionAccents.hydration }}
+                      style={{ color: theme.hydrationOnSurface }}
                     >
                       +{formatFluid(ml)}
                     </Text>

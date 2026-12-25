@@ -44,7 +44,7 @@ const allowlist = new Map([
   [
     'app/+html.tsx',
     {
-      literals: ['#e7efea', '#0b1210'],
+      literals: ['#f1f3ee', '#131715'],
       reason:
         'Static <head> CSS for the web build. Emitted as a string before React ' +
         'mounts, so no theme context exists; the two `surface` colours are repeated.',

@@ -49,7 +49,7 @@ function Field({
       <TextInput
         testID={testID}
         accessibilityLabel={label}
-        className="rounded-xl border border-border-strong bg-card px-3 py-2.5 text-base text-text-primary"
+        className="rounded-xl border border-border-control bg-card px-3 py-2.5 text-base text-text-primary"
         placeholderTextColor={theme.textMuted}
         placeholder={placeholder}
         value={value}

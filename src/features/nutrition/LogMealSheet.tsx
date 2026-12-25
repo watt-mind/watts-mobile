@@ -258,7 +258,7 @@ function MacroFields({
         <View className="flex-1">
           <Text className="mb-1 text-xs text-text-muted">{t('Calories (kcal)')}</Text>
           <TextInput
-            className="rounded-xl border border-border-strong bg-surface px-3 py-2.5 text-base text-text-primary"
+            className="rounded-xl border border-border-control bg-surface px-3 py-2.5 text-base text-text-primary"
             placeholderTextColor={themeMuted}
             placeholder="kcal"
             value={form.calories}
@@ -270,7 +270,7 @@ function MacroFields({
         <View className="flex-1">
           <Text className="mb-1 text-xs text-text-muted">{t('Protein (g)')}</Text>
           <TextInput
-            className="rounded-xl border border-border-strong bg-surface px-3 py-2.5 text-base text-text-primary"
+            className="rounded-xl border border-border-control bg-surface px-3 py-2.5 text-base text-text-primary"
             placeholderTextColor={themeMuted}
             placeholder="g"
             value={form.protein}
@@ -285,7 +285,7 @@ function MacroFields({
         <View className="flex-1">
           <Text className="mb-1 text-xs text-text-muted">{t('Carbs (g)')}</Text>
           <TextInput
-            className="rounded-xl border border-border-strong bg-surface px-3 py-2.5 text-base text-text-primary"
+            className="rounded-xl border border-border-control bg-surface px-3 py-2.5 text-base text-text-primary"
             placeholderTextColor={themeMuted}
             placeholder="g"
             value={form.carbs}
@@ -297,7 +297,7 @@ function MacroFields({
         <View className="flex-1">
           <Text className="mb-1 text-xs text-text-muted">{t('Fat (g)')}</Text>
           <TextInput
-            className="rounded-xl border border-border-strong bg-surface px-3 py-2.5 text-base text-text-primary"
+            className="rounded-xl border border-border-control bg-surface px-3 py-2.5 text-base text-text-primary"
             placeholderTextColor={themeMuted}
             placeholder="g"
             value={form.fat}
@@ -1710,7 +1710,7 @@ export function LogMealSheet({
                       {t('Item / Description')}
                     </Text>
                     <TextInput
-                      className="rounded-xl border border-border-strong bg-card px-4 py-3 text-base text-text-primary"
+                      className="rounded-xl border border-border-control bg-card px-4 py-3 text-base text-text-primary"
                       placeholderTextColor={theme.textMuted}
                       placeholder={t('e.g. Banana, Greek yogurt, or custom meal')}
                       accessibilityLabel={t('Item / Description')}

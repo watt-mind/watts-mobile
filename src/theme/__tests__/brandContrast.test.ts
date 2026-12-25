@@ -1,9 +1,8 @@
 import { readFileSync } from 'node:fs';
-import { createRequire } from 'node:module';
 
 import { describe, expect, it } from 'vitest';
 
-import { Themes } from '../colors';
+import { Themes, type ThemeColors } from '../colors';
 
 /**
  * WCAG 2.1 relative luminance / contrast ratio.
@@ -96,8 +95,23 @@ describe('every accent foreground', () => {
   });
 });
 
+describe('marks and outlines', () => {
+  it.each(['light', 'dark'] as const)('stand out from the page and from cards, %s', (scheme) => {
+    const theme = Themes[scheme];
+    const { zones, card, surface } = theme;
+    const amber = theme.modify;
+    for (const mark of [...zones, theme.zoneNeutral, theme.hydration, theme.lineAmber]) {
+      // Amber areas stay bright: at 3:1 on white the colour is brown. Lines use `lineAmber`.
+      if (scheme === 'light' && mark === amber) continue;
+      expect(contrastRatio(mark, card), mark).toBeGreaterThanOrEqual(AA_LARGE);
+    }
+    expect(contrastRatio(theme.borderControl, card)).toBeGreaterThanOrEqual(AA_LARGE);
+    expect(contrastRatio(theme.borderControl, surface)).toBeGreaterThanOrEqual(AA_LARGE);
+  });
+});
+
 describe('text and icons on a filled color', () => {
-  const { brandAction, onBrand, danger, sports } = Themes.light;
+  const { brandAction, onBrand, sports } = Themes.light;
 
   it('keeps button labels readable, and the fill the same in both themes', () => {
     expect(contrastRatio(onBrand, brandAction)).toBeGreaterThanOrEqual(AA_NORMAL);
@@ -106,7 +120,9 @@ describe('text and icons on a filled color', () => {
   });
 
   it('keeps the icon on the recording button visible', () => {
-    expect(contrastRatio(onBrand, danger)).toBeGreaterThanOrEqual(AA_LARGE);
+    for (const theme of [Themes.light, Themes.dark]) {
+      expect(contrastRatio(onBrand, theme.danger)).toBeGreaterThanOrEqual(AA_LARGE);
+    }
   });
 
   it.each(Object.entries(sports))('keeps the figure on the %s tile visible', (_tone, color) => {
@@ -191,60 +207,61 @@ describe('the guardrail script covers what these tokens protect', () => {
 });
 
 describe('token sources agree', () => {
-  const css = readFileSync('global.css', 'utf8');
-
   /** `macroCarbsOnSurface` → `macro-carbs-on-surface` */
   const kebab = (token: string) => token.replace(/([a-z])([A-Z])/g, '$1-$2').toLowerCase();
+  /** Space-separated, so that Tailwind can add an opacity (`bg-card/80`). */
+  const rgb = (hex: string) => [1, 3, 5].map((at) => parseInt(hex.slice(at, at + 2), 16)).join(' ');
 
-  const NEUTRALS = [
-    'surface',
-    'card',
-    'border',
-    'borderStrong',
-    'textPrimary',
-    'textBody',
-    'textMuted',
-    'tintError',
-    'tintSuccess',
-  ] as const;
-
-  /** `--color-<name>: R G B;` → `#rrggbb`, within one theme block. */
-  function cssVar(block: string, token: string): string {
-    const scope = css.split(block)[1] ?? '';
-    const m = new RegExp(`--color-${kebab(token)}:\\s*(\\d+)\\s+(\\d+)\\s+(\\d+)`).exec(scope);
-    if (!m) throw new Error(`no --color-${kebab(token)} after "${block}"`);
-    return '#' + [m[1], m[2], m[3]].map((v) => Number(v).toString(16).padStart(2, '0')).join('');
+  function variables(theme: ThemeColors, indent: string): string {
+    const { zones, zoneNeutral, planBlocks: _blocks, sports: _sports, ...rest } = theme;
+    const values = Object.entries(rest).map(([token, hex]) => [kebab(token), hex] as const);
+    zones.forEach((hex, index) => values.push([`zone-${index + 1}`, hex]));
+    values.push(['zone-neutral', zoneNeutral]);
+    return values
+      .map(([name, hex]) => `${indent}--color-${name}: ${rgb(hex)}; /* ${hex} */`)
+      .join('\n');
   }
 
-  it.each([...NEUTRALS, ...FOREGROUND_TOKENS])('keeps global.css in sync for %s', (token) => {
-    expect(cssVar(':root {', token)).toBe(Themes.light[token]);
-    expect(cssVar('prefers-color-scheme: dark', token)).toBe(Themes.dark[token]);
+  it('global.css has the colours of colors.ts (write it with `pnpm colors`)', async () => {
+    const css = `@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Generated from src/theme/colors.ts by \`pnpm colors\`. Change the colours there. */
+:root {
+${variables(Themes.light, '  ')}
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+${variables(Themes.dark, '    ')}
+  }
+}
+`;
+    await expect(css).toMatchFileSnapshot('../../../global.css');
   });
 
-  it('points every tailwind text accent at its variable, not a literal', () => {
-    const textColor = readFileSync('tailwind.config.js', 'utf8').split('textColor:')[1] ?? '';
-    for (const token of FOREGROUND_TOKENS) {
-      expect(textColor).toContain(`var(--color-${kebab(token)})`);
-    }
+  it('tailwind only names variables that global.css has', () => {
+    const css = readFileSync('global.css', 'utf8');
+    const tailwind = readFileSync('tailwind.config.js', 'utf8');
+    const names = [...tailwind.matchAll(/var\((--color-[a-z0-9-]+)\)/g)].map((match) => match[1]);
+    expect(names.length).toBeGreaterThan(30);
+    for (const name of names) expect(css).toContain(`  ${name}: `);
+    expect(tailwind).not.toMatch(/#[0-9a-f]{6}/i);
   });
 
-  it('gives tailwind fills the same values as the TS map', () => {
-    const { theme } = createRequire(import.meta.url)('../../../tailwind.config.js') as {
-      theme: { extend: { colors: Record<string, string & Record<string, string>> } };
-    };
-    const { colors } = theme.extend;
-    const t = Themes.light;
-    expect(colors.brand!.action).toBe(t.brandAction);
-    expect(colors['on-brand']).toBe(t.onBrand);
-    for (const name of ['recovery', 'modify', 'danger', 'success', 'hydration'] as const) {
-      expect(colors[name], name).toBe(t[name]);
+  it('files that cannot import the theme repeat its colours', () => {
+    const { light, dark } = Themes;
+    const html = readFileSync('app/+html.tsx', 'utf8');
+    const app = readFileSync('app.json', 'utf8');
+    const widget = readFileSync('widgets/TodaySessionWidget.tsx', 'utf8');
+    for (const file of [html, app]) {
+      expect(file).toContain(light.surface);
+      expect(file).toContain(dark.surface);
     }
-    expect(colors.macro).toEqual({
-      calories: t.macroCalories,
-      carbs: t.macroCarbs,
-      protein: t.macroProtein,
-      fat: t.macroFat,
-    });
-    expect(Object.values(colors.zone!)).toEqual([...t.zones, t.zoneNeutral]);
+    expect(app).toContain(`"color": "${light.brandAction}"`);
+    for (const token of ['textMuted', 'textPrimary', 'brandOnSurface'] as const) {
+      expect(widget).toContain(`dark ? '${dark[token]}' : '${light[token]}'`);
+    }
   });
 });

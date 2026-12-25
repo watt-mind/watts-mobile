@@ -7,6 +7,7 @@ import { ScrollView, Text, View } from 'react-native';
 import { AnimatedPressable } from '@/src/components/AnimatedPressable';
 import { hapticLight } from '@/src/lib/haptics';
 import { blockTypeColor } from '@/src/theme/colors';
+import { useThemeColors } from '@/src/theme/useThemeColors';
 
 import { formatVolumeHours, humanizeBlockType, timelineBlockLabels } from './formatPlanCopy';
 import type { PlanBlockShell, PlanWeekShell } from './types';
@@ -138,7 +139,7 @@ function PhaseSegment({
   width?: number;
   onPress: () => void;
 }) {
-  const accent = blockTypeColor(block.type);
+  const accent = blockTypeColor(useThemeColors(), block.type);
   const weeks = Math.max(1, block.durationWeeks);
 
   return (

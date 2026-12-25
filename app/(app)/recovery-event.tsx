@@ -463,7 +463,7 @@ export default function RecoveryEventScreen() {
               </View>
               <TextInput
                 accessibilityLabel={t('When did this happen?')}
-                className="mt-3 rounded-xl border border-border-strong bg-card px-4 py-3 text-base text-text-primary"
+                className="mt-3 rounded-xl border border-border-control bg-card px-4 py-3 text-base text-text-primary"
                 placeholderTextColor={theme.textMuted}
                 placeholder="YYYY-MM-DDTHH:mm"
                 value={values.localTimestamp}
@@ -483,7 +483,7 @@ export default function RecoveryEventScreen() {
               </Text>
               <TextInput
                 accessibilityLabel={t('Tell Coach Watts more')}
-                className="rounded-xl border border-border-strong bg-card px-4 py-3 text-base text-text-primary"
+                className="rounded-xl border border-border-control bg-card px-4 py-3 text-base text-text-primary"
                 placeholderTextColor={theme.textMuted}
                 placeholder={t('Symptoms, trigger, what changed…')}
                 value={values.description}

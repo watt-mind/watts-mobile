@@ -390,7 +390,7 @@ export function MeasurementsSection() {
               </Text>
               <TextInput
                 accessibilityLabel={t('Custom Metric Name')}
-                className="rounded-xl border border-border-strong bg-surface px-4 py-3 text-base text-text-primary"
+                className="rounded-xl border border-border-control bg-surface px-4 py-3 text-base text-text-primary"
                 placeholderTextColor={theme.textMuted}
                 placeholder={t('e.g. Left bicep flexed')}
                 value={form.customName}
@@ -445,7 +445,7 @@ export function MeasurementsSection() {
           </Text>
           <TextInput
             accessibilityLabel={t('Value ({unitLabel})', { unitLabel })}
-            className="rounded-xl border border-border-strong bg-surface px-4 py-3 text-base font-semibold text-text-primary"
+            className="rounded-xl border border-border-control bg-surface px-4 py-3 text-base font-semibold text-text-primary"
             placeholderTextColor={theme.textMuted}
             placeholder={
               form.metricKey === 'weight' ? (prefersImperialMass(weightUnits) ? '165' : '75') : '0'
@@ -468,7 +468,7 @@ export function MeasurementsSection() {
           <Text className="mb-1 text-xs font-medium text-text-muted">{t('Notes (optional)')}</Text>
           <TextInput
             accessibilityLabel={t('Notes (optional)')}
-            className="rounded-xl border border-border-strong bg-surface px-4 py-3 text-base text-text-primary"
+            className="rounded-xl border border-border-control bg-surface px-4 py-3 text-base text-text-primary"
             placeholderTextColor={theme.textMuted}
             placeholder={t('Morning, after workout…')}
             value={form.notes}
