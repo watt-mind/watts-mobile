@@ -207,6 +207,7 @@
       "react-native-health-connect",
       "./plugins/withHealthConnectPermissionDelegate",
       "./plugins/withAndroidReleaseSigning",
+      "./plugins/withAndroidGradleMemory",
       "./plugins/withAndroidReleaseManifestPermissionStrip",
       "expo-background-task",
       [
