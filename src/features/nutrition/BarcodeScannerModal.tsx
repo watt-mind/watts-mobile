@@ -77,6 +77,14 @@ function NativeScannerContent({
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   useAnnounce(errorMsg);
   const isHandlingRef = useRef(false);
+  // This content unmounts when the scanner closes; a lookup that is still running is then void.
+  const isOpenRef = useRef(true);
+  useEffect(() => {
+    isOpenRef.current = true;
+    return () => {
+      isOpenRef.current = false;
+    };
+  }, []);
 
   const CameraView = ExpoCameraModule?.CameraView;
 
@@ -91,6 +99,7 @@ function NativeScannerContent({
 
     try {
       const item = await lookupFoodBarcode(rawBarcode);
+      if (!isOpenRef.current) return;
       if (item) {
         hapticSuccess();
         // The parent closes the scanner and sequences the next modal — closing here would
@@ -101,6 +110,7 @@ function NativeScannerContent({
         setNotFoundBarcode(rawBarcode);
       }
     } catch (err) {
+      if (!isOpenRef.current) return;
       hapticError();
       setErrorMsg(err instanceof Error ? err.message : t('Failed to lookup barcode'));
     } finally {

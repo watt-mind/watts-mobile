@@ -1,0 +1,61 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { expect, it, vi } from 'vitest';
+
+const save = vi.hoisted(() => vi.fn());
+
+vi.mock('@/src/auth/AuthContext', () => ({ useAuth: () => ({ instanceUrl: '' }) }));
+vi.mock('@/src/features/subscriptions/gating', () => ({
+  canAcquireNativeSubscription: () => false,
+}));
+vi.mock('@/src/hooks/useTabScrollPadding', () => ({ useTabScrollPadding: () => 0 }));
+vi.mock('@/src/components/Spinner', () => ({ Spinner: () => null }));
+vi.mock('@/src/features/nutrition/useNutritionSettings', async () => {
+  const { useMutation } = await import('@tanstack/react-query');
+  return { useSaveNutritionSettings: () => useMutation({ mutationFn: save }) };
+});
+
+import { mapNutritionSettingsResponse } from '@/src/features/nutrition/mapNutritionSettings';
+import { NutritionSettingsForm } from '@/src/features/nutrition/NutritionSettingsForm';
+
+function show() {
+  render(
+    <QueryClientProvider client={new QueryClient()}>
+      <NutritionSettingsForm initial={mapNutritionSettingsResponse({})} />
+    </QueryClientProvider>,
+  );
+}
+const type = (label: string, ...texts: string[]) => {
+  for (const value of texts) {
+    fireEvent.change(screen.getByLabelText(label), { target: { value } });
+  }
+};
+
+it('lets a percentage be typed digit by digit', () => {
+  show();
+  type('Metabolic floor', '', '7', '70');
+  expect(screen.getByLabelText<HTMLInputElement>('Metabolic floor').value).toBe('70');
+});
+
+it('saves only the numbers that the form shows', async () => {
+  save.mockImplementation(async (payload: object) =>
+    mapNutritionSettingsResponse({ settings: payload }),
+  );
+  show();
+  type('Sweat rate', '1,2', '1,2,3');
+  type('Quick-add volume 3', '2100');
+  fireEvent.click(screen.getByText('Save nutrition settings'));
+  expect(
+    await screen.findByText('Check these fields: Sweat rate, Quick-add volume 3'),
+  ).toBeTruthy();
+  expect(save).not.toHaveBeenCalled();
+
+  type('Sweat rate', '1,3');
+  type('Quick-add volume 3', '1000');
+  fireEvent.click(screen.getByText('Save nutrition settings'));
+  await waitFor(() => expect(save).toHaveBeenCalledOnce());
+  expect(save.mock.calls[0]?.[0]).toMatchObject({
+    sweatRate: 1.3,
+    quickAddVolumes: [250, 500, 1000],
+  });
+});

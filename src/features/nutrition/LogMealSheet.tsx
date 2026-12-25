@@ -41,7 +41,6 @@ import {
   saveMealToHistory,
   type UserMealHistoryItem,
 } from '@/src/features/nutrition/mealHistoryStorage';
-import { localDateYmd } from '@/src/lib/date';
 import {
   emptyQuickLogForm,
   formatMacroGrams,
@@ -64,6 +63,7 @@ import {
   type NutritionQuickLogForm,
 } from '@/src/features/nutrition/types';
 import { useLogNutritionItem, useTodayNutritionQuery } from '@/src/features/nutrition/useNutrition';
+import { useSelectedDay } from '@/src/features/nutrition/useSelectedDay';
 import {
   deviceMediaLibraryPort,
   mediaLibraryAvailable,
@@ -162,13 +162,7 @@ function MacroRatioBar({ form }: { form: NutritionQuickLogForm }) {
   );
 }
 
-function DetectedItemsChips({
-  items,
-  onRemoveItem,
-}: {
-  items: DetectedFoodItem[];
-  onRemoveItem: (index: number) => void;
-}) {
+function DetectedItemsChips({ items }: { items: DetectedFoodItem[] }) {
   if (!items || items.length === 0) return null;
 
   return (
@@ -189,15 +183,6 @@ function DetectedItemsChips({
               {item.name}
               {item.portion ? ` (${item.portion})` : ''}
             </Text>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={t('Remove {name}', { name: item.name })}
-              hitSlop={8}
-              onPress={() => onRemoveItem(index)}
-              className="ml-0.5 rounded-full p-0.5 active:opacity-60"
-            >
-              <Text className="text-xs font-bold text-text-muted">×</Text>
-            </Pressable>
           </View>
         ))}
       </View>
@@ -246,10 +231,12 @@ const ANALYZING_MESSAGES = [
 function MacroFields({
   form,
   themeMuted,
+  editable,
   update,
 }: {
   form: NutritionQuickLogForm;
   themeMuted: string;
+  editable: boolean;
   update: (key: keyof NutritionQuickLogForm) => (text: string) => void;
 }) {
   return (
@@ -265,6 +252,7 @@ function MacroFields({
             accessibilityLabel={t('Calories (kcal)')}
             onChangeText={update('calories')}
             keyboardType="decimal-pad"
+            editable={editable}
           />
         </View>
         <View className="flex-1">
@@ -277,6 +265,7 @@ function MacroFields({
             accessibilityLabel={t('Protein (g)')}
             onChangeText={update('protein')}
             keyboardType="decimal-pad"
+            editable={editable}
           />
         </View>
       </View>
@@ -292,6 +281,7 @@ function MacroFields({
             accessibilityLabel={t('Carbs (g)')}
             onChangeText={update('carbs')}
             keyboardType="decimal-pad"
+            editable={editable}
           />
         </View>
         <View className="flex-1">
@@ -304,6 +294,7 @@ function MacroFields({
             accessibilityLabel={t('Fat (g)')}
             onChangeText={update('fat')}
             keyboardType="decimal-pad"
+            editable={editable}
           />
         </View>
       </View>
@@ -566,7 +557,13 @@ export function LogMealSheet({
   const { containerRef: screenContainerRef, overlap: keyboardOverlap } = useKeyboardOverlap();
 
   const [mode, setMode] = useState<LogMealSheetMode>('compose');
-  const [selectedDateYmd, setSelectedDateYmd] = useState(localDateYmd());
+  const {
+    today,
+    selectedDay: selectedDateYmd,
+    showPreviousDay,
+    showNextDay,
+    showToday,
+  } = useSelectedDay();
   const [form, setForm] = useState<NutritionQuickLogForm>(emptyQuickLogForm());
   const [historyItems, setHistoryItems] = useState<UserMealHistoryItem[]>([]);
   const [showMacros, setShowMacros] = useState(false);
@@ -677,7 +674,7 @@ export function LogMealSheet({
     pendingModalStageRef.current = null;
     setModalStage('sheet');
     setSelectedSearchItem(null);
-    setSelectedDateYmd(localDateYmd());
+    showToday();
     setForm(emptyQuickLogForm());
     setShowMacros(false);
     setError(null);
@@ -729,20 +726,16 @@ export function LogMealSheet({
     onClose();
   };
 
+  // The form is cleared once it is saved, so it takes no changes while the save runs.
   const handlePrevDate = () => {
-    const d = new Date(selectedDateYmd + 'T00:00:00');
-    d.setDate(d.getDate() - 1);
-    setSelectedDateYmd(localDateYmd(d));
+    if (!savingRef.current) showPreviousDay();
   };
 
   const handleNextDate = () => {
-    if (selectedDateYmd >= localDateYmd()) return;
-    const d = new Date(selectedDateYmd + 'T00:00:00');
-    d.setDate(d.getDate() + 1);
-    setSelectedDateYmd(localDateYmd(d));
+    if (!savingRef.current) showNextDay();
   };
 
-  const canGoNext = selectedDateYmd < localDateYmd();
+  const canGoNext = selectedDateYmd < today;
 
   const loadHistory = async () => {
     const items = await getMealHistory();
@@ -750,17 +743,20 @@ export function LogMealSheet({
   };
 
   const update = (key: keyof NutritionQuickLogForm) => (text: string) => {
+    if (savingRef.current) return;
     setError(null);
     setForm((prev) => ({ ...prev, [key]: text }));
   };
 
   const setMeal = (meal: MealSlot) => {
+    if (savingRef.current) return;
     hapticLight();
     setError(null);
     setForm((prev) => ({ ...prev, meal }));
   };
 
   const handleSelectHistoryItem = (item: UserMealHistoryItem) => {
+    if (savingRef.current) return;
     hapticLight();
     setError(null);
     setShowMacros(true);
@@ -828,11 +824,6 @@ export function LogMealSheet({
     }
   };
 
-  const handleRemoveDetectedItem = (index: number) => {
-    hapticLight();
-    setEstimateItems((prev) => prev.filter((_, i) => i !== index));
-  };
-
   const onSubmit = async () => {
     if (savingRef.current) return;
     if (!quickLogHasContent(form)) {
@@ -855,9 +846,7 @@ export function LogMealSheet({
     const mealName = form.name;
     savingRef.current = true;
     try {
-      const payload = toNutritionUploadPayload(form);
-      payload.date = selectedDateYmd;
-      await logMutation.mutateAsync(payload);
+      await logMutation.mutateAsync(toNutritionUploadPayload(form, selectedDateYmd));
 
       // Same parsing as the upload above (CW-519) — raw Number() dropped comma decimals.
       const updatedHistory = await saveMealToHistory(toMealHistoryEntry(form));
@@ -1229,7 +1218,7 @@ export function LogMealSheet({
               </View>
             ) : null}
 
-            <DetectedItemsChips items={estimateItems} onRemoveItem={handleRemoveDetectedItem} />
+            <DetectedItemsChips items={estimateItems} />
 
             <Text
               accessibilityRole="header"
@@ -1257,6 +1246,7 @@ export function LogMealSheet({
                 placeholder={t('Meal name')}
                 accessibilityLabel={t('Meal name')}
                 value={form.name}
+                editable={!logMutation.isPending}
                 onChangeText={update('name')}
               />
               {confidenceCopy ? (
@@ -1276,7 +1266,12 @@ export function LogMealSheet({
 
             <MacroRatioBar form={form} />
 
-            <MacroFields form={form} themeMuted={theme.textMuted} update={update} />
+            <MacroFields
+              form={form}
+              themeMuted={theme.textMuted}
+              editable={!logMutation.isPending}
+              update={update}
+            />
 
             {libraryNotice ? (
               <Text className="mb-3 text-xs text-modify">{libraryNotice}</Text>
@@ -1407,6 +1402,7 @@ export function LogMealSheet({
                       accessibilityRole="tab"
                       accessibilityState={{ selected }}
                       onPress={() => {
+                        if (savingRef.current) return;
                         hapticLight();
                         setComposeTab(tab);
                       }}
@@ -1715,6 +1711,7 @@ export function LogMealSheet({
                       placeholder={t('e.g. Banana, Greek yogurt, or custom meal')}
                       accessibilityLabel={t('Item / Description')}
                       value={form.name}
+                      editable={!logMutation.isPending}
                       onChangeText={update('name')}
                     />
                   </View>
@@ -1735,7 +1732,12 @@ export function LogMealSheet({
                   </Pressable>
 
                   {showMacros ? (
-                    <MacroFields form={form} themeMuted={theme.textMuted} update={update} />
+                    <MacroFields
+                      form={form}
+                      themeMuted={theme.textMuted}
+                      editable={!logMutation.isPending}
+                      update={update}
+                    />
                   ) : null}
 
                   {libraryNotice ? (
@@ -1753,7 +1755,7 @@ export function LogMealSheet({
         ) : null}
       </ScrollView>
 
-      {mode === 'compose' && presentation === 'sheet' ? (
+      {mode === 'compose' && composeTab === 'quick' && presentation === 'sheet' ? (
         <View className="border-t border-border bg-surface pt-3">
           <Button
             label={t('Save Meal for {label}', { label: saveMealDateLabel(selectedDateYmd) })}

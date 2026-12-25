@@ -637,6 +637,25 @@ describe('quick-log negative guard (CW-349)', () => {
   });
 });
 
+describe('the time of a meal logged for another day', () => {
+  const now = new Date(2026, 11, 25, 7, 15);
+  const loggedAt = (meal: 'DINNER' | 'OTHER', date: string) =>
+    toNutritionUploadPayload({ ...emptyQuickLogForm(meal), name: 'Oats' }, date, now).items[0]!
+      .logged_at;
+
+  it('is the usual time of the meal on that day', () => {
+    expect(loggedAt('DINNER', '2026-12-24')).toBe(new Date(2026, 11, 24, 18).toISOString());
+  });
+
+  it('is the current time on that day for a meal without a usual time', () => {
+    expect(loggedAt('OTHER', '2026-12-24')).toBe(new Date(2026, 11, 24, 7, 15).toISOString());
+  });
+
+  it('is now for today', () => {
+    expect(loggedAt('DINNER', '2026-12-25')).toBe(now.toISOString());
+  });
+});
+
 describe('toMealHistoryEntry', () => {
   it('keeps comma-decimal macros instead of dropping them (CW-519)', () => {
     // The decimal-pad keyboard on a comma-decimal device emits ',' as its only
@@ -691,7 +710,7 @@ describe('toMealHistoryEntry', () => {
     });
   });
 
-  it('preserves the > 0 rule: zero, negative, blank and unparseable are omitted', () => {
+  it('keeps an entered zero, and omits negative, blank and unparseable values', () => {
     const entry = toMealHistoryEntry({
       ...emptyQuickLogForm(),
       name: 'Oats',
@@ -701,8 +720,7 @@ describe('toMealHistoryEntry', () => {
       fat: 'abc',
     });
 
-    expect(entry).toEqual({ name: 'Oats' });
-    expect(entry.calories).toBeUndefined();
+    expect(entry).toEqual({ name: 'Oats', calories: 0 });
     expect(entry.protein).toBeUndefined();
     expect(entry.carbs).toBeUndefined();
     expect(entry.fat).toBeUndefined();
