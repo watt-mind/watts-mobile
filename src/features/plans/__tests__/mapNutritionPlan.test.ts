@@ -334,3 +334,61 @@ describe('weekRangeFromOffset', () => {
     expect(Math.round((endDate.getTime() - startDate.getTime()) / 86400000)).toBe(6);
   });
 });
+
+describe('slots named in another script', () => {
+  const slot = (slotName: string, startTime: string) => ({
+    type: 'DAILY_BASE',
+    slotName,
+    startTime,
+  });
+  const breakfast = slot('朝食', '2026-07-20T07:00:00.000Z');
+  const lunch = slot('昼食', '2026-07-20T12:00:00.000Z');
+
+  // The same names and keys as in the server's `shared/window-keys.test.ts`.
+  it.each([
+    ['Kisétkezés', 'kis-tkez-s'],
+    ['Snack 1', 'snack-1'],
+    ['朝食 1', '朝食-1'],
+    ['朝食１', '朝食1'],
+    ['朝食☕️', '朝食'],
+    ['Завтрак 1', 'завтрак-1'],
+    ['!!!', 'slot'],
+    ['☕️', 'slot'],
+  ])('gives %s the key %s', (slotName, key) => {
+    expect(resolveWindowKey({ type: 'DAILY_BASE', slotName })).toBe(`DAILY_BASE:${key}`);
+  });
+
+  it('shows a meal saved under the former key once, in its slot', () => {
+    const [day] = mapNutritionPlanDays(
+      {
+        meals: [
+          {
+            id: 'm',
+            date: '2026-07-20',
+            windowType: 'DAILY_BASE:slot',
+            scheduledAt: '2026-07-20T12:00:00.000Z',
+            mealJson: { title: 'Oats' },
+          },
+        ],
+        summaryJson: {
+          days: [{ date: '2026-07-20', fuelingPlan: { windows: [breakfast, lunch] } }],
+        },
+      } as never,
+      { start: '2026-07-20', end: '2026-07-20' },
+    );
+    expect(day!.windows.map((w) => [w.slotName, w.meal?.title])).toEqual([
+      ['朝食', undefined],
+      ['昼食', 'Oats'],
+    ]);
+  });
+
+  it('finds that meal after its slot moved, unless another slot shared the key', () => {
+    const meal = {
+      id: 'm',
+      windowType: 'DAILY_BASE:slot',
+      scheduledAt: '2026-07-20T06:00:00.000Z',
+    };
+    expect(matchesMealToWindow(meal, breakfast, [breakfast])).toBe(true);
+    expect(matchesMealToWindow(meal, breakfast, [breakfast, lunch])).toBe(false);
+  });
+});

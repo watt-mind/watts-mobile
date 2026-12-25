@@ -86,7 +86,8 @@ export type ComplianceIndex = {
 /**
  * Pair completed workouts with planned ones: by the server's link, else by day and type.
  * A guess uses each activity and planned row at most once (greedy by date order).
- * What the athlete or the server already settled wins over the guess from the day.
+ * What the athlete or the server already settled wins over the guess from the day, also that an
+ * activity belongs to no planned workout.
  */
 export function buildComplianceIndex(
   activities: ActivityListItem[] | undefined,
@@ -107,7 +108,7 @@ export function buildComplianceIndex(
   const openActs: ActivityListItem[] = [];
   for (const activity of acts) {
     if (!activity.plannedWorkoutId) {
-      openActs.push(activity);
+      if (!activity.plannedMatchDisabled) openActs.push(activity);
       continue;
     }
     const linked = plans.find((p) => p.id === activity.plannedWorkoutId);

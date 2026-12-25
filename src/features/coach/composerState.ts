@@ -1,10 +1,7 @@
 import type { QuotaInfo } from '@/src/features/subscriptions/quota';
 
 import { hasSameAttachments, type OutgoingMessage } from './outgoingMessage';
-import type { SessionDiscussContext } from './sessionDiscussStore';
 import type { PendingAttachment } from './types';
-
-export type FailedDiscussion = { prompt: string; session: SessionDiscussContext | null };
 
 export type FailedSend = OutgoingMessage & {
   /** The server took the message, and only its reply was lost. */
@@ -17,8 +14,10 @@ export type FailedSend = OutgoingMessage & {
 export type Composer = {
   input: string;
   attachments: PendingAttachment[];
-  failedDiscussion: FailedDiscussion | null;
-  /** Messages whose request failed, until the history shows that they arrived. */
+  /**
+   * Messages whose request failed, until the history shows that they arrived. Also a discussion
+   * for which no chat could be created.
+   */
   failures: FailedSend[];
   /** The message that left the composer last, until the athlete changes the composer. */
   restorableId: string | null;
@@ -27,13 +26,15 @@ export type Composer = {
 export const EMPTY_COMPOSER: Composer = {
   input: '',
   attachments: [],
-  failedDiscussion: null,
   failures: [],
   restorableId: null,
 };
 
+/** A chat offers one discussion at most to be started again: the last one that failed. */
 export function noteFailure(composer: Composer, failed: FailedSend): Composer {
-  const others = composer.failures.filter((item) => item.id !== failed.id);
+  const others = composer.failures.filter(
+    (item) => item.id !== failed.id && !(failed.discussion && item.discussion),
+  );
   return { ...composer, failures: [...others, failed] };
 }
 
@@ -42,10 +43,7 @@ export function noteFailure(composer: Composer, failed: FailedSend): Composer {
  * left alone since. Otherwise it waits next to the composer.
  */
 export function returnToComposer(composer: Composer, failed: FailedSend): Composer {
-  if (failed.discussion) {
-    const failedDiscussion = { prompt: failed.text, session: failed.discussion.session };
-    return { ...noteFailure(composer, failed), failedDiscussion };
-  }
+  if (failed.discussion) return noteFailure(composer, failed);
   if (composer.restorableId !== failed.id) {
     return noteFailure(composer, { ...failed, isAside: true });
   }
@@ -63,13 +61,8 @@ export function dropFailures(composer: Composer, dropped: FailedSend[]): Compose
     failures: composer.failures.filter((item) => !dropped.includes(item)),
   };
   for (const failed of dropped) {
-    if (failed.accepted || failed.isAside) continue;
-    if (failed.discussion) {
-      next.failedDiscussion = null;
-    } else if (
-      next.input === failed.text &&
-      hasSameAttachments(next.attachments, failed.attachments)
-    ) {
+    if (failed.accepted || failed.isAside || failed.discussion) continue;
+    if (next.input === failed.text && hasSameAttachments(next.attachments, failed.attachments)) {
       next.input = '';
       next.attachments = [];
     }

@@ -727,6 +727,7 @@ export function mapWorkoutListItem(raw: WorkoutListItemApi): ActivityListItem {
     hrLoad: raw.hrLoad ?? null,
     trimp: raw.trimp ?? null,
     plannedWorkoutId: raw.plannedWorkoutId ?? null,
+    plannedMatchDisabled: raw.plannedMatchDisabled ?? false,
     status: mapWorkoutStatus(raw),
     summaryPolyline: raw.summaryPolyline ?? null,
   };
@@ -801,10 +802,17 @@ export function mapActivityAnalysis(raw: WorkoutSummaryApi): ActivityAnalysis {
   let phase = isAnalysisStale(raw.aiAnalysisStatus, raw.updatedAt)
     ? 'failed'
     : mapAnalysisPhase(raw.aiAnalysisStatus);
+  if (phase === 'ready' && raw.analysisOutdated) phase = 'outdated';
   // The workout changed during its first analysis, whose result was dropped.
-  if (phase === 'outdated' && !raw.aiAnalysis && !raw.aiAnalysisJson) phase = 'not_started';
-  // Its text stays readable, but its scores and advice no longer count.
-  const isOutdated = phase === 'outdated';
+  const hasResult = Boolean(raw.aiAnalysis || raw.aiAnalysisJson);
+  if (phase === 'outdated' && !hasResult) phase = 'not_started';
+  // Its text stays readable, but its scores and advice no longer count, even when the attempt to
+  // replace it failed.
+  const isOutdated = phase === 'outdated' || raw.analysisOutdated === true;
+  const statusLabel =
+    isOutdated && hasResult && (phase === 'failed' || phase === 'quota')
+      ? `${analysisStatusLabel(phase)} · ${analysisStatusLabel('outdated')}`
+      : analysisStatusLabel(phase);
   const scores: AnalysisScore[] = [];
   for (const entry of [
     scoreEntry('overall', t('Overall'), raw.overallScore),
@@ -813,7 +821,7 @@ export function mapActivityAnalysis(raw: WorkoutSummaryApi): ActivityAnalysis {
     scoreEntry('pacing', t('Pacing'), raw.pacingScore),
     scoreEntry('execution', t('Execution'), raw.executionScore),
   ]) {
-    if (entry) scores.push(entry);
+    if (entry && !isOutdated) scores.push(entry);
   }
 
   let executiveSummary: string | null = null;
@@ -905,7 +913,7 @@ export function mapActivityAnalysis(raw: WorkoutSummaryApi): ActivityAnalysis {
 
   return {
     phase,
-    statusLabel: analysisStatusLabel(phase),
+    statusLabel,
     scores,
     executiveSummary,
     sections,

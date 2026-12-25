@@ -680,6 +680,32 @@ describe('mapActivityAnalysis', () => {
   });
 
   it.each([
+    ['FAILED', 'failed'],
+    ['QUOTA_EXCEEDED', 'quota'],
+    ['PROCESSING', 'analyzing'],
+    ['COMPLETED', 'outdated'],
+  ])('hides scores and advice until a new analysis succeeds: %s', (aiAnalysisStatus, phase) => {
+    const raw = {
+      id: 'w9',
+      aiAnalysisStatus,
+      overallScore: 6,
+      aiAnalysisJson: {
+        executive_summary: 'No HR data.',
+        recommendations: [{ title: 'Wear a chest strap' }],
+        scores: { overall: 6 },
+      },
+    };
+    const outdated = mapActivityAnalysis({ ...raw, analysisOutdated: true });
+    expect(outdated).toMatchObject({ phase, scores: [], recommendations: [] });
+    if (phase !== 'analyzing') {
+      expect(outdated.statusLabel).toContain('changed after this analysis');
+    }
+    const current = mapActivityAnalysis({ ...raw, analysisOutdated: false });
+    expect(current.scores).toHaveLength(1);
+    expect(current.recommendations).toHaveLength(1);
+  });
+
+  it.each([
     ['OUTDATED', 'not_started'],
     ['SKIPPED_UNSUPPORTED_TYPE', 'not_started'],
     ['SKIPPED_EMPTY', 'no_data'],

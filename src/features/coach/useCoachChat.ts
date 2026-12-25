@@ -41,7 +41,6 @@ import {
   returnToComposer,
   dropFailures,
   type Composer,
-  type FailedDiscussion,
   type FailedSend,
 } from './composerState';
 import {
@@ -66,7 +65,7 @@ import {
   shouldApplyMessageLoad,
   type MessageLoadRequest,
 } from './messageLoadCoalesce';
-import { createOutgoingMessage, isSameMessage } from './outgoingMessage';
+import { createOutgoingMessage, isSameDiscussion, isSameMessage } from './outgoingMessage';
 import { buildCoachSeedContext, buildSessionCoachSeedContext, withSeedPrefix } from './seedContext';
 import type { SessionDiscussContext } from './sessionDiscussStore';
 import { decideSessionOpen, findRoomById } from './sessionPolicy';
@@ -104,9 +103,6 @@ const lostApprovalMessage = () =>
 export type UseCoachChatOptions = {
   targetRoomId?: string | null;
 };
-
-/** What was not sent in a chat, kept while another one is open. */
-type Draft = Composer & { sendError: string | null };
 
 type UseCoachChatResult = {
   roomId: string | null;
@@ -151,7 +147,7 @@ type UseCoachChatResult = {
    */
   startDiscussion: (prompt: string, session: SessionDiscussContext | null) => Promise<void>;
   /** A discussion that did not go out, to be started again. */
-  failedDiscussion: FailedDiscussion | null;
+  failedDiscussion: { prompt: string; session: SessionDiscussContext | null } | null;
   /** Messages that did not go out and that the composer has no room for. */
   unsentMessages: FailedSend[];
   retryUnsent: (message: FailedSend) => Promise<void>;
@@ -178,7 +174,7 @@ export function useCoachChat(options: UseCoachChatOptions = {}): UseCoachChatRes
   const [roomsLoading, setRoomsLoading] = useState(false);
   const [roomListOpen, setRoomListOpen] = useState(false);
   const [composer, setComposer] = useState(EMPTY_COMPOSER);
-  const { input, attachments: pendingAttachments, failedDiscussion } = composer;
+  const { input, attachments: pendingAttachments } = composer;
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [sendError, setSendError] = useState<string | null>(null);
@@ -206,9 +202,8 @@ export function useCoachChat(options: UseCoachChatOptions = {}): UseCoachChatRes
     createOutgoingMessage(coachChatFetch as unknown as typeof globalThis.fetch),
   );
   const composerRef = useRef(composer);
-  const sendErrorRef = useRef<string | null>(null);
-  /** By chat. They end with the session, which unmounts Coach. */
-  const drafts = useRef(new Map<string, Draft>());
+  /** What was not sent, by chat. The open one is in `composer`. Ends with the session. */
+  const drafts = useRef(new Map<string, Composer>());
   const activeRef = useRef(true);
   const seedUsedRef = useRef(false);
   const wsRef = useRef<WebSocket | null>(null);
@@ -233,6 +228,8 @@ export function useCoachChat(options: UseCoachChatOptions = {}): UseCoachChatRes
   const roomGeneration = useRef(0);
   /** Room generation with a send under way, so a second tap can't start another. */
   const sendLock = useRef<number | null>(null);
+  /** The same for a discussion whose chat is being created. */
+  const discussionLock = useRef<number | null>(null);
   const [preparingSend, setPreparingSend] = useState(false);
   const sendGeneration = useRef(0);
   const setMessagesRef = useRef<(messages: CoachUIMessage[]) => void>(() => {});
@@ -252,10 +249,6 @@ export function useCoachChat(options: UseCoachChatOptions = {}): UseCoachChatRes
   useEffect(() => {
     roomIdRef.current = roomId;
   }, [roomId]);
-
-  useEffect(() => {
-    sendErrorRef.current = sendError;
-  }, [sendError]);
 
   /** Set on the ref too: a chat can be left or settled before the next render. */
   const updateComposer = useCallback((change: (current: Composer) => Composer) => {
@@ -978,13 +971,11 @@ export function useCoachChat(options: UseCoachChatOptions = {}): UseCoachChatRes
           ? returnToComposer(composerRef.current, { ...cutOff, error: null, isAside: false })
           : composerRef.current;
       const failures = kept.failures.filter((failed) => !failed.accepted);
-      const hasFailed = failures.length > 0 || kept.failedDiscussion !== null;
-      if (kept.input || kept.attachments.length > 0 || hasFailed) {
+      if (kept.input || kept.attachments.length > 0 || failures.length > 0) {
         drafts.current.set(id, {
           ...kept,
           attachments: kept.attachments.map((item) => ({ ...item, uploading: false })),
           failures,
-          sendError: hasFailed ? sendErrorRef.current : null,
         });
       } else {
         drafts.current.delete(id);
@@ -996,7 +987,7 @@ export function useCoachChat(options: UseCoachChatOptions = {}): UseCoachChatRes
   const applyActiveRoom = useCallback(
     async (room: ChatRoomSummary, options?: { clearMessages?: boolean }) => {
       if (roomIdRef.current) keepDraft(roomIdRef.current);
-      const draft = drafts.current.get(room.roomId);
+      const draft = drafts.current.get(room.roomId) ?? EMPTY_COMPOSER;
       drafts.current.delete(room.roomId);
       // Stop any in-flight reply stream for the room we're leaving — otherwise
       // its late text-delta/onFinish/onError callbacks can keep writing into
@@ -1010,11 +1001,7 @@ export function useCoachChat(options: UseCoachChatOptions = {}): UseCoachChatRes
       setAwaitingTurn(null);
       awaitingSince.current = Date.now();
       updateApprovalAnswers([]);
-      const { sendError: draftError, ...draftComposer } = draft ?? {
-        ...EMPTY_COMPOSER,
-        sendError: null,
-      };
-      updateComposer(() => draftComposer);
+      updateComposer(() => draft);
       clearError();
 
       setRoomId(room.roomId);
@@ -1028,7 +1015,7 @@ export function useCoachChat(options: UseCoachChatOptions = {}): UseCoachChatRes
       loadGeneration.current += 1;
       setSeedUsed(false);
       seedUsedRef.current = false;
-      setSendError(draftError);
+      setSendError(draft.failures.filter((failed) => failed.error).at(-1)?.error ?? null);
       setSendQuota(null);
       if (options?.clearMessages !== false) {
         // Update the ref synchronously too — setMessages/messagesRef sync
@@ -1107,7 +1094,7 @@ export function useCoachChat(options: UseCoachChatOptions = {}): UseCoachChatRes
     [applyActiveRoom, rooms],
   );
 
-  const createRoom = useCallback(async () => {
+  const openNewRoom = useCallback(async () => {
     // Close the sheet before async work — see selectRoom / issue 060.
     setRoomListOpen(false);
     setSendError(null);
@@ -1116,16 +1103,17 @@ export function useCoachChat(options: UseCoachChatOptions = {}): UseCoachChatRes
       const created = await createChatRoom();
       setRooms((prev) => [created, ...prev.filter((r) => r.roomId !== created.roomId)]);
       // The athlete opened another chat meanwhile, so this one only joins the list.
-      if (roomGeneration.current !== generation) return created.roomId;
+      if (roomGeneration.current !== generation) return { roomId: created.roomId, error: null };
       await applyActiveRoom(created);
       setNotice(null);
-      return created.roomId;
+      return { roomId: created.roomId, error: null };
     } catch (err) {
-      if (roomGeneration.current !== generation) return null;
-      setSendError(friendlyError(err, t('Failed to create chat')));
-      return null;
+      const error = friendlyError(err, t('Failed to create chat'));
+      if (roomGeneration.current === generation) setSendError(error);
+      return { roomId: null, error };
     }
   }, [applyActiveRoom]);
+  const createRoom = useCallback(async () => (await openNewRoom()).roomId, [openNewRoom]);
 
   useEffect(() => {
     let cancelled = false;
@@ -1349,12 +1337,19 @@ export function useCoachChat(options: UseCoachChatOptions = {}): UseCoachChatRes
         unsent?.id ??
         composerRef.current.failures.find((failed) => isSameMessage(failed, next))?.id ??
         generateId();
+      if (discussion) {
+        // From here on, it belongs to this chat alone, whichever offered to start it again.
+        for (const [id, draft] of drafts.current) {
+          const failures = draft.failures.filter((failed) => !isSameDiscussion(failed, next));
+          drafts.current.set(id, { ...draft, failures });
+        }
+      }
       updateComposer((current) => {
         const others = current.failures.filter((failed) => failed.id !== messageId);
         if (unsent) return { ...current, failures: others };
         if (discussion) {
           const failures = others.filter((failed) => !failed.discussion);
-          return { ...current, failures, failedDiscussion: null };
+          return { ...current, failures };
         }
         const failures = others.filter((failed) => failed.isAside);
         return { ...EMPTY_COMPOSER, failures, restorableId: messageId };
@@ -1414,24 +1409,38 @@ export function useCoachChat(options: UseCoachChatOptions = {}): UseCoachChatRes
     () => composer.failures.filter((failed) => failed.isAside),
     [composer.failures],
   );
+  const failedDiscussion = useMemo(() => {
+    const failed = composer.failures.find((item) => item.discussion && !item.accepted);
+    return failed ? { prompt: failed.text, session: failed.discussion?.session ?? null } : null;
+  }, [composer.failures]);
 
   const startDiscussion = useCallback(
     async (prompt: string, session: SessionDiscussContext | null) => {
       if (messagesRef.current.length > 0 || isReadOnlyRef.current) {
         const generation = roomGeneration.current;
-        const created = await createRoom();
-        if (!created && roomGeneration.current === generation) {
-          updateComposer((current) => ({
-            ...current,
-            failedDiscussion: { prompt, session },
-          }));
+        if (discussionLock.current === generation) return;
+        discussionLock.current = generation;
+        const created = await openNewRoom();
+        if (discussionLock.current === generation) discussionLock.current = null;
+        if (!created.roomId && roomGeneration.current === generation) {
+          const failed = { text: prompt.trim(), attachments: [], discussion: { session } };
+          updateComposer((current) =>
+            noteFailure(current, {
+              ...failed,
+              id: generateId(),
+              seeded: false,
+              accepted: false,
+              error: created.error,
+              isAside: false,
+            }),
+          );
         }
         // Without a new chat, or when the athlete opened another one meanwhile, nothing goes out.
-        if (!created || roomIdRef.current !== created) return;
+        if (!created.roomId || roomIdRef.current !== created.roomId) return;
       }
       await sendTurn(prompt, { session });
     },
-    [createRoom, sendTurn, updateComposer],
+    [openNewRoom, sendTurn, updateComposer],
   );
 
   const attach = useCallback(
@@ -1442,7 +1451,7 @@ export function useCoachChat(options: UseCoachChatOptions = {}): UseCoachChatRes
       // A link can open another chat behind the picker.
       if (roomIdRef.current !== id) {
         if (!id || !result.ok) return;
-        const draft = drafts.current.get(id) ?? { ...EMPTY_COMPOSER, sendError: null };
+        const draft = drafts.current.get(id) ?? EMPTY_COMPOSER;
         const attachments = [...draft.attachments, ...result.attachments];
         drafts.current.set(id, { ...draft, attachments, restorableId: null });
         return;
