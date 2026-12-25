@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import {
   buildSportSettingsUpsertPayload,
+  convertPaceText,
   formFromSportProfile,
   formHasInvalidNumbers,
   isSwimSportProfile,
@@ -243,5 +244,16 @@ describe('threshold pace form uses the resolved unit end to end', () => {
       'per-km',
     );
     expect(patch?.thresholdPace).toBeCloseTo(1000 / 315, 5);
+  });
+});
+
+describe('convertPaceText', () => {
+  it('keeps the speed when the unit changes', () => {
+    expect(convertPaceText('4:00', 'per-km', 'per-mile')).toBe('6:26');
+  });
+
+  it('leaves unfinished text alone', () => {
+    expect(convertPaceText('4:', 'per-km', 'per-mile')).toBe('4:');
+    expect(convertPaceText('', 'per-km', 'per-mile')).toBe('');
   });
 });

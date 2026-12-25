@@ -6,6 +6,7 @@ import {
   filterPlannedToWeek,
   findCurrentWeekIndex,
   flattenPlanWeeks,
+  initialWeekIndex,
   mapActivePlanShell,
   selectCurrentWeek,
 } from '../mapActivePlan';
@@ -191,5 +192,18 @@ describe('selectCurrentWeek', () => {
 
   it('returns null when the plan has no weeks at all', () => {
     expect(selectCurrentWeek([{ ...seasonBlocks[0]!, weeks: [] }], '2026-03-10')).toBeNull();
+  });
+});
+
+describe('initialWeekIndex', () => {
+  const weeks = [
+    { id: 'w1', startDateKey: '2026-07-06', endDateKey: '2026-07-12' },
+    { id: 'w2', startDateKey: '2026-07-13', endDateKey: '2026-07-19' },
+  ] as NonNullable<ReturnType<typeof mapActivePlanShell>>['weeks'];
+
+  it('opens on the current week, or on the last one of a plan that ended', () => {
+    expect(initialWeekIndex({ weeks, currentWeek: null }, '2026-07-08')).toBe(0);
+    expect(initialWeekIndex({ weeks, currentWeek: null }, '2026-08-01')).toBe(1);
+    expect(initialWeekIndex(null, '2026-08-01')).toBe(0);
   });
 });

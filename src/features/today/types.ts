@@ -71,6 +71,8 @@ export type RecommendationRecoveryAnalysis = {
 
 export type ActivityRecommendationApi = {
   id: string;
+  /** The calendar day the advice is for. */
+  date?: string | null;
   recommendation?: string | null;
   confidence?: number | null;
   reasoning?: string | null;

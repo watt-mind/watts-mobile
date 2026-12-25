@@ -121,7 +121,7 @@ function toRelativePercent(raw: number): number {
   return raw > 3 ? raw / 100 : raw;
 }
 
-function paceToMps(value: unknown, unit: unknown): number | null {
+export function paceToMps(value: unknown, unit: unknown): number | null {
   if (typeof value !== 'number' || !Number.isFinite(value) || value <= 0) return null;
   const u = String(unit ?? '')
     .toLowerCase()

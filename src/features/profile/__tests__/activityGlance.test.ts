@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import type { ActivityListItem, PlannedListItem } from '@/src/features/activity/types';
 import { localDateKey } from '@/src/lib/date';
+import { TZ_NEW_YORK, withTimeZone } from '@/src/test/timezone';
 
 import {
   ACTIVITY_GLANCE_WEEK_COUNT,
@@ -177,5 +178,21 @@ describe('activityGlance', () => {
         plannedIds: [],
       }),
     ).toEqual({ kind: 'upcoming' });
+  });
+});
+
+describe('an activity started at UTC midnight', () => {
+  it('belongs to the local evening before', () => {
+    withTimeZone(TZ_NEW_YORK, () => {
+      const glance = computeActivityGlance(
+        [activity({ date: '2026-07-15T00:00:00.000Z' })],
+        [],
+        new Date(2026, 6, 15, 12),
+      );
+      const done = glance.weeks
+        .flatMap((week) => week.days)
+        .filter((day) => day.activityIds.length);
+      expect(done.map((day) => day.dateKey)).toEqual(['2026-07-14']);
+    });
   });
 });

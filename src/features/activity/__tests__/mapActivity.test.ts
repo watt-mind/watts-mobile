@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { activateLocale } from '@/src/i18n';
+import { TZ_NEW_YORK, withTimeZone } from '@/src/test/timezone';
 
 import {
   celsiusToDisplayTemperature,
@@ -18,7 +19,9 @@ import {
   spokenDistanceKm,
   spokenElevationM,
   spokenTemperatureC,
+  formatCompletedDate,
   formatDuration,
+  formatStepDuration,
   formatIntensityFactor,
   mapActivityAnalysis,
   mapCoachInstructions,
@@ -856,5 +859,106 @@ describe('mapPlannedListItem description', () => {
     );
     expect(mapPlannedListItem({ id: 'p1', description: null }).description).toBeNull();
     expect('description' in mapPlannedListItem({ id: 'p1' })).toBe(false);
+  });
+});
+
+describe('an analysis that stopped updating', () => {
+  const status = (aiAnalysisStatus: string, minutes: number) =>
+    mapWorkoutStatus({
+      aiAnalysisStatus,
+      updatedAt: new Date(Date.now() - minutes * 60_000).toISOString(),
+    }).kind;
+
+  it('counts as failed once the server would accept a new one', () => {
+    expect(status('PENDING', 4)).toBe('processing');
+    expect(status('PENDING', 6)).toBe('failed');
+    expect(status('PROCESSING', 14)).toBe('processing');
+    expect(status('PROCESSING', 16)).toBe('failed');
+  });
+});
+
+describe('formatCompletedDate', () => {
+  it('shows the local day of the start, also at UTC midnight', () => {
+    withTimeZone(TZ_NEW_YORK, () => {
+      expect(formatCompletedDate('2026-07-18T00:00:00.000Z')).toBe('Fri, Jul 17');
+      expect(formatActivityDate('2026-07-18T00:00:00.000Z')).toBe('Sat, Jul 18');
+    });
+  });
+});
+
+describe('formatStepDuration', () => {
+  it('keeps the seconds', () => {
+    expect([20, 60, 90, 3600, 3690].map(formatStepDuration)).toEqual([
+      '20s',
+      '1 min',
+      '1:30',
+      '1h',
+      '1:01:30',
+    ]);
+  });
+});
+
+describe('hasStructure', () => {
+  it('is true for a workout with a single step', () => {
+    const item = mapPlannedListItem({
+      id: 'p1',
+      structuredWorkout: { steps: [{ durationSeconds: 3600 }] },
+    });
+    expect(item.hasStructure).toBe(true);
+    expect(mapPlannedListItem({ id: 'p2' }).hasStructure).toBe(false);
+  });
+});
+
+describe('step targets', () => {
+  const zoneProfileSnapshot = {
+    power: {
+      ranges: [
+        { name: 'Z1 Easy', min: 0, max: 150 },
+        { name: 'Z2 Power', min: 150, max: 200 },
+      ],
+    },
+    heartRate: {
+      ranges: [
+        { name: 'Z1 Easy', min: 0, max: 130 },
+        { name: 'Z2 Pulse', min: 130, max: 150 },
+      ],
+    },
+  };
+  const label = (step: object, unit?: 'per-km' | 'per-mile') =>
+    mapPlannedStructure({ zoneProfileSnapshot, steps: [step] }, undefined, unit).steps[0]
+      ?.intensityLabel;
+
+  it('takes the bounds of a heart rate zone from the heart rate bands', () => {
+    expect(label({ heartRate: { value: 2, units: 'zone' } })).toBe('Z2 · 130 bpm–150 bpm');
+  });
+
+  it('shows relative heart rate as a share, not as beats', () => {
+    expect(label({ heartRate: { range: { start: 0.8, end: 0.9 }, units: 'LTHR' } })).toBe(
+      '80–90% LTHR',
+    );
+    expect(label({ heartRate: { value: 0.75, units: 'HR' } })).toBe('75% max HR');
+    expect(label({ heartRate: { value: 140, units: 'bpm' } })).toBe('140 bpm');
+  });
+
+  it('shows a speed range as pace in the unit of the athlete', () => {
+    const pace = { rangeMps: { min: 1000 / 300, max: 4 } };
+    expect(label({ pace })).toBe('4:10–5:00/km');
+    expect(label({ pace }, 'per-mile')).toBe('6:42–8:03/mi');
+  });
+});
+
+describe('long and nested structures', () => {
+  it('keeps every step', () => {
+    let steps: object[] = Array.from({ length: 30 }, () => ({ durationSeconds: 60 }));
+    for (let level = 0; level < 6; level += 1) steps = [{ steps }];
+    const mapped = mapPlannedStructure({ steps }).steps;
+    expect(mapped.filter((step) => step.durationSec === 60)).toHaveLength(30);
+  });
+
+  it('keeps the distance of a step planned by distance', () => {
+    expect(mapPlannedStructure({ steps: [{ distance: 400 }] }).steps[0]).toMatchObject({
+      durationSec: null,
+      distanceMeters: 400,
+    });
   });
 });

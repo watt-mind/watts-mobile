@@ -32,7 +32,6 @@ import { useAthleteProfileQuery, usePatchAthleteMetrics } from '@/src/features/p
 import { useKeyboardOverlap } from '@/src/hooks/useKeyboardOverlap';
 import { hapticError, hapticLight, hapticSuccess } from '@/src/lib/haptics';
 import { APP_HREFS } from '@/src/linking/appHrefs';
-import { keepEdits } from '@/src/lib/keepEdits';
 import { useThemeColors } from '@/src/theme/useThemeColors';
 import { t } from '@/src/i18n';
 

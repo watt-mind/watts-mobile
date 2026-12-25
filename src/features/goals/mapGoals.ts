@@ -1,3 +1,4 @@
+import { eventLastDayKey } from '@/src/features/events/mapEvents';
 import { localDateFromYmd, localDateKey } from '@/src/lib/date';
 
 import type { GoalApi, GoalDetail, GoalGlance, GoalLinkedEvent } from './types';
@@ -93,15 +94,21 @@ function asLinkedEvents(raw: unknown): GoalLinkedEvent[] {
     .filter((item): item is GoalLinkedEvent => item != null);
 }
 
-/** Plan end date key: eventDate → targetDate → earliest linked event (web PlanWizard order). */
+/**
+ * Plan end date key: eventDate → targetDate → earliest linked event (web PlanWizard order).
+ * A goal keeps the first day of its event; the plan runs through the last one.
+ */
 export function goalPlanEndDateKey(goal: GoalApi): string | null {
+  const events = Array.isArray(goal.events) ? goal.events : [];
   const fromEvent = localDateKey(goal.eventDate);
-  if (fromEvent) return fromEvent;
+  if (fromEvent) {
+    const event = events.find((ev) => localDateKey(ev?.date) === fromEvent);
+    return event ? eventLastDayKey(event) : fromEvent;
+  }
   const fromTarget = localDateKey(goal.targetDate);
   if (fromTarget) return fromTarget;
-  if (!Array.isArray(goal.events)) return null;
-  for (const ev of goal.events) {
-    const key = localDateKey(ev?.date);
+  for (const ev of events) {
+    const key = ev && eventLastDayKey(ev);
     if (key) return key;
   }
   return null;

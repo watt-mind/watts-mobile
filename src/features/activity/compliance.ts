@@ -1,9 +1,9 @@
-import { localDateKey } from '@/src/lib/date';
+import { instantDateKey, localDateKey } from '@/src/lib/date';
 
 import type { ActivityListItem, PlannedListItem } from './types';
 import { t } from '@/src/i18n';
 
-export type ComplianceMark = 'done' | 'modified' | 'missed' | 'none';
+export type ComplianceMark = 'done' | 'modified' | 'missed' | 'skipped' | 'none';
 
 export type ComplianceBadge = {
   mark: ComplianceMark;
@@ -34,6 +34,12 @@ const BADGE: Record<ComplianceMark, ComplianceBadge> = {
     label: t('Missed planned session'),
     colorClass: 'text-text-muted',
   },
+  skipped: {
+    mark: 'skipped',
+    glyph: '–',
+    label: t('Skipped'),
+    colorClass: 'text-text-muted',
+  },
   none: {
     mark: 'none',
     glyph: '',
@@ -54,7 +60,7 @@ function pairQuality(
   activity: ActivityListItem,
   planned: PlannedListItem,
 ): 'done' | 'modified' | null {
-  const aKey = localDateKey(activity.date);
+  const aKey = instantDateKey(activity.date);
   const pKey = localDateKey(planned.date);
   if (!aKey || !pKey || aKey !== pKey) return null;
   if (normalizeType(activity.type) !== normalizeType(planned.type)) return null;
@@ -80,6 +86,7 @@ export type ComplianceIndex = {
 /**
  * Pair completed workouts with planned ones (same day + type).
  * Each activity and planned row is paired at most once (greedy by date order).
+ * What the athlete or the server already settled wins over the guess from the day.
  */
 export function buildComplianceIndex(
   activities: ActivityListItem[] | undefined,
@@ -92,7 +99,11 @@ export function buildComplianceIndex(
   const acts = [...(activities ?? [])].sort((a, b) =>
     String(a.date ?? '').localeCompare(String(b.date ?? '')),
   );
-  const plans = [...(planned ?? [])];
+  const plans: PlannedListItem[] = [];
+  for (const p of planned ?? []) {
+    if (p.completionStatus === 'SKIPPED') forPlanned.set(p.id, 'skipped');
+    else plans.push(p);
+  }
   const usedPlans = new Set<string>();
   const usedActs = new Set<string>();
 
@@ -119,6 +130,10 @@ export function buildComplianceIndex(
   const todayKey = localDateKey(now)!;
   for (const p of plans) {
     if (forPlanned.has(p.id)) continue;
+    if (p.completionStatus === 'COMPLETED') {
+      forPlanned.set(p.id, 'done');
+      continue;
+    }
     const key = localDateKey(p.date);
     if (!key) continue;
     // Past planned with no paired activity → missed.

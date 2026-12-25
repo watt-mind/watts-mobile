@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import {
   dateKeysInRange,
+  instantDateKey,
   localDateFromYmd,
   localDateKey,
   localDateYmd,
@@ -304,5 +305,20 @@ describe('localDateFromYmd', () => {
   it('is an Invalid Date when a part is missing', () => {
     expect(localDateFromYmd('2026-07').getTime()).toBeNaN();
     expect(localDateFromYmd('').getTime()).toBeNaN();
+  });
+});
+
+describe('instantDateKey', () => {
+  it('takes UTC midnight as an instant and a bare day as a day', () => {
+    withTimeZone(TZ_NEW_YORK, () => {
+      expect(instantDateKey('2026-08-10T00:00:00.000Z')).toBe('2026-08-09');
+      expect(instantDateKey('2026-08-10')).toBe('2026-08-10');
+    });
+    withTimeZone(TZ_AUCKLAND, () => {
+      expect(instantDateKey('2026-08-10T00:00:00.000Z')).toBe('2026-08-10');
+      expect(instantDateKey('2026-08-10T13:00:00.000Z')).toBe('2026-08-11');
+    });
+    expect(instantDateKey(null)).toBeNull();
+    expect(instantDateKey('not a date at all')).toBeNull();
   });
 });

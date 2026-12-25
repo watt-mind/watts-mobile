@@ -317,3 +317,29 @@ describe('unfinishedAnalysis', () => {
     expect(unfinishedAnalysis(null, now)).toBeNull();
   });
 });
+
+describe('a recommendation whose workout moved to another day', () => {
+  const advice = (plannedDate: string) =>
+    ({
+      id: 'r1',
+      date: '2026-07-19T00:00:00.000Z',
+      status: 'COMPLETED',
+      recommendation: 'modify',
+      reasoning: 'Take it easy.',
+      analysisJson: { suggested_modifications: { description: 'Shorter' } },
+      plannedWorkout: { id: 'p1', title: 'Long ride', date: plannedDate },
+    }) as unknown as ActivityRecommendationApi;
+
+  it('neither shows it as today’s session nor offers to change it', () => {
+    const moved = mapTodayPayload(advice('2026-07-21T00:00:00.000Z'));
+    expect(moved.plannedWorkout).toBeNull();
+    expect(moved.canAccept).toBe(false);
+    expect(mapRecommendationDetail(advice('2026-07-21T00:00:00.000Z'))?.canAccept).toBe(false);
+  });
+
+  it('keeps both while the workout is on the same day', () => {
+    const same = mapTodayPayload(advice('2026-07-19T00:00:00.000Z'));
+    expect(same.plannedWorkout?.id).toBe('p1');
+    expect(same.canAccept).toBe(true);
+  });
+});

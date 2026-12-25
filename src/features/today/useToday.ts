@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
-import { UPCOMING_PLANNED_QUERY_KEY } from '@/src/features/activity/useActivity';
+import { invalidatePlannedWorkoutCaches } from '@/src/features/activity/plannedCaches';
 import { useLocalToday } from '@/src/hooks/useLocalToday';
 
 import { generateAdHocWorkout, type AdHocWorkoutRequest } from './adHocApi';
@@ -29,9 +29,7 @@ export function useAcceptRecommendation() {
 
   return useMutation({
     mutationFn: (id: string) => acceptRecommendation(id),
-    onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: TODAY_QUERY_KEY });
-    },
+    onSuccess: () => invalidatePlannedWorkoutCaches(queryClient),
   });
 }
 
@@ -53,8 +51,7 @@ export function useGenerateAdHocWorkout() {
   return useMutation({
     mutationFn: (payload: AdHocWorkoutRequest) => generateAdHocWorkout(payload),
     onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: TODAY_QUERY_KEY });
-      void queryClient.invalidateQueries({ queryKey: UPCOMING_PLANNED_QUERY_KEY });
+      void invalidatePlannedWorkoutCaches(queryClient);
     },
   });
 }

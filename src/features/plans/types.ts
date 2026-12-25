@@ -7,11 +7,14 @@ export type StartingPhase = 'BASE' | 'BUILD' | 'PEAK';
 
 export type PlanInitializeInput = {
   goalId: string;
+  /** YYYY-MM-DD */
   startDate: string;
   volumePreference: VolumePreference;
   preferredActivityTypes: string[];
   volumeHours?: number;
   endDate?: string;
+  /** For a plan by length; `endDate` is then the day after its last week. */
+  durationWeeks?: number;
   strategy?: PlanStrategy;
   customInstructions?: string;
   recoveryRhythm?: number;
@@ -111,6 +114,7 @@ export type PlanBlockShell = {
   startDateKey: string | null;
   /** Recovery cadence for timeline sparkline (web default 4). */
   recoveryWeekIndex: number | null;
+  progressionLogic?: string | null;
 };
 
 export type PlanWeekShell = {

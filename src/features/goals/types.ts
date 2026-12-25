@@ -4,6 +4,7 @@ export type GoalLinkedEventApi = {
   id: string;
   title?: string | null;
   date?: string | Date | null;
+  endDate?: string | Date | null;
 };
 
 export type GoalApi = {

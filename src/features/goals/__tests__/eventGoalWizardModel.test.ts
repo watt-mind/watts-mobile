@@ -4,6 +4,8 @@ import {
   applyPrimaryEventToForm,
   buildEventGoalWizardInput,
   emptyEventGoalWizardForm,
+  mapApiEventForWizard,
+  sortEventsForGoalWizard,
   toggleEventId,
   validateEventGoalWizardForm,
   ymdToGoalDateIso,
@@ -165,5 +167,25 @@ describe('eventGoalWizard', () => {
       expect(input.startValue).toBeUndefined();
       expect(input.targetValue).toBeUndefined();
     });
+  });
+});
+
+describe('an event over several days', () => {
+  const race = mapApiEventForWizard({
+    id: 'e1',
+    title: 'Stage race',
+    date: '2026-07-17T00:00:00.000Z',
+    endDate: '2026-07-20T00:00:00.000Z',
+  })!;
+
+  it('sets the target to its last day', () => {
+    const form = applyPrimaryEventToForm(emptyEventGoalWizardForm('EVENT'), [race], ['e1']);
+    expect(form.targetDate).toBe('2026-07-20');
+  });
+
+  it('counts as upcoming while it runs', () => {
+    const past = mapApiEventForWizard({ id: 'e0', date: '2026-07-10T00:00:00.000Z' })!;
+    const order = sortEventsForGoalWizard([past, race], '2026-07-19').map((event) => event.id);
+    expect(order).toEqual(['e1', 'e0']);
   });
 });

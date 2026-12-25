@@ -29,6 +29,7 @@ function planned(
     type: partial.type ?? 'Ride',
     durationSec: partial.durationSec ?? 3600,
     tss: partial.tss ?? 80,
+    completionStatus: partial.completionStatus,
   };
 }
 
@@ -164,5 +165,30 @@ describe('resolveWeekGlanceStripState (CW-489)', () => {
     expect(capped.glance.doneTss).toBe(10 * 45);
     expect(capped.glance.days.find((d) => d.dateKey === '2026-07-13')?.hasDone).toBe(false);
     expect(capped.glance.doneTss).toBeLessThan(full.glance.doneTss);
+  });
+});
+
+describe('bar heights', () => {
+  const now = new Date(2026, 6, 15, 12, 0, 0);
+  const heights = (plans: PlannedListItem[]) =>
+    computeWeekGlance(
+      [
+        activity({ id: 'a1', date: '2026-07-13T10:00:00', tss: 80 }),
+        activity({ id: 'a2', date: '2026-07-14T10:00:00', tss: 80, type: 'Run' }),
+      ],
+      plans,
+      now,
+    ).days.map((day) => day.height);
+
+  it('counts a finished session once', () => {
+    const [monday, tuesday] = heights([planned({ date: '2026-07-13T00:00:00.000Z', tss: 80 })]);
+    expect(monday).toBe(tuesday);
+  });
+
+  it('adds no load for a skipped session', () => {
+    const [monday, tuesday] = heights([
+      planned({ date: '2026-07-13T00:00:00.000Z', tss: 80, completionStatus: 'SKIPPED' }),
+    ]);
+    expect(monday).toBe(tuesday);
   });
 });

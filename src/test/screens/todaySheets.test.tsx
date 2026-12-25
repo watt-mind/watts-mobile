@@ -4,6 +4,7 @@ import type { ReactNode } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { ApiError } from '@/src/api/errors';
+import { localDateYmd } from '@/src/lib/date';
 
 const SERVER_ERROR = 'Server error (503) — try again shortly';
 
@@ -15,6 +16,7 @@ const api = vi.hoisted(() => ({
   fetchAdHocGenerateStatus: vi.fn(),
 }));
 const idleQuery = vi.hoisted(() => () => ({ data: undefined, refetch: vi.fn() }));
+const refetchUpcoming = vi.hoisted(() => vi.fn());
 const Nothing = vi.hoisted(() => () => null);
 
 vi.mock('react-native', async (original) => ({
@@ -44,7 +46,7 @@ vi.mock('@/src/features/activity/useActivity', () => ({
   useCompletePlannedWorkout: () => ({}),
   useSkipPlannedWorkout: () => ({}),
   useRecentActivityQuery: idleQuery,
-  useUpcomingPlannedQuery: idleQuery,
+  useUpcomingPlannedQuery: () => ({ data: undefined, refetch: refetchUpcoming }),
 }));
 vi.mock('@/src/features/nutrition/useNutrition', () => ({ useTodayNutritionQuery: idleQuery }));
 vi.mock('@/src/features/account/openInstanceWeb', () => ({ openInstanceWeb: vi.fn() }));
@@ -127,8 +129,14 @@ async function openSheet(button: string) {
 
 const press = (label: string) => fireEvent.click(screen.getAllByText(label).at(-1)!);
 
+const upcoming = (...ids: string[]) => ({
+  isSuccess: true,
+  data: ids.map((id) => ({ id, date: `${localDateYmd()}T00:00:00.000Z` })),
+});
+
 beforeEach(() => {
   api.fetchTodayView.mockResolvedValue(recommendation);
+  refetchUpcoming.mockResolvedValue(upcoming('p1'));
 });
 
 describe('refining the recommendation', () => {
@@ -206,6 +214,30 @@ describe('refining the recommendation', () => {
     }
   });
 
+  it('keeps the text and sends it again when the analysis fails', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      api.generateTodayRecommendation.mockClear();
+      api.generateTodayRecommendation.mockResolvedValue({ jobId: 'j1', recommendationId: 'r2' });
+      api.fetchRecommendationStatus.mockResolvedValue({ isRunning: false });
+      await submitText();
+      await waitFor(() => expect(field()).toBeNull());
+      api.fetchTodayView.mockResolvedValue({
+        ...recommendation,
+        recommendationId: null,
+        raw: { id: 'r2', status: 'FAILED' },
+      });
+      await act(() => vi.advanceTimersByTimeAsync(3000));
+      await screen.findByText('The analysis didn’t finish. Try again.');
+
+      press('Try again');
+      await waitFor(() => expect(api.generateTodayRecommendation).toHaveBeenCalledTimes(2));
+      expect(api.generateTodayRecommendation).toHaveBeenLastCalledWith('Sore calves');
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it('drops the text on Cancel', async () => {
     await openSheet('Refine');
     fireEvent.change(field()!, { target: { value: 'Sore calves' } });
@@ -248,5 +280,53 @@ describe('generating an ad-hoc workout', () => {
     // Once on the screen behind, once in the sheet.
     await waitFor(() => expect(screen.getAllByText(SERVER_ERROR)).toHaveLength(2));
     expect(notes()?.value).toBe('Hill repeats');
+  });
+
+  describe('once the job has ended', () => {
+    const UNKNOWN = /can’t tell whether your workout was created/;
+    const reopened = () => {
+      press('Try again');
+      return notes()?.value;
+    };
+
+    beforeEach(() => {
+      vi.useFakeTimers({ shouldAdvanceTime: true });
+      api.generateAdHocWorkout.mockResolvedValue({ success: true, jobId: 'j1' });
+      return () => vi.useRealTimers();
+    });
+
+    async function finishWith(status: object) {
+      api.fetchAdHocGenerateStatus.mockResolvedValue({ task: null, ...status });
+      await submitNotes();
+      await waitFor(() => expect(notes()).toBeNull());
+      await act(() => vi.advanceTimersByTimeAsync(3000));
+    }
+
+    it('reports a failed job and keeps the notes', async () => {
+      await finishWith({ isRunning: false, status: 'failed' });
+      expect(screen.getByText('Couldn’t generate workout')).toBeTruthy();
+      expect(reopened()).toBe('Hill repeats');
+    });
+
+    it('is done when the server names the workout', async () => {
+      await finishWith({ isRunning: false, status: 'completed', plannedWorkoutId: 'p2' });
+      expect(screen.queryByText('Generating workout…')).toBeNull();
+      expect(screen.queryByText('Try again')).toBeNull();
+    });
+
+    it('is done when an older server has a new workout in the plan', async () => {
+      refetchUpcoming.mockResolvedValueOnce(upcoming('p1'));
+      refetchUpcoming.mockResolvedValue(upcoming('p1', 'p2'));
+      await finishWith({ isRunning: false });
+      expect(screen.queryByText('Generating workout…')).toBeNull();
+      expect(screen.queryByText('Try again')).toBeNull();
+    });
+
+    it('claims neither success nor failure without any sign of either', async () => {
+      await finishWith({ isRunning: false });
+      expect(screen.getByText(UNKNOWN)).toBeTruthy();
+      expect(screen.queryByText('Couldn’t generate workout')).toBeNull();
+      expect(reopened()).toBe('Hill repeats');
+    });
   });
 });
