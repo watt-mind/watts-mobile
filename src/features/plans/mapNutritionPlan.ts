@@ -62,14 +62,20 @@ function weekdayLabelForKey(dateKey: string): string {
   });
 }
 
+function slugOf(name: string, separators: RegExp): string {
+  return name
+    .toLowerCase()
+    .replace(separators, '-')
+    .replace(/^-+|-+$/g, '');
+}
+
 /** Same key as `dailyBaseWindowKey` in the server's `shared/window-keys.ts`. */
 function toDailyBaseKey(name: string): string {
   const raw = name.trim();
   if (!raw) return 'DAILY_BASE';
-  const slug = raw
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-+|-+$/g, '');
+  const slug =
+    slugOf(raw, /[^a-z0-9]+/g) ||
+    slugOf(raw.normalize('NFKC'), /[^\p{L}\p{N}\p{M}]+/gu).replace(/^\p{M}+$/u, '');
   return `DAILY_BASE:${slug || 'slot'}`;
 }
 

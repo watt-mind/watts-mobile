@@ -130,6 +130,7 @@ describe('mapNutritionPlanDays', () => {
     expect(resolveWindowKey({ type: 'DAILY_BASE', slotName: 'Breakfast' })).toBe(
       'DAILY_BASE:breakfast',
     );
+    expect(resolveWindowKey({ type: 'DAILY_BASE', slotName: '朝食' })).toBe('DAILY_BASE:朝食');
   });
 
   it('keeps two same-type windows distinct and ordered by clock time', () => {
