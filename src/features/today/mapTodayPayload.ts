@@ -1,3 +1,5 @@
+import { localDateKey } from '@/src/lib/date';
+
 import { mapRecommendationDrivers } from './mapRecommendationDrivers';
 import type {
   ActivityRecommendationApi,
@@ -278,6 +280,16 @@ const EMPTY_RECOVERY: TodayRecoveryStrip = {
   feelSentiment: null,
 };
 
+/**
+ * The recommendation keeps its link when its workout moves to another day. That workout is no
+ * longer today's session, and accepting would change it where it is now.
+ */
+function plannedMovedAway(raw: ActivityRecommendationApi): boolean {
+  const adviceDay = localDateKey(raw.date);
+  const plannedDay = localDateKey(raw.plannedWorkout?.date);
+  return adviceDay != null && plannedDay != null && adviceDay !== plannedDay;
+}
+
 export function mapTodayPayload(raw: ActivityRecommendationApi | null): TodayViewModel {
   if (!raw) {
     return {
@@ -297,7 +309,8 @@ export function mapTodayPayload(raw: ActivityRecommendationApi | null): TodayVie
   }
 
   const mods = raw.analysisJson?.suggested_modifications ?? null;
-  const planned = raw.plannedWorkout ?? null;
+  const movedAway = plannedMovedAway(raw);
+  const planned = movedAway ? null : (raw.plannedWorkout ?? null);
   const ready = isRecommendationReady(raw);
 
   return {
@@ -308,7 +321,7 @@ export function mapTodayPayload(raw: ActivityRecommendationApi | null): TodayVie
     confidence: ready && typeof raw.confidence === 'number' ? raw.confidence : null,
     status: raw.status ?? null,
     userAccepted: Boolean(raw.userAccepted),
-    canAccept: ready && Boolean(mods) && !raw.userAccepted,
+    canAccept: ready && Boolean(mods) && !raw.userAccepted && !movedAway,
     modificationSummary: ready ? (mods?.description ?? null) : null,
     plannedWorkout: planned
       ? {
@@ -404,7 +417,7 @@ export function mapRecommendationDetail(
     confidence: unit,
     confidencePercent: unit == null ? null : Math.round(unit * 100),
     userAccepted: Boolean(raw.userAccepted),
-    canAccept: Boolean(mods) && !raw.userAccepted,
+    canAccept: Boolean(mods) && !raw.userAccepted && !plannedMovedAway(raw),
     keyFactors,
     recoveryAnalysis,
     drivers,

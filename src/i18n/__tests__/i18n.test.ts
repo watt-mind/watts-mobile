@@ -14,10 +14,10 @@ describe('texts', () => {
   });
 
   it('fills placeholders, and keeps one without a value', () => {
-    expect(t('Remove {name}', { name: 'Oats' })).toBe('Remove Oats');
-    expect(t('Remove {name}', {})).toBe('Remove {name}');
+    expect(t('Add {name}', { name: 'Oats' })).toBe('Add Oats');
+    expect(t('Add {name}', {})).toBe('Add {name}');
     activateLocale('de', 'de-DE');
-    expect(t('Remove {name}', { name: 'Haferflocken' })).toBe('Haferflocken entfernen');
+    expect(t('Add {name}', { name: 'Haferflocken' })).toBe('Haferflocken hinzufügen');
   });
 
   it('tells two meanings of one English word apart', () => {

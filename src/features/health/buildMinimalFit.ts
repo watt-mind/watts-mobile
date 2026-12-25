@@ -170,6 +170,7 @@ export function buildMinimalFit(session: PlatformWorkoutSession): Uint8Array {
     cadence: session.cadenceSamples,
     speed: session.speedSamples,
     route: session.routePoints,
+    pausedMs: new Date(endIso).getTime() - new Date(session.startedAt).getTime() - duration * 1000,
   });
 
   const hasStream = merged.length > 0;
@@ -271,7 +272,8 @@ export function buildMinimalFit(session: PlatformWorkoutSession): Uint8Array {
   ]);
   const elapsedScaled = Math.round(duration * 1000);
   const derivedDistance = merged.at(-1)?.distanceMeters;
-  const totalDistance = session.distanceMeters ?? derivedDistance;
+  // Health Connect reports zero when no app wrote a distance, even for a workout with a route.
+  const totalDistance = session.distanceMeters || derivedDistance || session.distanceMeters;
   const distanceScaled =
     totalDistance != null && totalDistance >= 0
       ? Math.min(Math.round(totalDistance * 100), FIT_UINT32_INVALID - 1)

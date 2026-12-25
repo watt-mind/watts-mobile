@@ -1,10 +1,11 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import {
+  AuthSessionEndedError,
   bumpAuthSessionGeneration,
   resetAuthSessionGenerationForTests,
 } from '../authSessionGeneration';
-import { clearTokens, loadTokens, saveTokens } from '../tokenStorage';
+import { clearTokens, loadTokens, saveTokens, takeTokens } from '../tokenStorage';
 
 const store = new Map<string, string>();
 let bumpDuringAccessWrite = false;
@@ -42,6 +43,16 @@ describe('saveTokens', () => {
 
     await saveTokens({ accessToken: 'a3', refreshToken: 'r3' }, undefined, 'r-new');
     expect(store.get('cw.refreshToken')).toBe('r3');
+  });
+
+  it('does not bring a session back that ended during its refresh', async () => {
+    await saveTokens({ accessToken: 'a1', refreshToken: 'r1', expiresIn: 60 });
+    expect((await takeTokens())?.refreshToken).toBe('r1');
+
+    await expect(
+      saveTokens({ accessToken: 'a2', refreshToken: 'r2', expiresIn: 60 }, undefined, 'r1'),
+    ).rejects.toBeInstanceOf(AuthSessionEndedError);
+    expect(await loadTokens()).toBeNull();
   });
 
   it('deletes refresh token and expiry when explicitly null', async () => {
@@ -85,6 +96,15 @@ describe('saveTokens', () => {
     const loaded = await loadTokens();
     expect(loaded?.accessToken).toBe('new');
     expect(loaded?.refreshToken).toBe('r-new');
+  });
+
+  it('clears a rejected access token only while it is the stored one', async () => {
+    await saveTokens({ accessToken: 'a-new', refreshToken: 'r-new' });
+    expect(await clearTokens(0, 'a-old')).toBe(false);
+    expect(store.get('cw.refreshToken')).toBe('r-new');
+
+    expect(await clearTokens(0, 'a-new')).toBe(true);
+    expect(store.size).toBe(0);
   });
 
   it('removes a partial token save when the auth generation changes during persistence', async () => {

@@ -252,7 +252,21 @@ describe('HealthKit sleep from several sources', () => {
     const night = { value: 1, start: 0, end: 8 * HOUR };
     const deep = { value: 4, start: HOUR, end: 3 * HOUR };
     const nap = { value: 1, start: 14 * HOUR, end: 15 * HOUR };
-    expect(filterHealthKitSleepSamples([night, deep, nap])).toEqual([deep, nap]);
+    expect(filterHealthKitSleepSamples([night, deep, nap])).toEqual([
+      { value: 1, start: 0, end: HOUR },
+      { value: 1, start: 3 * HOUR, end: 8 * HOUR },
+      deep,
+      nap,
+    ]);
+  });
+
+  it('does not count awake time inside a plain sample', () => {
+    const night = { value: 1, start: 0, end: 8 * HOUR };
+    const awake = { value: 2, start: 4 * HOUR, end: 5 * HOUR };
+    expect(filterHealthKitSleepSamples([night, awake])).toEqual([
+      { value: 1, start: 0, end: 4 * HOUR },
+      { value: 1, start: 5 * HOUR, end: 8 * HOUR },
+    ]);
   });
 
   it('clips samples to the window', () => {
@@ -261,5 +275,29 @@ describe('HealthKit sleep from several sources', () => {
       { value: 4, start: HOUR, end: 2 * HOUR },
     ]);
     expect(clipHealthKitSleepToWindow([sample], 5 * HOUR, 6 * HOUR)).toEqual([]);
+  });
+});
+
+describe('Health Connect sleep with and without stages', () => {
+  const HOUR = 3_600_000;
+  const iso = (hour: number) => new Date(hour * HOUR).toISOString();
+  const staged = (stage: number, from: number, to: number): HcSleepSession => ({
+    start: from * HOUR,
+    end: to * HOUR,
+    stages: [{ stage, startTime: iso(from), endTime: iso(to) }],
+  });
+
+  it('adds a nap without stages to a staged night', () => {
+    const nap = { start: 14 * HOUR, end: 15 * HOUR };
+    expect(bucketHealthConnectSleep([staged(5, 0, 7), nap])?.sleepSecs).toBe(8 * 3600);
+  });
+
+  it('counts a session that is awake throughout as no sleep', () => {
+    expect(bucketHealthConnectSleep([staged(1, 0, 2)])).toBeNull();
+  });
+
+  it('leaves out a staged session whose stages are all on the other day', () => {
+    const session = { ...staged(5, 0, 2), end: 4 * HOUR };
+    expect(clipHcSleepSessionToWindow(session, 3 * HOUR, 10 * HOUR)).toBeNull();
   });
 });

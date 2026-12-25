@@ -32,6 +32,14 @@ describe('invalidateQueriesForPush', () => {
     expect(invalidateQueries).toHaveBeenCalledTimes(1);
   });
 
+  it('refreshes Today when its recommendation is ready', async () => {
+    const invalidateQueries = vi.fn(async () => undefined);
+    await invalidateQueriesForPush({ invalidateQueries } as never, {
+      type: 'RECOMMENDATION_READY',
+    });
+    expect(invalidateQueries).toHaveBeenCalledWith({ queryKey: ['today'] });
+  });
+
   it('invalidates activity detail on WORKOUT_ANALYSIS_READY', async () => {
     const invalidateQueries = vi.fn(async () => undefined);
     await invalidateQueriesForPush({ invalidateQueries } as never, {

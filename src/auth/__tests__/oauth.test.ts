@@ -1,5 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { bumpAuthSessionGeneration, getAuthSessionGeneration } from '../authSessionGeneration';
+
 import { authErrorMessage, isAuthCancellation } from '../authErrors';
 import {
   exchangeAuthorizationCode,
@@ -27,8 +29,6 @@ const authSession = vi.hoisted(() => ({
 const tokenStorage = vi.hoisted(() => ({
   saveTokens: vi.fn(async (tokens: Record<string, unknown>) => tokens),
 }));
-
-const authGeneration = vi.hoisted(() => ({ current: 7 }));
 
 vi.mock('expo-web-browser', () => ({
   maybeCompleteAuthSession: vi.fn(),
@@ -64,10 +64,6 @@ vi.mock('expo-auth-session', () => {
 });
 
 vi.mock('@/src/auth/tokenStorage', () => ({ saveTokens: tokenStorage.saveTokens }));
-
-vi.mock('@/src/auth/authSessionGeneration', () => ({
-  getAuthSessionGeneration: vi.fn(() => authGeneration.current),
-}));
 
 vi.mock('@/src/config/env', () => ({
   APP_SCHEME: 'coachwatts',
@@ -165,7 +161,7 @@ describe('loginWithPkce', () => {
         refreshToken: 'mock-refresh-token',
         expiresIn: 3600,
       },
-      7,
+      getAuthSessionGeneration(),
     );
     expect(result).toEqual({
       accessToken: 'mock-access-token',
@@ -391,7 +387,6 @@ describe('revokeRefreshToken', () => {
 describe('refreshAccessToken', () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    authGeneration.current = 7;
   });
 
   it('rotates the refresh token and persists the renewed session', async () => {
@@ -470,7 +465,7 @@ describe('refreshAccessToken', () => {
 
   it('does not persist a refresh result after the auth session changes', async () => {
     global.fetch = vi.fn(async () => {
-      authGeneration.current = 8;
+      bumpAuthSessionGeneration();
       return response(successfulToken());
     }) as unknown as typeof fetch;
 
@@ -481,5 +476,9 @@ describe('refreshAccessToken', () => {
       }),
     ).rejects.toThrow('Auth session changed during token refresh');
     expect(tokenStorage.saveTokens).not.toHaveBeenCalled();
+    // The sign-out could only revoke the token that this refresh replaced.
+    expect(vi.mocked(global.fetch).mock.lastCall?.[0]).toBe(
+      'https://coachwatts.com/api/oauth/revoke',
+    );
   });
 });

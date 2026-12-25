@@ -57,6 +57,10 @@ export function quickAddVolumesError(values: number[]): string | null {
   return null;
 }
 
+/** The range that the server accepts. */
+export const QUICK_ADD_VOLUME_ML = { min: 50, max: 2000 };
+
+/** For stored settings, which can miss volumes or hold odd ones. The form checks what people type. */
 export function normalizeQuickAddVolumes(values: unknown): [number, number, number] {
   const fallback = [...DEFAULT_QUICK_ADD_VOLUMES] as [number, number, number];
   if (!Array.isArray(values)) return fallback;
@@ -65,7 +69,12 @@ export function normalizeQuickAddVolumes(values: unknown): [number, number, numb
     new Set(
       values
         .map((value) => Math.round(Number(value)))
-        .filter((value) => Number.isFinite(value) && value >= 50 && value <= 2000),
+        .filter(
+          (value) =>
+            Number.isFinite(value) &&
+            value >= QUICK_ADD_VOLUME_ML.min &&
+            value <= QUICK_ADD_VOLUME_ML.max,
+        ),
     ),
   )
     .slice(0, 3)

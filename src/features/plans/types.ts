@@ -7,11 +7,15 @@ export type StartingPhase = 'BASE' | 'BUILD' | 'PEAK';
 
 export type PlanInitializeInput = {
   goalId: string;
+  /** YYYY-MM-DD */
   startDate: string;
   volumePreference: VolumePreference;
   preferredActivityTypes: string[];
   volumeHours?: number;
-  endDate?: string;
+  /** YYYY-MM-DD */
+  endDate: string;
+  /** For a plan by length; `endDate` is then the day after its last week. */
+  durationWeeks?: number;
   strategy?: PlanStrategy;
   customInstructions?: string;
   recoveryRhythm?: number;
@@ -111,6 +115,7 @@ export type PlanBlockShell = {
   startDateKey: string | null;
   /** Recovery cadence for timeline sparkline (web default 4). */
   recoveryWeekIndex: number | null;
+  progressionLogic?: string | null;
 };
 
 export type PlanWeekShell = {
@@ -209,6 +214,8 @@ export type NutritionPlanMealView = {
   scheduledLabel: string | null;
   /** Raw mealJson for replace/lock payloads when present. */
   mealPayload?: unknown;
+  /** The meal names a food that the athlete's settings exclude. Older servers never say so. */
+  namesExcludedFood: boolean;
 };
 
 /** One fueling window for the day sheet — may or may not hold a locked meal. */
@@ -243,11 +250,13 @@ export type NutritionPlanDayView = {
   skippedCount: number;
   targetCarbsTotal?: number;
   plannedCarbsTotal?: number;
-  workoutTitles?: string[];
+  /** Workout titles or "Rest day"; null while the day has no fueling plan. */
+  trainingLabel: string | null;
 };
 
 export type MealRecommendationOption = {
   title: string;
+  namesExcludedFood?: boolean;
   totals?: {
     kcal?: number;
     carbs?: number;

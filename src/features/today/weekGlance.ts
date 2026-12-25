@@ -1,5 +1,11 @@
+import { buildComplianceIndex } from '@/src/features/activity/compliance';
 import type { ActivityListItem, PlannedListItem } from '@/src/features/activity/types';
-import { localDateFromYmd, localDateKey, weekRangeContaining } from '@/src/lib/date';
+import {
+  instantDateKey,
+  localDateFromYmd,
+  localDateKey,
+  weekRangeContaining,
+} from '@/src/lib/date';
 import { dateLocale, t } from '@/src/i18n';
 
 export type WeekDayBar = {
@@ -40,6 +46,15 @@ function weekdayShort(dateKey: string): string {
 }
 
 /**
+ * The load a workout counts with, in the server's order (`shared/training-load.ts` in the coach
+ * repo). A TSS of 0 counts as entered; a 0 elsewhere means no usable data. Null: no load at all.
+ */
+function stressScore({ tss, trainingLoad, hrLoad, trimp }: ActivityListItem): number | null {
+  if (tss != null && Number.isFinite(tss)) return tss;
+  return [trainingLoad, hrLoad, trimp].find((load) => load != null && load > 0) ?? null;
+}
+
+/**
  * Thin weekly load glance from recent activities + upcoming/planned already on Today.
  * No CTL/form math — just duration/TSS sums and a 7-day presence bar.
  */
@@ -59,19 +74,19 @@ export function computeWeekGlance(
   const doneDays = new Set<string>();
 
   for (const item of recent ?? []) {
-    const key = localDateKey(item.date);
+    const key = instantDateKey(item.date);
     if (!key || !keySet.has(key)) continue;
     const dur =
       item.durationSec != null && Number.isFinite(item.durationSec) ? item.durationSec : 0;
-    const tss = item.tss != null && Number.isFinite(item.tss) ? item.tss : 0;
+    const load = stressScore(item);
     doneDurationSec += dur;
-    doneTss += tss;
+    doneTss += load ?? 0;
     doneDays.add(key);
-    // Prefer TSS; fall back to durationSec/36 (~TSS-ish) so bars share one unit with planned.
-    const dayLoad = tss > 0 ? tss : dur > 0 ? dur / 36 : 0;
-    doneByDay.set(key, (doneByDay.get(key) ?? 0) + dayLoad);
+    // Without a load, durationSec/36 (~TSS-ish) keeps the bars in one unit with planned.
+    doneByDay.set(key, (doneByDay.get(key) ?? 0) + (load ?? dur / 36));
   }
 
+  const { forPlanned } = buildComplianceIndex(recent, planned, now);
   let plannedTss = 0;
   for (const item of planned ?? []) {
     const key = localDateKey(item.date);
@@ -79,6 +94,9 @@ export function computeWeekGlance(
     const tss = item.tss != null && Number.isFinite(item.tss) ? item.tss : 0;
     plannedTss += tss;
     plannedDays.add(key);
+    // A finished session is already in the bar as its recorded load, and a skipped one adds none.
+    const mark = forPlanned.get(item.id);
+    if (mark === 'done' || mark === 'modified' || mark === 'skipped') continue;
     plannedByDay.set(key, (plannedByDay.get(key) ?? 0) + Math.max(tss, 0));
   }
 

@@ -52,47 +52,47 @@ function markLocalAllRead(current: NotificationsInbox | undefined): Notification
   };
 }
 
-export function useMarkNotificationRead() {
+/**
+ * Applies a change to a cached answer before the server confirms it, and takes it back when
+ * that fails.
+ */
+function useOptimisticMutation<Data, Variables>(options: {
+  queryKey: readonly string[];
+  mutationFn: (variables: Variables) => Promise<unknown>;
+  apply: (current: Data | undefined, variables: Variables) => Data | undefined;
+}) {
   const queryClient = useQueryClient();
+  const { queryKey, mutationFn, apply } = options;
   return useMutation({
-    mutationFn: (id: string) => markNotificationRead(id),
-    onMutate: async (id) => {
-      await queryClient.cancelQueries({ queryKey: NOTIFICATIONS_QUERY_KEY });
-      const previous = queryClient.getQueryData<NotificationsInbox>(NOTIFICATIONS_QUERY_KEY);
-      queryClient.setQueryData<NotificationsInbox>(NOTIFICATIONS_QUERY_KEY, (current) =>
-        markLocalRead(current, id),
-      );
+    mutationFn,
+    onMutate: async (variables: Variables) => {
+      await queryClient.cancelQueries({ queryKey });
+      const previous = queryClient.getQueryData<Data>(queryKey);
+      queryClient.setQueryData<Data>(queryKey, (current) => apply(current, variables));
       return { previous };
     },
-    onError: (_err, _id, context) => {
+    onError: (_error, _variables, context) => {
       if (context?.previous) {
-        queryClient.setQueryData(NOTIFICATIONS_QUERY_KEY, context.previous);
+        queryClient.setQueryData(queryKey, context.previous);
       }
     },
-    onSettled: async () => {
-      await queryClient.invalidateQueries({ queryKey: NOTIFICATIONS_QUERY_KEY });
-    },
+    onSettled: () => queryClient.invalidateQueries({ queryKey }),
+  });
+}
+
+export function useMarkNotificationRead() {
+  return useOptimisticMutation<NotificationsInbox, string>({
+    queryKey: NOTIFICATIONS_QUERY_KEY,
+    mutationFn: markNotificationRead,
+    apply: markLocalRead,
   });
 }
 
 export function useMarkAllNotificationsRead() {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: () => markAllNotificationsRead(),
-    onMutate: async () => {
-      await queryClient.cancelQueries({ queryKey: NOTIFICATIONS_QUERY_KEY });
-      const previous = queryClient.getQueryData<NotificationsInbox>(NOTIFICATIONS_QUERY_KEY);
-      queryClient.setQueryData<NotificationsInbox>(NOTIFICATIONS_QUERY_KEY, markLocalAllRead);
-      return { previous };
-    },
-    onError: (_err, _void, context) => {
-      if (context?.previous) {
-        queryClient.setQueryData(NOTIFICATIONS_QUERY_KEY, context.previous);
-      }
-    },
-    onSettled: async () => {
-      await queryClient.invalidateQueries({ queryKey: NOTIFICATIONS_QUERY_KEY });
-    },
+  return useOptimisticMutation<NotificationsInbox, void>({
+    queryKey: NOTIFICATIONS_QUERY_KEY,
+    mutationFn: markAllNotificationsRead,
+    apply: markLocalAllRead,
   });
 }
 
@@ -103,25 +103,11 @@ export function useNotificationPreferencesQuery() {
   });
 }
 
+/** Takes only the switches that changed. */
 export function useUpdateNotificationPreferences() {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: (prefs: NotificationPreferences) => updateNotificationPreferences(prefs),
-    onMutate: async (newPrefs) => {
-      await queryClient.cancelQueries({ queryKey: NOTIFICATION_PREFS_QUERY_KEY });
-      const previous = queryClient.getQueryData<NotificationPreferences>(
-        NOTIFICATION_PREFS_QUERY_KEY,
-      );
-      queryClient.setQueryData<NotificationPreferences>(NOTIFICATION_PREFS_QUERY_KEY, newPrefs);
-      return { previous };
-    },
-    onError: (_err, _newPrefs, context) => {
-      if (context?.previous) {
-        queryClient.setQueryData(NOTIFICATION_PREFS_QUERY_KEY, context.previous);
-      }
-    },
-    onSettled: async () => {
-      await queryClient.invalidateQueries({ queryKey: NOTIFICATION_PREFS_QUERY_KEY });
-    },
+  return useOptimisticMutation<NotificationPreferences, Partial<NotificationPreferences>>({
+    queryKey: NOTIFICATION_PREFS_QUERY_KEY,
+    mutationFn: updateNotificationPreferences,
+    apply: (current, changes) => current && { ...current, ...changes },
   });
 }

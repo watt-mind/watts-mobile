@@ -1,4 +1,5 @@
 import { apiFetch } from '@/src/api/client';
+import { ApiError } from '@/src/api/errors';
 
 export type DashboardProfile = {
   restingHr: number | null;
@@ -21,7 +22,7 @@ export type WellnessTrendDay = {
 export async function fetchDashboardProfile(): Promise<DashboardProfile> {
   const response = await apiFetch('/api/profile/dashboard');
   if (!response.ok) {
-    throw new Error(`Failed to load dashboard profile (${response.status})`);
+    throw new ApiError(`Failed to load dashboard profile (${response.status})`, response.status);
   }
   const json = await response.json();
   // The API response returned a structure where the keys are directly in the response body.
@@ -42,7 +43,7 @@ export async function fetchWellnessTrend(
   const params = new URLSearchParams({ startDate, endDate });
   const response = await apiFetch(`/api/wellness/trend?${params.toString()}`);
   if (!response.ok) {
-    throw new Error(`Failed to load wellness trend (${response.status})`);
+    throw new ApiError(`Failed to load wellness trend (${response.status})`, response.status);
   }
   return (await response.json()) as WellnessTrendDay[];
 }

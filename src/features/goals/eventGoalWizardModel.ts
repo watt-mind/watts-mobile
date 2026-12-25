@@ -1,3 +1,4 @@
+import { eventLastDayKey } from '@/src/features/events/mapEvents';
 import { isValidCalendarYmd } from '@/src/features/log/mapLogForm';
 import { localDateKey } from '@/src/lib/date';
 import { parseDecimal } from '@/src/lib/parseDecimal';
@@ -132,7 +133,10 @@ export const ymdToGoalDateIso = ymdToWireDate;
 export type SelectableEvent = {
   id: string;
   title: string;
+  /** First day. */
   dateKey: string | null;
+  /** Last day of an event over several days; otherwise the first one. */
+  lastDayKey?: string | null;
   description?: string | null;
   subType?: string | null;
   type?: string | null;
@@ -142,7 +146,7 @@ export type SelectableEvent = {
   terrain?: string | null;
 };
 
-/** Upcoming events first (date ≥ today), then past — for wizard step 2. */
+/** Upcoming events first (last day ≥ today), then past — for wizard step 2. */
 export function sortEventsForGoalWizard(
   events: SelectableEvent[],
   todayKey: string,
@@ -150,8 +154,8 @@ export function sortEventsForGoalWizard(
   return [...events].sort((a, b) => {
     const aKey = a.dateKey ?? '';
     const bKey = b.dateKey ?? '';
-    const aUpcoming = aKey >= todayKey ? 0 : 1;
-    const bUpcoming = bKey >= todayKey ? 0 : 1;
+    const aUpcoming = (a.lastDayKey ?? aKey) >= todayKey ? 0 : 1;
+    const bUpcoming = (b.lastDayKey ?? bKey) >= todayKey ? 0 : 1;
     if (aUpcoming !== bUpcoming) return aUpcoming - bUpcoming;
     return aKey.localeCompare(bKey);
   });
@@ -161,6 +165,7 @@ export function mapApiEventForWizard(raw: {
   id: string;
   title?: string | null;
   date?: string | Date | null;
+  endDate?: string | Date | null;
   description?: string | null;
   subType?: string | null;
   type?: string | null;
@@ -174,6 +179,7 @@ export function mapApiEventForWizard(raw: {
     id: raw.id,
     title: raw.title?.trim() || t('Untitled event'),
     dateKey: localDateKey(raw.date),
+    lastDayKey: eventLastDayKey(raw),
     description: raw.description,
     subType: raw.subType,
     type: raw.type,
@@ -204,7 +210,7 @@ export function applyPrimaryEventToForm(
     ...form,
     eventIds,
     title,
-    targetDate: primary.dateKey ?? form.targetDate,
+    targetDate: primary.lastDayKey ?? primary.dateKey ?? form.targetDate,
     description:
       typeof primary.description === 'string' && primary.description.trim()
         ? primary.description
@@ -290,7 +296,7 @@ export function buildEventGoalWizardInput(
       ? events.find((e) => e.id === form.eventIds[form.eventIds.length - 1])
       : null;
 
-  const targetYmd = form.targetDate.trim() || primary?.dateKey || '';
+  const targetYmd = form.targetDate.trim() || primary?.lastDayKey || primary?.dateKey || '';
   const input: CreateGoalInput = {
     type: form.type,
     title,

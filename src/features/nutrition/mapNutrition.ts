@@ -1,7 +1,8 @@
-import { localDateYmd } from '@/src/lib/date';
+import { localDateFromYmd, localDateYmd } from '@/src/lib/date';
 import { parseDecimal } from '@/src/lib/parseDecimal';
 
 import { EDIT_ITEM_INVALID_NUMBER, EDIT_ITEM_NEGATIVE } from './editNutritionItemForm';
+import { MEAL_OPTIONS } from './types';
 import type {
   ApiMealType,
   FuelingPlanAnalysis,
@@ -199,6 +200,8 @@ function mapPlanWindows(raw: unknown): FuelingPlanWindow[] {
     const w = item as Record<string, unknown>;
     out.push({
       type: String(w.type ?? ''),
+      slotName: typeof w.slotName === 'string' ? w.slotName : undefined,
+      startTime: typeof w.startTime === 'string' ? w.startTime : undefined,
       targetCarbs: Math.max(0, roundMacro(asNumber(w.targetCarbs))),
       targetProtein: Math.max(0, roundMacro(asNumber(w.targetProtein))),
       targetFat: Math.max(0, roundMacro(asNumber(w.targetFat))),
@@ -400,14 +403,91 @@ export function quickLogHasContent(form: NutritionQuickLogForm): boolean {
   );
 }
 
+/** The hours of the default meal schedule. */
+const USUAL_MEAL_HOURS: Partial<Record<MealSlot, number>> = {
+  BREAKFAST: 7,
+  LUNCH: 12,
+  SNACK: 15,
+  DINNER: 18,
+};
+
+/** Words the server looks for as well. A snack comes first: "Evening snack" is a snack. */
+const MEAL_NAMES: [MealSlot, string[]][] = [
+  ['SNACK', ['snack', 'snacks']],
+  ['BREAKFAST', ['breakfast', 'morning']],
+  ['LUNCH', ['lunch', 'noon', 'midday']],
+  ['DINNER', ['dinner', 'supper', 'evening']],
+];
+
+/** The meal that a slot of the athlete stands for, or null for a name that does not say. */
+function mealOfSlot(name: string): MealSlot | null {
+  const label = name.trim().toLowerCase();
+  const words = label.split(/[^a-z]+/);
+  return (
+    MEAL_OPTIONS.find((option) => option.label.toLowerCase() === label)?.value ??
+    MEAL_NAMES.find(([, names]) => names.some((word) => words.includes(word)))?.[0] ??
+    null
+  );
+}
+
+/** When the athlete eats: the fueling windows of the day and the meal pattern of the settings. */
+export type MealSchedule = {
+  windows?: FuelingPlanWindow[];
+  mealPattern?: { name: string; time: string }[];
+};
+
+/** A slot whose name does not tell its meal can only stand for a meal of about the same time. */
+const UNNAMED_SLOT_RANGE_MS = 3 * 60 * 60_000;
+
+function scheduledAt(meal: MealSlot, usual: Date, schedule: MealSchedule): Date | null {
+  const planned = (schedule.windows ?? [])
+    .filter((window) => window.type === 'DAILY_BASE' && window.startTime)
+    .map((window) => ({ name: window.slotName ?? '', at: new Date(window.startTime!) }));
+  const pattern = (schedule.mealPattern ?? []).map(({ name, time }) => {
+    const [hours, minutes] = time.split(':').map(Number);
+    const at = new Date(usual);
+    at.setHours(hours ?? NaN, minutes ?? 0);
+    return { name, at };
+  });
+
+  const distance = ({ at }: { at: Date }) => Math.abs(at.getTime() - usual.getTime());
+  for (const source of [planned, pattern]) {
+    const slots = source
+      .filter(({ at }) => !Number.isNaN(at.getTime()))
+      .sort((a, b) => distance(a) - distance(b));
+    const slot =
+      slots.find(({ name }) => mealOfSlot(name) === meal) ??
+      slots.find((item) => !mealOfSlot(item.name) && distance(item) <= UNNAMED_SLOT_RANGE_MS);
+    if (slot) return slot.at;
+  }
+  return null;
+}
+
+/**
+ * When the meal was eaten. The server matches it to the planned meals by this time, so an entry
+ * for another day gets a time on that day: the scheduled one of its meal, else the usual one.
+ */
+function eatenAt(meal: MealSlot, date: string, now: Date, schedule: MealSchedule): Date {
+  if (localDateYmd(now) === date) return now;
+  const eaten = localDateFromYmd(date);
+  const usualHour = USUAL_MEAL_HOURS[meal];
+  if (usualHour == null) {
+    eaten.setHours(now.getHours(), now.getMinutes());
+    return eaten;
+  }
+  eaten.setHours(usualHour, 0, 0, 0);
+  return scheduledAt(meal, eaten, schedule) ?? eaten;
+}
+
 export function toNutritionUploadPayload(
   form: NutritionQuickLogForm,
   date = localDateYmd(),
-  loggedAt = new Date(),
+  now = new Date(),
+  schedule: MealSchedule = {},
 ): NutritionUploadPayload {
   const item: NutritionItemPayload = {
     meal: form.meal,
-    logged_at: loggedAt.toISOString(),
+    logged_at: eatenAt(form.meal, date, now, schedule).toISOString(),
   };
 
   const name = form.name.trim();
@@ -448,23 +528,22 @@ export type MealHistoryEntry = {
  * later, when re-picking the meal from history prefilled a short form.
  *
  * Parsing goes through the same `parseOptionalNumber` → `parseDecimal` path as
- * `toNutritionUploadPayload` so the two writes cannot drift apart again. Only the
- * parser changed: a macro is still recorded only when it is strictly greater than
- * zero, and blank, zero, negative and unparseable values all stay `undefined`.
+ * `toNutritionUploadPayload` so the two writes cannot drift apart again. An entered zero is
+ * a correction and is recorded; blank, negative and unparseable values stay `undefined`.
  */
 export function toMealHistoryEntry(form: NutritionQuickLogForm): MealHistoryEntry {
-  const positive = (value: string): number | undefined => {
+  const entered = (value: string): number | undefined => {
     const n = parseOptionalNumber(value);
-    return n != null && n > 0 ? n : undefined;
+    return n != null && n >= 0 ? n : undefined;
   };
 
   return {
     // Left untrimmed on purpose — `saveMealToHistory` trims and dedupes the name itself.
     name: form.name,
-    calories: positive(form.calories),
-    protein: positive(form.protein),
-    carbs: positive(form.carbs),
-    fat: positive(form.fat),
+    calories: entered(form.calories),
+    protein: entered(form.protein),
+    carbs: entered(form.carbs),
+    fat: entered(form.fat),
   };
 }
 

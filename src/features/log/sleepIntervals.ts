@@ -24,8 +24,19 @@ export function mergeIntervalDurationMs(intervals: TimeInterval[]): number {
   return total;
 }
 
-/** Local window for "last night": yesterday 18:00 → now. */
-export function lastNightSleepWindow(now = new Date()): { from: Date; to: Date } {
-  const from = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1, 18, 0, 0, 0);
-  return { from, to: now };
+/** The parts of an interval that none of the others cover. */
+export function subtractIntervals<T extends TimeInterval>(from: T, others: TimeInterval[]): T[] {
+  let parts = [from];
+  for (const other of others) {
+    if (!(other.end > other.start)) continue;
+    parts = parts.flatMap((part) =>
+      other.start >= part.end || other.end <= part.start
+        ? [part]
+        : [
+            { ...part, end: other.start },
+            { ...part, start: other.end },
+          ].filter((rest) => rest.end > rest.start),
+    );
+  }
+  return parts;
 }

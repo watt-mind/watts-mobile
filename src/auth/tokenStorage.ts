@@ -1,4 +1,4 @@
-import { getAuthSessionGeneration } from '@/src/auth/authSessionGeneration';
+import { AuthSessionEndedError, getAuthSessionGeneration } from '@/src/auth/authSessionGeneration';
 import { deleteItemAsync, getItemAsync, setItemAsync } from '@/src/storage/secureStorage';
 
 const ACCESS_KEY = 'cw.accessToken';
@@ -63,7 +63,9 @@ export async function saveTokens(
     }
     if (refreshedFrom) {
       const stored = await loadTokens();
-      if (stored?.refreshToken && stored.refreshToken !== refreshedFrom) return stored;
+      // Signed out meanwhile: a refresh only renews a session, it never starts one.
+      if (!stored?.refreshToken) throw new AuthSessionEndedError();
+      if (stored.refreshToken !== refreshedFrom) return stored;
     }
 
     await setItemAsync(ACCESS_KEY, tokens.accessToken);
@@ -121,20 +123,38 @@ export async function loadTokens(): Promise<StoredTokens | null> {
   };
 }
 
+/** Removes the tokens from the device and hands them over for the last requests with them. */
+export async function takeTokens(): Promise<StoredTokens | null> {
+  return mutateTokens(async () => {
+    const tokens = await loadTokens();
+    await clearTokenKeys();
+    return tokens;
+  });
+}
+
 /**
  * Clear tokens. When `expectedGeneration` is set, skip if this process already saved
- * another login's tokens (stale failAuthSession must not wipe a fresh session).
+ * another login's tokens (a stale rejection must not wipe a fresh session). With
+ * `rejectedAccessToken`, tokens that replaced it stay as well, and the result is false.
  */
-export async function clearTokens(expectedGeneration?: number): Promise<void> {
+export async function clearTokens(
+  expectedGeneration?: number,
+  rejectedAccessToken?: string,
+): Promise<boolean> {
   return mutateTokens(async () => {
     if (expectedGeneration !== undefined) {
       const storedTag = await getItemAsync(SESSION_GEN_KEY);
       const savedByThisProcess = storedTag?.startsWith(`${PROCESS_ID}:`) ?? false;
       if (savedByThisProcess && storedTag !== sessionTag(expectedGeneration)) {
-        return;
+        return true;
       }
+    }
+    if (rejectedAccessToken !== undefined) {
+      const storedAccessToken = await getItemAsync(ACCESS_KEY);
+      if (storedAccessToken && storedAccessToken !== rejectedAccessToken) return false;
     }
 
     await clearTokenKeys();
+    return true;
   });
 }

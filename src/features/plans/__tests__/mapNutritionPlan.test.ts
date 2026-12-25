@@ -213,6 +213,96 @@ describe('mapNutritionPlanDays', () => {
   });
 });
 
+it.each([
+  ['named slots', ['Breakfast', 'Lunch', 'Dinner'], 4],
+  ['slots without a name', [undefined, undefined, undefined], 3],
+])('shows a meal saved without its slot once: %s', (_case, slots, count) => {
+  const windows = slots.map((slotName) => ({ type: 'DAILY_BASE', slotName }));
+  const [day] = mapNutritionPlanDays(
+    {
+      id: 'np1',
+      summaryJson: { days: [{ date: '2026-07-20', fuelingPlan: { windows } }] },
+      meals: [
+        {
+          id: 'm',
+          date: '2026-07-20',
+          windowType: 'DAILY_BASE',
+          targetJson: { carbs: 60 },
+          mealJson: { title: 'Oats' },
+        },
+      ],
+    },
+    { start: '2026-07-20', end: '2026-07-20' },
+  );
+  expect(day?.meals.map((meal) => meal.id)).toEqual(['m']);
+  expect(day?.plannedCarbsTotal).toBe(60);
+  expect(day?.windows).toHaveLength(count);
+});
+
+describe('meals of a removed session', () => {
+  const day = '2026-07-20';
+  const range = { start: day, end: day };
+  const windowOf = (session: string, startTime: string, ordinal: number) => ({
+    type: 'PRE_WORKOUT',
+    windowKey: `PRE_WORKOUT#${ordinal}`,
+    startTime,
+    plannedWorkoutIds: [session],
+  });
+  const plan = (windows: unknown[], meal: object) => ({
+    id: 'np1',
+    summaryJson: { days: [{ date: day, fuelingPlan: { windows } }] },
+    meals: [
+      { id: 'm', date: day, windowType: 'PRE_WORKOUT#1', mealJson: { title: 'Oats' }, ...meal },
+    ],
+  });
+  const evening = windowOf('evening', '2026-07-20T16:00:00.000Z', 1);
+
+  it('stay separate from the window that took over their key', () => {
+    const [view] = mapNutritionPlanDays(
+      plan([evening], { targetJson: { plannedWorkoutIds: ['morning'] } }),
+      range,
+    );
+    expect(view?.windows).toHaveLength(2);
+    expect(view?.windows.find((w) => w.startTime === evening.startTime)?.meal).toBeNull();
+    expect(view?.meals.map((meal) => meal.title)).toEqual(['Oats']);
+  });
+
+  it('go by the scheduled time when they were saved without a session', () => {
+    const morning = windowOf('morning', '2026-07-20T06:00:00.000Z', 1);
+    const later = { ...evening, windowKey: 'PRE_WORKOUT#2' };
+    const at = (scheduledAt: string) =>
+      mapNutritionPlanDays(plan([morning, later], { scheduledAt }), range)[0]?.windows.length;
+    expect(at('2026-07-20T06:00:00Z')).toBe(2);
+    expect(at('2026-07-20T09:00:00Z')).toBe(3);
+  });
+});
+
+describe('the training of a day', () => {
+  const label = (fuelingPlan?: object) =>
+    mapNutritionPlanDays(
+      { id: 'np1', summaryJson: { days: [{ date: '2026-07-20', fuelingPlan }] } },
+      { start: '2026-07-20', end: '2026-07-20' },
+    )[0]?.trainingLabel;
+
+  it('comes from the daily totals or the workout windows', () => {
+    expect(
+      label({
+        windows: [],
+        dailyTotals: {
+          workoutCalories: [{ title: 'Tempo' }, { title: 'Tempo' }, { title: 'Run' }],
+        },
+      }),
+    ).toBe('Tempo · Run');
+    expect(label({ windows: [{ type: 'PRE_WORKOUT', workoutTitle: 'Tempo' }] })).toBe('Tempo');
+    expect(label({ windows: [{ type: 'PRE_WORKOUT' }] })).toBe('Workout');
+  });
+
+  it('is a rest day only when the fueling plan has no workout', () => {
+    expect(label({ windows: [{ type: 'DAILY_BASE', slotName: 'Lunch' }] })).toBe('Rest day');
+    expect(label(undefined)).toBeNull();
+  });
+});
+
 describe('mapGroceryItems', () => {
   it('maps ingredient rows and ignores junk', () => {
     const items = mapGroceryItems({

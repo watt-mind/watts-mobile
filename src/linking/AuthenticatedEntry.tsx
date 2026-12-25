@@ -8,10 +8,7 @@ import {
 } from '@/src/features/activation/useActivationStatus';
 import { Spinner } from '@/src/components/Spinner';
 import { wizardRequired } from '@/src/features/activation/mapStatus';
-import { migrateLegacyAppHref } from '@/src/linking/appHrefs';
-import { consumePendingReturnPath } from '@/src/linking/pendingReturnPath';
-
-const DEFAULT_HOME = '/(app)/(tabs)/today';
+import { consumeReturnHref } from '@/src/linking/pendingReturnPath';
 
 /**
  * Post-login / authenticated index entry: activation wizard when needed,
@@ -29,10 +26,8 @@ export function AuthenticatedEntry() {
     if (isLoading || activationHref) return;
 
     let cancelled = false;
-    void consumePendingReturnPath().then((pending) => {
-      if (!cancelled) {
-        setPendingHref(pending ? migrateLegacyAppHref(pending) : DEFAULT_HOME);
-      }
+    void consumeReturnHref().then((href) => {
+      if (!cancelled) setPendingHref(href);
     });
     return () => {
       cancelled = true;

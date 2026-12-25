@@ -27,6 +27,8 @@ export type EventApi = {
   id: string;
   title?: string | null;
   date?: string | Date | null;
+  /** Last day of an event over several days. */
+  endDate?: string | Date | null;
   type?: string | null;
   subType?: string | null;
   distance?: number | null;
@@ -58,7 +60,7 @@ export type CalendarEventGlance = {
   /** Local day-of-month for date block. */
   dayLabel: string | null;
   priority: string | null;
-  /** Whole local days until event (0 = today). */
+  /** Whole local days until the first day (0 = today, or while the event runs). */
   daysUntil: number;
   countdownLabel: string;
 };

@@ -6,6 +6,7 @@ import { ScrollView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { friendlyError } from '@/src/api/errors';
+import { getAuthSessionGeneration, isAuthSessionCurrent } from '@/src/auth/authSessionGeneration';
 import { Button } from '@/src/components/Button';
 import { Skeleton } from '@/src/components/Skeleton';
 import { trackActivationEvent } from '@/src/features/activation/analytics';
@@ -44,8 +45,10 @@ export default function ActivationInsightScreen() {
   const onContinue = async () => {
     setError(null);
     setBusy(true);
+    const session = getAuthSessionGeneration();
     try {
       await markFirstInsightViewed();
+      if (!isAuthSessionCurrent(session)) return;
       trackActivationEvent('activation_insight_viewed');
       trackActivationEvent('activation_soft_activated');
       await advance({ mobileActivationStep: 'connect', softActivated: true });

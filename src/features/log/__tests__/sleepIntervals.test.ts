@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { lastNightSleepWindow, mergeIntervalDurationMs } from '../sleepIntervals';
+import { mergeIntervalDurationMs } from '../sleepIntervals';
 
 describe('mergeIntervalDurationMs', () => {
   it('sums disjoint intervals', () => {
@@ -28,17 +28,5 @@ describe('mergeIntervalDurationMs', () => {
         { start: 3 * 3600_000, end: 7 * 3600_000 },
       ]),
     ).toBe(7 * 3600_000);
-  });
-});
-
-describe('lastNightSleepWindow', () => {
-  it('starts at local yesterday 18:00', () => {
-    const now = new Date(2026, 6, 20, 8, 30, 0);
-    const { from, to } = lastNightSleepWindow(now);
-    expect(from.getFullYear()).toBe(2026);
-    expect(from.getMonth()).toBe(6);
-    expect(from.getDate()).toBe(19);
-    expect(from.getHours()).toBe(18);
-    expect(to).toBe(now);
   });
 });

@@ -1,4 +1,6 @@
-import { apiFetch } from '@/src/api/client';
+import { apiFetch, fetchForEndedSession } from '@/src/api/client';
+import { ApiError } from '@/src/api/errors';
+import { getAuthSessionGeneration, isAuthSessionCurrent } from '@/src/auth/authSessionGeneration';
 import { deleteItemAsync, getItemAsync, setItemAsync } from '@/src/storage/secureStorage';
 
 import { mapNotificationsList } from './mapNotifications';
@@ -16,11 +18,15 @@ async function readErrorMessage(response: Response, fallback: string): Promise<s
   }
 }
 
-async function cachePreferences(preferences: NotificationPreferences): Promise<void> {
+async function cachePreferences(
+  preferences: NotificationPreferences,
+  session: number,
+): Promise<void> {
+  if (!isAuthSessionCurrent(session)) return;
   await setItemAsync(PREFS_STORAGE_KEY, JSON.stringify(preferences));
 }
 
-/** The cache is sent along with the next registration, so it must not outlive its account. */
+/** The cache stands in for the server when it can't be reached, so it must not outlive its account. */
 export async function clearCachedNotificationPreferences(): Promise<void> {
   await deleteItemAsync(PREFS_STORAGE_KEY);
 }
@@ -46,8 +52,9 @@ export async function fetchNotifications(
   });
   const response = await apiFetch(`/api/notifications?${params.toString()}`);
   if (!response.ok) {
-    throw new Error(
+    throw new ApiError(
       await readErrorMessage(response, `Failed to load notifications (${response.status})`),
+      response.status,
     );
   }
   return mapNotificationsList(await response.json());
@@ -114,14 +121,22 @@ export async function registerMobileDevice(
 /** Throws unless the server no longer has the device, so callers can keep it for a retry. */
 export async function unregisterMobileDevice(
   token: string,
-  options: { timeoutMs?: number } = {},
+  options: {
+    timeoutMs?: number;
+    /** The session to use instead of the current one, after a sign-out. */
+    endedSession?: { instanceUrl: string; accessToken: string };
+  } = {},
 ): Promise<void> {
-  const response = await apiFetch('/api/mobile/devices', {
+  const path = '/api/mobile/devices';
+  const request = {
     method: 'DELETE',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ token }),
     timeoutMs: options.timeoutMs,
-  });
+  };
+  const response = options.endedSession
+    ? await fetchForEndedSession(options.endedSession, path, request)
+    : await apiFetch(path, request);
 
   if (response.status === 404 || response.ok) {
     return;
@@ -138,11 +153,12 @@ export async function unregisterMobileDevice(
  * 404 (old self-hosted without prefs API) falls through to cache/defaults.
  */
 export async function fetchNotificationPreferences(): Promise<NotificationPreferences> {
+  const session = getAuthSessionGeneration();
   try {
     const response = await apiFetch('/api/mobile/devices/preferences');
     if (response.ok) {
       const parsed = normalizeNotificationPreferences(await response.json());
-      await cachePreferences(parsed);
+      await cachePreferences(parsed, session);
       return parsed;
     }
     if (response.status !== 404) {
@@ -158,29 +174,34 @@ export async function fetchNotificationPreferences(): Promise<NotificationPrefer
 }
 
 /**
- * Persist prefs. When the prefs API is reachable, PUT must succeed or this throws.
+ * Persist the changed prefs, and only those: the others may be defaults that were shown
+ * because the saved ones could not be loaded. When the prefs API is reachable, PUT must succeed or this throws.
  * On 404 (prefs API missing), saves locally only for old instances.
  */
 export async function updateNotificationPreferences(
-  preferences: NotificationPreferences,
+  changes: Partial<NotificationPreferences>,
 ): Promise<NotificationPreferences> {
-  const next = normalizeNotificationPreferences(preferences);
+  const session = getAuthSessionGeneration();
 
   const response = await apiFetch('/api/mobile/devices/preferences', {
     method: 'PUT',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ preferences: next }),
+    body: JSON.stringify({ preferences: changes }),
   });
 
   if (response.ok) {
     const parsed = normalizeNotificationPreferences(await response.json());
-    await cachePreferences(parsed);
+    await cachePreferences(parsed, session);
     return parsed;
   }
 
   if (response.status === 404) {
     // Old instance without 364 — local-only; send path will not enforce.
-    await cachePreferences(next);
+    const next = normalizeNotificationPreferences({
+      ...(await readCachedPreferences()),
+      ...changes,
+    });
+    await cachePreferences(next, session);
     return next;
   }
 

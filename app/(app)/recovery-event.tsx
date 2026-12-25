@@ -121,13 +121,28 @@ export default function RecoveryEventScreen() {
     typeof params.id === 'string' && params.id && params.id !== 'undefined' ? params.id : undefined;
   const isEdit = Boolean(sourceRecordId);
 
+  /** A save can end after the athlete left. Going back then would close another screen. */
+  const isOpen = useRef(true);
+  useEffect(() => {
+    isOpen.current = true;
+    return () => {
+      isOpen.current = false;
+    };
+  }, []);
+  const closeWhenOpen = () => {
+    if (isOpen.current) router.back();
+  };
+
   const { data: recoveryItems, isLoading } = useRecoveryContextQuery();
   const createMutation = useCreateJourneyEvent();
   const updateMutation = useUpdateJourneyEvent();
   const deleteMutation = useDeleteJourneyEvent();
 
   const existing = useMemo(
-    () => recoveryItems?.find((item) => item.sourceRecordId === sourceRecordId) ?? null,
+    () =>
+      recoveryItems?.find(
+        (item) => item.kind !== 'daily_checkin' && item.sourceRecordId === sourceRecordId,
+      ) ?? null,
     [recoveryItems, sourceRecordId],
   );
 
@@ -223,7 +238,7 @@ export default function RecoveryEventScreen() {
       } else {
         await createMutation.mutateAsync(payload);
       }
-      router.back();
+      closeWhenOpen();
     } catch (err) {
       setError(friendlyError(err, t('Save failed')));
     }
@@ -243,7 +258,7 @@ export default function RecoveryEventScreen() {
             void (async () => {
               try {
                 await deleteMutation.mutateAsync(sourceRecordId);
-                router.back();
+                closeWhenOpen();
               } catch (err) {
                 setError(friendlyError(err, t('Delete failed')));
               }

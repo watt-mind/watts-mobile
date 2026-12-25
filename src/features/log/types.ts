@@ -26,7 +26,9 @@ export type WellnessUploadPayload = {
   stress?: number;
   fatigue?: number;
   soreness?: number;
-  sleepHours?: number;
+  /** Null clears the saved value. */
+  sleepHours?: number | null;
   comments?: string;
-  weight?: number;
+  /** Null clears the saved value. */
+  weight?: number | null;
 };

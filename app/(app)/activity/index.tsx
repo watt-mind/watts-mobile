@@ -9,14 +9,11 @@ import { AnimatedPressable } from '@/src/components/AnimatedPressable';
 import { OfflineBanner } from '@/src/components/OfflineBanner';
 import { ListSkeleton } from '@/src/components/Skeleton';
 import { SportIcon } from '@/src/components/SportIcon';
-import { formatActivityDate, formatDuration } from '@/src/features/activity/mapActivity';
+import { formatCompletedDate, formatDuration } from '@/src/features/activity/mapActivity';
 import { buildComplianceIndex, type ComplianceMark } from '@/src/features/activity/compliance';
 import { ComplianceMarkView } from '@/src/features/activity/ComplianceMark';
 import type { ActivityListItem } from '@/src/features/activity/types';
-import {
-  useRecentActivityQuery,
-  useUpcomingPlannedQuery,
-} from '@/src/features/activity/useActivity';
+import { useRecentActivityQuery, useRecentPlannedQuery } from '@/src/features/activity/useActivity';
 import { useOfflineCached } from '@/src/hooks/useOfflineCached';
 import { humanizeWorkoutType } from '@/src/lib/humanizeWorkoutType';
 import { APP_HREFS } from '@/src/linking/appHrefs';
@@ -48,7 +45,7 @@ function ActivityRow({
 }) {
   const { lineLimit } = useLargeText();
   const meta = [
-    formatActivityDate(item.date),
+    formatCompletedDate(item.date),
     humanizeWorkoutType(item.type),
     formatDuration(item.durationSec),
   ]
@@ -90,16 +87,13 @@ function ActivityRow({
 export default function RecentActivityScreen() {
   const theme = useThemeColors();
   const { data, isLoading, isError, error, refetch, dataUpdatedAt } = useRecentActivityQuery();
-  const upcoming = useUpcomingPlannedQuery();
+  const planned = useRecentPlannedQuery();
   const { showCachedOffline, lastUpdatedLabel } = useOfflineCached({
     data,
     isError,
     dataUpdatedAt,
   });
-  const compliance = useMemo(
-    () => buildComplianceIndex(data, upcoming.data),
-    [data, upcoming.data],
-  );
+  const compliance = useMemo(() => buildComplianceIndex(data, planned.data), [data, planned.data]);
 
   const [manualRefreshing, setManualRefreshing] = useState(false);
   const handleRefresh = async () => {

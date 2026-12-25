@@ -13,19 +13,20 @@ import {
 
 import { fetchUserInfo, setAuthFailureHandler, type UserInfo } from '@/src/api/client';
 import { friendlyError, isAuthRejection } from '@/src/api/errors';
-import { clearLocalAccountData, clearPushForAccount } from '@/src/auth/accountTeardown';
+import { clearLocalAccountData, endRemoteSession } from '@/src/auth/accountTeardown';
 import {
   bumpAuthSessionGeneration,
   getAuthSessionGeneration,
+  isAuthSessionCurrent,
 } from '@/src/auth/authSessionGeneration';
 import { applyE2eAuthSeed, applyPendingE2eLogin, isE2eAuthEnabled } from '@/src/auth/e2eAuth';
 import { parseE2eLoginDeepLink } from '@/src/auth/e2eLoginDeepLink';
 import { AuthFlowError } from '@/src/auth/authErrors';
-import { loginWithPkce, revokeRefreshToken } from '@/src/auth/oauth';
+import { loginWithPkce } from '@/src/auth/oauth';
 import { loadPendingE2eLogin, setPendingE2eLogin } from '@/src/auth/pendingE2eLogin';
 import { retryUntilUnmounted } from '@/src/auth/retryUntilUnmounted';
 import { teardownSessionCaches } from '@/src/auth/sessionTeardown';
-import { clearTokens, loadTokens } from '@/src/auth/tokenStorage';
+import { clearTokens, loadTokens, takeTokens } from '@/src/auth/tokenStorage';
 import { updateAccess as updateAccountAccess } from '@/src/auth/updateAccess';
 import { clearPendingReturnPath } from '@/src/linking/pendingReturnPath';
 import { reportAuthFailure, trackAuthStage } from '@/src/features/auth/analytics';
@@ -77,8 +78,7 @@ void removeLegacyPersistedCache().catch(() => undefined);
  * query caches keep their own cancel → memory → disk ordering: see
  * `sessionTeardown.ts` for why wiping disk first leaks data across a cold launch.
  */
-async function runTeardown(sessionRejected: boolean): Promise<void> {
-  if (sessionRejected) await clearPushForAccount(false);
+async function runTeardown(): Promise<void> {
   // A response that arrives now would put the previous athlete back on the widget.
   await queryClient.cancelQueries();
   await clearLocalAccountData();
@@ -95,9 +95,31 @@ let runningTeardown: Promise<void> = Promise.resolve();
  * One at a time: a sign-in waits for a teardown still running in the background, which
  * would otherwise remove the new athlete's data. Never rejects.
  */
-function teardownAccount({ sessionRejected = false } = {}): Promise<void> {
-  runningTeardown = runningTeardown.then(() => runTeardown(sessionRejected));
+function teardownAccount(): Promise<void> {
+  runningTeardown = runningTeardown.then(runTeardown);
   return runningTeardown;
+}
+
+/**
+ * Ends the session on this device. The order is what keeps athletes apart:
+ *
+ *   1. The generation goes up before anything is awaited, so whatever is still running for
+ *      the departing athlete can no longer send, save or show anything (see
+ *      `authSessionGeneration.ts`).
+ *   2. The tokens leave the storage, which signs the device out, with or without a connection.
+ *   3. The server is told with those tokens, and nobody waits for that.
+ *
+ * The local data follows in `teardownAccount`.
+ */
+async function endSession(instanceUrl: string | null): Promise<void> {
+  bumpAuthSessionGeneration();
+  const tokens = await takeTokens();
+  void endRemoteSession(instanceUrl && tokens ? { instanceUrl, tokens } : null);
+}
+
+/** An older transition ends quietly when a newer one took its place. */
+function supersededError(): AuthFlowError {
+  return new AuthFlowError({ code: 'cancelled', stage: 'account_verification' });
 }
 
 export function AuthProvider({ children }: { children: ReactNode }) {
@@ -107,6 +129,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => setSentryInstance(instanceUrl), [instanceUrl]);
+
+  /** The server doesn't accept the session anymore, which ends it as much as a sign-out does. */
+  const onSessionRejected = useCallback(() => {
+    bumpAuthSessionGeneration();
+    void clearTokens();
+    setUser(null);
+    setStatus((current) => (current === 'needs_instance' ? current : 'needs_login'));
+    void endRemoteSession(null);
+    void teardownAccount();
+  }, []);
 
   const bootstrap = useCallback(async () => {
     setStatus('loading');
@@ -163,12 +195,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         return;
       }
 
+      const generation = getAuthSessionGeneration();
       try {
         const info = await fetchUserInfo();
         setUser(info);
         setError(null);
         setStatus('authenticated');
       } catch (err) {
+        // A rejected token has already ended the session, see `setAuthFailureHandler`.
+        if (!isAuthSessionCurrent(generation)) return;
         if (!isAuthRejection(err)) {
           // Offline/DNS/5xx/rate limit while checking the existing session: the tokens are
           // still valid as far as we know, so keep the user signed in and leave their local
@@ -178,17 +213,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           );
           setStatus('authenticated');
         } else {
-          await clearTokens();
-          await teardownAccount({ sessionRejected: true });
-          setUser(null);
-          setStatus('needs_login');
+          onSessionRejected();
         }
       }
     } catch (err) {
       setError(friendlyError(err, t('Failed to start app')));
       setStatus('needs_instance');
     }
-  }, []);
+  }, [onSessionRejected]);
 
   useEffect(() => {
     const initialBootstrap = setTimeout(() => void bootstrap(), 0);
@@ -239,35 +271,29 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [bootstrap, status]);
 
   useEffect(() => {
-    setAuthFailureHandler(() => {
-      setUser(null);
-      setStatus((current) => (current === 'needs_instance' ? current : 'needs_login'));
-      // A server-revoked refresh token signs the athlete out just as definitively as
-      // tapping Sign out. Synchronous callback: fire and forget.
-      void teardownAccount({ sessionRejected: true });
-    });
+    setAuthFailureHandler(onSessionRejected);
     return () => setAuthFailureHandler(null);
-  }, []);
+  }, [onSessionRejected]);
 
   const saveInstance = useCallback(
     async (url: string) => {
       setError(null);
-      let generation = getAuthSessionGeneration();
+      const generation = getAuthSessionGeneration();
       await validateInstanceReachability(url);
       const previous = instanceUrl ?? (await getInstanceUrl());
       const normalized = normalizeInstanceUrl(url);
+      // A sign-in, a sign-out or another switch took effect meanwhile, and is newer.
+      if (!isAuthSessionCurrent(generation)) return;
       if (previous && previous !== normalized) {
-        await clearPushForAccount(true);
-        generation = bumpAuthSessionGeneration();
-        await clearTokens();
+        await endSession(previous);
         setUser(null);
         await teardownAccount();
-      }
-      await setInstanceUrl(normalized);
-      if (getAuthSessionGeneration() !== generation) {
-        // A sign-out or another instance switch already took effect while this
-        // call was awaiting I/O — don't stomp on that newer state.
-        return;
+        await setInstanceUrl(normalized);
+        // Again: a sign-in that started during the switch belongs to the previous instance.
+        bumpAuthSessionGeneration();
+        await clearTokens();
+      } else {
+        await setInstanceUrl(normalized);
       }
       setInstanceUrlState(normalized);
       setStatus('needs_login');
@@ -277,6 +303,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const signIn = useCallback(async () => {
     setError(null);
+    const startedIn = getAuthSessionGeneration();
     const instance = instanceUrl ?? (await getInstanceUrl());
     if (!instance) {
       setStatus('needs_instance');
@@ -294,10 +321,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       reportAuthFailure(authError, instance);
       throw authError;
     }
-
     const pendingTokens = await loadTokens();
+    // The check can take long. Someone may have switched the instance or signed in meanwhile.
+    if (!isAuthSessionCurrent(startedIn)) throw supersededError();
     if (pendingTokens?.accessToken) {
-      const pendingGeneration = getAuthSessionGeneration();
       try {
         const pendingInfo = await fetchUserInfo();
         if (!pendingInfo.sub?.trim()) {
@@ -306,13 +333,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             stage: 'account_verification',
           });
         }
-        if (getAuthSessionGeneration() !== pendingGeneration) return;
+        if (!isAuthSessionCurrent(startedIn)) return;
         setUser(pendingInfo);
         setStatus('authenticated');
         trackAuthStage('session_resumed', { stage: 'account_verification', instanceUrl: instance });
         return;
       } catch (cause) {
         if (!(cause instanceof AuthFlowError) && !isAuthRejection(cause)) {
+          if (!isAuthSessionCurrent(startedIn)) throw supersededError();
           const authError = new AuthFlowError({
             code: 'account_verification_unavailable',
             stage: 'account_verification',
@@ -321,8 +349,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           reportAuthFailure(authError, instance);
           throw authError;
         }
-        await clearTokens(pendingGeneration);
+        await clearTokens(startedIn);
       }
+      // A rejection moves the generation as well, so ask for the instance itself.
+      if ((await getInstanceUrl()) !== instance) throw supersededError();
     }
 
     // Invalidate stale 401/refresh handlers before opening the browser. The new tokens may
@@ -337,6 +367,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       throw error;
     }
 
+    if (!isAuthSessionCurrent(generation)) throw supersededError();
     let info: UserInfo;
     try {
       info = await fetchUserInfo();
@@ -348,6 +379,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       }
     } catch (cause) {
       if (!(cause instanceof AuthFlowError) && !isAuthRejection(cause)) {
+        if (!isAuthSessionCurrent(generation)) throw supersededError();
         const authError = new AuthFlowError({
           code: 'account_verification_unavailable',
           stage: 'account_verification',
@@ -368,7 +400,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       reportAuthFailure(authError, instance);
       throw authError;
     }
-    if (getAuthSessionGeneration() !== generation) {
+    if (!isAuthSessionCurrent(generation)) {
       // A sign-out (or another sign-in) happened while this OAuth flow was in
       // flight. That newer state transition already won — don't resurrect this
       // stale session by overwriting it.
@@ -383,42 +415,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [instanceUrl]);
 
   const signOut = useCallback(async () => {
-    // Snapshot the generation that owns these credentials. Revocation may take
-    // a few seconds; generation-aware deletion must not erase a newer login
-    // that wins while the hosted request is in flight.
-    const endingGeneration = getAuthSessionGeneration();
-    // Needs the session, so it runs before the grant is revoked.
-    await clearPushForAccount(true);
-    const storedTokens = await loadTokens();
-    const generation = bumpAuthSessionGeneration();
-    if (instanceUrl && storedTokens?.refreshToken) {
-      try {
-        await revokeRefreshToken({
-          instanceBaseUrl: instanceUrl,
-          refreshToken: storedTokens.refreshToken,
-        });
-        trackAuthStage('session_revoked', { stage: 'revocation', instanceUrl });
-      } catch (error) {
-        trackAuthStage('session_revocation_failed', {
-          stage: 'revocation',
-          code: error instanceof AuthFlowError ? error.code : 'revocation_failed',
-          instanceUrl,
-        });
-      }
-    }
-    await clearTokens(endingGeneration);
-    // Unconditional: the data must not survive a sign-out even if a newer transition
-    // raced us. The generation guard below still gates the React state updates.
-    await teardownAccount();
+    await endSession(instanceUrl);
+    // Can wait for a health upload. The next sign-in waits for it, this athlete doesn't have to.
+    // Queued before the login screen appears, so that no sign-in can get ahead of it.
+    void teardownAccount();
     // Not part of the teardown: a sign-in runs that too, and has to return to this page after.
-    await clearPendingReturnPath().catch(() => undefined);
-    if (getAuthSessionGeneration() !== generation) {
-      // A newer sign-in (or another sign-out) already took effect while this
-      // sign-out was still cleaning up — don't clobber it with stale state.
-      return;
-    }
+    const returnPathCleared = clearPendingReturnPath().catch(() => undefined);
     setUser(null);
     setStatus(instanceUrl ? 'needs_login' : 'needs_instance');
+    await returnPathCleared;
   }, [instanceUrl]);
 
   const updateAccess = useCallback(async () => {
@@ -429,11 +434,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const refreshUser = useCallback(async () => {
     const generation = getAuthSessionGeneration();
-    const info = await fetchUserInfo();
-    if (getAuthSessionGeneration() !== generation) return;
-    setUser(info);
-    setError(null);
-  }, []);
+    try {
+      const info = await fetchUserInfo();
+      if (!isAuthSessionCurrent(generation)) return;
+      setUser(info);
+      setError(null);
+    } catch (error) {
+      // A deactivated account is refused here with a token that is still valid.
+      if (isAuthRejection(error) && isAuthSessionCurrent(generation)) onSessionRejected();
+      throw error;
+    }
+  }, [onSessionRejected]);
 
   // A start without a connection keeps the session but doesn't know the account.
   // Keep asking until it does: activation and the AI permission depend on it.

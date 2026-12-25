@@ -17,6 +17,8 @@ export type BodyMeasurementEntry = {
   unit: CanonicalUnit;
   recordedAt: string;
   source: string;
+  /** What the value was taken from; 'wellness' values belong to a day, not to a moment. */
+  sourceRefType?: string | null;
   notes: string | null;
 };
 

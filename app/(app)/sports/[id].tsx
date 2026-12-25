@@ -10,6 +10,7 @@ import { useAuth } from '@/src/auth/AuthContext';
 import { Button } from '@/src/components/Button';
 import { DetailSkeleton } from '@/src/components/Skeleton';
 import {
+  convertPaceText,
   displaySportName,
   formFromSportProfile,
   formHasInvalidNumbers,
@@ -34,7 +35,15 @@ export default function SportProfileEditorScreen() {
   const params = useLocalSearchParams<{ id?: string }>();
   const profileId = typeof params.id === 'string' ? decodeURIComponent(params.id) : '';
   const { instanceUrl } = useAuth();
-  const { data: profiles, isLoading, isError, error, refetch } = useSportProfilesQuery();
+  const {
+    data: profiles,
+    isLoading,
+    isPaused,
+    isError,
+    error,
+    failureReason,
+    refetch,
+  } = useSportProfilesQuery();
   const { containerRef, overlap } = useKeyboardOverlap();
 
   const profile = useMemo(
@@ -49,10 +58,10 @@ export default function SportProfileEditorScreen() {
       <Stack.Screen options={{ title, headerShown: true }} />
       {isLoading && !profiles ? (
         <DetailSkeleton />
-      ) : isError && !profiles ? (
+      ) : (isError || isPaused) && !profiles ? (
         <View className="content-column flex-1 bg-surface px-6 pt-6">
           <Text className="text-danger">
-            {friendlyError(error, t('Failed to load sport profiles'))}
+            {friendlyError(error ?? failureReason, t('Failed to load sport profiles'))}
           </Text>
           <Pressable
             accessibilityRole="button"
@@ -116,15 +125,16 @@ function SportProfileForm({
 
   // The athlete profile (and therefore the unit) can resolve after first render.
   // Re-render the stored m/s value in the new unit so what is shown always matches
-  // the label — and so saving cannot re-parse a per-km string as per-mile.
+  // the label — and so saving cannot re-parse a per-km string as per-mile. A pace the
+  // athlete already typed was meant in the old unit.
   if (paceUnit !== renderedPaceUnit) {
     setRenderedPaceUnit(paceUnit);
-    if (!paceEdited) {
-      setValues((prev) => ({
-        ...prev,
-        thresholdPace: formFromSportProfile(profile, paceUnit).thresholdPace,
-      }));
-    }
+    setValues((prev) => ({
+      ...prev,
+      thresholdPace: paceEdited
+        ? convertPaceText(prev.thresholdPace, renderedPaceUnit, paceUnit)
+        : formFromSportProfile(profile, paceUnit).thresholdPace,
+    }));
   }
 
   const patch = <K extends keyof SportThresholdFormValues>(
@@ -149,7 +159,7 @@ function SportProfileForm({
       setFormError(t('Enter valid numbers for each threshold you want to update.'));
       return;
     }
-    const body = toSportThresholdPatch(values, includePace, paceUnit);
+    const body = toSportThresholdPatch(values, includePace && paceEdited, paceUnit);
     if (!body) {
       hapticError();
       setFormError(t('Enter valid numbers for each threshold you want to update.'));
@@ -158,6 +168,7 @@ function SportProfileForm({
     try {
       await saveMutation.mutateAsync({ profile, patch: body });
       hapticSuccess();
+      setPaceEdited(false);
       setSuccessMessage(t('Thresholds saved.'));
     } catch (err) {
       hapticError();

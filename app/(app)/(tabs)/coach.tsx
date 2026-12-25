@@ -1,5 +1,5 @@
 /* Hallmark · genre: modern-minimal · design-system: docs/DESIGN.md · designed-as-app */
-import { useLocalSearchParams } from 'expo-router';
+import { useLocalSearchParams, useNavigation } from 'expo-router';
 import { SafeAreaView } from 'react-native-screens/experimental';
 
 import { CoachChat } from '@/src/features/coach/CoachChat';
@@ -12,6 +12,7 @@ function firstParam(value: string | string[] | undefined): string | null {
 
 export default function CoachScreen() {
   const theme = useThemeColors();
+  const navigation = useNavigation();
 
   const params = useLocalSearchParams<{
     roomId?: string | string[];
@@ -36,6 +37,10 @@ export default function CoachScreen() {
         autoAttach={autoAttach}
         discussToday={discussToday}
         discussSession={discussSession}
+        // Not `router.setParams`: another screen can be in front by now.
+        onActionHandled={() =>
+          navigation.setParams({ attach: undefined, discuss: undefined } as never)
+        }
       />
     </SafeAreaView>
   );

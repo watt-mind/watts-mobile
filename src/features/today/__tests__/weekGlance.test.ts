@@ -29,6 +29,7 @@ function planned(
     type: partial.type ?? 'Ride',
     durationSec: partial.durationSec ?? 3600,
     tss: partial.tss ?? 80,
+    completionStatus: partial.completionStatus,
   };
 }
 
@@ -61,6 +62,25 @@ describe('weekGlance', () => {
     expect(glance.days).toHaveLength(7);
     expect(glance.days.find((d) => d.dateKey === '2026-07-14')?.hasDone).toBe(true);
     expect(glance.days.find((d) => d.dateKey === '2026-07-16')?.hasPlanned).toBe(true);
+  });
+
+  it('counts the load the server counts, and an entered zero as zero', () => {
+    const day = (n: number) => ({ id: `a${n}`, date: `2026-07-${n}T10:00:00` });
+    const glance = computeWeekGlance(
+      [
+        { ...activity(day(13)), tss: 50, trainingLoad: 90 },
+        { ...activity(day(14)), tss: 0, trainingLoad: 90 },
+        { ...activity(day(15)), tss: null, trainingLoad: 75 },
+        { ...activity(day(16)), tss: null, trainingLoad: 0, hrLoad: 40, trimp: 60 },
+        { ...activity(day(17)), tss: null, trimp: 60 },
+        { ...activity(day(18)), tss: null, durationSec: 3600 },
+      ],
+      [],
+      new Date(2026, 6, 18, 12),
+    );
+    expect(glance.doneTss).toBe(50 + 0 + 75 + 40 + 60);
+    // The last one has no load at all: its bar comes from the hour it took.
+    expect(glance.days.map((d) => Math.round(d.height * 100))).toEqual([50, 0, 75, 40, 60, 100, 0]);
   });
 
   it('localDateKey uses local calendar day', () => {
@@ -164,5 +184,30 @@ describe('resolveWeekGlanceStripState (CW-489)', () => {
     expect(capped.glance.doneTss).toBe(10 * 45);
     expect(capped.glance.days.find((d) => d.dateKey === '2026-07-13')?.hasDone).toBe(false);
     expect(capped.glance.doneTss).toBeLessThan(full.glance.doneTss);
+  });
+});
+
+describe('bar heights', () => {
+  const now = new Date(2026, 6, 15, 12, 0, 0);
+  const heights = (plans: PlannedListItem[]) =>
+    computeWeekGlance(
+      [
+        activity({ id: 'a1', date: '2026-07-13T10:00:00', tss: 80 }),
+        activity({ id: 'a2', date: '2026-07-14T10:00:00', tss: 80, type: 'Run' }),
+      ],
+      plans,
+      now,
+    ).days.map((day) => day.height);
+
+  it('counts a finished session once', () => {
+    const [monday, tuesday] = heights([planned({ date: '2026-07-13T00:00:00.000Z', tss: 80 })]);
+    expect(monday).toBe(tuesday);
+  });
+
+  it('adds no load for a skipped session', () => {
+    const [monday, tuesday] = heights([
+      planned({ date: '2026-07-13T00:00:00.000Z', tss: 80, completionStatus: 'SKIPPED' }),
+    ]);
+    expect(monday).toBe(tuesday);
   });
 });

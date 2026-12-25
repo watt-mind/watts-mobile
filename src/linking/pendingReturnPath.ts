@@ -1,5 +1,7 @@
 import { deleteItemAsync, getItemAsync, setItemAsync } from '@/src/storage/secureStorage';
 
+import { APP_HREFS, migrateLegacyAppHref } from './appHrefs';
+
 const STORAGE_KEY = 'pending_deep_link_href';
 
 /** In-memory cache so cold-start can read before SecureStore resolves. */
@@ -27,6 +29,29 @@ export async function consumePendingReturnPath(): Promise<string | null> {
   memoryHref = null;
   await deleteItemAsync(STORAGE_KEY);
   return href;
+}
+
+/** Where to go once nothing is in the way anymore: the preserved deep link, else Today. */
+export async function consumeReturnHref(): Promise<string> {
+  const pending = await consumePendingReturnPath();
+  return pending ? migrateLegacyAppHref(pending) : APP_HREFS.today;
+}
+
+let setupOpen = false;
+
+/**
+ * The setup wizard opens Health Sync and Connected Apps on top of itself. These are not where
+ * the link pointed, so the path is kept until the wizard is left. Returns the release.
+ */
+export function keepReturnPathDuringSetup(): () => void {
+  setupOpen = true;
+  return () => {
+    setupOpen = false;
+  };
+}
+
+export async function discardReachedReturnPath(): Promise<void> {
+  if (!setupOpen) await clearPendingReturnPath();
 }
 
 export async function clearPendingReturnPath(): Promise<void> {

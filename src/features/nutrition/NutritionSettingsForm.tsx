@@ -1,4 +1,13 @@
-import { useMemo, useState, type ReactNode } from 'react';
+import {
+  createContext,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+  type RefObject,
+} from 'react';
 import { Pressable, ScrollView, Switch, Text, TextInput, View } from 'react-native';
 
 import { useAuth } from '@/src/auth/AuthContext';
@@ -15,6 +24,7 @@ import {
   computeTargetCalories,
   computeTdee,
   defaultAdjustmentForGoal,
+  QUICK_ADD_VOLUME_ML,
   quickAddVolumesError,
   settingsFormEquals,
   toNutritionSettingsPayload,
@@ -81,27 +91,53 @@ function FieldLabel({ children }: { children: ReactNode }) {
   return <Text className="mb-1.5 text-sm font-medium text-text-muted">{children}</Text>;
 }
 
+type WholeNumberRange = { min: number; max: number };
+
+const METABOLIC_FLOOR_PERCENT: WholeNumberRange = { min: 10, max: 95 };
+
+/** The labels of the number fields whose visible text can't be saved. */
+const InvalidFieldsContext = createContext<RefObject<Set<string>> | null>(null);
+
+function parseField(text: string, range?: WholeNumberRange): number | null {
+  const n = parseDecimal(text);
+  if (n == null || !range) return n;
+  return Number.isInteger(n) && n >= range.min && n <= range.max ? n : null;
+}
+
 function NumberField({
   label,
   value,
   onChange,
   suffix,
-  disabled,
+  range,
 }: {
   label: string;
   value: number | null;
-  onChange: (n: number | null) => void;
+  /** Called for complete, valid numbers only. */
+  onChange: (n: number) => void;
   suffix?: string;
-  disabled?: boolean;
+  range?: WholeNumberRange;
 }) {
   const theme = useThemeColors();
+  const invalidFields = useContext(InvalidFieldsContext);
   const [text, setText] = useState(value == null ? '' : String(value));
+  const [focused, setFocused] = useState(false);
   const [previousValue, setPreviousValue] = useState(value);
   if (value !== previousValue) {
     setPreviousValue(value);
     const next = value == null ? '' : String(value);
     setText((prev) => (prev === next || parseDecimal(prev) === value ? prev : next));
   }
+
+  const invalid = parseField(text, range) == null;
+  useEffect(() => {
+    const labels = invalidFields?.current;
+    if (!invalid || !labels) return;
+    labels.add(label);
+    return () => {
+      labels.delete(label);
+    };
+  }, [invalid, invalidFields, label]);
 
   return (
     <View className="border-b border-border/80 px-4 py-3">
@@ -111,24 +147,25 @@ function NumberField({
       </FieldLabel>
       <TextInput
         accessibilityLabel={label}
-        editable={!disabled}
         keyboardType="decimal-pad"
         value={text}
+        onFocus={() => setFocused(true)}
+        onBlur={() => setFocused(false)}
         onChangeText={(next) => {
           setText(next);
-          if (next.trim() === '') {
-            onChange(null);
-            return;
-          }
-          // Shared comma-decimal tolerant parse (CW-484). An unparseable keystroke
-          // keeps the last committed value instead of committing 0.
-          const n = parseDecimal(next);
+          const n = parseField(next, range);
           if (n != null) onChange(n);
         }}
         className="rounded-lg border border-border-control bg-surface px-3 py-2.5 text-base text-text-primary"
         placeholderTextColor={theme.textMuted}
-        style={{ opacity: disabled ? 0.5 : 1 }}
       />
+      {invalid && !focused ? (
+        <Text accessibilityLiveRegion="polite" className="mt-1.5 text-xs text-danger">
+          {range
+            ? t('Enter a whole number from {min} to {max}.', range)
+            : t('Enter a valid number.')}
+        </Text>
+      ) : null}
     </View>
   );
 }
@@ -230,6 +267,16 @@ function formFromState(state: NutritionSettingsState): NutritionSettingsFormValu
 }
 
 export function NutritionSettingsForm({ initial }: { initial: NutritionSettingsState }) {
+  const invalidFields = useRef(new Set<string>());
+  return (
+    <InvalidFieldsContext.Provider value={invalidFields}>
+      <SettingsFields initial={initial} />
+    </InvalidFieldsContext.Provider>
+  );
+}
+
+function SettingsFields({ initial }: { initial: NutritionSettingsState }) {
+  const invalidFields = useContext(InvalidFieldsContext);
   const { instanceUrl } = useAuth();
   const paidTierBadge = canAcquireNativeSubscription(instanceUrl) ? 'Pro' : undefined;
   const tabBottomPad = useTabScrollPadding();
@@ -318,6 +365,12 @@ export function NutritionSettingsForm({ initial }: { initial: NutritionSettingsS
       hapticError();
       return;
     }
+    const invalid = [...(invalidFields?.current ?? [])];
+    if (invalid.length > 0) {
+      setFormError(t('Check these fields: {fields}', { fields: invalid.join(', ') }));
+      hapticError();
+      return;
+    }
     if (quickAddError) {
       setFormError(quickAddError);
       hapticError();
@@ -328,7 +381,8 @@ export function NutritionSettingsForm({ initial }: { initial: NutritionSettingsS
       const saved = await saveMutation.mutateAsync(payload);
       const next = formFromState(saved);
       setBaseline(next);
-      setForm(next);
+      // Changes made while the save ran stay, as unsaved changes.
+      setForm((current) => (settingsFormEquals(current, form) ? next : current));
       hapticSuccess();
       setSuccessMessage(t('Nutrition settings saved.'));
     } catch (err) {
@@ -364,7 +418,9 @@ export function NutritionSettingsForm({ initial }: { initial: NutritionSettingsS
       </View>
 
       {formError ? <Text className="mt-3 text-sm text-danger">{formError}</Text> : null}
-      {successMessage ? <Text className="mt-3 text-sm text-brand">{successMessage}</Text> : null}
+      {successMessage && !dirty ? (
+        <Text className="mt-3 text-sm text-brand">{successMessage}</Text>
+      ) : null}
       {saveMutation.isPending ? (
         <View className="mt-3 flex-row items-center gap-2">
           <Spinner />
@@ -397,7 +453,7 @@ export function NutritionSettingsForm({ initial }: { initial: NutritionSettingsS
           label="BMR"
           value={form.bmr}
           suffix="kcal/day"
-          onChange={(n) => patch('bmr', n ?? form.bmr)}
+          onChange={(n) => patch('bmr', n)}
         />
         <Text className="border-b border-border/80 px-4 py-2 text-xs text-text-muted">
           {t('Auto-calc from height/sex needs web Profile basics. Enter BMR manually here.')}
@@ -439,7 +495,7 @@ export function NutritionSettingsForm({ initial }: { initial: NutritionSettingsS
             label={t('Target adjustment')}
             value={form.targetAdjustmentPercent}
             suffix="%"
-            onChange={(n) => patch('targetAdjustmentPercent', n ?? 0)}
+            onChange={(n) => patch('targetAdjustmentPercent', n)}
           />
         ) : null}
         <View className="border-b border-border/80 px-4 py-3">
@@ -452,7 +508,8 @@ export function NutritionSettingsForm({ initial }: { initial: NutritionSettingsS
           label={t('Metabolic floor')}
           value={Math.round(form.metabolicFloor * 100)}
           suffix="%"
-          onChange={(n) => patch('metabolicFloor', Math.min(0.95, Math.max(0.1, (n ?? 60) / 100)))}
+          range={METABOLIC_FLOOR_PERCENT}
+          onChange={(n) => patch('metabolicFloor', n / 100)}
         />
         <View className="px-4 py-3">
           <Text className="text-sm text-text-muted">{t('Effective weight')}</Text>
@@ -557,53 +614,53 @@ export function NutritionSettingsForm({ initial }: { initial: NutritionSettingsS
         <NumberField
           label={t('Fueling sensitivity')}
           value={form.fuelingSensitivity}
-          onChange={(n) => patch('fuelingSensitivity', n ?? 1)}
+          onChange={(n) => patch('fuelingSensitivity', n)}
         />
         <NumberField
           label={t('Eco trigger')}
           value={form.fuelState1Trigger}
-          onChange={(n) => patch('fuelState1Trigger', n ?? form.fuelState1Trigger)}
+          onChange={(n) => patch('fuelState1Trigger', n)}
         />
         <NumberField
           label={t('Eco min')}
           value={form.fuelState1Min}
           suffix="g/kg"
-          onChange={(n) => patch('fuelState1Min', n ?? form.fuelState1Min)}
+          onChange={(n) => patch('fuelState1Min', n)}
         />
         <NumberField
           label={t('Eco max')}
           value={form.fuelState1Max}
           suffix="g/kg"
-          onChange={(n) => patch('fuelState1Max', n ?? form.fuelState1Max)}
+          onChange={(n) => patch('fuelState1Max', n)}
         />
         <NumberField
           label={t('Steady trigger')}
           value={form.fuelState2Trigger}
-          onChange={(n) => patch('fuelState2Trigger', n ?? form.fuelState2Trigger)}
+          onChange={(n) => patch('fuelState2Trigger', n)}
         />
         <NumberField
           label={t('Steady min')}
           value={form.fuelState2Min}
           suffix="g/kg"
-          onChange={(n) => patch('fuelState2Min', n ?? form.fuelState2Min)}
+          onChange={(n) => patch('fuelState2Min', n)}
         />
         <NumberField
           label={t('Steady max')}
           value={form.fuelState2Max}
           suffix="g/kg"
-          onChange={(n) => patch('fuelState2Max', n ?? form.fuelState2Max)}
+          onChange={(n) => patch('fuelState2Max', n)}
         />
         <NumberField
           label={t('Performance min')}
           value={form.fuelState3Min}
           suffix="g/kg"
-          onChange={(n) => patch('fuelState3Min', n ?? form.fuelState3Min)}
+          onChange={(n) => patch('fuelState3Min', n)}
         />
         <NumberField
           label={t('Performance max')}
           value={form.fuelState3Max}
           suffix="g/kg"
-          onChange={(n) => patch('fuelState3Max', n ?? form.fuelState3Max)}
+          onChange={(n) => patch('fuelState3Max', n)}
         />
       </SectionCard>
 
@@ -622,42 +679,42 @@ export function NutritionSettingsForm({ initial }: { initial: NutritionSettingsS
           label={t('Current carb max')}
           value={form.currentCarbMax}
           suffix="g/hr"
-          onChange={(n) => patch('currentCarbMax', n ?? form.currentCarbMax)}
+          onChange={(n) => patch('currentCarbMax', n)}
         />
         <NumberField
           label={t('Ultimate carb goal')}
           value={form.ultimateCarbGoal}
           suffix="g/hr"
-          onChange={(n) => patch('ultimateCarbGoal', n ?? form.ultimateCarbGoal)}
+          onChange={(n) => patch('ultimateCarbGoal', n)}
         />
         <NumberField
           label={t('Carb scaling factor')}
           value={form.carbScalingFactor}
-          onChange={(n) => patch('carbScalingFactor', n ?? form.carbScalingFactor)}
+          onChange={(n) => patch('carbScalingFactor', n)}
         />
         <NumberField
           label={t('Base protein')}
           value={form.baseProteinPerKg}
           suffix="g/kg"
-          onChange={(n) => patch('baseProteinPerKg', n ?? form.baseProteinPerKg)}
+          onChange={(n) => patch('baseProteinPerKg', n)}
         />
         <NumberField
           label={t('Base fat')}
           value={form.baseFatPerKg}
           suffix="g/kg"
-          onChange={(n) => patch('baseFatPerKg', n ?? form.baseFatPerKg)}
+          onChange={(n) => patch('baseFatPerKg', n)}
         />
         <NumberField
           label={t('Pre-workout window')}
           value={form.preWorkoutWindow}
           suffix="min"
-          onChange={(n) => patch('preWorkoutWindow', n ?? form.preWorkoutWindow)}
+          onChange={(n) => patch('preWorkoutWindow', n)}
         />
         <NumberField
           label={t('Post-workout window')}
           value={form.postWorkoutWindow}
           suffix="min"
-          onChange={(n) => patch('postWorkoutWindow', n ?? form.postWorkoutWindow)}
+          onChange={(n) => patch('postWorkoutWindow', n)}
         />
         <MultiChips
           label={t('Supplements')}
@@ -672,48 +729,39 @@ export function NutritionSettingsForm({ initial }: { initial: NutritionSettingsS
           label={t('Sweat rate')}
           value={form.sweatRate}
           suffix="L/hr"
-          onChange={(n) => patch('sweatRate', n ?? form.sweatRate)}
+          onChange={(n) => patch('sweatRate', n)}
         />
         <NumberField
           label={t('Sodium target')}
           value={form.sodiumTarget}
           suffix="mg/L"
-          onChange={(n) => patch('sodiumTarget', n ?? form.sodiumTarget)}
+          onChange={(n) => patch('sodiumTarget', n)}
         />
         <NumberField
           label={t('Quick-add volume 1')}
           value={form.quickAddVolumes[0]}
           suffix="ml"
+          range={QUICK_ADD_VOLUME_ML}
           onChange={(n) =>
-            patch('quickAddVolumes', [
-              n ?? form.quickAddVolumes[0],
-              form.quickAddVolumes[1],
-              form.quickAddVolumes[2],
-            ])
+            patch('quickAddVolumes', [n, form.quickAddVolumes[1], form.quickAddVolumes[2]])
           }
         />
         <NumberField
           label={t('Quick-add volume 2')}
           value={form.quickAddVolumes[1]}
           suffix="ml"
+          range={QUICK_ADD_VOLUME_ML}
           onChange={(n) =>
-            patch('quickAddVolumes', [
-              form.quickAddVolumes[0],
-              n ?? form.quickAddVolumes[1],
-              form.quickAddVolumes[2],
-            ])
+            patch('quickAddVolumes', [form.quickAddVolumes[0], n, form.quickAddVolumes[2]])
           }
         />
         <NumberField
           label={t('Quick-add volume 3')}
           value={form.quickAddVolumes[2]}
           suffix="ml"
+          range={QUICK_ADD_VOLUME_ML}
           onChange={(n) =>
-            patch('quickAddVolumes', [
-              form.quickAddVolumes[0],
-              form.quickAddVolumes[1],
-              n ?? form.quickAddVolumes[2],
-            ])
+            patch('quickAddVolumes', [form.quickAddVolumes[0], form.quickAddVolumes[1], n])
           }
         />
         {quickAddError ? (

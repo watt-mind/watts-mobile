@@ -1,5 +1,6 @@
 import { apiFetch } from '@/src/api/client';
 import { ApiError } from '@/src/api/errors';
+import { ymdToLocalEndOfDayIso, ymdToLocalStartOfDayIso, ymdToWireDate } from '@/src/lib/wireDate';
 
 import { pollUntilDone, type JobPollOptions } from './jobPoller';
 import type {
@@ -26,6 +27,29 @@ const PLAN_JOB_FAILURE = new Set([
   'CRASHED',
   'SYSTEM_FAILURE',
 ]);
+
+/** A generation job that ended without the wanted result; its message is for the athlete. */
+class PlanJobError extends ApiError {
+  readonly userFacing = true;
+
+  constructor(message: string, body?: unknown) {
+    super(message, 500, body);
+    this.name = 'PlanJobError';
+  }
+}
+
+function planJobMessage(reason: string | undefined): string {
+  switch (reason) {
+    case 'NO_WORKOUTS_GENERATED':
+      return t('No workouts were generated. Check your training days, then try again.');
+    case 'QUOTA_EXCEEDED':
+      return t('Limit reached — try again later');
+    case 'PLAN_ENDED':
+      return t('This plan has ended.');
+    default:
+      return t('The generation didn’t finish. Try again.');
+  }
+}
 
 async function readErrorBody(response: Response): Promise<unknown> {
   try {
@@ -79,8 +103,22 @@ export async function fetchAvailability(): Promise<AvailabilityDay[]> {
   return Array.isArray(days) ? days : [];
 }
 
+let lastDraftChange: Promise<unknown> = Promise.resolve();
+
+/**
+ * Creating a plan replaces the draft, and goes on at the server after Cancel or after the screen
+ * is closed. So these changes run one after the other, and the last one asked for wins.
+ */
+export function changeDraft<T>(change: () => Promise<T>): Promise<T> {
+  const result = lastDraftChange.then(change);
+  lastDraftChange = result.catch(() => undefined);
+  return result;
+}
+
 /** The athlete's plan that was generated but not activated yet, if there is one. */
 export async function fetchDraftPlan(): Promise<PlanInitializeResult | null> {
+  // What the server has until then is about to be replaced.
+  await lastDraftChange;
   const response = await apiFetch('/api/plans');
   if (!response.ok) return null;
   const plans = (await response.json()) as
@@ -107,12 +145,26 @@ export async function saveAvailability(days: AvailabilityDay[]): Promise<void> {
   }
 }
 
+/** The server designs the season with AI before it answers. */
+const INITIALIZE_TIMEOUT_MS = 120_000;
+
 export async function initializePlan(input: PlanInitializeInput): Promise<PlanInitializeResult> {
-  const response = await apiFetch('/api/plans/initialize', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(input),
-  });
+  const send = (body: PlanInitializeInput) =>
+    apiFetch('/api/plans/initialize', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+      timeoutMs: INITIALIZE_TIMEOUT_MS,
+    });
+  let response = await send({ ...input, endDate: ymdToWireDate(input.endDate) });
+  if (response.status === 400) {
+    // Older servers refuse a plain day and read the day from an instant instead.
+    response = await send({
+      ...input,
+      startDate: ymdToLocalStartOfDayIso(input.startDate),
+      endDate: ymdToLocalEndOfDayIso(input.endDate),
+    });
+  }
   if (!response.ok) {
     const body = await readErrorBody(response);
     throw new ApiError(
@@ -139,7 +191,7 @@ export async function fetchPlan(planId: string): Promise<PlanInitializeResult> {
   return { planId, plan };
 }
 
-async function requestWeekPreview(blockId: string, weekId: string): Promise<void> {
+async function requestWeekPreview(blockId: string, weekId: string): Promise<{ jobId?: string }> {
   const response = await apiFetch('/api/plans/generate-ai-week', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
@@ -153,6 +205,11 @@ async function requestWeekPreview(blockId: string, weekId: string): Promise<void
       body,
     );
   }
+  return ((await readErrorBody(response)) ?? {}) as { jobId?: string };
+}
+
+function throwIfAborted(signal?: AbortSignal): void {
+  if (signal?.aborted) throw new DOMException('Aborted', 'AbortError');
 }
 
 function delay(ms: number, signal?: AbortSignal): Promise<void> {
@@ -178,6 +235,7 @@ export async function generateFirstWeekPreview(
   initialized: PlanInitializeResult,
   options: { timeoutMs?: number; pollMs?: number; signal?: AbortSignal } = {},
 ): Promise<PlannedWorkoutPreview[]> {
+  throwIfAborted(options.signal);
   const existing = extractFirstWeekPreview(initialized);
   if (existing.length > 0) return existing;
 
@@ -187,25 +245,34 @@ export async function generateFirstWeekPreview(
     throw new ApiError(t('The draft plan did not include a previewable first week'), 422);
   }
 
-  await requestWeekPreview(blockId, weekId);
+  const { jobId } = await requestWeekPreview(blockId, weekId);
 
   const timeoutMs = options.timeoutMs ?? 180_000;
   const pollMs = options.pollMs ?? 2_000;
   const deadline = Date.now() + timeoutMs;
+  let jobDone = false;
   while (Date.now() < deadline) {
-    if (options.signal?.aborted) {
-      throw new DOMException('Aborted', 'AbortError');
-    }
     await delay(pollMs, options.signal);
     const refreshed = await fetchPlan(initialized.planId);
+    throwIfAborted(options.signal);
     const preview = extractFirstWeekPreview(refreshed);
     if (preview.length > 0) return preview;
+    if (jobDone) throw new PlanJobError(planJobMessage('NO_WORKOUTS_GENERATED'));
+    if (jobId) jobDone = await isPlanJobDone(jobId);
   }
 
   throw new ApiError(t('Plan preview is still generating — try again shortly'), 408);
 }
 
-export async function activatePlan(planId: string, startDate?: string): Promise<void> {
+/** The jobs that fill an activated plan with workouts, as far as the server names them. */
+export type PlanActivation = {
+  /** The first block's job. */
+  jobId?: string;
+  /** One job per block, in order; older servers leave it out. */
+  jobIds?: string[];
+};
+
+export async function activatePlan(planId: string, startDate?: string): Promise<PlanActivation> {
   const response = await apiFetch(`/api/plans/${encodeURIComponent(planId)}/activate`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
@@ -219,6 +286,7 @@ export async function activatePlan(planId: string, startDate?: string): Promise<
       body,
     );
   }
+  return ((await readErrorBody(response)) ?? {}) as PlanActivation;
 }
 
 export async function fetchUpcomingPlanned(limit = 7): Promise<PlannedWorkoutPreview[]> {
@@ -650,9 +718,14 @@ export async function movePlannedWorkout(plannedWorkoutId: string, date: string)
   await patchPlannedWorkout(plannedWorkoutId, { date });
 }
 
-export async function fetchPlanJobStatus(
-  jobId: string,
-): Promise<{ status?: string; completed?: boolean }> {
+type PlanJobStatus = {
+  status?: string;
+  completed?: boolean;
+  /** What the job returned: it can end normally without having done its work. */
+  output?: { success?: boolean; reason?: string } | null;
+};
+
+export async function fetchPlanJobStatus(jobId: string): Promise<PlanJobStatus> {
   const response = await apiFetch(`/api/plans/status?jobId=${encodeURIComponent(jobId)}`);
   if (!response.ok) {
     const body = await readErrorBody(response);
@@ -662,24 +735,34 @@ export async function fetchPlanJobStatus(
       body,
     );
   }
-  return (await response.json()) as { status?: string; completed?: boolean };
+  return (await response.json()) as PlanJobStatus;
+}
+
+/** Whether a job ended well; throws `PlanJobError` when it ended otherwise. */
+async function checkPlanJob(jobId: string): Promise<boolean> {
+  const job = await fetchPlanJobStatus(jobId);
+  // Older servers name some failures in `status` without calling the job completed.
+  if (PLAN_JOB_FAILURE.has((job.status ?? '').toUpperCase())) {
+    throw new PlanJobError(planJobMessage(undefined), job);
+  }
+  if (!job.completed) return false;
+  if (job.output?.success === false) {
+    throw new PlanJobError(planJobMessage(job.output.reason), job);
+  }
+  return true;
+}
+
+/** Like `checkPlanJob`, for callers with another way to see the result. */
+async function isPlanJobDone(jobId: string): Promise<boolean> {
+  try {
+    return await checkPlanJob(jobId);
+  } catch (err) {
+    if (err instanceof PlanJobError) throw err;
+    return false;
+  }
 }
 
 /** Poll Trigger.dev plan jobs until terminal success (or throw on failure/timeout). */
 export async function waitForPlanJob(jobId: string, options: JobPollOptions = {}): Promise<void> {
-  await pollUntilDone(async () => {
-    const status = await fetchPlanJobStatus(jobId);
-    if (!status.completed) return { done: false };
-    const code = (status.status ?? '').toUpperCase();
-    if (PLAN_JOB_FAILURE.has(code)) {
-      throw new ApiError(
-        code === 'TIMED_OUT'
-          ? 'Plan job timed out — try again shortly'
-          : 'Plan job failed — try again',
-        500,
-        status,
-      );
-    }
-    return { done: true, value: undefined };
-  }, options);
+  await pollUntilDone(async () => ({ done: await checkPlanJob(jobId) }), options);
 }

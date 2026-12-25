@@ -82,7 +82,7 @@ export default function PlanBlocksScreen() {
                 void run(() =>
                   reorder.mutateAsync({
                     planId: shell.id,
-                    blocks: next.map((x, i) => ({ id: x.id, order: i })),
+                    blocks: next.map((x, i) => ({ id: x.id, order: i + 1 })),
                   }),
                 );
               },
@@ -101,7 +101,7 @@ export default function PlanBlocksScreen() {
                 void run(() =>
                   reorder.mutateAsync({
                     planId: shell.id,
-                    blocks: next.map((x, i) => ({ id: x.id, order: i })),
+                    blocks: next.map((x, i) => ({ id: x.id, order: i + 1 })),
                   }),
                 );
               },
@@ -282,7 +282,6 @@ export default function PlanBlocksScreen() {
                         type,
                         primaryFocus: name.trim(),
                         durationWeeks,
-                        order: blocks.length,
                       },
                     });
                     setName('');

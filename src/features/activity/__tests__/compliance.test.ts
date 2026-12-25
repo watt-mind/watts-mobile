@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import { buildComplianceIndex } from '@/src/features/activity/compliance';
 import type { ActivityListItem, PlannedListItem } from '@/src/features/activity/types';
+import { TZ_NEW_YORK, withTimeZone } from '@/src/test/timezone';
 
 function act(partial: Partial<ActivityListItem> & { id: string; date: string }): ActivityListItem {
   return {
@@ -12,6 +13,7 @@ function act(partial: Partial<ActivityListItem> & { id: string; date: string }):
     durationSec: partial.durationSec ?? 3600,
     tss: partial.tss ?? 50,
     trainingLoad: null,
+    plannedWorkoutId: partial.plannedWorkoutId,
     status: { kind: 'ready', label: 'Ready' },
   };
 }
@@ -24,11 +26,39 @@ function plan(partial: Partial<PlannedListItem> & { id: string; date: string }):
     type: partial.type ?? 'Ride',
     durationSec: partial.durationSec ?? 3600,
     tss: partial.tss ?? 50,
+    completionStatus: partial.completionStatus,
   };
 }
 
 describe('buildComplianceIndex', () => {
   const now = new Date(2026, 6, 19, 12, 0, 0);
+
+  describe('with a long recording of the short, completed session', () => {
+    const morning = plan({
+      id: 'morning',
+      date: '2026-07-18',
+      durationSec: 1800,
+      completionStatus: 'COMPLETED',
+    });
+    const evening = plan({ id: 'evening', date: '2026-07-18', durationSec: 3600 });
+
+    it.each([
+      ['by the link', { plannedWorkoutId: 'morning' }],
+      ['by the completed status without one', {}],
+    ])('leaves the other session open, %s', (_, link) => {
+      const ride = act({ id: 'a1', date: '2026-07-18T08:00:00', durationSec: 3600, ...link });
+      const index = buildComplianceIndex([ride], [evening, morning], new Date(2026, 6, 18, 12));
+      expect(index.forActivity.get('a1')).toBe('modified');
+      expect(index.forPlanned.get('morning')).toBe('modified');
+      expect(index.forPlanned.has('evening')).toBe(false);
+    });
+
+    it('pairs nothing with a recording that is linked to another session', () => {
+      const ride = act({ id: 'a1', date: '2026-07-18T08:00:00', plannedWorkoutId: 'elsewhere' });
+      const index = buildComplianceIndex([ride], [evening], new Date(2026, 6, 18, 12));
+      expect(index.forPlanned.has('evening')).toBe(false);
+    });
+  });
 
   it('marks done when same day+type and duration within 25%', () => {
     const index = buildComplianceIndex(
@@ -57,5 +87,43 @@ describe('buildComplianceIndex', () => {
   it('does not mark future planned as missed', () => {
     const index = buildComplianceIndex([], [plan({ id: 'p1', date: '2026-07-20T08:00:00' })], now);
     expect(index.forPlanned.has('p1')).toBe(false);
+  });
+});
+
+describe('settled planned workouts', () => {
+  const now = new Date(2026, 6, 19, 12, 0, 0);
+  const date = '2026-07-17T00:00:00.000Z';
+
+  it('shows a skipped session as skipped and leaves the activity to another one', () => {
+    const index = buildComplianceIndex(
+      [act({ id: 'a1', date: '2026-07-17T10:00:00' })],
+      [
+        plan({ id: 'skipped', date, completionStatus: 'SKIPPED' }),
+        plan({ id: 'other', date, completionStatus: 'PENDING' }),
+      ],
+      now,
+    );
+    expect(index.forPlanned.get('skipped')).toBe('skipped');
+    expect(index.forPlanned.get('other')).toBe('done');
+  });
+
+  it('never calls a completed session missed', () => {
+    const index = buildComplianceIndex(
+      [],
+      [plan({ id: 'p1', date, completionStatus: 'COMPLETED' })],
+      now,
+    );
+    expect(index.forPlanned.get('p1')).toBe('done');
+  });
+
+  it('pairs an activity started at UTC midnight with the evening before', () => {
+    withTimeZone(TZ_NEW_YORK, () => {
+      const index = buildComplianceIndex(
+        [act({ id: 'a1', date: '2026-07-18T00:00:00.000Z' })],
+        [plan({ id: 'p1', date })],
+        new Date(2026, 6, 19, 12),
+      );
+      expect(index.forPlanned.get('p1')).toBe('done');
+    });
   });
 });

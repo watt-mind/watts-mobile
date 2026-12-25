@@ -11,6 +11,8 @@ let defined = false;
 let hkObserverRemovers: { remove: () => boolean }[] = [];
 let hkCoalesceTimer: ReturnType<typeof setTimeout> | null = null;
 let hcChangesPollTimer: ReturnType<typeof setInterval> | null = null;
+/** Registering waits for the system in several places. Switching sync off meanwhile ends it. */
+let switchedOff = false;
 
 function logErrorToSentry(err: unknown, context: string): void {
   try {
@@ -136,7 +138,20 @@ export function defineHealthSyncBackgroundTask(): void {
   }
 }
 
-async function drainHealthConnectChanges(): Promise<boolean> {
+/** Bounds a change token that never reports its last page. */
+const HC_MAX_CHANGE_PAGES = 100;
+
+function oldestRecordStart(changes: { record: unknown }[]): Date | null {
+  const starts = changes
+    .map(({ record }) => {
+      const r = record as { startTime?: string; time?: string } | undefined;
+      return new Date(r?.startTime ?? r?.time ?? NaN).getTime();
+    })
+    .filter(Number.isFinite);
+  return starts.length ? new Date(starts.reduce((a, b) => Math.min(a, b))) : null;
+}
+
+export async function drainHealthConnectChanges(): Promise<boolean> {
   try {
     const AsyncStorage = (await import('@react-native-async-storage/async-storage')).default;
     const HC = await import('react-native-health-connect');
@@ -150,18 +165,45 @@ async function drainHealthConnectChanges(): Promise<boolean> {
     const recordTypes = grantedHealthConnectChangeRecordTypes(await HC.getGrantedPermissions());
     if (recordTypes.length === 0) return false;
 
-    const token = await AsyncStorage.getItem(HC_CHANGES_TOKEN_KEY);
-    const result = await HC.getChanges({
-      ...(token ? { changesToken: token } : {}),
-      recordTypes,
-    });
-    if (result.nextChangesToken) {
-      await AsyncStorage.setItem(HC_CHANGES_TOKEN_KEY, result.nextChangesToken);
+    const { rewindWatermark } = await import('./watermarks');
+
+    let token = await AsyncStorage.getItem(HC_CHANGES_TOKEN_KEY);
+    let changed = false;
+    for (let page = 0; page < HC_MAX_CHANGE_PAGES; page++) {
+      const result = await HC.getChanges({
+        ...(token ? { changesToken: token } : {}),
+        recordTypes,
+      });
+      if (switchedOff) return false;
+      if (result.changesTokenExpired) {
+        // What changed since the token was issued is unknown: read the whole lookback again.
+        await rewindWatermark('wellness', new Date(0), 'health_connect');
+        await rewindWatermark('workout', new Date(0), 'health_connect');
+        await AsyncStorage.removeItem(HC_CHANGES_TOKEN_KEY);
+        if (!token) break;
+        token = null;
+        changed = true;
+        continue;
+      }
+      const upserts = result.upsertionChanges ?? [];
+      // A watch can deliver days later what it recorded. Rewind before the token moves on,
+      // or these records are never read.
+      const oldest = oldestRecordStart(upserts);
+      if (oldest) await rewindWatermark('wellness', oldest, 'health_connect');
+      const oldestWorkout = oldestRecordStart(
+        upserts.filter(({ record }) => record?.recordType === 'ExerciseSession'),
+      );
+      if (oldestWorkout) await rewindWatermark('workout', oldestWorkout, 'health_connect');
+
+      changed ||= upserts.length > 0 || (result.deletionChanges?.length ?? 0) > 0;
+      if (switchedOff) return false;
+      if (result.nextChangesToken) {
+        token = result.nextChangesToken;
+        await AsyncStorage.setItem(HC_CHANGES_TOKEN_KEY, token);
+      }
+      if (!result.hasMore) break;
     }
-    if (result.changesTokenExpired) {
-      await AsyncStorage.removeItem(HC_CHANGES_TOKEN_KEY);
-    }
-    return (result.upsertionChanges?.length ?? 0) > 0 || (result.deletionChanges?.length ?? 0) > 0;
+    return changed;
   } catch (err) {
     const message = err instanceof Error ? err.message : 'HC getChanges failed';
     console.warn('[HealthSync] HC getChanges failed', message);
@@ -200,6 +242,11 @@ async function registerHealthKitBackgroundDelivery(): Promise<void> {
           // type unavailable on this OS — skip
         }
       }
+    }
+    if (switchedOff) {
+      await HK.disableAllBackgroundDelivery();
+      await HK.clearBackgroundTypes();
+      return;
     }
 
     // Foreground/observer wake: coalesce into a sync pass.
@@ -273,16 +320,17 @@ async function registerHealthConnectChangePolling(): Promise<void> {
   if (Platform.OS !== 'android') return;
   // Prime the changes token so subsequent BG wakes see a delta.
   await drainHealthConnectChanges();
+  if (switchedOff) return;
   if (hcChangesPollTimer) clearInterval(hcChangesPollTimer);
   // Foreground coalesce while app is open (WorkManager / BG task covers background).
   hcChangesPollTimer = setInterval(
     () => {
       void (async () => {
-        const changed = await drainHealthConnectChanges();
-        if (!changed) return;
         const { loadHealthSyncPreferences } = await import('./syncPreferences');
         const prefs = await loadHealthSyncPreferences();
         if (!prefs.syncEnabled) return;
+        const changed = await drainHealthConnectChanges();
+        if (!changed) return;
         const { runHealthSyncPass } = await import('./orchestrator');
         await runHealthSyncPass();
       })();
@@ -306,6 +354,7 @@ async function unregisterHealthConnectChangePolling(): Promise<void> {
 
 export async function registerHealthSyncBackgroundTask(): Promise<void> {
   if (Platform.OS === 'web') return;
+  switchedOff = false;
   defineHealthSyncBackgroundTask();
   try {
     const BackgroundTask = await import('expo-background-task');
@@ -313,7 +362,7 @@ export async function registerHealthSyncBackgroundTask(): Promise<void> {
     const available = await TaskManager.isAvailableAsync();
     if (available) {
       const isRegistered = await TaskManager.isTaskRegisteredAsync(HEALTH_SYNC_TASK);
-      if (!isRegistered) {
+      if (!isRegistered && !switchedOff) {
         await BackgroundTask.registerTaskAsync(HEALTH_SYNC_TASK, {
           minimumInterval: 15, // minutes (OS may batch longer)
         });
@@ -327,6 +376,7 @@ export async function registerHealthSyncBackgroundTask(): Promise<void> {
     logErrorToSentry(err, 'Background task registration error');
   }
 
+  if (switchedOff) return;
   // Change-driven triggers (best-effort; failures degrade to periodic/foreground).
   try {
     if (Platform.OS === 'ios') {
@@ -345,6 +395,7 @@ export async function registerHealthSyncBackgroundTask(): Promise<void> {
 
 export async function unregisterHealthSyncBackgroundTask(): Promise<void> {
   if (Platform.OS === 'web') return;
+  switchedOff = true;
   try {
     await unregisterHealthKitBackgroundDelivery();
     await unregisterHealthConnectChangePolling();

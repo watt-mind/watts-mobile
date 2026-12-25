@@ -1,5 +1,6 @@
 import type { PhotoNutritionEstimate } from '@/src/features/nutrition/api';
 import { localDateYmd } from '@/src/lib/date';
+import { parseDecimal } from '@/src/lib/parseDecimal';
 import { t } from '@/src/i18n';
 
 export type LogMealSheetMode = 'compose' | 'analyzing' | 'review' | 'logged';
@@ -34,8 +35,8 @@ export function loggedMealContributions(values: {
   fat: string;
 }): { label: string; value: string }[] {
   const format = (value: string, suffix: string): string | null => {
-    const parsed = Number(value);
-    if (!Number.isFinite(parsed) || parsed <= 0) return null;
+    const parsed = parseDecimal(value);
+    if (parsed == null || parsed <= 0) return null;
     return `+${Math.round(parsed * 10) / 10}${suffix}`;
   };
 

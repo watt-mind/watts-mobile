@@ -1,4 +1,5 @@
 import { apiFetch } from '@/src/api/client';
+import { ApiError } from '@/src/api/errors';
 
 import {
   buildSportSettingsUpsertPayload,
@@ -18,8 +19,9 @@ async function readErrorMessage(response: Response, fallback: string): Promise<s
 export async function fetchSportProfiles(): Promise<SportProfile[]> {
   const response = await apiFetch('/api/profile');
   if (!response.ok) {
-    throw new Error(
+    throw new ApiError(
       await readErrorMessage(response, `Failed to load sport profiles (${response.status})`),
+      response.status,
     );
   }
   const json = await response.json();

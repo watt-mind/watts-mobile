@@ -1,28 +1,14 @@
-import { isAuthTokenInvalidationError } from '@/src/api/errors';
 import { fetch as expoFetch } from 'expo/fetch';
 
-import { getAuthSessionGeneration, notifyAuthFailure, singleFlightRefresh } from '@/src/api/client';
-import { clearTokens, loadTokens } from '@/src/auth/tokenStorage';
+import { notifyAuthFailure, singleFlightRefresh } from '@/src/api/client';
+import {
+  assertAuthSessionCurrent,
+  getAuthSessionGeneration,
+  isAuthSessionCurrent,
+} from '@/src/auth/authSessionGeneration';
+import { retryRejectedRequest } from '@/src/auth/retryRejectedRequest';
+import { loadTokens } from '@/src/auth/tokenStorage';
 import { getInstanceUrl } from '@/src/config/instance';
-
-async function failAuthSession(expectedGeneration: number, reason: string): Promise<void> {
-  if (expectedGeneration !== getAuthSessionGeneration()) {
-    if (__DEV__) {
-      console.warn(
-        `[auth] Ignoring stale coach session failure (${reason}); generation ${expectedGeneration} ≠ ${getAuthSessionGeneration()}`,
-      );
-    }
-    return;
-  }
-  if (__DEV__) {
-    console.warn(`[auth] Clearing session (coach): ${reason}`);
-  }
-  await clearTokens(expectedGeneration);
-  if (expectedGeneration !== getAuthSessionGeneration()) {
-    return;
-  }
-  notifyAuthFailure();
-}
 
 /**
  * Time-to-first-byte budget for a coach chat request (CW-339).
@@ -118,12 +104,11 @@ export async function coachChatFetch(
   input: RequestInfo | URL,
   init?: RequestInit,
 ): Promise<Response> {
+  const session = getAuthSessionGeneration();
   const instanceBaseUrl = await getInstanceUrl();
   if (!instanceBaseUrl) {
     throw new Error('Instance URL is not configured');
   }
-
-  const sessionGeneration = getAuthSessionGeneration();
 
   const url = typeof input === 'string' || input instanceof URL ? String(input) : input.url;
   const headers = new Headers(init?.headers);
@@ -131,64 +116,32 @@ export async function coachChatFetch(
     headers.set('Accept', 'text/plain, application/json');
   }
 
-  let tokens = await loadTokens();
-  if (tokens?.accessToken) {
-    headers.set('Authorization', `Bearer ${tokens.accessToken}`);
+  const accessToken = (await loadTokens())?.accessToken;
+  assertAuthSessionCurrent(session);
+  if (accessToken) {
+    headers.set('Authorization', `Bearer ${accessToken}`);
   }
 
-  const response = await fetchWithTtfbTimeout(url, init, headers);
+  let response = await fetchWithTtfbTimeout(url, init, headers);
 
-  if (response.status !== 401) {
-    return response;
+  if (response.status === 401 && accessToken && isAuthSessionCurrent(session)) {
+    response = await retryRejectedRequest({
+      session,
+      response,
+      accessToken,
+      name: 'coach',
+      send: (newAccessToken) => {
+        const retryHeaders = new Headers(headers);
+        retryHeaders.set('Authorization', `Bearer ${newAccessToken}`);
+        return fetchWithTtfbTimeout(url, init, retryHeaders);
+      },
+      refresh: () => singleFlightRefresh(instanceBaseUrl),
+      onSessionRejected: notifyAuthFailure,
+    });
   }
-
-  if (sessionGeneration !== getAuthSessionGeneration()) {
-    if (__DEV__) {
-      console.warn('[auth] Ignoring coach 401; auth session was replaced during request');
-    }
-    return response;
-  }
-
-  const retryWithAccessToken = (accessToken: string) => {
-    const retryHeaders = new Headers(headers);
-    retryHeaders.set('Authorization', `Bearer ${accessToken}`);
-    return fetchWithTtfbTimeout(url, init, retryHeaders);
-  };
-
-  // Another request may have refreshed the session meanwhile. Refreshing again would send
-  // the consumed refresh token and end the session (CW-458, same as apiFetch).
-  const requestAccessToken = tokens?.accessToken;
-  tokens = await loadTokens();
-  if (requestAccessToken && tokens?.accessToken && tokens.accessToken !== requestAccessToken) {
-    const retry = await retryWithAccessToken(tokens.accessToken);
-    if (retry.status !== 401) return retry;
-    tokens = await loadTokens();
-  }
-
-  if (!tokens?.refreshToken) {
-    await failAuthSession(sessionGeneration, `401 on coach fetch with no refresh token`);
-    return response;
-  }
-
-  try {
-    const refreshed = await singleFlightRefresh(instanceBaseUrl);
-    const retry = await retryWithAccessToken(refreshed.accessToken);
-    if (retry.status === 401) {
-      await failAuthSession(sessionGeneration, `401 after refresh on coach fetch`);
-    }
-    return retry;
-  } catch (err) {
-    if (isAuthTokenInvalidationError(err)) {
-      await failAuthSession(sessionGeneration, `refresh invalidated for coach fetch`);
-      return response;
-    }
-    // Refresh failed for a reason other than explicit token invalidation (network error,
-    // timeout, 5xx from the token endpoint). Mirror apiFetch (CW-135/CW-276): don't clear
-    // the session, but don't return the original stale 401 either — its status says nothing
-    // about *why* refresh failed, so callers would misclassify a transient connectivity or
-    // server problem as a genuine auth failure. Propagate the real error (CW-460).
-    throw err;
-  }
+  // As in apiFetch: only a 401 may come back after the end of the session.
+  if (response.status !== 401) assertAuthSessionCurrent(session);
+  return response;
 }
 
 export async function resolveChatMessagesApiUrl(): Promise<string> {

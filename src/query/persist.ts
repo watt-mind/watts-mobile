@@ -3,6 +3,8 @@ import { createAsyncStoragePersister } from '@tanstack/query-async-storage-persi
 import { defaultShouldDehydrateQuery, type Query } from '@tanstack/react-query';
 import type { PersistedClient } from '@tanstack/react-query-persist-client';
 
+import { httpStatus } from '@/src/api/errors';
+
 import { encryptedStorage } from './encryptedStorage';
 
 const PERSIST_KEY = 'watts.reactQuery.v3';
@@ -31,13 +33,54 @@ export function shouldPersistQuery(query: Query): boolean {
   return false;
 }
 
+const REFUSALS = new Set([401, 403, 404, 410]);
+
+/**
+ * A failed refresh keeps the data of the last good one. It is still worth reading offline,
+ * unless the server said that it is gone or not for this athlete anymore. The readers of
+ * persisted queries therefore have to throw an `ApiError`.
+ */
+function hasDataFromBeforeFailure({ state }: Query): boolean {
+  if (state.status !== 'error' || state.data === undefined) return false;
+  const status = httpStatus(state.error);
+  return status === undefined || !REFUSALS.has(status);
+}
+
 /**
  * Persist allowlist + TanStack's default (success-only). Overwriting the default
  * with a key check alone dehydrates pending queries; when they reject (e.g. PMC
  * 403), hydration logs "dehydrated as pending ended up rejecting".
  */
 export function shouldDehydratePersistedQuery(query: Query): boolean {
-  return defaultShouldDehydrateQuery(query) && shouldPersistQuery(query);
+  return (
+    (defaultShouldDehydrateQuery(query) || hasDataFromBeforeFailure(query)) &&
+    shouldPersistQuery(query)
+  );
+}
+
+/** The failure belongs to this run of the app. The next one starts with the data, to be refreshed. */
+export function forgetFailedRefreshes(client: PersistedClient): PersistedClient {
+  return {
+    ...client,
+    clientState: {
+      ...client.clientState,
+      queries: client.clientState.queries.map((query) =>
+        query.state.status === 'error'
+          ? {
+              ...query,
+              state: {
+                ...query.state,
+                status: 'success',
+                error: null,
+                fetchFailureCount: 0,
+                fetchFailureReason: null,
+                isInvalidated: true,
+              },
+            }
+          : query,
+      ),
+    },
+  };
 }
 
 /** Profile fields nothing needs offline. They stay off the disk, although it is encrypted. */
@@ -76,7 +119,7 @@ export const queryPersister = createAsyncStoragePersister({
   storage: encryptedStorage,
   key: PERSIST_KEY,
   throttleTime: 1000,
-  serialize: (client) => JSON.stringify(redactPersistedClient(client)),
+  serialize: (client) => JSON.stringify(redactPersistedClient(forgetFailedRefreshes(client))),
 });
 
 /** Drop the persisted offline cache (e.g. after switching instance URL). */

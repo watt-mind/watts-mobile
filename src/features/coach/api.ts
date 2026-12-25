@@ -15,7 +15,7 @@ import type {
 export async function fetchChatRooms(): Promise<ChatRoomSummary[]> {
   const response = await apiFetch('/api/chat/rooms');
   if (!response.ok) {
-    throw new Error(`Failed to load chat rooms (${response.status})`);
+    throw new ApiError(`Failed to load chat rooms (${response.status})`, response.status);
   }
   return (await response.json()) as ChatRoomSummary[];
 }
@@ -35,6 +35,7 @@ export async function createChatRoom(): Promise<ChatRoomSummary> {
 /** Submit tool approve/deny (web parity — no dedicated approval endpoint). */
 export async function submitChatToolApproval(params: {
   roomId: string;
+  messageId: string;
   approvalId: string;
   approved: boolean;
   reason?: string;
@@ -52,7 +53,7 @@ export async function submitChatToolApproval(params: {
       roomId: params.roomId,
       messages: [
         {
-          id: `approval-${params.approvalId}-${Date.now()}`,
+          id: params.messageId,
           role: 'tool',
           parts: [
             {
@@ -184,7 +185,7 @@ export async function uploadChatImage(file: {
 export async function fetchChatMessages(roomId: string): Promise<StoredChatMessage[]> {
   const response = await apiFetch(`/api/chat/messages?roomId=${encodeURIComponent(roomId)}`);
   if (!response.ok) {
-    throw new Error(`Failed to load messages (${response.status})`);
+    throw new ApiError(`Failed to load messages (${response.status})`, response.status);
   }
   return (await response.json()) as StoredChatMessage[];
 }
@@ -227,7 +228,8 @@ export async function resumeChatTurn(turnId: string): Promise<void> {
   }
 }
 
-export async function retryChatTurn(turnId: string): Promise<void> {
+/** Returns the id of the new turn, if the server names it. */
+export async function retryChatTurn(turnId: string): Promise<string | undefined> {
   const response = await apiFetch(`/api/chat/turns/${encodeURIComponent(turnId)}/retry`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
@@ -243,6 +245,8 @@ export async function retryChatTurn(turnId: string): Promise<void> {
     }
     throw new Error(message);
   }
+  const body = (await response.json().catch(() => null)) as { turnId?: string } | null;
+  return body?.turnId;
 }
 
 export function websocketUrlFromInstance(instanceBaseUrl: string): string {

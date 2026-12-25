@@ -1,5 +1,4 @@
 import { localDateKey, localDateYmd } from '@/src/lib/date';
-import { ymdToLocalEndOfDayIso, ymdToLocalStartOfDayIso } from '@/src/lib/wireDate';
 
 import type { AvailabilityDay } from './api';
 import type { PlanInitializeResult, PlanStrategy, StartingPhase, VolumePreference } from './types';
@@ -27,28 +26,6 @@ export type PhaseGlance = {
   /** Plan block type for `blockTypeColor` accents (BASE, BUILD, …). */
   type: string | null;
 };
-
-/**
- * Local calendar YYYY-MM-DD → initialize/activate `startDate`.
- *
- * CW-493: `/api/plans/initialize` validates `z.string().datetime()` (so a bare
- * YYYY-MM-DD is rejected) and then re-derives the calendar day from the
- * instant using the athlete's stored timezone. A fixed UTC hour therefore
- * lands on the wrong day at the extremes — UTC noon is a day late at UTC+12,
- * UTC midnight a day early at UTC-5 — so the instant of *local* midnight is
- * sent, matching the web PlanWizard.
- */
-export function planStartDateIso(ymd: string): string {
-  return ymdToLocalStartOfDayIso(ymd);
-}
-
-/** @deprecated Misnomer since CW-493 — the anchor is local midnight, not UTC noon. Use `planStartDateIso`. */
-export const planDateIsoNoon = planStartDateIso;
-
-/** End-of-day ISO for initialize `endDate`, anchored to the athlete's local day (CW-493). */
-export function planEndDateIso(ymd: string): string {
-  return ymdToLocalEndOfDayIso(ymd);
-}
 
 export function addWeeksToYmd(ymd: string, weeks: number): string {
   const [y, m, d] = ymd.split('-').map(Number);
@@ -99,9 +76,20 @@ export function resolvePlanEndDateYmd(input: {
   return goalEnd && /^\d{4}-\d{2}-\d{2}$/.test(goalEnd) ? goalEnd : null;
 }
 
-/** Server initialize requires ≥4 weeks start→end. */
-export function isPlanSpanValid(startYmd: string, endYmd: string): boolean {
-  return weeksBetweenYmd(startYmd, endYmd) >= 4;
+/**
+ * Weeks of a plan that ends on `endYmd`, that day included. The last week may be a short one:
+ * the server plans the race week in full.
+ */
+export function planWeeksThrough(startYmd: string, endYmd: string): number {
+  if (endYmd < startYmd) return 0;
+  return Math.ceil((daysBetweenYmd(startYmd, endYmd) + 1) / 7);
+}
+
+/** Server initialize requires at least 4 weeks. */
+export function isPlanSpanValid(startYmd: string, endYmd: string, mode: PlanEndMode): boolean {
+  const weeks =
+    mode === 'goal' ? planWeeksThrough(startYmd, endYmd) : weeksBetweenYmd(startYmd, endYmd);
+  return weeks >= 4;
 }
 
 export function defaultSelectedGoalId(

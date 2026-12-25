@@ -1,8 +1,12 @@
 import { useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
 
 import { fetchPlannedForActivityGlance } from '@/src/features/activity/api';
-import { UPCOMING_PLANNED_QUERY_KEY } from '@/src/features/activity/useActivity';
-import { TODAY_QUERY_KEY } from '@/src/features/today/useToday';
+import {
+  ACTIVE_PLAN_QUERY_KEY,
+  invalidatePlannedWorkoutCaches,
+  PLAN_WEEK_SESSIONS_QUERY_KEY,
+} from '@/src/features/activity/plannedCaches';
+import { localDateFromYmd } from '@/src/lib/date';
 
 import {
   abandonPlan,
@@ -22,6 +26,8 @@ import {
   patchPlannedWorkout,
   reorderPlanBlocks,
   replanStructure,
+  waitForPlanJob,
+  type PlanActivation,
   type PlannedWorkoutPatchInput,
   type PlannedWorkoutWriteInput,
 } from './api';
@@ -34,22 +40,36 @@ import type {
   WeekTuneInput,
 } from './types';
 
-export const ACTIVE_PLAN_QUERY_KEY = ['plans', 'active'] as const;
-export const PLAN_WEEK_SESSIONS_QUERY_KEY = ['plans', 'week-sessions'] as const;
+export { ACTIVE_PLAN_QUERY_KEY, PLAN_WEEK_SESSIONS_QUERY_KEY };
 
-export async function invalidatePlanCaches(
+const PLAN_FILL_POLL_MS = 5_000;
+const PLAN_FILL_TIMEOUT_MS = 15 * 60_000;
+/** When to look again if the job can't be followed. */
+const PLAN_FILL_REFRESH_AFTER_MS = [20_000, 40_000, 60_000, 120_000];
+
+/**
+ * An activated plan gets its workouts, and new weeks, from a job per block that goes on after the
+ * athlete has left the generator. Refresh the plan everywhere once each ends, however it ends.
+ */
+export async function refreshWhilePlanFills(
   queryClient: QueryClient,
-  options: { plannedId?: string } = {},
-) {
-  await Promise.all([
-    queryClient.invalidateQueries({ queryKey: ACTIVE_PLAN_QUERY_KEY }),
-    queryClient.invalidateQueries({ queryKey: PLAN_WEEK_SESSIONS_QUERY_KEY }),
-    queryClient.invalidateQueries({ queryKey: UPCOMING_PLANNED_QUERY_KEY }),
-    queryClient.invalidateQueries({ queryKey: TODAY_QUERY_KEY }),
-    options.plannedId
-      ? queryClient.invalidateQueries({ queryKey: ['activity', 'planned', options.plannedId] })
-      : Promise.resolve(),
-  ]);
+  { jobId, jobIds }: PlanActivation,
+): Promise<void> {
+  // Older servers name only the first of the jobs, so the others can't be followed.
+  let followed = jobIds != null;
+  for (const id of jobIds ?? (jobId ? [jobId] : [])) {
+    try {
+      await waitForPlanJob(id, { pollMs: PLAN_FILL_POLL_MS, timeoutMs: PLAN_FILL_TIMEOUT_MS });
+    } catch {
+      followed = false;
+    }
+    await invalidatePlannedWorkoutCaches(queryClient);
+  }
+  if (followed) return;
+  for (const ms of PLAN_FILL_REFRESH_AFTER_MS) {
+    await new Promise((resolve) => setTimeout(resolve, ms));
+    await invalidatePlannedWorkoutCaches(queryClient);
+  }
 }
 
 /** Planned sessions for a plan week range (past or future) — not Today’s upcoming window. */
@@ -62,11 +82,8 @@ export function usePlanWeekSessionsQuery(
   return useQuery({
     queryKey: [...PLAN_WEEK_SESSIONS_QUERY_KEY, startKey, endKey] as const,
     enabled: Boolean(startKey),
-    queryFn: () => {
-      const start = new Date(`${startKey}T00:00:00`);
-      const end = new Date(`${endKey}T23:59:59.999`);
-      return fetchPlannedForActivityGlance(start, end);
-    },
+    queryFn: () =>
+      fetchPlannedForActivityGlance(localDateFromYmd(startKey!), localDateFromYmd(endKey!)),
   });
 }
 
@@ -94,7 +111,7 @@ export function useAdaptPlanMutation() {
       signal?: AbortSignal;
     }) => adaptPlan(planId, adaptationType, { signal }),
     onSuccess: async () => {
-      await invalidatePlanCaches(queryClient);
+      await invalidatePlannedWorkoutCaches(queryClient);
     },
   });
 }
@@ -104,7 +121,7 @@ export function useAbandonPlanMutation() {
   return useMutation({
     mutationFn: (planId: string) => abandonPlan(planId),
     onSuccess: async () => {
-      await invalidatePlanCaches(queryClient);
+      await invalidatePlannedWorkoutCaches(queryClient);
     },
   });
 }
@@ -115,7 +132,7 @@ export function useReplanStructureMutation() {
     mutationFn: ({ planId, blocks }: { planId: string; blocks: ReplanBlockInput[] }) =>
       replanStructure(planId, blocks),
     onSuccess: async () => {
-      await invalidatePlanCaches(queryClient);
+      await invalidatePlannedWorkoutCaches(queryClient);
     },
   });
 }
@@ -126,7 +143,7 @@ export function usePatchWeekMutation() {
     mutationFn: ({ weekId, input }: { weekId: string; input: WeekTuneInput }) =>
       patchPlanWeek(weekId, input),
     onSuccess: async () => {
-      await invalidatePlanCaches(queryClient);
+      await invalidatePlannedWorkoutCaches(queryClient);
     },
   });
 }
@@ -136,7 +153,7 @@ export function useMovePlannedMutation() {
   return useMutation({
     mutationFn: ({ id, date }: { id: string; date: string }) => movePlannedWorkout(id, date),
     onSuccess: async (_data, vars) => {
-      await invalidatePlanCaches(queryClient, { plannedId: vars.id });
+      await invalidatePlannedWorkoutCaches(queryClient, vars.id);
     },
   });
 }
@@ -146,7 +163,7 @@ export function useCreatePlannedWorkoutMutation() {
   return useMutation({
     mutationFn: (input: PlannedWorkoutWriteInput) => createPlannedWorkout(input),
     onSuccess: async () => {
-      await invalidatePlanCaches(queryClient);
+      await invalidatePlannedWorkoutCaches(queryClient);
     },
   });
 }
@@ -157,7 +174,7 @@ export function usePatchPlannedWorkoutMutation() {
     mutationFn: ({ id, input }: { id: string; input: PlannedWorkoutPatchInput }) =>
       patchPlannedWorkout(id, input),
     onSuccess: async (_data, vars) => {
-      await invalidatePlanCaches(queryClient, { plannedId: vars.id });
+      await invalidatePlannedWorkoutCaches(queryClient, vars.id);
     },
   });
 }
@@ -167,7 +184,7 @@ export function useDeletePlannedWorkoutMutation() {
   return useMutation({
     mutationFn: (id: string) => deletePlannedWorkout(id),
     onSuccess: async (_data, id) => {
-      await invalidatePlanCaches(queryClient, { plannedId: id });
+      await invalidatePlannedWorkoutCaches(queryClient, id);
     },
   });
 }
@@ -183,7 +200,7 @@ export function useGenerateStructureMutation() {
       signal?: AbortSignal;
     }) => generateWorkoutStructure(plannedWorkoutId, { signal }),
     onSuccess: async (_data, vars) => {
-      await invalidatePlanCaches(queryClient, { plannedId: vars.plannedWorkoutId });
+      await invalidatePlannedWorkoutCaches(queryClient, vars.plannedWorkoutId);
     },
   });
 }
@@ -202,7 +219,7 @@ export function useGenerateWeekStructuresMutation() {
     }) => generateWeekStructures(ids, onProgress, { signal }),
     // Partial batch success still needs a refresh even when the mutation throws.
     onSettled: async () => {
-      await invalidatePlanCaches(queryClient);
+      await invalidatePlannedWorkoutCaches(queryClient);
     },
   });
 }
@@ -222,7 +239,7 @@ export function useGenerateAiWeekMutation() {
       signal?: AbortSignal;
     }) => generateAiWeek(blockId, weekId, instructions, { signal }),
     onSuccess: async () => {
-      await invalidatePlanCaches(queryClient);
+      await invalidatePlannedWorkoutCaches(queryClient);
     },
   });
 }
@@ -233,14 +250,14 @@ export function useGenerateBlockMutation() {
     mutationFn: ({ blockId, signal }: { blockId: string; signal?: AbortSignal }) =>
       generateTrainingBlock(blockId, { signal }),
     onSuccess: async () => {
-      await invalidatePlanCaches(queryClient);
+      await invalidatePlannedWorkoutCaches(queryClient);
     },
   });
 }
 
 export function useBlockMutations() {
   const queryClient = useQueryClient();
-  const invalidate = async () => invalidatePlanCaches(queryClient);
+  const invalidate = async () => invalidatePlannedWorkoutCaches(queryClient);
 
   const create = useMutation({
     mutationFn: ({ planId, input }: { planId: string; input: BlockCreateInput }) =>

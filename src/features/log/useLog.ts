@@ -9,6 +9,7 @@ import {
   retireSupersededWellness,
   wellnessQueueSession,
   wellnessQueueTimestamp,
+  withWellnessUpload,
 } from './offlineWellnessQueue';
 import type { WellnessDay, WellnessUploadPayload } from './types';
 
@@ -48,24 +49,28 @@ export function useSaveWellnessCheckin() {
   return useMutation({
     mutationFn: async (payload: WellnessUploadPayload): Promise<SaveWellnessResult> => {
       const session = wellnessQueueSession();
-      const startedAt = wellnessQueueTimestamp();
+      const assertSameAccount = (same: boolean) => {
+        if (!same) throw new Error('Account changed before the check-in was saved');
+      };
       const queue = async (): Promise<SaveWellnessResult> => {
-        if (!(await enqueueWellnessCheckin(payload, session))) {
-          throw new Error('Account changed before the check-in was saved');
-        }
+        assertSameAccount(await enqueueWellnessCheckin(payload, session));
         return { queuedOffline: true };
       };
 
-      if (!onlineManager.isOnline()) return queue();
-      try {
-        await saveWellnessCheckin(payload);
-      } catch (err) {
-        // Network blip with a still-"online" manager — queue instead of losing the field check-in.
-        if (isReachabilityError(err)) return queue();
-        throw err;
-      }
-      await retireSupersededWellness(payload, startedAt, session);
-      return { queuedOffline: false };
+      return withWellnessUpload(payload.date, session, async () => {
+        assertSameAccount(session === wellnessQueueSession());
+        const startedAt = wellnessQueueTimestamp();
+        if (!onlineManager.isOnline()) return queue();
+        try {
+          await saveWellnessCheckin(payload);
+        } catch (err) {
+          // Network blip with a still-"online" manager — queue instead of losing the field check-in.
+          if (isReachabilityError(err)) return queue();
+          throw err;
+        }
+        await retireSupersededWellness(payload, startedAt, session);
+        return { queuedOffline: false };
+      });
     },
     onSuccess: async (result, payload) => {
       if (result.queuedOffline) {

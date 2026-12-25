@@ -1,4 +1,5 @@
 import { apiFetch } from '@/src/api/client';
+import { ApiError } from '@/src/api/errors';
 
 import { parseAiSettingsLite, parseAthleteProfile } from './mapProfile';
 import type {
@@ -29,8 +30,9 @@ async function readErrorMessage(response: Response, fallback: string): Promise<s
 export async function fetchAthleteProfile(): Promise<AthleteProfile> {
   const response = await apiFetch('/api/profile');
   if (!response.ok) {
-    throw new Error(
+    throw new ApiError(
       await readErrorMessage(response, `Failed to load profile (${response.status})`),
+      response.status,
     );
   }
   const json = await response.json();

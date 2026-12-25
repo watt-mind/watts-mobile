@@ -98,3 +98,14 @@ describe('mapPowerCurveCharts', () => {
     expect(mapPowerCurveCharts({ hasPowerData: false })).toBeNull();
   });
 });
+
+describe('peak 20 minute power', () => {
+  it('is unknown, not zero, for an activity shorter than that', () => {
+    const curve = mapPowerCurveCharts({
+      hasPowerData: true,
+      powerCurve: [{ duration: 60, durationLabel: '1m', power: 300 }],
+      summary: { peak20min: 0 },
+    });
+    expect(curve?.peak20min).toBeNull();
+  });
+});

@@ -637,6 +637,51 @@ describe('quick-log negative guard (CW-349)', () => {
   });
 });
 
+describe('the time of a meal logged for another day', () => {
+  const now = new Date(2026, 11, 25, 7, 15);
+  const loggedAt = (meal: 'DINNER' | 'OTHER', date: string) =>
+    toNutritionUploadPayload({ ...emptyQuickLogForm(meal), name: 'Oats' }, date, now).items[0]!
+      .logged_at;
+
+  it('is the usual time of the meal on that day', () => {
+    expect(loggedAt('DINNER', '2026-12-24')).toBe(new Date(2026, 11, 24, 18).toISOString());
+  });
+
+  it('comes from the fueling windows of that day, else from the meal pattern', () => {
+    const at = (schedule: object, meal: 'BREAKFAST' | 'SNACK' = 'BREAKFAST') => {
+      const form = { ...emptyQuickLogForm(meal), name: 'Oats' };
+      const { items } = toNutritionUploadPayload(form, '2026-12-24', now, schedule);
+      const date = new Date(items[0]!.logged_at);
+      return `${date.getDate()}. ${date.getHours()}:${date.getMinutes()}`;
+    };
+    const window = (slotName: string, hour: number) => ({
+      type: 'DAILY_BASE',
+      slotName,
+      startTime: new Date(2026, 11, 24, hour).toISOString(),
+    });
+    const mealPattern = [
+      { name: 'Breakfast', time: '09:30' },
+      { name: 'Evening snack', time: '20:00' },
+      { name: 'Lunch', time: '14:00' },
+    ];
+    expect(at({ windows: [window('Lunch', 8), window('Breakfast', 9)], mealPattern })).toBe(
+      '24. 9:0',
+    );
+    expect(at({ windows: [window('Reggeli', 9), window('Vacsora', 19)] })).toBe('24. 9:0');
+    expect(at({ mealPattern })).toBe('24. 9:30');
+    expect(at({ mealPattern }, 'SNACK')).toBe('24. 20:0');
+    expect(at({ windows: [window('Vacsora', 19)] })).toBe('24. 7:0');
+  });
+
+  it('is the current time on that day for a meal without a usual time', () => {
+    expect(loggedAt('OTHER', '2026-12-24')).toBe(new Date(2026, 11, 24, 7, 15).toISOString());
+  });
+
+  it('is now for today', () => {
+    expect(loggedAt('DINNER', '2026-12-25')).toBe(now.toISOString());
+  });
+});
+
 describe('toMealHistoryEntry', () => {
   it('keeps comma-decimal macros instead of dropping them (CW-519)', () => {
     // The decimal-pad keyboard on a comma-decimal device emits ',' as its only
@@ -691,7 +736,7 @@ describe('toMealHistoryEntry', () => {
     });
   });
 
-  it('preserves the > 0 rule: zero, negative, blank and unparseable are omitted', () => {
+  it('keeps an entered zero, and omits negative, blank and unparseable values', () => {
     const entry = toMealHistoryEntry({
       ...emptyQuickLogForm(),
       name: 'Oats',
@@ -701,8 +746,7 @@ describe('toMealHistoryEntry', () => {
       fat: 'abc',
     });
 
-    expect(entry).toEqual({ name: 'Oats' });
-    expect(entry.calories).toBeUndefined();
+    expect(entry).toEqual({ name: 'Oats', calories: 0 });
     expect(entry.protein).toBeUndefined();
     expect(entry.carbs).toBeUndefined();
     expect(entry.fat).toBeUndefined();

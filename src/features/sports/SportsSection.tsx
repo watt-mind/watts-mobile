@@ -25,7 +25,8 @@ function Chevron() {
 
 export function SportsSection() {
   const { instanceUrl } = useAuth();
-  const { data, isLoading, isError, error, refetch, isRefetching } = useSportProfilesQuery();
+  const { data, isLoading, isPaused, isError, error, failureReason, refetch, isRefetching } =
+    useSportProfilesQuery();
 
   const openWeb = async () => {
     await openInstanceWeb(instanceUrl, sportSettingsWebPath());
@@ -42,12 +43,12 @@ export function SportsSection() {
     );
   }
 
-  if (isError && !data) {
+  if ((isError || isPaused) && !data) {
     return (
       <View className="mt-6">
         <View className="rounded-xl border border-danger/40 bg-tint-error p-3">
           <Text className="text-sm text-danger">
-            {friendlyError(error, t('Could not load sport profiles'))}
+            {friendlyError(error ?? failureReason, t('Could not load sport profiles'))}
           </Text>
           <Pressable
             accessibilityRole="button"

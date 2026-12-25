@@ -216,3 +216,37 @@ describe('matchRemoteWorkout: separate workouts close together', () => {
     ).toBeNull();
   });
 });
+
+describe('midnight UTC and sport names', () => {
+  const session = {
+    platformSessionId: 'a',
+    platform: 'healthkit' as const,
+    startedAt: '2026-07-20T06:00:00.000Z',
+    durationSec: 3600,
+    sportType: 'cycling',
+  };
+  const remote = { id: 'r', date: '2026-07-20T00:00:00.000Z', type: 'Ride', durationSec: 3500 };
+
+  it('takes midnight UTC from a connected source as the start time', () => {
+    expect(matchRemoteWorkout(session, [{ ...remote, source: 'garmin' }])).toBeNull();
+    const atMidnight = { ...session, startedAt: '2026-07-20T00:01:00.000Z' };
+    expect(matchRemoteWorkout(atMidnight, [{ ...remote, source: 'garmin' }])?.id).toBe('r');
+  });
+
+  it('takes midnight UTC of a manual workout as its day', () => {
+    const noon = { ...session, startedAt: '2026-07-20T12:00:00.000Z' };
+    expect(matchRemoteWorkout(noon, [{ ...remote, source: 'manual' }])?.id).toBe('r');
+  });
+
+  it.each([
+    ['cycling', 'VirtualRide', true],
+    ['cycling', 'MountainBikeRide', true],
+    ['strength', 'WeightTraining', true],
+    ['cycling', 'VirtualRun', false],
+  ])('%s and %s are the same sport: %s', (sportType, type, same) => {
+    const match = matchRemoteWorkout({ ...session, sportType }, [
+      { ...remote, type, date: session.startedAt },
+    ]);
+    expect(match != null).toBe(same);
+  });
+});

@@ -1,4 +1,5 @@
 import { apiFetch } from '@/src/api/client';
+import { ApiError } from '@/src/api/errors';
 
 import type {
   ActivityStreamCharts,
@@ -35,6 +36,7 @@ import {
   UPCOMING_PLANNED_LIMIT,
   UPCOMING_WINDOW_DAYS,
 } from './types';
+import { localDateYmd } from '@/src/lib/date';
 import { t } from '@/src/i18n';
 
 async function readErrorMessage(response: Response, fallback: string): Promise<string> {
@@ -56,8 +58,9 @@ export async function fetchRecentActivities(
   const capped = Math.min(Math.max(limit, 1), RECENT_ACTIVITY_LIMIT);
   const response = await apiFetch(`/api/workouts?limit=${capped}&offset=0`);
   if (!response.ok) {
-    throw new Error(
+    throw new ApiError(
       await readErrorMessage(response, `Failed to load workouts (${response.status})`),
+      response.status,
     );
   }
   const json = (await response.json()) as WorkoutListItemApi[];
@@ -69,28 +72,25 @@ export async function fetchUpcomingPlanned(
   options: {
     limit?: number;
     windowDays?: number;
-    /** Include this many local days before today (for plan-vs-done pairing). */
-    lookbackDays?: number;
-    /** Raise above Today’s default cap (glance only). */
-    maxLimit?: number;
   } = {},
 ): Promise<PlannedListItem[]> {
-  const maxLimit = options.maxLimit ?? UPCOMING_PLANNED_LIMIT;
-  const limit = Math.min(Math.max(options.limit ?? UPCOMING_PLANNED_LIMIT, 1), maxLimit);
+  const limit = Math.min(
+    Math.max(options.limit ?? UPCOMING_PLANNED_LIMIT, 1),
+    UPCOMING_PLANNED_LIMIT,
+  );
   const windowDays = options.windowDays ?? UPCOMING_WINDOW_DAYS;
-  const lookbackDays = Math.max(options.lookbackDays ?? 0, 0);
 
   const start = new Date();
-  start.setHours(0, 0, 0, 0);
-  start.setDate(start.getDate() - lookbackDays);
-  const end = new Date();
-  end.setHours(0, 0, 0, 0);
+  const end = new Date(start);
   end.setDate(end.getDate() + windowDays);
-  end.setHours(23, 59, 59, 999);
 
   return fetchPlannedInRange({ start, end, limit });
 }
 
+/**
+ * Planned workouts from the local day of `start` through the local day of `end`. Their dates
+ * are calendar days stored as UTC midnight, so the bounds are the same days in UTC.
+ */
 async function fetchPlannedInRange(options: {
   start: Date;
   end: Date;
@@ -98,14 +98,15 @@ async function fetchPlannedInRange(options: {
 }): Promise<PlannedListItem[]> {
   const params = new URLSearchParams({
     limit: String(options.limit),
-    startDate: toIsoDate(options.start),
-    endDate: toIsoDate(options.end),
+    startDate: `${localDateYmd(options.start)}T00:00:00.000Z`,
+    endDate: `${localDateYmd(options.end)}T23:59:59.999Z`,
   });
 
   const response = await apiFetch(`/api/planned-workouts?${params.toString()}`);
   if (!response.ok) {
-    throw new Error(
+    throw new ApiError(
       await readErrorMessage(response, `Failed to load planned workouts (${response.status})`),
+      response.status,
     );
   }
   const json = (await response.json()) as PlannedListItemApi[];
@@ -113,19 +114,24 @@ async function fetchPlannedInRange(options: {
   return json.map((row) => mapPlannedListItem(row));
 }
 
-/** Workouts for Athlete activity glance — date-ranged, paginated, not Today’s limit-10 list. */
+/**
+ * Workouts for Athlete activity glance — date-ranged, paginated, not Today’s limit-10 list.
+ * Runs through the end of the local day of `end`.
+ */
 export async function fetchWorkoutsForActivityGlance(
   start: Date,
   end: Date,
 ): Promise<ActivityListItem[]> {
   const all: ActivityListItem[] = [];
+  const endOfDay = new Date(end);
+  endOfDay.setHours(23, 59, 59, 999);
   for (let page = 0; page < ACTIVITY_GLANCE_WORKOUT_MAX_PAGES; page += 1) {
     const offset = page * ACTIVITY_GLANCE_WORKOUT_PAGE_SIZE;
     const params = new URLSearchParams({
       limit: String(ACTIVITY_GLANCE_WORKOUT_PAGE_SIZE),
       offset: String(offset),
       startDate: toIsoDate(start),
-      endDate: toIsoDate(end),
+      endDate: toIsoDate(endOfDay),
     });
     const response = await apiFetch(`/api/workouts?${params.toString()}`);
     if (!response.ok) {
@@ -159,8 +165,9 @@ export async function fetchActivitySummary(
 ): Promise<ActivitySummary> {
   const response = await apiFetch(`/api/workouts/${encodeURIComponent(id)}?includeStreams=false`);
   if (!response.ok) {
-    throw new Error(
+    throw new ApiError(
       await readErrorMessage(response, `Failed to load workout (${response.status})`),
+      response.status,
     );
   }
   const json = (await response.json()) as WorkoutSummaryApi;
@@ -220,8 +227,9 @@ export async function requestWorkoutAnalysis(id: string): Promise<void> {
 export async function fetchPlannedWorkoutDetail(id: string): Promise<PlannedDetail> {
   const response = await apiFetch(`/api/planned-workouts/${encodeURIComponent(id)}`);
   if (!response.ok) {
-    throw new Error(
+    throw new ApiError(
       await readErrorMessage(response, `Failed to load planned workout (${response.status})`),
+      response.status,
     );
   }
   const json = (await response.json()) as PlannedDetailApi;
@@ -232,7 +240,7 @@ export async function fetchPlannedWorkoutDetail(id: string): Promise<PlannedDeta
 export async function fetchPlannedWorkout(id: string): Promise<Record<string, unknown>> {
   const response = await apiFetch(`/api/planned-workouts/${encodeURIComponent(id)}`);
   if (!response.ok) {
-    throw new Error(`Failed to load planned workout (${response.status})`);
+    throw new ApiError(`Failed to load planned workout (${response.status})`, response.status);
   }
   return (await response.json()) as Record<string, unknown>;
 }

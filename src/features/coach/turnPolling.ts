@@ -11,9 +11,9 @@ import type { CoachUIMessage } from './types';
 
 export type TurnPollingSignals = {
   roomId: string | null;
-  /** The newest assistant message is in a non-terminal turn status. */
+  /** A turn of the chat is in a non-terminal status. */
   hasActiveTurn: boolean;
-  /** A send/approval/resume happened and no turn has been observed yet. */
+  /** A send/approval/retry happened and the server has not confirmed it yet. */
   awaitingTurnStart: boolean;
   /** Assistant messages currently in the thread. */
   assistantCount: number;
@@ -67,19 +67,5 @@ export function shouldStopTurnPolling(signals: TurnPollingSignals): boolean {
   return !shouldPollTurn(signals);
 }
 
-/**
- * Should a completed message load clear `awaitingTurnStart`?
- *
- * Scoped to the turn we are waiting for. The old check asked whether the whole
- * thread contained any assistant message, which is unconditionally true in an
- * ongoing chat — so the first background load after a send cleared the flag
- * before the new turn had started, and the poll then stopped itself (CW-488).
- */
-export function shouldClearAwaitingTurnStart(signals: {
-  hasActiveTurn: boolean;
-  assistantCount: number;
-  assistantBaseline: number;
-}): boolean {
-  if (signals.hasActiveTurn) return true;
-  return hasFreshAssistantReply(signals);
-}
+/** After this long without an active turn on the server, no reply is coming. */
+export const AWAIT_TURN_LIMIT_MS = 30_000;

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { localDateKey, nextMondayYmd } from '@/src/lib/date';
+import { nextMondayYmd } from '@/src/lib/date';
 import { CRITICAL_TIME_ZONES, TZ_NEW_YORK, withTimeZone } from '@/src/test/timezone';
 
 import type { AvailabilityDay } from '../api';
@@ -15,8 +15,7 @@ import {
   mapPhaseGlance,
   mergeAvailability,
   PLAN_GENERATE_TIMEOUT_MS,
-  planDateIsoNoon,
-  planEndDateIso,
+  planWeeksThrough,
   recommendStrategy,
   resolvePlanEndDateYmd,
   volumePreferenceFromHours,
@@ -57,22 +56,6 @@ describe('buildAvailabilityDays', () => {
 });
 
 describe('plan calendar helpers', () => {
-  // CW-493: /api/plans/initialize re-derives the calendar day from the instant
-  // using the athlete's stored timezone, so the anchor must be local midnight
-  // (a fixed UTC hour is a day out at the extremes).
-  it('builds start/end ISO anchored to the athlete local day', () => {
-    for (const tz of CRITICAL_TIME_ZONES) {
-      withTimeZone(tz, () => {
-        const start = new Date(planDateIsoNoon('2026-07-24'));
-        expect(localDateKey(start)).toBe('2026-07-24');
-        expect(start.getHours()).toBe(0);
-        const end = new Date(planEndDateIso('2026-10-15'));
-        expect(localDateKey(end)).toBe('2026-10-15');
-        expect(end.getHours()).toBe(23);
-      });
-    }
-  });
-
   it('adds weeks on the local calendar', () => {
     expect(addWeeksToYmd('2026-07-24', 12)).toBe('2026-10-16');
   });
@@ -106,8 +89,17 @@ describe('plan calendar helpers', () => {
 
   it('requires ≥4 weeks span', () => {
     expect(weeksBetweenYmd('2026-07-24', '2026-08-21')).toBe(4);
-    expect(isPlanSpanValid('2026-07-24', '2026-08-21')).toBe(true);
-    expect(isPlanSpanValid('2026-07-24', '2026-08-01')).toBe(false);
+    expect(isPlanSpanValid('2026-07-24', '2026-08-21', 'duration')).toBe(true);
+    expect(isPlanSpanValid('2026-07-24', '2026-08-01', 'duration')).toBe(false);
+  });
+
+  it('counts the goal day and its short week', () => {
+    // Monday to Sunday four weeks on: 28 days, though only 27 lie between them.
+    expect(planWeeksThrough('2026-07-06', '2026-08-02')).toBe(4);
+    expect(isPlanSpanValid('2026-07-06', '2026-08-02', 'goal')).toBe(true);
+    expect(planWeeksThrough('2026-07-06', '2026-08-03')).toBe(5);
+    expect(isPlanSpanValid('2026-07-06', '2026-07-26', 'goal')).toBe(false);
+    expect(planWeeksThrough('2026-07-06', '2026-07-01')).toBe(0);
   });
 
   // CW-485: counting elapsed milliseconds between two LOCAL midnights loses an
@@ -119,7 +111,7 @@ describe('plan calendar helpers', () => {
         withTimeZone(tz, () => {
           // 2026-03-08 is the US spring-forward; 2026-03-29 is the EU/NZ one.
           expect(weeksBetweenYmd('2026-03-01', '2026-03-29')).toBe(4);
-          expect(isPlanSpanValid('2026-03-01', '2026-03-29')).toBe(true);
+          expect(isPlanSpanValid('2026-03-01', '2026-03-29', 'duration')).toBe(true);
           expect(weeksBetweenYmd('2026-03-01', '2026-05-31')).toBe(13);
           // Autumn transitions must not round a partial week up either.
           expect(weeksBetweenYmd('2026-10-25', '2026-11-21')).toBe(3);

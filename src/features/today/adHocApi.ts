@@ -56,6 +56,10 @@ export async function generateAdHocWorkout(
 export async function fetchAdHocGenerateStatus(jobId?: string): Promise<{
   isRunning: boolean;
   task: string | null;
+  /** How the job stands or ended; older servers leave it out. */
+  status?: 'running' | 'completed' | 'failed' | 'unknown';
+  /** The generated workout, once it is saved. */
+  plannedWorkoutId?: string;
 }> {
   const path = jobId
     ? `/api/workouts/generate-status?jobId=${encodeURIComponent(jobId)}`

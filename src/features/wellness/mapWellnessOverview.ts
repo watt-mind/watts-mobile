@@ -1,7 +1,7 @@
 import { kgToDisplayWeight, weightUnitLabel } from '@/src/features/profile/mapProfile';
 import { calculateTrend } from '@/src/features/profile/trend';
 import type { WeightUnits } from '@/src/features/profile/types';
-import { localDateYmd } from '@/src/lib/date';
+import { localDateYmd, shiftYmd } from '@/src/lib/date';
 
 import {
   isPlausibleRestingHr,
@@ -60,9 +60,15 @@ function parseTrend(raw: unknown): WellnessMetricTrend | null {
   };
 }
 
-function lastSevenDays(history: WellnessTrendPoint[]): WellnessTrendPoint[] {
-  if (history.length === 0) return [];
-  return history.slice(-7);
+/** The seven calendar days up to `date`. The history has no entry for a day without data. */
+function lastSevenDays(
+  history: WellnessTrendPoint[] | undefined,
+  date: string,
+): WellnessTrendPoint[] {
+  return [-6, -5, -4, -3, -2, -1, 0].map((offset) => {
+    const day = shiftYmd(date, offset);
+    return { date: day, value: history?.find((p) => p.date === day)?.value ?? null };
+  });
 }
 
 function priorValues(history: WellnessTrendPoint[], currentDate: string): number[] {
@@ -255,19 +261,19 @@ export function mapWellnessOverview(
   ].filter((m): m is WellnessOverviewMetric => m != null);
 
   const barSeries: WellnessBarSeries[] = [];
-  const sleepBars = lastSevenDays(sleepTrend?.history ?? []);
+  const sleepBars = lastSevenDays(sleepTrend?.history, date);
   if (sleepBars.some((p) => p.value != null)) {
     barSeries.push({ key: 'sleep', label: t('Sleep'), unit: t('hrs'), points: sleepBars });
   }
-  const hrvBars = lastSevenDays(hrvTrend?.history ?? []);
+  const hrvBars = lastSevenDays(hrvTrend?.history, date);
   if (hrvBars.some((p) => p.value != null)) {
     barSeries.push({ key: 'hrv', label: 'HRV', unit: 'ms', points: hrvBars });
   }
-  const rhrBars = lastSevenDays(rhrTrend?.history ?? []);
+  const rhrBars = lastSevenDays(rhrTrend?.history, date);
   if (rhrBars.some((p) => p.value != null)) {
     barSeries.push({ key: 'restingHr', label: t('Resting HR'), unit: t('bpm'), points: rhrBars });
   }
-  const recoveryBars = lastSevenDays(recoveryTrend?.history ?? []);
+  const recoveryBars = lastSevenDays(recoveryTrend?.history, date);
   if (recoveryBars.some((p) => p.value != null)) {
     barSeries.push({
       key: 'recoveryScore',

@@ -1,5 +1,6 @@
 import type { SyncLedgerItem, SyncLedgerKind, SyncLedgerStatus } from './types';
-import { WELLNESS_LEDGER_MAX, WORKOUT_LEDGER_MAX } from './types';
+import { LOOKBACK_DAYS, WELLNESS_LEDGER_MAX, WORKOUT_LEDGER_MAX } from './types';
+import { lookbackStartDate } from './mapToWellnessPayload';
 import { t } from '@/src/i18n';
 
 export function wellnessLedgerId(date: string): string {
@@ -27,15 +28,19 @@ export function filterLedgerByAttention(
   return items;
 }
 
-/** Cap retention: newest wellness dates and newest workouts kept. */
+/**
+ * Cap retention: newest wellness dates and newest workouts kept. Workouts that a pass can
+ * still read are kept beyond the cap. Without their row they would count as new again.
+ */
 export function applyLedgerRetention(items: SyncLedgerItem[]): SyncLedgerItem[] {
   const wellness = sortLedgerNewestFirst(items.filter((i) => i.kind === 'wellness')).slice(
     0,
     WELLNESS_LEDGER_MAX,
   );
-  const workouts = sortLedgerNewestFirst(items.filter((i) => i.kind === 'workout')).slice(
-    0,
-    WORKOUT_LEDGER_MAX,
+  const readableFrom = lookbackStartDate(LOOKBACK_DAYS + 1).getTime();
+  const workouts = sortLedgerNewestFirst(items.filter((i) => i.kind === 'workout')).filter(
+    (item, index) =>
+      index < WORKOUT_LEDGER_MAX || new Date(item.startedAt ?? NaN).getTime() >= readableFrom,
   );
   return sortLedgerNewestFirst([...wellness, ...workouts]);
 }
@@ -58,6 +63,7 @@ export function beginLedgerAttempt(
     lastAttemptAt: at,
     attemptCount: item.attemptCount + 1,
     lastError: undefined,
+    abandoned: undefined,
   };
 }
 
@@ -87,6 +93,10 @@ export function completeLedgerSuccess(
     lastAttemptAt: at,
     attemptCount: 0,
     lastError: undefined,
+    abandoned: undefined,
+    refreshPending: undefined,
+    queuedRounds: undefined,
+    failedFingerprint: undefined,
     remoteWorkoutId: opts.remoteWorkoutId ?? item.remoteWorkoutId,
     serverDuplicateNoId: opts.serverDuplicateNoId ?? item.serverDuplicateNoId,
     contentFingerprint: opts.contentFingerprint ?? item.contentFingerprint,
@@ -133,6 +143,7 @@ export function completeLedgerPending(
     ...item,
     status: 'pending',
     lastAttemptAt: at,
+    queuedRounds: (item.queuedRounds ?? 0) + 1,
     lastError: undefined,
   };
 }

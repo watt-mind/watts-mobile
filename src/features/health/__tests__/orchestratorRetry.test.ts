@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('react-native', () => ({ Platform: { OS: 'ios' } }));
 
@@ -33,8 +33,12 @@ vi.mock('../uploadWellness', () => ({
   uploadWellnessPayload: vi.fn(async () => {}),
 }));
 
+const uploadPlatformWorkout = vi.fn(async (..._args: unknown[]) => ({
+  queued: false,
+  remoteWorkoutId: 'r1',
+}));
 vi.mock('../uploadWorkout', () => ({
-  uploadPlatformWorkout: vi.fn(async () => ({ queued: false, remoteWorkoutId: 'r1' })),
+  uploadPlatformWorkout: (...args: unknown[]) => uploadPlatformWorkout(...args),
 }));
 
 type ReadWindowArg = { lookbackDays?: number; from?: Date } | number | undefined;
@@ -47,10 +51,21 @@ vi.mock('../readers', () => ({
     readPlatformWorkouts(...args),
 }));
 
+import AsyncStorage from '@react-native-async-storage/async-storage';
+
 import { _resetSyncLedgerForTests, getLedgerItem, saveLedgerItem } from '../ledger';
 import { seedNeedsSync, wellnessLedgerId, workoutLedgerId } from '../ledgerHelpers';
 import { localDateYmd } from '@/src/lib/date';
-import { retryLedgerItem, retryLookbackDays } from '../orchestrator';
+import { platformWorkoutExternalId } from '../matchRemoteWorkout';
+import {
+  bumpHealthSyncGeneration,
+  retryLedgerItem,
+  retryLookbackDays,
+  runHealthSyncPass,
+  syncWorkoutByPlatformSessionId,
+} from '../orchestrator';
+import type { PlatformWorkoutSession } from '../types';
+import { _resetWatermarksForTests, getWatermark, setWatermark } from '../watermarks';
 import { LOOKBACK_DAYS } from '../types';
 
 function ymdDaysAgo(days: number): string {
@@ -183,5 +198,147 @@ describe('retryLedgerItem read window', () => {
     const item = await getLedgerItem(id);
     expect(item?.status).toBe('failed');
     expect(item?.lastError).toBe('Workout no longer on device');
+  });
+});
+
+describe('workouts the server already has', () => {
+  const session: PlatformWorkoutSession = {
+    platformSessionId: 'sess-9',
+    platform: 'healthkit',
+    startedAt: isoDaysAgo(1),
+    durationSec: 3600,
+  };
+  const remote = {
+    id: 'remote-9',
+    date: session.startedAt,
+    durationSec: 3600,
+    externalId: platformWorkoutExternalId(session),
+  };
+
+  beforeEach(async () => {
+    vi.clearAllMocks();
+    await AsyncStorage.clear();
+    _resetSyncLedgerForTests();
+    _resetWatermarksForTests();
+    readPlatformWellness.mockResolvedValue([]);
+    readPlatformWorkouts.mockResolvedValue([session]);
+    fetchRemoteWorkoutsForMatch.mockResolvedValue([remote]);
+  });
+
+  it('are not uploaded by an automatic pass or by Sync now', async () => {
+    await runHealthSyncPass();
+    await runHealthSyncPass({ force: true });
+    expect(uploadPlatformWorkout).not.toHaveBeenCalled();
+  });
+
+  it('are looked up only when a workout is not settled yet', async () => {
+    await runHealthSyncPass();
+    expect(fetchRemoteWorkoutsForMatch).toHaveBeenCalledTimes(1);
+    await runHealthSyncPass();
+    readPlatformWorkouts.mockResolvedValue([]);
+    await runHealthSyncPass();
+    expect(fetchRemoteWorkoutsForMatch).toHaveBeenCalledTimes(1);
+  });
+
+  it('are refreshed by a full resync and by a retry', async () => {
+    await runHealthSyncPass({ fullResync: true });
+    expect(uploadPlatformWorkout).toHaveBeenLastCalledWith(session, { refreshExisting: true });
+    await retryLedgerItem(workoutLedgerId(session.platformSessionId));
+    expect(uploadPlatformWorkout).toHaveBeenCalledTimes(2);
+    expect(uploadPlatformWorkout).toHaveBeenLastCalledWith(session, { refreshExisting: true });
+  });
+
+  describe('while a refresh is not confirmed', () => {
+    const id = workoutLedgerId(session.platformSessionId);
+    const later = (minutes: number) => vi.setSystemTime(Date.now() + minutes * 60_000);
+    const queued = { queued: true, remoteWorkoutId: 'remote-9' };
+
+    beforeEach(() => {
+      vi.useFakeTimers({ toFake: ['Date'] });
+    });
+    afterEach(() => {
+      vi.useRealTimers();
+      uploadPlatformWorkout.mockReset();
+      uploadPlatformWorkout.mockResolvedValue({ queued: false, remoteWorkoutId: 'r1' });
+    });
+
+    it('confirm it by uploading the file once more after the cooldown', async () => {
+      uploadPlatformWorkout.mockResolvedValueOnce(queued);
+      expect(await runHealthSyncPass({ fullResync: true })).toMatchObject({ workoutsPending: 1 });
+      expect(await runHealthSyncPass()).toMatchObject({ workoutsPending: 1 });
+      expect(uploadPlatformWorkout).toHaveBeenCalledTimes(1);
+
+      later(31);
+      expect(await runHealthSyncPass()).toMatchObject({ workoutsSynced: 1 });
+      expect(uploadPlatformWorkout).toHaveBeenLastCalledWith(session, { refreshExisting: true });
+      expect((await getLedgerItem(id))?.refreshPending).toBeUndefined();
+
+      later(31);
+      await runHealthSyncPass();
+      expect(uploadPlatformWorkout).toHaveBeenCalledTimes(2);
+    });
+
+    it('try again after a failed upload instead of trusting the older copy', async () => {
+      uploadPlatformWorkout.mockRejectedValueOnce(new Error('network down'));
+      await runHealthSyncPass({ fullResync: true });
+      expect((await getLedgerItem(id))?.status).toBe('failed');
+      await runHealthSyncPass();
+      expect(uploadPlatformWorkout).toHaveBeenCalledTimes(2);
+      expect((await getLedgerItem(id))?.status).toBe('synced');
+    });
+
+    it('give up after a few rounds and stay failed', async () => {
+      uploadPlatformWorkout.mockResolvedValue(queued);
+      await runHealthSyncPass({ fullResync: true });
+      for (let round = 0; round < 6; round++) {
+        later(31);
+        await runHealthSyncPass();
+      }
+      expect(uploadPlatformWorkout).toHaveBeenCalledTimes(3);
+      expect(await getLedgerItem(id)).toMatchObject({ status: 'failed', abandoned: true });
+    });
+
+    it('make the next pass read as far back as the refreshed workout', async () => {
+      const startedAt = isoDaysAgo(6);
+      readPlatformWorkouts.mockResolvedValue([{ ...session, startedAt }]);
+      uploadPlatformWorkout.mockResolvedValueOnce(queued);
+      await setWatermark('workout', new Date().toISOString(), 'healthkit');
+      await syncWorkoutByPlatformSessionId(session.platformSessionId, { force: true });
+      expect((await getWatermark('workout', 'healthkit'))?.lastReadThrough).toBe(startedAt);
+    });
+  });
+
+  it('are left alone when they came from another source', async () => {
+    fetchRemoteWorkoutsForMatch.mockResolvedValue([{ ...remote, externalId: 'garmin-1' }]);
+    await runHealthSyncPass({ fullResync: true });
+    expect(uploadPlatformWorkout).not.toHaveBeenCalled();
+  });
+});
+
+describe('a retry that ends after sign-out', () => {
+  it('writes nothing for the next account', async () => {
+    _resetSyncLedgerForTests();
+    const date = ymdDaysAgo(3);
+    const id = wellnessLedgerId(date);
+    await saveLedgerItem(
+      seedNeedsSync('wellness', {
+        id,
+        kind: 'wellness',
+        platform: 'healthkit',
+        title: date,
+        localDate: date,
+      }),
+    );
+    let finishRead!: (samples: unknown[]) => void;
+    readPlatformWellness.mockReturnValue(new Promise((resolve) => (finishRead = resolve)));
+    const retry = retryLedgerItem(id).catch(() => undefined);
+    await vi.waitFor(() => expect(readPlatformWellness).toHaveBeenCalled());
+
+    bumpHealthSyncGeneration();
+    await AsyncStorage.clear();
+    _resetSyncLedgerForTests();
+    finishRead([]);
+    await retry;
+    expect(await getLedgerItem(id)).toBeUndefined();
   });
 });

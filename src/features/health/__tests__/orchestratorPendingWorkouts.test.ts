@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('react-native', () => ({ Platform: { OS: 'ios' } }));
 
@@ -74,6 +74,8 @@ const SESSION = {
 };
 const LEDGER_ID = workoutLedgerId(SESSION.platformSessionId);
 
+afterEach(() => vi.restoreAllMocks());
+
 describe('workout uploads that come back queued (CW-463)', () => {
   beforeEach(async () => {
     vi.clearAllMocks();
@@ -128,7 +130,11 @@ describe('workout uploads that come back queued (CW-463)', () => {
     setWatermark.mockClear();
     uploadPlatformWorkout.mockClear();
 
-    // Next unforced pass gives up rather than re-uploading forever.
+    // The server still gets its time for the last upload.
+    expect((await runHealthSyncPass()).workoutsPending).toBe(1);
+
+    // Then an unforced pass gives up rather than re-uploading forever.
+    vi.spyOn(Date, 'now').mockReturnValue(Date.now() + 31 * 60 * 1000);
     const last = await runHealthSyncPass();
     expect(uploadPlatformWorkout).not.toHaveBeenCalled();
     expect(last.workoutsAbandoned).toBe(1);
@@ -139,5 +145,9 @@ describe('workout uploads that come back queued (CW-463)', () => {
     const item = await getLedgerItem(LEDGER_ID);
     expect(item?.status).toBe('failed');
     expect(item?.lastError).toContain('never returned an id');
+
+    // And stays given up: the read overlap hands the session to every later pass.
+    expect((await runHealthSyncPass()).workoutsAbandoned).toBe(1);
+    expect(uploadPlatformWorkout).not.toHaveBeenCalled();
   });
 });

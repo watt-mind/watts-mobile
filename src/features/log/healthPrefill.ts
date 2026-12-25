@@ -1,8 +1,15 @@
 import { Platform } from 'react-native';
 
-import { filterHealthKitSleepSamples } from '@/src/features/health/readers/sleepShared';
+import {
+  bucketHealthConnectSleep,
+  bucketHealthKitSleep,
+  clipHcSleepSessionToWindow,
+  clipHealthKitSleepToWindow,
+  sleepWindowForDate,
+  type HcSleepSession,
+  type SleepStageBucket,
+} from '@/src/features/health/readers/sleepShared';
 
-import { lastNightSleepWindow, mergeIntervalDurationMs } from './sleepIntervals';
 import type { HealthPrefill } from './healthPrefillTypes';
 
 export type { HealthPrefill } from './healthPrefillTypes';
@@ -14,7 +21,17 @@ function addLocalDays(d: Date, days: number): Date {
   return next;
 }
 
-async function prefillFromHealthKit(): Promise<HealthPrefill | null> {
+/** The sleep that Health Sync counts for this day too, as far as it has passed. */
+function sleepWindowUntilNow(date: string, now: Date): { from: Date; to: Date } {
+  const { start, end } = sleepWindowForDate(date);
+  return { from: start, to: end < now ? end : now };
+}
+
+function sleepHoursText(bucket: SleepStageBucket | null): string | undefined {
+  return bucket ? String(Math.round((bucket.sleepSecs / 3600) * 10) / 10) : undefined;
+}
+
+async function prefillFromHealthKit(date: string): Promise<HealthPrefill | null> {
   const HK = await import('@kingstinct/react-native-healthkit');
   const available = HK.isHealthDataAvailable();
   if (!available) return null;
@@ -30,37 +47,33 @@ async function prefillFromHealthKit(): Promise<HealthPrefill | null> {
     result.weightKg = String(Math.round(weight.quantity * 10) / 10);
   }
 
-  const { from, to: now } = lastNightSleepWindow();
+  const { from, to } = sleepWindowUntilNow(date, new Date());
   const samples = await HK.queryCategorySamples('HKCategoryTypeIdentifierSleepAnalysis', {
-    limit: 80,
+    // All of them: a watch writes a sample per stage segment, easily a hundred a night.
+    limit: 0,
     ascending: false,
     filter: {
       date: {
         startDate: from,
-        endDate: now,
+        endDate: to,
       },
     },
   });
 
-  const accepted = filterHealthKitSleepSamples(
-    samples.map((sample) => ({
-      value: typeof sample.value === 'number' ? sample.value : Number(sample.value),
-      start: new Date(sample.startDate).getTime(),
-      end: new Date(sample.endDate).getTime(),
-    })),
+  const parsed = samples.map((sample) => ({
+    value: typeof sample.value === 'number' ? sample.value : Number(sample.value),
+    start: new Date(sample.startDate).getTime(),
+    end: new Date(sample.endDate).getTime(),
+  }));
+  result.sleepHours = sleepHoursText(
+    bucketHealthKitSleep(clipHealthKitSleepToWindow(parsed, from.getTime(), to.getTime())),
   );
-
-  const asleepMs = mergeIntervalDurationMs(accepted.map((s) => ({ start: s.start, end: s.end })));
-  if (asleepMs > 0) {
-    const hours = asleepMs / (1000 * 60 * 60);
-    result.sleepHours = String(Math.round(hours * 10) / 10);
-  }
 
   if (!result.sleepHours && !result.weightKg) return null;
   return result;
 }
 
-async function prefillFromHealthConnect(): Promise<HealthPrefill | null> {
+async function prefillFromHealthConnect(date: string): Promise<HealthPrefill | null> {
   const HC = await import('react-native-health-connect');
   const status = await HC.getSdkStatus();
   // 3 = SDK_AVAILABLE
@@ -75,7 +88,8 @@ async function prefillFromHealthConnect(): Promise<HealthPrefill | null> {
     granted.some((permission) => permission.recordType === recordType);
 
   const result: HealthPrefill = { source: 'health_connect' };
-  const { from, to: now } = lastNightSleepWindow();
+  const now = new Date();
+  const { from, to } = sleepWindowUntilNow(date, now);
 
   const weightRes = canRead('Weight')
     ? await HC.readRecords('Weight', {
@@ -99,42 +113,42 @@ async function prefillFromHealthConnect(): Promise<HealthPrefill | null> {
         timeRangeFilter: {
           operator: 'between',
           startTime: from.toISOString(),
-          endTime: now.toISOString(),
+          endTime: to.toISOString(),
         },
         ascendingOrder: false,
-        pageSize: 10,
+        pageSize: 100,
       })
     : null;
-  const intervals = (sleepRes?.records ?? [])
+  const sessions = (sleepRes?.records ?? [])
     .map((rec) => {
-      const r = rec as { startTime?: string; endTime?: string };
+      const r = rec as { startTime?: string; endTime?: string; stages?: HcSleepSession['stages'] };
       if (!r.startTime || !r.endTime) return null;
-      return {
-        start: new Date(r.startTime).getTime(),
-        end: new Date(r.endTime).getTime(),
-      };
+      return clipHcSleepSessionToWindow(
+        {
+          start: new Date(r.startTime).getTime(),
+          end: new Date(r.endTime).getTime(),
+          stages: r.stages,
+        },
+        from.getTime(),
+        to.getTime(),
+      );
     })
-    .filter((i): i is { start: number; end: number } => i != null);
-
-  const asleepMs = mergeIntervalDurationMs(intervals);
-  if (asleepMs > 0) {
-    const hours = asleepMs / (1000 * 60 * 60);
-    result.sleepHours = String(Math.round(hours * 10) / 10);
-  }
+    .filter((session) => session != null);
+  result.sleepHours = sleepHoursText(bucketHealthConnectSleep(sessions));
 
   if (!result.sleepHours && !result.weightKg) return null;
   return result;
 }
 
 /**
- * Read last night's sleep + latest weight for Log prefill.
+ * Read the day's sleep + latest weight for Log prefill.
  * Never throws into analytics — caller handles errors with friendly copy.
  * Health values stay on-device until the athlete saves the check-in.
  */
-export async function fetchHealthPrefill(): Promise<HealthPrefill | null> {
+export async function fetchHealthPrefill(date: string): Promise<HealthPrefill | null> {
   try {
-    if (Platform.OS === 'ios') return await prefillFromHealthKit();
-    if (Platform.OS === 'android') return await prefillFromHealthConnect();
+    if (Platform.OS === 'ios') return await prefillFromHealthKit(date);
+    if (Platform.OS === 'android') return await prefillFromHealthConnect(date);
     return null;
   } catch {
     return null;

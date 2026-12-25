@@ -1,3 +1,8 @@
+import { AuthFlowError } from '@/src/auth/authErrors';
+import { requestTokenRefresh, revokeRefreshToken } from '@/src/auth/oauth';
+import type { StoredTokens } from '@/src/auth/tokenStorage';
+import { getInstanceUrl } from '@/src/config/instance';
+import { trackAuthStage } from '@/src/features/auth/analytics';
 import { settleWithin } from '@/src/lib/settleWithin';
 
 /**
@@ -8,8 +13,11 @@ import { settleWithin } from '@/src/lib/settleWithin';
  * features below import the API client, which depends on auth.
  */
 
-/** Signing out has to work without a connection, where these requests only end in timeouts. */
-const PUSH_REMOVAL_LIMIT_MS = 8_000;
+/**
+ * The grant is revoked after the push removal, which needs it. That can include the 30 seconds
+ * a registration may still take, but then the grant doesn't wait any longer.
+ */
+const PUSH_REMOVAL_LIMIT_MS = 45_000;
 
 type Step = { label: string; run: () => Promise<unknown> };
 
@@ -53,6 +61,7 @@ const LOCAL_STEPS: Step[] = [
       const Notifications = await import('expo-notifications');
       await Notifications.dismissAllNotificationsAsync();
       await Notifications.setBadgeCountAsync(0);
+      await Notifications.clearLastNotificationResponseAsync();
     },
   },
   {
@@ -74,17 +83,66 @@ export async function clearLocalAccountData(): Promise<void> {
   for (const step of LOCAL_STEPS) await runStep(step);
 }
 
+/** A session that has left the device. Its tokens are good for the last requests only. */
+export type EndedSession = { instanceUrl: string; tokens: StoredTokens };
+
+async function renewed({ instanceUrl, tokens }: EndedSession): Promise<StoredTokens> {
+  const { refreshToken, accessExpiresAt } = tokens;
+  if (!refreshToken || !accessExpiresAt || accessExpiresAt > Date.now()) return tokens;
+  try {
+    const next = await requestTokenRefresh({ instanceBaseUrl: instanceUrl, refreshToken });
+    return {
+      accessToken: next.accessToken,
+      refreshToken: next.refreshToken,
+      accessExpiresAt: null,
+    };
+  } catch {
+    return tokens;
+  }
+}
+
+/** Who is leaving, see `activationIdentity`. The account stays empty when it is not known. */
+async function departingIdentity(session: EndedSession | null): Promise<string | null> {
+  const instanceUrl = session?.instanceUrl ?? (await getInstanceUrl());
+  if (!instanceUrl) return null;
+  const { loadLastIdentity } = await import('@/src/features/ai-consent/aiConsent');
+  return (await loadLastIdentity(instanceUrl)) ?? `${instanceUrl.replace(/\/$/, '')}|`;
+}
+
 /**
- * Stops this device's push notifications for the departing account.
- * `sessionUsable`: whether the session can still authenticate, so call it before revoking.
+ * Tells the server that the athlete has left: no more push notifications for this device, and
+ * the grant is revoked. Nobody waits for it, because the device is already signed out, and
+ * without a connection these requests only end in timeouts. Null when the server itself
+ * rejected the session. Never rejects.
  */
-export async function clearPushForAccount(sessionUsable: boolean): Promise<void> {
+export async function endRemoteSession(session: EndedSession | null): Promise<void> {
+  const tokens = session ? renewed(session) : null;
+  const endedSession =
+    session && tokens
+      ? tokens.then(({ accessToken }) => ({ instanceUrl: session.instanceUrl, accessToken }))
+      : null;
+  // Before anything slow: the local data, and with it the last account, is cleared meanwhile.
+  const departing = departingIdentity(session).catch(() => null);
   const removal = runStep({
     label: 'push registration',
-    run: async () =>
-      (
-        await import('@/src/features/notifications/pushRegistration')
-      ).clearPushRegistrationOnSignOut({ sessionUsable }),
+    run: async () => {
+      const push = await import('@/src/features/notifications/pushRegistration');
+      return push.clearPushRegistrationOnSignOut(endedSession, departing);
+    },
   });
   await settleWithin(removal, PUSH_REMOVAL_LIMIT_MS);
+
+  const refreshToken = (await tokens)?.refreshToken;
+  if (!session || !refreshToken) return;
+  const { instanceUrl } = session;
+  try {
+    await revokeRefreshToken({ instanceBaseUrl: instanceUrl, refreshToken });
+    trackAuthStage('session_revoked', { stage: 'revocation', instanceUrl });
+  } catch (error) {
+    trackAuthStage('session_revocation_failed', {
+      stage: 'revocation',
+      code: error instanceof AuthFlowError ? error.code : 'revocation_failed',
+      instanceUrl,
+    });
+  }
 }

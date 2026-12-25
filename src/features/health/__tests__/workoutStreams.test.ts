@@ -111,3 +111,29 @@ describe('mergeWorkoutStreams', () => {
     expect(merged.at(-1)!.distanceMeters).toBeGreaterThan(100);
   });
 });
+
+describe('distance from speed', () => {
+  const at = (sec: number) => new Date(base + sec * 1000).toISOString();
+  const speed = (secs: number[]) => secs.map((s) => ({ t: at(s), mps: 5 }));
+
+  it('counts the time between samples when other streams are denser', () => {
+    const merged = mergeWorkoutStreams({
+      heartRate: Array.from({ length: 121 }, (_, s) => ({ t: at(s), bpm: 140 })),
+      speed: speed([0, 60, 120]),
+    });
+    expect(merged.at(-1)?.distanceMeters).toBeCloseTo(600, 0);
+  });
+
+  it.each([0, 100, 60_000])('leaves an unexplained gap out with %i ms of pause', (pausedMs) => {
+    const merged = mergeWorkoutStreams({ speed: speed([0, 50, 100, 700, 750]), pausedMs });
+    expect(merged.at(-1)?.distanceMeters).toBeCloseTo(150 * 5, 0);
+  });
+
+  it('leaves a pause out', () => {
+    const merged = mergeWorkoutStreams({
+      speed: speed([0, 50, 100, 700, 750]),
+      pausedMs: 590_000,
+    });
+    expect(merged.at(-1)?.distanceMeters).toBeCloseTo(160 * 5, 0);
+  });
+});

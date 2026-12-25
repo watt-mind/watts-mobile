@@ -1,4 +1,7 @@
-import { describe, expect, it } from 'vitest';
+import { MutationObserver } from '@tanstack/react-query';
+import { describe, expect, it, vi } from 'vitest';
+
+import { AuthSessionEndedError, bumpAuthSessionGeneration } from '@/src/auth/authSessionGeneration';
 
 import { APP_QUERY_DEFAULTS, createAppQueryClient } from '../queryClient';
 
@@ -23,5 +26,45 @@ describe('app query client defaults', () => {
     expect(defaults.queries?.gcTime).toBe(1000 * 60 * 60 * 24 * 7);
     expect(defaults.queries?.refetchOnReconnect).toBe(true);
     expect(defaults.queries?.staleTime).toBe(30_000);
+  });
+});
+
+describe('a mutation that outlives its session', () => {
+  async function run(end: 'success' | 'error', signOut: boolean) {
+    let settle!: () => void;
+    const slow = new Promise<void>((resolve) => (settle = resolve));
+    const callbacks = { onSuccess: vi.fn(), onError: vi.fn(), onSettled: vi.fn() };
+    const result = new MutationObserver(createAppQueryClient(), {
+      mutationFn: async () => {
+        await slow;
+        if (end === 'error') throw new Error('500');
+        return 'saved';
+      },
+      ...callbacks,
+    })
+      .mutate(undefined)
+      .catch((error: unknown) => error);
+    if (signOut) bumpAuthSessionGeneration();
+    settle();
+    const outcome = await result;
+    const called = Object.entries(callbacks).flatMap(([name, fn]) =>
+      fn.mock.calls.length > 0 ? [name] : [],
+    );
+    return { outcome, called };
+  }
+
+  it('runs its callbacks while the session lasts', async () => {
+    expect(await run('success', false)).toEqual({
+      outcome: 'saved',
+      called: ['onSuccess', 'onSettled'],
+    });
+    expect((await run('error', false)).called).toEqual(['onError', 'onSettled']);
+  });
+
+  it('fails without running them after the session', async () => {
+    const { outcome, called } = await run('success', true);
+    expect(outcome).toBeInstanceOf(AuthSessionEndedError);
+    expect(called).toEqual([]);
+    expect((await run('error', true)).called).toEqual([]);
   });
 });

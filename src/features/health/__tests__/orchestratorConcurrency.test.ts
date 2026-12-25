@@ -168,3 +168,27 @@ describe('concurrent sync of the same workout', () => {
     await Promise.all([first, second]);
   });
 });
+
+describe('asking for more than the running pass does', () => {
+  it('runs one more pass, shared by everyone who asks', async () => {
+    vi.clearAllMocks();
+    pendingUploads = [];
+    await AsyncStorage.clear();
+    _resetSyncLedgerForTests();
+    readPlatformWorkouts.mockResolvedValue([session('sess-follow')]);
+
+    const running = runHealthSyncPass();
+    await uploadsStarted(1);
+    const automatic = runHealthSyncPass();
+    const forced = runHealthSyncPass({ force: true });
+    const resync = runHealthSyncPass({ fullResync: true });
+    expect(readPlatformWorkouts).toHaveBeenCalledTimes(1);
+
+    resolveAllUploads();
+    await Promise.all([running, automatic]);
+    await uploadsStarted(1);
+    resolveAllUploads();
+    expect(await resync).toBe(await forced);
+    expect(readPlatformWorkouts).toHaveBeenCalledTimes(2);
+  });
+});

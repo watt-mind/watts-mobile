@@ -18,10 +18,19 @@ import {
 } from '@/src/features/profile/useProfile';
 import type { AiPersona, AiSettingsLite, AthleteProfile } from '@/src/features/profile/types';
 import { hapticError, hapticLight, hapticSuccess } from '@/src/lib/haptics';
+import { keepEdits } from '@/src/lib/keepEdits';
 import { useThemeColors } from '@/src/theme/useThemeColors';
 import { openInstanceWeb } from '@/src/features/account/openInstanceWeb';
 import { useTabScrollPadding } from '@/src/hooks/useTabScrollPadding';
 import { t } from '@/src/i18n';
+
+function identityFields(profile: AthleteProfile) {
+  return { nickname: profile.nickname ?? '', aiContext: profile.aiContext ?? '' };
+}
+
+function personaFields({ aiPersona, aiRequireToolApproval }: AiSettingsLite) {
+  return { aiPersona, aiRequireToolApproval };
+}
 
 export default function CoachIdentityScreen() {
   const theme = useThemeColors();
@@ -49,14 +58,24 @@ export default function CoachIdentityScreen() {
   // A profile from the offline cache lacks the context; saving from it would erase the text.
   const profile = profileQuery.data?.aiContext === undefined ? undefined : profileQuery.data;
   if (profile && profile !== previousProfile) {
+    const next = keepEdits(
+      { nickname, aiContext },
+      previousProfile && identityFields(previousProfile),
+      identityFields(profile),
+    );
     setPreviousProfile(profile);
-    setNickname(profile.nickname ?? '');
-    setAiContext(profile.aiContext ?? '');
+    setNickname(next.nickname);
+    setAiContext(next.aiContext);
   }
   if (aiQuery.data && aiQuery.data !== previousAi) {
+    const next = keepEdits(
+      { aiPersona: persona, aiRequireToolApproval: requireToolApproval },
+      previousAi && personaFields(previousAi),
+      personaFields(aiQuery.data),
+    );
     setPreviousAi(aiQuery.data);
-    setPersona(aiQuery.data.aiPersona);
-    setRequireToolApproval(aiQuery.data.aiRequireToolApproval);
+    setPersona(next.aiPersona);
+    setRequireToolApproval(next.aiRequireToolApproval);
   }
 
   const openWebAiSettings = async () => {
@@ -77,7 +96,7 @@ export default function CoachIdentityScreen() {
           aiContext: aiContext.trim() || null,
         },
         aiAvailable,
-        ai: aiAvailable
+        ai: aiQuery.data
           ? {
               aiPersona: persona,
               aiRequireToolApproval: requireToolApproval,
@@ -85,6 +104,9 @@ export default function CoachIdentityScreen() {
           : undefined,
       });
       hapticSuccess();
+      // As saved, so that the fields count as unedited again.
+      setNickname(nickname.trim());
+      setAiContext(aiContext.trim());
       setSuccessMessage(t('Coach persona saved.'));
     } catch (err) {
       hapticError();
@@ -92,13 +114,14 @@ export default function CoachIdentityScreen() {
     }
   };
 
+  // Without a connection a query waits for one after the first failure, without an error.
+  const aiMissing = aiAvailable && !aiQuery.data;
   const loading =
     (profileQuery.isFetching && !profile) ||
     availableQuery.isLoading ||
-    (aiAvailable && aiQuery.isLoading && !aiQuery.data);
+    (aiMissing && aiQuery.isFetching);
 
-  const loadError =
-    (!profileQuery.isFetching && !profile) || (aiAvailable && aiQuery.isError && !aiQuery.data);
+  const loadError = !profile || aiMissing;
 
   const pending = saveMutation.isPending;
 
@@ -112,7 +135,7 @@ export default function CoachIdentityScreen() {
           <View className="content-column flex-1 bg-surface px-6 pt-6">
             <Text className="text-danger">
               {friendlyError(
-                profileQuery.error ?? aiQuery.error,
+                profileQuery.failureReason ?? aiQuery.failureReason,
                 t('Failed to load coach identity'),
               )}
             </Text>

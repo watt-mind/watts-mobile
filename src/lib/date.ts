@@ -61,6 +61,19 @@ export function localDateKey(input: string | Date | null | undefined): string | 
 }
 
 /**
+ * Local calendar key of a completed activity's start.
+ *
+ * Planned workouts are calendar days stored as UTC midnight, which `localDateKey` keeps. A
+ * recorded one is an instant: started at 00:00:00Z it belongs to the evening before west of
+ * Greenwich. Only a bare `YYYY-MM-DD` stays a calendar day here.
+ */
+export function instantDateKey(input: string | Date | null | undefined): string | null {
+  if (typeof input !== 'string') return localDateKey(input);
+  const trimmed = input.trim();
+  return localDateKey(trimmed.length > 10 ? new Date(trimmed) : trimmed);
+}
+
+/**
  * Local calendar key for a known-good `Date` (defaults to now).
  *
  * The non-null "today" form the mappers want. Unlike `localDateKey` it takes
@@ -84,6 +97,13 @@ export function localDateYmd(date = new Date()): string {
 export function localDateFromYmd(ymd: string): Date {
   const [y = NaN, m = NaN, d = NaN] = ymd.split('-').map(Number);
   return new Date(y, m - 1, d);
+}
+
+/** The calendar day `days` after (or, when negative, before) a `YYYY-MM-DD` key. */
+export function shiftYmd(ymd: string, days: number): string {
+  const day = localDateFromYmd(ymd);
+  day.setDate(day.getDate() + days);
+  return localDateYmd(day);
 }
 
 /** Monday-start week containing `now` (local). */

@@ -128,7 +128,11 @@ export function usePatchNutritionNotes() {
   return useMutation({
     mutationFn: ({ nutritionId, notes }: { nutritionId: string; notes: string | null }) =>
       patchNutritionNotes(nutritionId, notes),
-    onSuccess: async () => {
+    onSuccess: async (_day, { nutritionId, notes }) => {
+      // The editor lets go of its draft now, and the refetch below can fail.
+      queryClient.setQueriesData<NutritionDayTotals>({ queryKey: ['nutrition', 'day'] }, (day) =>
+        day && (day.id === nutritionId || day.date === nutritionId) ? { ...day, notes } : day,
+      );
       await invalidateNutritionQueries(queryClient);
     },
   });

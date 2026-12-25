@@ -1,6 +1,7 @@
 import { useEffect, useState, useSyncExternalStore } from 'react';
 
 import { useAuth } from '@/src/auth/AuthContext';
+import { getAuthSessionGeneration, isAuthSessionCurrent } from '@/src/auth/authSessionGeneration';
 import { activationIdentity } from '@/src/features/activation/connectLater';
 
 import {
@@ -41,11 +42,13 @@ export function useAiConsent(): AiConsent {
 
   useEffect(() => {
     if (!known) return;
+    const session = getAuthSessionGeneration();
     void (async () => {
       // Background sync looks the account up here, so record it before the gate can open.
       if (identity) await rememberIdentity(identity).catch(() => undefined);
       await loadAiConsent(known, { askAccountNext: identity !== null });
-      if (identity) await syncAiConsent(identity).catch(() => undefined);
+      if (identity && isAuthSessionCurrent(session))
+        await syncAiConsent(identity).catch(() => undefined);
     })();
   }, [identity, known]);
 

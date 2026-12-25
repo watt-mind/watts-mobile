@@ -297,7 +297,8 @@ export function formatRenewalNotice(
   autoRenew: boolean | null,
   entitlementEnd: string | null,
 ): string | null {
-  if (!entitlementEnd) return null;
+  // An expired subscription still has its renewal setting, but nothing is ahead.
+  if (!entitlementEnd || !(Date.parse(entitlementEnd) > Date.now())) return null;
   const dateStr = new Date(entitlementEnd).toLocaleDateString(dateLocale());
   if (autoRenew === true) {
     return t('Renews automatically on {dateStr}', { dateStr });

@@ -53,7 +53,7 @@ vi.mock('../watermarks', async (importOriginal) => {
   };
 });
 
-import { _resetWatermarksForTests } from '../watermarks';
+import { _resetWatermarksForTests, rewindWatermark } from '../watermarks';
 import { isCurrentAccountGranted } from '@/src/features/ai-consent/aiConsent';
 import { runHealthSyncPass } from '../orchestrator';
 import { uploadWellnessPayload } from '../uploadWellness';
@@ -90,6 +90,15 @@ describe('runHealthSyncPass watermark advancement', () => {
     expect(result.wellnessFailed).toBe(0);
     expect(result.foundLocalData).toBe(true);
     expect(setWatermark).toHaveBeenCalledWith('wellness', expect.any(String), 'healthkit');
+  });
+
+  it('does not advance past data that arrived while a full resync was reading', async () => {
+    readPlatformWellness.mockImplementation(async () => {
+      await rewindWatermark('wellness', new Date('2026-07-16T08:00:00Z'), 'healthkit');
+      return [wellnessSample('2026-07-30', true)];
+    });
+    await runHealthSyncPass({ fullResync: true });
+    expect(setWatermark).not.toHaveBeenCalled();
   });
 
   it('does NOT advance the wellness watermark when the read comes back empty (denied/unavailable)', async () => {

@@ -1,6 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { extractFirstWeekPreview, generateFirstWeekPreview } from '../api';
+import {
+  activatePlan,
+  extractFirstWeekPreview,
+  generateFirstWeekPreview,
+  initializePlan,
+} from '../api';
 import type { PlanInitializeResult } from '../types';
 
 const { apiFetch } = vi.hoisted(() => ({ apiFetch: vi.fn() }));
@@ -75,5 +80,72 @@ describe('plan preview', () => {
       },
     });
     expect(preview[0]?.duration).toBe(45);
+  });
+});
+
+const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status });
+const sent = () => apiFetch.mock.calls.map(([, init]) => JSON.parse(init.body));
+
+describe('a preview job that ends without workouts', () => {
+  beforeEach(() => {
+    apiFetch.mockReset();
+    vi.useFakeTimers();
+  });
+
+  afterEach(() => vi.useRealTimers());
+
+  async function previewError(status: object) {
+    apiFetch.mockImplementation(async (path: string) => {
+      if (path === '/api/plans/generate-ai-week') return json({ jobId: 'run-1' });
+      return json(path.startsWith('/api/plans/status') ? status : initialized.plan);
+    });
+    const result = generateFirstWeekPreview(initialized, { pollMs: 10 }).catch((err) => err);
+    await vi.advanceTimersByTimeAsync(50);
+    return Promise.race([result, Promise.resolve('still polling')]);
+  }
+
+  it('reports a failed job at once', async () => {
+    expect(await previewError({ status: 'FAILED' })).toBeInstanceOf(Error);
+  });
+
+  it('reports a finished job that left the week empty', async () => {
+    const error = await previewError({ status: 'COMPLETED', completed: true });
+    expect(error).toMatchObject({ message: expect.stringMatching(/No workouts were generated/) });
+  });
+});
+
+describe('initializePlan', () => {
+  const input = {
+    startDate: '2026-07-20',
+    endDate: '2026-08-16',
+    goalId: 'g1',
+  } as Parameters<typeof initializePlan>[0];
+
+  beforeEach(() => apiFetch.mockReset());
+
+  it('sends calendar days, whatever the zone of the phone', async () => {
+    apiFetch.mockResolvedValueOnce(json(initialized));
+    await initializePlan(input);
+    expect(sent()).toEqual([{ ...input, endDate: '2026-08-16T00:00:00.000Z' }]);
+  });
+
+  it('sends instants to a server that refuses a plain day', async () => {
+    apiFetch.mockResolvedValueOnce(json({}, 400)).mockResolvedValueOnce(json(initialized));
+    await initializePlan(input);
+    expect(sent()[1]).toEqual({
+      ...input,
+      startDate: new Date(2026, 6, 20).toISOString(),
+      endDate: new Date(2026, 7, 16, 23, 59, 59).toISOString(),
+    });
+  });
+});
+
+describe('activatePlan', () => {
+  it('returns the job when the server names it, and works without a body', async () => {
+    apiFetch.mockReset();
+    apiFetch.mockResolvedValueOnce(json({ success: true, jobId: 'run-1' }));
+    expect((await activatePlan('plan-1')).jobId).toBe('run-1');
+    apiFetch.mockResolvedValueOnce(new Response(null, { status: 200 }));
+    expect((await activatePlan('plan-1')).jobId).toBeUndefined();
   });
 });
