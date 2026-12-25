@@ -41,4 +41,9 @@ describe('logMealSheetMode helpers', () => {
       { label: 'Protein', value: '+38.5g' },
     ]);
   });
+
+  it('counts a decimal comma', () => {
+    const values = { calories: '', protein: '0,5', carbs: '50', fat: '' };
+    expect(loggedMealContributions(values).map((item) => item.value)).toEqual(['+0.5g', '+50g']);
+  });
 });

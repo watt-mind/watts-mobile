@@ -213,6 +213,32 @@ describe('mapNutritionPlanDays', () => {
   });
 });
 
+it.each([
+  ['named slots', ['Breakfast', 'Lunch', 'Dinner'], 4],
+  ['slots without a name', [undefined, undefined, undefined], 3],
+])('shows a meal saved without its slot once: %s', (_case, slots, count) => {
+  const windows = slots.map((slotName) => ({ type: 'DAILY_BASE', slotName }));
+  const [day] = mapNutritionPlanDays(
+    {
+      id: 'np1',
+      summaryJson: { days: [{ date: '2026-07-20', fuelingPlan: { windows } }] },
+      meals: [
+        {
+          id: 'm',
+          date: '2026-07-20',
+          windowType: 'DAILY_BASE',
+          targetJson: { carbs: 60 },
+          mealJson: { title: 'Oats' },
+        },
+      ],
+    },
+    { start: '2026-07-20', end: '2026-07-20' },
+  );
+  expect(day?.meals.map((meal) => meal.id)).toEqual(['m']);
+  expect(day?.plannedCarbsTotal).toBe(60);
+  expect(day?.windows).toHaveLength(count);
+});
+
 describe('meals of a removed session', () => {
   const day = '2026-07-20';
   const range = { start: day, end: day };

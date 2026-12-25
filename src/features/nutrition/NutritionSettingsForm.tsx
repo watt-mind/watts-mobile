@@ -418,7 +418,9 @@ function SettingsFields({ initial }: { initial: NutritionSettingsState }) {
       </View>
 
       {formError ? <Text className="mt-3 text-sm text-danger">{formError}</Text> : null}
-      {successMessage ? <Text className="mt-3 text-sm text-brand">{successMessage}</Text> : null}
+      {successMessage && !dirty ? (
+        <Text className="mt-3 text-sm text-brand">{successMessage}</Text>
+      ) : null}
       {saveMutation.isPending ? (
         <View className="mt-3 flex-row items-center gap-2">
           <Spinner />

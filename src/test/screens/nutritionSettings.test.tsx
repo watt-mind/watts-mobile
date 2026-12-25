@@ -59,3 +59,17 @@ it('saves only the numbers that the form shows', async () => {
     quickAddVolumes: [250, 500, 1000],
   });
 });
+
+it('does not call a change saved that was made during the save', async () => {
+  let finish!: (value: unknown) => void;
+  save.mockReturnValueOnce(new Promise((resolve) => (finish = resolve)));
+  show();
+  type('Sweat rate', '1,2');
+  fireEvent.click(screen.getByText('Save nutrition settings'));
+  await waitFor(() => expect(save).toHaveBeenCalled());
+  type('Sweat rate', '1,5');
+  finish(mapNutritionSettingsResponse({ settings: save.mock.lastCall?.[0] }));
+  await waitFor(() => expect(screen.queryByText('Saving…')).toBeNull());
+  expect(screen.getByText('Unsaved changes')).toBeTruthy();
+  expect(screen.queryByText('Nutrition settings saved.')).toBeNull();
+});

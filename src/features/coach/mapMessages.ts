@@ -183,10 +183,10 @@ export function transformStoredMessage(msg: StoredChatMessage): CoachUIMessage {
 }
 
 /** Approvals the athlete already answered. The answer, or later its result, is in a tool row. */
-function findAnsweredApprovalIds(stored: StoredChatMessage[]): string[] {
-  const ids = stored
-    .filter((msg) => msg.role === 'tool')
-    .flatMap((msg) => msg.parts || [])
+export function answeredApprovalIds(rows: (StoredChatMessage | CoachUIMessage)[]): string[] {
+  const ids = rows
+    .filter((row) => row.role === 'tool')
+    .flatMap((row) => (row as StoredChatMessage).parts || [])
     .filter((part) => part?.type === 'tool-approval-response' || part?.type === 'tool-result')
     .flatMap((part) => [part.toolCallId, part.approvalId])
     .filter((id): id is string => typeof id === 'string' && id.length > 0);
@@ -195,16 +195,16 @@ function findAnsweredApprovalIds(stored: StoredChatMessage[]): string[] {
 
 /** Keep user/assistant rows for `useChat`; drop tool/system noise except via synthesized parts. */
 export function hydrateCoachMessages(stored: StoredChatMessage[]): CoachUIMessage[] {
-  const answeredIds = findAnsweredApprovalIds(stored);
+  const answeredIds = answeredApprovalIds(stored);
   return stored
     .filter((msg) => msg.role === 'user' || msg.role === 'assistant')
     .map((msg) => {
       const message = transformStoredMessage(msg);
-      const answeredApprovalIds = extractPendingApprovals(message)
+      const answered = extractPendingApprovals(message)
         .map((approval) => approval.toolCallId)
         .filter((id) => answeredIds.includes(id));
-      if (answeredApprovalIds.length === 0) return message;
-      return { ...message, metadata: { ...message.metadata, answeredApprovalIds } };
+      if (answered.length === 0) return message;
+      return { ...message, metadata: { ...message.metadata, answeredApprovalIds: answered } };
     });
 }
 
@@ -229,37 +229,15 @@ export function shouldHideAssistantBubble(message: CoachUIMessage): boolean {
 
 const turnStatusOf = (message: CoachUIMessage) => message.metadata?.turnStatus;
 
-/** The question also carries the status of its turn, so a turn counts before its answer exists. */
-export function activeTurnMessages(messages: CoachUIMessage[]): CoachUIMessage[] {
-  const finishedTurnIds = new Set(
-    messages
-      .filter(
-        (message) => message.role === 'assistant' && isTerminalTurnStatus(turnStatusOf(message)),
-      )
-      .map((message) => message.metadata?.turnId)
-      .filter(Boolean),
-  );
-  return messages.filter(
-    (message) =>
-      isActiveTurnStatus(turnStatusOf(message)) &&
-      !message.metadata?.syntheticTyping &&
-      !finishedTurnIds.has(message.metadata?.turnId),
-  );
-}
-
-export function hasActiveTurn(messages: CoachUIMessage[]): boolean {
-  return activeTurnMessages(messages).length > 0;
-}
-
 /** Sets the status of a turn on its messages, also when the turn ended without an answer. */
-export function applyTurnStatus(
-  messages: CoachUIMessage[],
+export function applyTurnStatus<T extends CoachUIMessage | StoredChatMessage>(
+  messages: T[],
   turnId: string,
   status: string,
   failure?: { reason?: string | null; quotaExceeded?: boolean },
-): CoachUIMessage[] {
+): T[] {
   return messages.map((message) =>
-    message.metadata?.turnId === turnId && turnStatusOf(message) !== status
+    message.metadata?.turnId === turnId && message.metadata.turnStatus !== status
       ? {
           ...message,
           metadata: {
@@ -274,33 +252,16 @@ export function applyTurnStatus(
 }
 
 /** A resumed turn writes its answer again, so the finished copy must not win over the new one. */
-export function restartTurn(messages: CoachUIMessage[], turnId: string): CoachUIMessage[] {
+export function restartTurn<T extends CoachUIMessage | StoredChatMessage>(
+  messages: T[],
+  turnId: string,
+): T[] {
   return applyTurnStatus(
     messages.filter(
       (message) => message.role !== 'assistant' || message.metadata?.turnId !== turnId,
     ),
     turnId,
     'QUEUED',
-  );
-}
-
-/**
- * Older servers keep the status a message was sent with when its turn is gone. Once the server
- * reports no active turn, such messages must not keep the chat waiting.
- */
-export function dropStaleTurns(
-  messages: CoachUIMessage[],
-  stale: CoachUIMessage[],
-): CoachUIMessage[] {
-  const staleIds = new Set(stale.map((message) => message.id));
-  const affected = new Set(
-    activeTurnMessages(messages).filter((message) => staleIds.has(message.id)),
-  );
-  if (affected.size === 0) return messages;
-  return messages.map((message) =>
-    affected.has(message)
-      ? { ...message, metadata: { ...message.metadata, turnStatus: null } }
-      : message,
   );
 }
 

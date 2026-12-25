@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
 
+import { activeTurns, readTurns } from '../chatTurns';
 import {
   applyAssistantTextDelta,
   approvalPreviewLine,
   extractPendingApprovals,
-  hasActiveTurn,
   humanizeToolName,
   hydrateCoachMessages,
   isActionToolName,
@@ -107,7 +107,7 @@ describe('mapMessages', () => {
     });
 
     expect(messageText(next[0])).toBe('Hello world');
-    expect(hasActiveTurn(next)).toBe(true);
+    expect(activeTurns(readTurns(next)).length > 0).toBe(true);
   });
 
   it('drops a stale text delta that would revive a completed message', () => {
@@ -130,7 +130,7 @@ describe('mapMessages', () => {
 
     expect(messageText(next[0])).toBe('All done.');
     expect(next[0]?.metadata?.turnStatus).toBe('COMPLETED');
-    expect(hasActiveTurn(next)).toBe(false);
+    expect(activeTurns(readTurns(next)).length > 0).toBe(false);
   });
 
   it('drops a stale text delta with no status onto a completed message', () => {
@@ -152,7 +152,7 @@ describe('mapMessages', () => {
 
     expect(messageText(next[0])).toBe('All done.');
     expect(next[0]?.metadata?.turnStatus).toBe('COMPLETED');
-    expect(hasActiveTurn(next)).toBe(false);
+    expect(activeTurns(readTurns(next)).length > 0).toBe(false);
   });
 
   it('still applies a delta that carries its own terminal status', () => {
@@ -175,7 +175,7 @@ describe('mapMessages', () => {
 
     expect(messageText(next[0])).toBe('All done.');
     expect(next[0]?.metadata?.turnStatus).toBe('COMPLETED');
-    expect(hasActiveTurn(next)).toBe(false);
+    expect(activeTurns(readTurns(next)).length > 0).toBe(false);
   });
 
   it('still appends an active delta to a streaming message', () => {
@@ -198,7 +198,7 @@ describe('mapMessages', () => {
 
     expect(messageText(next[0])).toBe('Nearly there');
     expect(next[0]?.metadata?.turnStatus).toBe('STREAMING');
-    expect(hasActiveTurn(next)).toBe(true);
+    expect(activeTurns(readTurns(next)).length > 0).toBe(true);
   });
 
   it('still appends a new realtime draft when the delta targets an unknown message', () => {

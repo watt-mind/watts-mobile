@@ -38,6 +38,7 @@ import {
   useQuickAddHydration,
   useTodayNutritionQuery,
 } from './useNutrition';
+import { useNutritionSettingsQuery } from './useNutritionSettings';
 import {
   MEAL_OPTIONS,
   type MacroExplainLabel,
@@ -54,32 +55,40 @@ function DayNotesEditor({
   nutritionId,
   serverNotes,
   loaded,
+  draft,
+  onDraftChange,
+  onDraftSaved,
 }: {
   nutritionId: string;
   serverNotes: string | null;
   /** Until then, a note could replace one that the athlete has not seen. */
   loaded: boolean;
+  /** Undefined until the athlete types: only then the server's text no longer shows. */
+  draft: string | undefined;
+  onDraftChange: (text: string) => void;
+  onDraftSaved: (text: string) => void;
 }) {
   const theme = useThemeColors();
   const patchNotes = usePatchNutritionNotes();
-  /** Null until the athlete types: only then the server's text no longer shows. */
-  const [editedNotes, setEditedNotes] = useState<string | null>(null);
-  const notesDraft = editedNotes ?? serverNotes ?? '';
+  const notesDraft = draft ?? serverNotes ?? '';
   const [notesError, setNotesError] = useState<string | null>(null);
   useAnnounce(notesError);
-  const [notesSaved, setNotesSaved] = useState(false);
+  const [saveDone, setSaveDone] = useState(false);
+  // What was typed while the save ran is not saved yet.
+  const notesSaved = saveDone && draft === undefined;
   useAnnounce(notesSaved ? t('Notes saved.') : null);
 
   const onSaveNotes = async () => {
     setNotesError(null);
-    setNotesSaved(false);
+    setSaveDone(false);
     try {
       await patchNotes.mutateAsync({
         nutritionId,
         notes: notesDraft.trim() ? notesDraft : null,
       });
       hapticSuccess();
-      setNotesSaved(true);
+      onDraftSaved(notesDraft);
+      setSaveDone(true);
     } catch (err) {
       hapticError();
       setNotesError(friendlyError(err, t('Could not save notes')));
@@ -99,8 +108,8 @@ function DayNotesEditor({
         editable={loaded}
         value={notesDraft}
         onChangeText={(text) => {
-          setEditedNotes(text);
-          setNotesSaved(false);
+          onDraftChange(text);
+          setSaveDone(false);
           setNotesError(null);
         }}
       />
@@ -269,6 +278,7 @@ export function NutritionSection({ entriesMode = 'full' }: NutritionSectionProps
   const {
     today: todayYmd,
     selectedDay: selectedDate,
+    dayOfChange,
     showPreviousDay,
     showNextDay,
     showToday,
@@ -282,6 +292,7 @@ export function NutritionSection({ entriesMode = 'full' }: NutritionSectionProps
   }, [todayYmd]);
 
   const { data: today, isLoading, isError, error, refetch } = useTodayNutritionQuery(selectedDate);
+  const settingsQuery = useNutritionSettingsQuery({ enabled: !isToday });
   const logMutation = useLogNutritionItem();
   const hydrationMutation = useQuickAddHydration();
   const deleteItem = useDeleteNutritionItem();
@@ -292,7 +303,14 @@ export function NutritionSection({ entriesMode = 'full' }: NutritionSectionProps
   const [hydrationError, setHydrationError] = useState<string | null>(null);
   const [hydrationSaved, setHydrationSaved] = useState<string | null>(null);
   const [explainLabel, setExplainLabel] = useState<MacroExplainLabel | null>(null);
-  const [editingItem, setEditingItem] = useState<NutritionLoggedItem | null>(null);
+  /** With the day it belongs to, as the screen moves on to the next one at midnight. */
+  const [editing, setEditing] = useState<{
+    item: NutritionLoggedItem;
+    nutritionId: string;
+    date: string;
+  } | null>(null);
+  /** Unsaved notes by day: they wait there while another day is open. */
+  const [noteDrafts, setNoteDrafts] = useState<Record<string, string | undefined>>({});
   const [entriesExpanded, setEntriesExpanded] = useState(entriesMode === 'full');
 
   const allItems = today?.items ?? [];
@@ -337,7 +355,12 @@ export function NutritionSection({ entriesMode = 'full' }: NutritionSectionProps
     }
     setFormError(null);
     try {
-      await logMutation.mutateAsync(toNutritionUploadPayload(form, selectedDate));
+      await logMutation.mutateAsync(
+        toNutritionUploadPayload(form, dayOfChange(), new Date(), {
+          windows: today?.fuelingPlan?.windows,
+          mealPattern: settingsQuery.data?.mealPattern,
+        }),
+      );
       hapticSuccess();
       setForm(emptyQuickLogForm(form.meal));
       setSaved(true);
@@ -351,7 +374,7 @@ export function NutritionSection({ entriesMode = 'full' }: NutritionSectionProps
     setHydrationError(null);
     setHydrationSaved(null);
     try {
-      await hydrationMutation.mutateAsync({ date: selectedDate, volumeMl });
+      await hydrationMutation.mutateAsync({ date: dayOfChange(), volumeMl });
       hapticSuccess();
       setHydrationSaved(t('Added {fluid}', { fluid: formatFluid(volumeMl) }));
     } catch (err) {
@@ -407,7 +430,7 @@ export function NutritionSection({ entriesMode = 'full' }: NutritionSectionProps
       options: [
         {
           label: t('Edit'),
-          onPress: () => setEditingItem(item),
+          onPress: () => setEditing({ item, nutritionId: nutritionPatchId, date: selectedDate }),
         },
         {
           label: t('Delete'),
@@ -706,15 +729,22 @@ export function NutritionSection({ entriesMode = 'full' }: NutritionSectionProps
           nutritionId={nutritionPatchId}
           serverNotes={today?.notes ?? null}
           loaded={today != null}
+          draft={noteDrafts[selectedDate]}
+          onDraftChange={(text) => setNoteDrafts((prev) => ({ ...prev, [selectedDate]: text }))}
+          onDraftSaved={(text) =>
+            setNoteDrafts((prev) =>
+              prev[selectedDate] === text ? { ...prev, [selectedDate]: undefined } : prev,
+            )
+          }
         />
       ) : null}
 
       <EditNutritionItemSheet
-        visible={editingItem != null}
-        nutritionId={nutritionPatchId}
-        date={selectedDate}
-        item={editingItem}
-        onClose={() => setEditingItem(null)}
+        visible={editing != null}
+        nutritionId={editing?.nutritionId ?? nutritionPatchId}
+        date={editing?.date ?? selectedDate}
+        item={editing?.item ?? null}
+        onClose={() => setEditing(null)}
       />
 
       {/* Hydration Quick-Add Widget */}

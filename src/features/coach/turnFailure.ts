@@ -1,6 +1,7 @@
 import { parseQuotaError, type QuotaInfo } from '@/src/features/subscriptions/quota';
 import { t } from '@/src/i18n';
 
+import type { ChatTurn } from './chatTurns';
 import { shouldHideAssistantBubble } from './mapMessages';
 import { CHAT_QUOTA_FAILURE_CODE, type ChatMessageMetadata, type CoachUIMessage } from './types';
 
@@ -33,19 +34,29 @@ export function describeTurnFailure(metadata: ChatMessageMetadata): TurnFailure 
   };
 }
 
-/** The last turn, if it ended without a proper answer. Earlier ones were retried or left behind. */
+/**
+ * The turn the athlete started last, if it ended without a proper answer. Earlier ones were
+ * retried or left behind. `turnId` is null when the server would refuse to run the turn again.
+ */
 export function findRecoverableTurn(
-  messages: CoachUIMessage[],
-): { turnId: string; status: string; failure: TurnFailure | null } | null {
-  const last = messages[messages.length - 1];
-  const { turnId, turnStatus } = last?.metadata || {};
-  if (!last || !turnId || (turnStatus !== 'FAILED' && turnStatus !== 'INTERRUPTED')) return null;
-  const hasAnswer = last.role === 'assistant' && !shouldHideAssistantBubble(last);
+  turns: ChatTurn[],
+): { turnId: string | null; status: string; failure: TurnFailure | null } | null {
+  const last = turns[turns.length - 1];
+  if (!last?.turnId || (last.status !== 'FAILED' && last.status !== 'INTERRUPTED')) return null;
+  const metadata =
+    last.rows.findLast((row) => row.metadata?.turnFailureCode || row.metadata?.turnFailureReason)
+      ?.metadata ?? {};
+  const isUncertain = mayHaveSavedChange(metadata);
+  const hasAnswer = last.rows.some(
+    (row) => row.role === 'assistant' && !shouldHideAssistantBubble(row as CoachUIMessage),
+  );
   return {
-    turnId,
-    status: turnStatus,
+    turnId: isUncertain ? null : last.turnId,
+    status: last.status,
     // An interrupted answer says so itself.
     failure:
-      turnStatus === 'INTERRUPTED' && hasAnswer ? null : describeTurnFailure(last.metadata || {}),
+      last.status === 'INTERRUPTED' && hasAnswer && !isUncertain
+        ? null
+        : describeTurnFailure(metadata),
   };
 }

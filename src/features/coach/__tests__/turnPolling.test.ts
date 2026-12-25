@@ -3,7 +3,6 @@ import { describe, expect, it } from 'vitest';
 import {
   countAssistantMessages,
   hasFreshAssistantReply,
-  shouldClearAwaitingTurnStart,
   shouldPollTurn,
   shouldStopTurnPolling,
   type TurnPollingSignals,
@@ -125,41 +124,5 @@ describe('hasFreshAssistantReply', () => {
     expect(hasFreshAssistantReply({ assistantCount: 2, assistantBaseline: 1 })).toBe(true);
     // A transient shrink (hidden/removed row) must not read as "reply landed".
     expect(hasFreshAssistantReply({ assistantCount: 0, assistantBaseline: 1 })).toBe(false);
-  });
-});
-
-describe('shouldClearAwaitingTurnStart', () => {
-  // CW-488 compounding bug: the old check was
-  // `transformed.some(m => m.role === 'assistant' || isActiveTurnStatus(...))`
-  // over the whole thread, so a background load in an ongoing chat cleared the
-  // flag while the new turn had not started.
-  it('does not clear on a load that only contains the previous, completed reply', () => {
-    expect(
-      shouldClearAwaitingTurnStart({
-        hasActiveTurn: false,
-        assistantCount: 2,
-        assistantBaseline: 2,
-      }),
-    ).toBe(false);
-  });
-
-  it('clears once the new turn is active', () => {
-    expect(
-      shouldClearAwaitingTurnStart({
-        hasActiveTurn: true,
-        assistantCount: 2,
-        assistantBaseline: 2,
-      }),
-    ).toBe(true);
-  });
-
-  it('clears once a new assistant message exists', () => {
-    expect(
-      shouldClearAwaitingTurnStart({
-        hasActiveTurn: false,
-        assistantCount: 3,
-        assistantBaseline: 2,
-      }),
-    ).toBe(true);
   });
 });

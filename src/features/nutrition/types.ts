@@ -17,6 +17,9 @@ export type FuelingPlanWorkoutCalories = {
 
 export type FuelingPlanWindow = {
   type: string;
+  /** The athlete's name for the meal. */
+  slotName?: string;
+  startTime?: string;
   targetCarbs: number;
   targetProtein: number;
   targetFat: number;
