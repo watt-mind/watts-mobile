@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { Colors } from '@/src/theme/colors';
+import { Themes } from '@/src/theme/colors';
 
 import {
   blockTypeAccent,
@@ -68,8 +68,8 @@ describe('formatVolumeHours', () => {
 
 describe('blockTypeAccent / shortBlockLabel', () => {
   it('maps race accent and short name via theme tokens', () => {
-    expect(blockTypeAccent('RACE')).toBe(Colors.planBlocks.RACE);
-    expect(blockTypeAccent('unknown')).toBe(Colors.chartGreen);
+    expect(blockTypeAccent(Themes.light, 'RACE')).toBe(Themes.light.planBlocks.RACE);
+    expect(blockTypeAccent(Themes.dark, 'unknown')).toBe(Themes.dark.chartGreen);
     expect(shortBlockLabel('Race Week')).toBe('Race');
   });
 });

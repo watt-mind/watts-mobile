@@ -65,7 +65,7 @@ function SectionCard({
             {title}
           </Text>
           {badge ? (
-            <View className="rounded-md bg-brand/20 px-2 py-0.5">
+            <View className="rounded-md bg-brand/15 px-2 py-0.5">
               <Text className="text-xs font-semibold text-brand">{badge}</Text>
             </View>
           ) : null}
@@ -125,7 +125,7 @@ function NumberField({
           const n = parseDecimal(next);
           if (n != null) onChange(n);
         }}
-        className="rounded-lg border border-border-strong bg-surface px-3 py-2.5 text-base text-text-primary"
+        className="rounded-lg border border-border-control bg-surface px-3 py-2.5 text-base text-text-primary"
         placeholderTextColor={theme.textMuted}
         style={{ opacity: disabled ? 0.5 : 1 }}
       />
@@ -474,7 +474,7 @@ export function NutritionSettingsForm({ initial }: { initial: NutritionSettingsS
                   next[index] = { ...meal, name };
                   patch('mealPattern', next);
                 }}
-                className="min-w-0 flex-1 rounded-lg border border-border-strong bg-surface px-3 py-2 text-base text-text-primary"
+                className="min-w-0 flex-1 rounded-lg border border-border-control bg-surface px-3 py-2 text-base text-text-primary"
                 placeholderTextColor={theme.textMuted}
                 placeholder={t('Meal name')}
               />
@@ -486,7 +486,7 @@ export function NutritionSettingsForm({ initial }: { initial: NutritionSettingsS
                   next[index] = { ...meal, time };
                   patch('mealPattern', next);
                 }}
-                className="w-24 rounded-lg border border-border-strong bg-surface px-3 py-2 text-base text-text-primary"
+                className="w-24 rounded-lg border border-border-control bg-surface px-3 py-2 text-base text-text-primary"
                 placeholderTextColor={theme.textMuted}
                 placeholder="HH:mm"
               />

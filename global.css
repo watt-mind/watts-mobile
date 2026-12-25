@@ -2,53 +2,106 @@
 @tailwind components;
 @tailwind utilities;
 
-/*
- * Theme tokens, the same values as src/theme/colors.ts (a test compares them): light in :root,
- * dark via prefers-color-scheme. Space-separated RGB so Tailwind `<alpha-value>` works (card/80).
- * The table and the reasons are in docs/DESIGN.md.
- */
+/* colors:start, written from src/theme/colors.ts by `pnpm colors`. Change the colours there. */
 :root {
-  --color-surface: 231 239 234; /* #e7efea */
+  --color-surface: 241 243 238; /* #f1f3ee */
   --color-card: 255 255 255; /* #ffffff */
-  --color-border: 205 213 207; /* #cdd5cf */
-  --color-border-strong: 170 181 173; /* #aab5ad */
-  --color-text-primary: 9 9 11; /* #09090b */
-  --color-text-body: 39 39 42; /* #27272a */
-  --color-text-muted: 82 82 91; /* #52525b */
-  --color-tint-error: 253 236 235; /* #fdeceb */
-  --color-tint-success: 224 243 232; /* #e0f3e8 */
-  --color-brand-on-surface: 0 107 57; /* #006b39 */
-  --color-modify-on-surface: 158 63 0; /* #9e3f00 */
-  --color-recovery-on-surface: 29 78 216; /* #1d4ed8 */
-  --color-hydration-on-surface: 14 110 128; /* #0e6e80 */
-  --color-danger-on-surface: 185 28 28; /* #b91c1c */
-  --color-success-on-surface: 0 107 57; /* #006b39 */
-  --color-macro-calories-on-surface: 176 58 8; /* #b03a08 */
-  --color-macro-carbs-on-surface: 133 80 0; /* #855000 */
-  --color-macro-protein-on-surface: 29 78 216; /* #1d4ed8 */
-  --color-macro-fat-on-surface: 96 50 196; /* #6032c4 */
+  --color-border: 218 223 216; /* #dadfd8 */
+  --color-border-strong: 180 189 181; /* #b4bdb5 */
+  --color-border-control: 130 139 133; /* #828b85 */
+  --color-text-primary: 31 41 35; /* #1f2923 */
+  --color-text-body: 51 61 55; /* #333d37 */
+  --color-text-muted: 83 93 87; /* #535d57 */
+  --color-tint-error: 247 235 237; /* #f7ebed */
+  --color-tint-success: 234 242 239; /* #eaf2ef */
+  --color-brand: 32 106 74; /* #206a4a */
+  --color-brand-action: 32 106 74; /* #206a4a */
+  --color-on-brand: 255 255 255; /* #ffffff */
+  --color-logo-green: 0 116 62; /* #00743e */
+  --color-recovery: 76 132 212; /* #4c84d4 */
+  --color-modify: 227 179 76; /* #e3b34c */
+  --color-danger: 176 59 74; /* #b03b4a */
+  --color-success: 46 129 93; /* #2e815d */
+  --color-hydration: 47 135 148; /* #2f8794 */
+  --color-macro-calories: 216 112 58; /* #d8703a */
+  --color-macro-carbs: 227 179 76; /* #e3b34c */
+  --color-macro-protein: 76 132 212; /* #4c84d4 */
+  --color-macro-fat: 120 97 191; /* #7861bf */
+  --color-brand-on-surface: 32 106 74; /* #206a4a */
+  --color-modify-on-surface: 138 72 18; /* #8a4812 */
+  --color-recovery-on-surface: 51 96 159; /* #33609f */
+  --color-hydration-on-surface: 43 115 115; /* #2b7373 */
+  --color-danger-on-surface: 165 54 61; /* #a5363d */
+  --color-success-on-surface: 32 106 74; /* #206a4a */
+  --color-macro-calories-on-surface: 165 77 27; /* #a54d1b */
+  --color-macro-carbs-on-surface: 138 72 18; /* #8a4812 */
+  --color-macro-protein-on-surface: 51 96 159; /* #33609f */
+  --color-macro-fat-on-surface: 113 88 176; /* #7158b0 */
+  --color-chart-green: 46 129 93; /* #2e815d */
+  --color-line-amber: 160 116 8; /* #a07408 */
+  --color-wellness-sleep: 120 97 191; /* #7861bf */
+  --color-wellness-hrv: 76 132 212; /* #4c84d4 */
+  --color-wellness-resting-hr: 203 107 153; /* #cb6b99 */
+  --color-wellness-recovery: 46 129 93; /* #2e815d */
+  --color-zone-1: 46 129 93; /* #2e815d */
+  --color-zone-2: 76 132 212; /* #4c84d4 */
+  --color-zone-3: 227 179 76; /* #e3b34c */
+  --color-zone-4: 216 112 58; /* #d8703a */
+  --color-zone-5: 176 59 74; /* #b03b4a */
+  --color-zone-6: 120 97 191; /* #7861bf */
+  --color-zone-7: 203 107 153; /* #cb6b99 */
+  --color-zone-neutral: 119 128 122; /* #77807a */
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --color-surface: 11 18 16; /* #0b1210 */
-    --color-card: 20 30 26; /* #141e1a */
-    --color-border: 42 57 50; /* #2a3932 */
-    --color-border-strong: 65 85 75; /* #41554b */
-    --color-text-primary: 244 249 246; /* #f4f9f6 */
-    --color-text-body: 220 230 224; /* #dce6e0 */
-    --color-text-muted: 169 186 177; /* #a9bab1 */
-    --color-tint-error: 58 21 19; /* #3a1513 */
-    --color-tint-success: 18 48 31; /* #12301f */
-    --color-brand-on-surface: 79 207 148; /* #4fcf94 */
-    --color-modify-on-surface: 251 191 36; /* #fbbf24 */
-    --color-recovery-on-surface: 96 165 250; /* #60a5fa */
-    --color-hydration-on-surface: 34 211 238; /* #22d3ee */
-    --color-danger-on-surface: 248 113 113; /* #f87171 */
-    --color-success-on-surface: 79 207 148; /* #4fcf94 */
-    --color-macro-calories-on-surface: 251 146 60; /* #fb923c */
-    --color-macro-carbs-on-surface: 251 191 36; /* #fbbf24 */
-    --color-macro-protein-on-surface: 96 165 250; /* #60a5fa */
-    --color-macro-fat-on-surface: 169 139 255; /* #a98bff */
+    --color-surface: 19 23 21; /* #131715 */
+    --color-card: 27 32 30; /* #1b201e */
+    --color-border: 46 54 50; /* #2e3632 */
+    --color-border-strong: 70 80 73; /* #465049 */
+    --color-border-control: 109 120 114; /* #6d7872 */
+    --color-text-primary: 232 236 233; /* #e8ece9 */
+    --color-text-body: 208 214 210; /* #d0d6d2 */
+    --color-text-muted: 169 178 172; /* #a9b2ac */
+    --color-tint-error: 63 43 43; /* #3f2b2b */
+    --color-tint-success: 39 59 50; /* #273b32 */
+    --color-brand: 108 189 150; /* #6cbd96 */
+    --color-brand-action: 32 106 74; /* #206a4a */
+    --color-on-brand: 255 255 255; /* #ffffff */
+    --color-logo-green: 0 220 130; /* #00dc82 */
+    --color-recovery: 122 171 238; /* #7aabee */
+    --color-modify: 232 195 103; /* #e8c367 */
+    --color-danger: 207 85 96; /* #cf5560 */
+    --color-success: 88 168 131; /* #58a883 */
+    --color-hydration: 85 179 194; /* #55b3c2 */
+    --color-macro-calories: 230 138 69; /* #e68a45 */
+    --color-macro-carbs: 232 195 103; /* #e8c367 */
+    --color-macro-protein: 122 171 238; /* #7aabee */
+    --color-macro-fat: 156 138 230; /* #9c8ae6 */
+    --color-brand-on-surface: 108 189 150; /* #6cbd96 */
+    --color-modify-on-surface: 220 177 99; /* #dcb163 */
+    --color-recovery-on-surface: 142 177 229; /* #8eb1e5 */
+    --color-hydration-on-surface: 109 189 184; /* #6dbdb8 */
+    --color-danger-on-surface: 231 154 154; /* #e79a9a */
+    --color-success-on-surface: 108 189 150; /* #6cbd96 */
+    --color-macro-calories-on-surface: 230 154 104; /* #e69a68 */
+    --color-macro-carbs-on-surface: 220 177 99; /* #dcb163 */
+    --color-macro-protein-on-surface: 142 177 229; /* #8eb1e5 */
+    --color-macro-fat-on-surface: 179 163 230; /* #b3a3e6 */
+    --color-chart-green: 88 168 131; /* #58a883 */
+    --color-line-amber: 232 195 103; /* #e8c367 */
+    --color-wellness-sleep: 156 138 230; /* #9c8ae6 */
+    --color-wellness-hrv: 122 171 238; /* #7aabee */
+    --color-wellness-resting-hr: 224 137 173; /* #e089ad */
+    --color-wellness-recovery: 88 168 131; /* #58a883 */
+    --color-zone-1: 88 168 131; /* #58a883 */
+    --color-zone-2: 122 171 238; /* #7aabee */
+    --color-zone-3: 232 195 103; /* #e8c367 */
+    --color-zone-4: 230 138 69; /* #e68a45 */
+    --color-zone-5: 207 85 96; /* #cf5560 */
+    --color-zone-6: 156 138 230; /* #9c8ae6 */
+    --color-zone-7: 224 137 173; /* #e089ad */
+    --color-zone-neutral: 152 162 156; /* #98a29c */
   }
 }
+/* colors:end */

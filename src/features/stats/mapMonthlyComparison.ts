@@ -6,7 +6,6 @@ import {
 } from '@/src/features/activity/mapActivity';
 import { distanceUnitLabel } from '@/src/features/profile/mapProfile';
 import type { DistanceUnits } from '@/src/features/profile/types';
-import { Colors } from '@/src/theme/colors';
 
 import type {
   MonthlyComparisonPayload,
@@ -175,22 +174,23 @@ export function mapMonthlyChartSeries(
   }
 
   const seriesUnit = metricUnitLabel(metric, distanceUnits) || metric.toUpperCase();
-  const series: StreamSeries[] = [
+  const all: StreamSeries[] = [
     {
       key: 'current',
       label: payload.currentMonthName,
       unit: seriesUnit,
-      color: Colors.chartGreen,
+      color: 'chartGreen',
       points: pointsCurrent,
     },
     {
       key: 'last',
       label: payload.lastMonthName,
       unit: seriesUnit,
-      color: Colors.textMuted,
+      color: 'textMuted',
       points: pointsLast,
     },
-  ].filter((s) => s.points.length > 0);
+  ];
+  const series = all.filter((s) => s.points.length > 0);
 
   return { series, durationSec: Math.max(endDay - 1, 1), endDay };
 }

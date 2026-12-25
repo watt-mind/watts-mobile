@@ -210,7 +210,7 @@ export function PlanChooser({
                     </View>
                   ) : null}
                   {isCurrent ? (
-                    <View className="rounded-full bg-brand/20 px-2.5 py-0.5">
+                    <View className="rounded-full bg-brand/15 px-2.5 py-0.5">
                       <Text className="text-[11px] font-bold uppercase tracking-wider text-brand">
                         {t('Current')}
                       </Text>

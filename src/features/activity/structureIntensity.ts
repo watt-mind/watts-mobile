@@ -5,7 +5,7 @@
  * No cadence overlay or strength block columns (companion non-goals).
  */
 
-import { Colors } from '@/src/theme/colors';
+import { ZONE_COUNT } from '@/src/theme/colors';
 
 export type ChartMetric = 'power' | 'hr' | 'pace';
 
@@ -291,9 +291,9 @@ export function resolveChartStepIntensity(
 /** Map relative intensity → 0-based zone using default Coggan-style ends. */
 export function zoneIndexFromIntensity(intensity: number): number {
   for (let i = 0; i < DEFAULT_ZONE_ENDS.length; i++) {
-    if (intensity <= DEFAULT_ZONE_ENDS[i]!) return Math.min(i, Colors.zones.length - 1);
+    if (intensity <= DEFAULT_ZONE_ENDS[i]!) return Math.min(i, ZONE_COUNT - 1);
   }
-  return Colors.zones.length - 1;
+  return ZONE_COUNT - 1;
 }
 
 function stepDurationSec(step: Record<string, unknown>): number | null {
@@ -476,7 +476,7 @@ export function buildStructureChartBlocks(
           : (step.power as { units?: string; value?: number } | undefined);
       if (target && unitsLookLikeZone(target.units) && typeof target.value === 'number') {
         const z = Math.round(target.value) - 1;
-        if (z >= 0 && z < Colors.zones.length) {
+        if (z >= 0 && z < ZONE_COUNT) {
           blocks.push({
             key: `step-${i}`,
             durationSec,

@@ -4,7 +4,8 @@ import { View } from 'react-native';
 import Svg, { Polygon, Rect } from 'react-native-svg';
 
 import { heightFractionFromIntensity, type StructureChartBlock } from '../structureIntensity';
-import { Colors, zoneColor } from '@/src/theme/colors';
+import { zoneColor } from '@/src/theme/colors';
+import { useThemeColors } from '@/src/theme/useThemeColors';
 import { t } from '@/src/i18n';
 
 const PROFILE_HEIGHT = 56;
@@ -24,6 +25,7 @@ type Props = {
  * Returns null when fewer than two steps have positive durations.
  */
 export function StructureProfile({ blocks, height, compact = false }: Props) {
+  const theme = useThemeColors();
   const [width, setWidth] = useState(0);
   const chartHeight = height ?? (compact ? LIST_HEIGHT : PROFILE_HEIGHT);
   const timed = blocks.filter((b) => b.durationSec > 0);
@@ -55,7 +57,7 @@ export function StructureProfile({ blocks, height, compact = false }: Props) {
 
   for (const block of timed) {
     const blockWidth = MIN_BLOCK_WIDTH + (block.durationSec / totalDuration) * flex;
-    const color = block.zoneIndex != null ? zoneColor(block.zoneIndex) : Colors.zoneNeutral;
+    const color = zoneColor(theme, block.zoneIndex);
 
     if (block.ramp && block.intensity != null) {
       const startH = Math.max(

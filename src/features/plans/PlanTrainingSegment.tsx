@@ -983,7 +983,7 @@ export function PlanTrainingSegment({
           {t('Optional instructions for this week’s workouts.')}
         </Text>
         <TextInput
-          className="mb-4 min-h-[80px] rounded-xl border border-border-strong bg-card px-3 py-2 text-text-primary"
+          className="mb-4 min-h-[80px] rounded-xl border border-border-control bg-card px-3 py-2 text-text-primary"
           multiline
           value={aiInstructions}
           onChangeText={setAiInstructions}
@@ -1120,7 +1120,7 @@ function Field({
     <View className="mb-3">
       <Text className="mb-1 text-sm font-medium text-text-muted">{label}</Text>
       <TextInput
-        className="rounded-xl border border-border-strong bg-card px-3 py-2.5 text-text-primary"
+        className="rounded-xl border border-border-control bg-card px-3 py-2.5 text-text-primary"
         accessibilityLabel={label}
         value={value}
         onChangeText={onChangeText}

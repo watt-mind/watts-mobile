@@ -78,7 +78,7 @@ function Field({
         accessibilityLabel={label}
         className={`rounded-xl border bg-card px-3 py-2.5 text-text-primary ${
           multiline ? 'min-h-[72px]' : ''
-        } ${error ? 'border-danger' : 'border-border-strong'}`}
+        } ${error ? 'border-danger' : 'border-border-control'}`}
         value={value}
         onChangeText={onChangeText}
         placeholder={placeholder}

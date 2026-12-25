@@ -806,7 +806,7 @@ export function CoachChat({
         <TextInput
           accessibilityLabel={chat.isReadOnly ? t('Read-only chat') : t('Message Coach Watts')}
           testID="coach-composer"
-          className="max-h-28 min-h-11 flex-1 rounded-2xl border border-border-strong bg-card px-4 py-2.5 text-base leading-5 text-text-primary"
+          className="max-h-28 min-h-11 flex-1 rounded-2xl border border-border-control bg-card px-4 py-2.5 text-base leading-5 text-text-primary"
           placeholder={chat.isReadOnly ? t('Read-only chat') : t('Message Coach Watts')}
           placeholderTextColor={theme.textMuted}
           value={chat.input}
@@ -855,7 +855,7 @@ export function CoachChat({
               size={18}
               tint={
                 dictation.isRecording
-                  ? // `bg-danger` is the same in both themes, so the icon on it stays white.
+                  ? // White reads well on `bg-danger` in both themes.
                     theme.onBrand
                   : composerEmpty
                     ? theme.onBrand
@@ -881,8 +881,7 @@ export function CoachChat({
           {chat.sending ? (
             // `canSend` requires `!composerBusy`, and `chat.sending` sets that —
             // so while this spinner is up the button is `bg-border-strong`, never
-            // `bg-brand`. It is on a surface, not a fill: ink was 1.95:1 on dark
-            // `borderStrong` #3f3f46; `brandOnSurface` is 6.2:1 dark / 3.2:1 light.
+            // `bg-brand`. It is on a surface, not a fill.
             <Spinner />
           ) : (
             <ChatGlyph icon="arrow-up" size={18} tint={canSend ? theme.onBrand : theme.textMuted} />

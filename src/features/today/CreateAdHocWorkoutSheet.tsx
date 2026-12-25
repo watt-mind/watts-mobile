@@ -182,7 +182,7 @@ export function CreateAdHocWorkoutSheet({
             </Text>
             <Text className="mt-1 text-sm text-text-muted">{t('Target time in minutes')}</Text>
             <TextInput
-              className="mt-2 rounded-xl border border-border-strong bg-card px-3 py-3 text-base text-text-primary"
+              className="mt-2 rounded-xl border border-border-control bg-card px-3 py-3 text-base text-text-primary"
               keyboardType="number-pad"
               value={durationText}
               onChangeText={setDurationText}
@@ -218,7 +218,7 @@ export function CreateAdHocWorkoutSheet({
               {t('Any specific intervals or goals?')}
             </Text>
             <TextInput
-              className="mt-2 min-h-[100px] rounded-xl border border-border-strong bg-card px-3 py-3 text-base text-text-primary"
+              className="mt-2 min-h-[100px] rounded-xl border border-border-control bg-card px-3 py-3 text-base text-text-primary"
               multiline
               textAlignVertical="top"
               value={form.notes}

@@ -67,7 +67,7 @@ export function WeightInput({
       ) : (
         <TextInput
           accessibilityLabel={t('Weight ({unit})', { unit: unitLabel })}
-          className="mt-3 rounded-xl border border-border-strong bg-surface px-4 py-3 text-base font-semibold text-text-primary"
+          className="mt-3 rounded-xl border border-border-control bg-surface px-4 py-3 text-base font-semibold text-text-primary"
           placeholderTextColor={theme.textMuted}
           placeholder={`e.g. 75 ${unitLabel}`}
           value={value}

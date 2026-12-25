@@ -1,3 +1,5 @@
+import type { SeriesColor } from '@/src/theme/colors';
+
 export type StreamZoneDef = {
   name: string;
   min: number;
@@ -54,7 +56,7 @@ export type StreamSeries = {
   unit: string;
   /** Series with different display units can opt into one meaningful shared scale. */
   scaleGroup?: string;
-  color: string;
+  color: SeriesColor;
   points: ChartPoint[];
 };
 

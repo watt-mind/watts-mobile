@@ -6,7 +6,8 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { friendlyError } from '@/src/api/errors';
 import { useAuth } from '@/src/auth/AuthContext';
 import { Skeleton } from '@/src/components/Skeleton';
-import { Colors } from '@/src/theme/colors';
+import type { ThemeColors } from '@/src/theme/colors';
+import { useThemeColors } from '@/src/theme/useThemeColors';
 
 import { wellnessDayWebPath } from './mapWellnessOverview';
 import type { WellnessBarSeries, WellnessOverviewMetric } from './types';
@@ -59,18 +60,19 @@ function MetricTile({ metric }: { metric: WellnessOverviewMetric }) {
 }
 
 /** One accent per metric so the stacked graphs scan apart (CW-301). */
-const SERIES_COLORS: Record<string, string> = {
-  sleep: Colors.wellnessSleep,
-  hrv: Colors.wellnessHrv,
-  restingHr: Colors.wellnessRestingHr,
-  recoveryScore: Colors.wellnessRecovery,
-};
+const seriesColors = (theme: ThemeColors): Record<string, string> => ({
+  sleep: theme.wellnessSleep,
+  hrv: theme.wellnessHrv,
+  restingHr: theme.wellnessRestingHr,
+  recoveryScore: theme.wellnessRecovery,
+});
 
 function TrendBars({ series }: { series: WellnessBarSeries }) {
+  const theme = useThemeColors();
   const values = series.points.map((p) => p.value).filter((v): v is number => v != null);
   const max = values.length ? Math.max(...values) : 0;
   if (max <= 0) return null;
-  const color = SERIES_COLORS[series.key] ?? Colors.wellnessRecovery;
+  const color = seriesColors(theme)[series.key] ?? theme.wellnessRecovery;
 
   return (
     <View className="mt-4">

@@ -222,7 +222,7 @@ export default function PlanBlocksScreen() {
               </Text>
               <TextInput
                 accessibilityLabel={t('Name')}
-                className="mb-2 rounded-xl border border-border-strong bg-card px-3 py-2.5 text-text-primary"
+                className="mb-2 rounded-xl border border-border-control bg-card px-3 py-2.5 text-text-primary"
                 placeholder={t('Name')}
                 placeholderTextColor={theme.textMuted}
                 value={name}
@@ -255,7 +255,7 @@ export default function PlanBlocksScreen() {
               </View>
               <TextInput
                 accessibilityLabel={t('Duration weeks')}
-                className="mb-3 rounded-xl border border-border-strong bg-card px-3 py-2.5 text-text-primary"
+                className="mb-3 rounded-xl border border-border-control bg-card px-3 py-2.5 text-text-primary"
                 placeholder={t('Duration weeks')}
                 placeholderTextColor={theme.textMuted}
                 keyboardType="number-pad"
@@ -302,7 +302,7 @@ export default function PlanBlocksScreen() {
         </Text>
         <TextInput
           accessibilityLabel={t('Name')}
-          className="mb-4 rounded-xl border border-border-strong bg-card px-3 py-2.5 text-text-primary"
+          className="mb-4 rounded-xl border border-border-control bg-card px-3 py-2.5 text-text-primary"
           value={renameValue}
           onChangeText={setRenameValue}
           placeholder={t('Name')}

@@ -3,7 +3,7 @@ import { ActivityIndicator, Text } from 'react-native';
 import { AnimatedPressable } from '@/src/components/AnimatedPressable';
 import { hapticLight } from '@/src/lib/haptics';
 import { Spinner } from '@/src/components/Spinner';
-import { Colors } from '@/src/theme/colors';
+import { Themes } from '@/src/theme/colors';
 
 type ButtonVariant = 'primary' | 'secondary' | 'danger';
 
@@ -62,7 +62,7 @@ disappeared" when work stalls, which is how an onboarding step became
 an unlabelled pill with no way forward. */}
       {loading && variant === 'primary' ? (
         // White on the brand fill, which is the same in both themes.
-        <ActivityIndicator accessible={false} size="small" color={Colors.onBrand} />
+        <ActivityIndicator accessible={false} size="small" color={Themes.light.onBrand} />
       ) : null}
       {loading && variant !== 'primary' ? (
         <Spinner tone={variant === 'danger' ? 'danger' : 'brand'} />

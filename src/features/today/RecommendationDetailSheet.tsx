@@ -18,7 +18,7 @@ import { PAGE_SHEET_EDGES } from '@/src/lib/pageSheetEdges';
 import { t } from '@/src/i18n';
 
 const BADGE_CLASSES: Record<HeroTone, string> = {
-  train: 'bg-brand/20 border-brand/40',
+  train: 'bg-brand/15 border-brand/40',
   rest: 'bg-recovery/20 border-recovery/40',
   modify: 'bg-modify/20 border-modify/40',
 };

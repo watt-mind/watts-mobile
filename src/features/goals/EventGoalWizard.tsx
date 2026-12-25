@@ -345,7 +345,7 @@ export function EventGoalWizard({ testID = 'event-goal-wizard', onCreated, onCre
             <TextInput
               accessibilityLabel={t('Goal title')}
               testID="goal-wizard-title"
-              className="rounded-xl border border-border-strong bg-card px-4 py-3 text-base text-text-primary"
+              className="rounded-xl border border-border-control bg-card px-4 py-3 text-base text-text-primary"
               placeholder={t('e.g. Sub-4 Hour Marathon or Lose 5kg')}
               placeholderTextColor={theme.textMuted}
               value={form.title}
@@ -419,7 +419,7 @@ export function EventGoalWizard({ testID = 'event-goal-wizard', onCreated, onCre
                 <TextInput
                   accessibilityLabel={t('Start weight (kg)')}
                   testID="goal-wizard-start-value"
-                  className="rounded-xl border border-border-strong bg-card px-4 py-3 text-base text-text-primary"
+                  className="rounded-xl border border-border-control bg-card px-4 py-3 text-base text-text-primary"
                   keyboardType="decimal-pad"
                   value={form.startValue}
                   onChangeText={(startValue) => patchForm({ startValue })}
@@ -434,7 +434,7 @@ export function EventGoalWizard({ testID = 'event-goal-wizard', onCreated, onCre
                 <TextInput
                   accessibilityLabel={t('Target weight (kg)')}
                   testID="goal-wizard-target-value"
-                  className="rounded-xl border border-border-strong bg-card px-4 py-3 text-base text-text-primary"
+                  className="rounded-xl border border-border-control bg-card px-4 py-3 text-base text-text-primary"
                   keyboardType="decimal-pad"
                   value={form.targetValue}
                   onChangeText={(targetValue) => patchForm({ targetValue })}
@@ -470,7 +470,7 @@ export function EventGoalWizard({ testID = 'event-goal-wizard', onCreated, onCre
                   <TextInput
                     accessibilityLabel={t('Start')}
                     testID="goal-wizard-start-value"
-                    className="rounded-xl border border-border-strong bg-card px-4 py-3 text-base text-text-primary"
+                    className="rounded-xl border border-border-control bg-card px-4 py-3 text-base text-text-primary"
                     keyboardType="decimal-pad"
                     value={form.startValue}
                     onChangeText={(startValue) => patchForm({ startValue })}
@@ -482,7 +482,7 @@ export function EventGoalWizard({ testID = 'event-goal-wizard', onCreated, onCre
                   <TextInput
                     accessibilityLabel={t('Target')}
                     testID="goal-wizard-target-value"
-                    className="rounded-xl border border-border-strong bg-card px-4 py-3 text-base text-text-primary"
+                    className="rounded-xl border border-border-control bg-card px-4 py-3 text-base text-text-primary"
                     keyboardType="decimal-pad"
                     value={form.targetValue}
                     onChangeText={(targetValue) => patchForm({ targetValue })}
@@ -521,7 +521,7 @@ export function EventGoalWizard({ testID = 'event-goal-wizard', onCreated, onCre
                 <TextInput
                   accessibilityLabel={t('Target per week')}
                   testID="goal-wizard-target-value"
-                  className="rounded-xl border border-border-strong bg-card px-4 py-3 text-base text-text-primary"
+                  className="rounded-xl border border-border-control bg-card px-4 py-3 text-base text-text-primary"
                   keyboardType="decimal-pad"
                   value={form.targetValue}
                   onChangeText={(targetValue) => patchForm({ targetValue })}
@@ -542,7 +542,7 @@ export function EventGoalWizard({ testID = 'event-goal-wizard', onCreated, onCre
             <TextInput
               accessibilityLabel={t('Notes & motivation (optional)')}
               testID="goal-wizard-notes"
-              className="min-h-[88px] rounded-xl border border-border-strong bg-card px-4 py-3 text-base text-text-primary"
+              className="min-h-[88px] rounded-xl border border-border-control bg-card px-4 py-3 text-base text-text-primary"
               multiline
               textAlignVertical="top"
               placeholder={t('Add why this goal matters…')}

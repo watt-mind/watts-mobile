@@ -1,185 +1,122 @@
-/**
- * The same palette as the web app (coach `app/assets/css/main.css` and
- * `app/utils/chart-colors.ts`). Values here are the ones that don't change with the theme.
- */
-const accents = {
-  /** Fill of a button or a selected control, always under `onBrand` text. */
-  brandAction: '#006b39',
-  onBrand: '#ffffff',
-  /** Rest and recovery */
-  recovery: '#1f6feb',
-  modify: '#f2a20c',
-  danger: '#e0362c',
-  success: '#0a9150',
-  /** The first series of a chart */
-  chartGreen: '#0a9150',
-  /** Nutrition — keep in sync with `macro.*` / `hydration` in `tailwind.config.js` */
-  macroCalories: '#f0641e',
-  macroCarbs: '#f2a20c',
-  macroProtein: '#1f6feb',
-  macroFat: '#7c4ddb',
-  hydration: '#0c9db0',
-  /** One hue per wellness metric, so stacked graphs scan apart (CW-301) */
-  wellnessSleep: '#7c4ddb',
-  wellnessHrv: '#1f6feb',
-  wellnessRestingHr: '#d63a8a',
-  wellnessRecovery: '#0a9150',
-  /** Z1 to Z7, as on the web */
-  zones: [
-    '#0a9150', // Z1 green
-    '#1f6feb', // Z2 blue
-    '#f2a20c', // Z3 amber
-    '#f0641e', // Z4 orange
-    '#e0362c', // Z5 red
-    '#7c4ddb', // Z6 purple
-    '#d63a8a', // Z7 pink
-  ] as const,
-  /** Structure-profile blocks with unknown intensity */
-  zoneNeutral: '#8b938e',
-  /** Season blocks on the Plan tab; prefer `blockTypeColor()` */
-  planBlocks: {
-    PREP: '#8b938e',
-    BASE: '#1f6feb',
-    BUILD: '#f2a20c',
-    PEAK: '#e0362c',
-    RACE: '#7c4ddb',
-    TRANSITION: '#0a9150',
-  } as const,
-  /** Tiles of `SportIcon`. White on each of these reaches 3:1, the minimum for icons. */
-  sports: {
-    ride: '#0a9150',
-    run: '#e2570f',
-    water: '#1f6feb',
-    strength: '#7c4ddb',
-    outdoor: '#0f8a8a',
-    mind: '#c93a7a',
-    neutral: '#71717a',
-  } as const,
-} as const;
-
-type SemanticNeutrals = {
-  /** Marks and tints: dots, underlines, selected outlines. As text use `brandOnSurface`. */
-  brand: string;
-  /** Only for "Watts" in the `Wordmark`. */
-  logoGreen: string;
-  /**
-   * Accents as a FOREGROUND (text / icon tint) on the theme's own surface.
-   *
-   * The fills are the same in both themes. As text they need a darker shade on light surfaces and
-   * a lighter one on dark surfaces to reach 4.5:1, see brandContrast.test.ts.
-   * Mirror `--color-*-on-surface` in global.css / `textColor.*` in tailwind.
-   */
-  brandOnSurface: string;
-  modifyOnSurface: string;
-  recoveryOnSurface: string;
-  hydrationOnSurface: string;
-  dangerOnSurface: string;
-  successOnSurface: string;
-  macroCaloriesOnSurface: string;
-  macroCarbsOnSurface: string;
-  macroProteinOnSurface: string;
-  macroFatOnSurface: string;
-  surface: string;
-  card: string;
-  border: string;
-  borderStrong: string;
-  textPrimary: string;
-  textBody: string;
-  textMuted: string;
-  tintError: string;
-  tintSuccess: string;
-  /** @deprecated Prefer `surface` — kept for call sites during migration */
-  background: string;
-  /** @deprecated Prefer `textPrimary` */
-  text: string;
-  /** Splash / adaptive-icon light fallback */
-  backgroundLight: string;
-};
-
-const darkNeutrals: SemanticNeutrals = {
-  brand: '#4fcf94',
-  logoGreen: '#00dc82',
-  brandOnSurface: '#4fcf94',
-  modifyOnSurface: '#fbbf24',
-  recoveryOnSurface: '#60a5fa',
-  hydrationOnSurface: '#22d3ee',
-  dangerOnSurface: '#f87171',
-  successOnSurface: '#4fcf94',
-  macroCaloriesOnSurface: '#fb923c',
-  macroCarbsOnSurface: '#fbbf24',
-  macroProteinOnSurface: '#60a5fa',
-  macroFatOnSurface: '#a98bff',
-  surface: '#0b1210',
-  card: '#141e1a',
-  border: '#2a3932',
-  borderStrong: '#41554b',
-  textPrimary: '#f4f9f6',
-  textBody: '#dce6e0',
-  textMuted: '#a9bab1',
-  tintError: '#3a1513',
-  tintSuccess: '#12301f',
-  background: '#0b1210',
-  text: '#f4f9f6',
-  backgroundLight: '#ffffff',
-};
-
-const lightNeutrals: SemanticNeutrals = {
-  brand: '#006b39',
-  logoGreen: '#00743e',
-  brandOnSurface: '#006b39',
-  modifyOnSurface: '#9e3f00',
-  recoveryOnSurface: '#1d4ed8',
-  hydrationOnSurface: '#0e6e80',
-  dangerOnSurface: '#b91c1c',
-  successOnSurface: '#006b39',
-  macroCaloriesOnSurface: '#b03a08',
-  macroCarbsOnSurface: '#855000',
-  macroProteinOnSurface: '#1d4ed8',
-  macroFatOnSurface: '#6032c4',
-  surface: '#e7efea',
-  card: '#ffffff',
-  border: '#cdd5cf',
-  borderStrong: '#aab5ad',
-  textPrimary: '#09090b',
-  textBody: '#27272a',
-  textMuted: '#52525b',
-  tintError: '#fdeceb',
-  tintSuccess: '#e0f3e8',
-  background: '#e7efea',
-  text: '#09090b',
-  backgroundLight: '#ffffff',
-};
-
-export const Themes = {
-  dark: { ...accents, ...darkNeutrals },
-  light: { ...accents, ...lightNeutrals },
-} as const;
-
-export type ThemeColors = (typeof Themes)['dark'];
+import tokens from './tokens.json';
 
 /**
- * Dark theme map (legacy export). Prefer `useThemeColors()` / `Themes` for
- * theme-aware surfaces. Fills are identical on both maps,
- * but `brand` and the `*OnSurface` colours are not: read off this export they are pinned
- * to the dark value and fail contrast in light mode.
+ * Every colour of the app. The values come from `tokens.json`, a copy of
+ * `shared/colors/tokens.json` in the web app (coach), so change them there first.
+ * `pnpm colors` writes the variables in `global.css` from this file. docs/DESIGN.md explains the names.
  */
-export const Colors: ThemeColors = Themes.dark;
+type Scheme = 'light' | 'dark';
 
-/** Resolve the active palette for non-React call sites (widget sync, etc.). */
+/** `top` painted over `base` at the given opacity. */
+function mix(top: string, base: string, opacity: number): string {
+  const part = (hex: string, at: number) => parseInt(hex.slice(at, at + 2), 16);
+  return `#${[1, 3, 5]
+    .map((at) => Math.round(part(top, at) * opacity + part(base, at) * (1 - opacity)))
+    .map((value) => value.toString(16).padStart(2, '0'))
+    .join('')}`;
+}
+
+function palette(scheme: Scheme) {
+  const { surface, border, text, status, data, line, sportGlyph } = tokens[scheme];
+  const tint = scheme === 'dark' ? 0.2 : 0.1;
+
+  return {
+    surface: surface.canvas,
+    card: surface.card,
+    border: border.default,
+    borderStrong: border.accented,
+    /** Outline of a text field (3:1) */
+    borderControl: border.control,
+    textPrimary: text.highlighted,
+    textBody: text.default,
+    textMuted: text.muted,
+    tintError: mix(data.red, surface.card, tint),
+    tintSuccess: mix(data.green, surface.card, tint),
+
+    /** Marks and tints: dots, underlines, selected outlines. As text use `brandOnSurface`. */
+    brand: status.primary,
+    /** Fill of a button or a selected control, always under `onBrand` text. */
+    brandAction: tokens.green['700'],
+    onBrand: '#ffffff',
+    /** Only for "Watts" in the `Wordmark`. */
+    logoGreen: scheme === 'dark' ? tokens.logo : '#00743e',
+
+    /** Fills: dots, bars, areas and tints. Not for text or icons, see below. */
+    recovery: data.blue,
+    modify: data.amber,
+    danger: data.red,
+    success: data.green,
+    hydration: data.cyan,
+    macroCalories: data.orange,
+    macroCarbs: data.amber,
+    macroProtein: data.blue,
+    macroFat: data.purple,
+
+    /** Text, icons and spinners on the page or a card, 4.5:1 or more (brandContrast.test.ts). */
+    brandOnSurface: status.primary,
+    modifyOnSurface: status.warning,
+    recoveryOnSurface: status.info,
+    hydrationOnSurface: sportGlyph.outdoor,
+    dangerOnSurface: status.error,
+    successOnSurface: status.success,
+    macroCaloriesOnSurface: sportGlyph.run,
+    macroCarbsOnSurface: status.warning,
+    macroProteinOnSurface: status.info,
+    macroFatOnSurface: sportGlyph.strength,
+
+    /** The first series of a chart */
+    chartGreen: data.green,
+    /** A thin line in amber: the fill is too pale for one on a white card. */
+    lineAmber: line.amber,
+    /** One hue per wellness metric, so stacked graphs scan apart (CW-301) */
+    wellnessSleep: data.purple,
+    wellnessHrv: data.blue,
+    wellnessRestingHr: data.pink,
+    wellnessRecovery: data.green,
+    /** Z1 to Z7; prefer `zoneColor()` */
+    zones: tokens.zones.map((name) => data[name as keyof typeof data]),
+    /** Structure-profile blocks with unknown intensity */
+    zoneNeutral: data.gray,
+    /** Season blocks on the Plan tab; prefer `blockTypeColor()` */
+    planBlocks: {
+      PREP: data.gray,
+      BASE: data.blue,
+      BUILD: data.amber,
+      PEAK: data.red,
+      RACE: data.purple,
+      TRANSITION: data.green,
+    },
+    /** Tiles of `SportIcon`, always under a white figure (3:1). */
+    sports: tokens.sport,
+  };
+}
+
+export type ThemeColors = ReturnType<typeof palette>;
+
+export const Themes: Record<Scheme, ThemeColors> = {
+  dark: palette('dark'),
+  light: palette('light'),
+};
+
+/** Colours a chart series can have. The chart looks the value up in the current theme. */
+export type SeriesColor = 'chartGreen' | 'lineAmber' | 'recovery' | 'textMuted';
+
+/** The palette for call sites outside React (widget sync and the like). */
 export function themeColors(scheme: string | null | undefined): ThemeColors {
   return scheme === 'light' ? Themes.light : Themes.dark;
 }
 
+export const ZONE_COUNT = tokens.zones.length;
+
 /** 0-based zone index; clamps to the last ramp entry for overflow zones. */
-export function zoneColor(index: number): string {
-  const zones: readonly string[] = Colors.zones;
-  if (!Number.isFinite(index) || index < 0) return zones[0] ?? Colors.zoneNeutral;
-  if (index >= zones.length) return zones[zones.length - 1] ?? Colors.zoneNeutral;
-  return zones[index] ?? Colors.zoneNeutral;
+export function zoneColor(theme: ThemeColors, index: number | null | undefined): string {
+  if (index == null) return theme.zoneNeutral;
+  const at = Number.isFinite(index) ? Math.min(Math.max(index, 0), theme.zones.length - 1) : 0;
+  return theme.zones[at] ?? theme.zoneNeutral;
 }
 
-/** Plan block / phase type → accent hex from `Colors.planBlocks`. */
-export function blockTypeColor(type: string | null | undefined): string {
-  const key = (type ?? '').trim().toUpperCase() as keyof typeof Colors.planBlocks;
-  return Colors.planBlocks[key] ?? Colors.chartGreen;
+/** Plan block / phase type to its colour. */
+export function blockTypeColor(theme: ThemeColors, type: string | null | undefined): string {
+  const key = (type ?? '').trim().toUpperCase() as keyof ThemeColors['planBlocks'];
+  return theme.planBlocks[key] ?? theme.chartGreen;
 }

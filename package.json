@@ -25,6 +25,7 @@
     "test:e2e:validate": "node scripts/validate-maestro-flows.mjs",
     "lint": "expo lint --max-warnings 0 && node scripts/check-theme-tokens.mjs",
     "lint:theme": "node scripts/check-theme-tokens.mjs",
+    "colors": "vitest run --project ios src/theme/__tests__/brandContrast.test.ts -u",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "release": "release-it",

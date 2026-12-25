@@ -146,7 +146,7 @@ export default function CoachIdentityScreen() {
               </Text>
               <TextInput
                 accessibilityLabel={t('Nickname')}
-                className="mt-2 rounded-xl border border-border-strong bg-card px-4 py-3 text-base text-text-primary"
+                className="mt-2 rounded-xl border border-border-control bg-card px-4 py-3 text-base text-text-primary"
                 value={nickname}
                 onChangeText={setNickname}
                 editable={!pending}
@@ -162,7 +162,7 @@ export default function CoachIdentityScreen() {
               </Text>
               <TextInput
                 accessibilityLabel={t('About me')}
-                className="mt-2 min-h-[120px] rounded-xl border border-border-strong bg-card px-4 py-3 text-base text-text-primary"
+                className="mt-2 min-h-[120px] rounded-xl border border-border-control bg-card px-4 py-3 text-base text-text-primary"
                 value={aiContext}
                 onChangeText={setAiContext}
                 editable={!pending}

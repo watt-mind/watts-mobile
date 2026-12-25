@@ -6,7 +6,6 @@ import { AppIcon } from '@/src/components/AppIcon';
 import { Spinner } from '@/src/components/Spinner';
 import { useAthleteProfileQuery } from '@/src/features/profile/useProfile';
 import { hapticLight } from '@/src/lib/haptics';
-import { NutritionAccents } from '@/src/theme/nutritionAccents';
 import { useThemeColors } from '@/src/theme/useThemeColors';
 
 import { NutritionMacroExplainSheet } from './NutritionMacroExplainSheet';
@@ -285,21 +284,21 @@ export function NutritionTargetsCard({
               label="Carbs"
               value={day.carbs}
               goal={day.carbsGoal}
-              color={NutritionAccents.carbs}
+              color={theme.macroCarbs}
               onPress={canExplainMetric(day, 'Carbs') ? () => openExplain('Carbs') : undefined}
             />
             <MacroColumn
               label="Protein"
               value={day.protein}
               goal={day.proteinGoal}
-              color={NutritionAccents.protein}
+              color={theme.macroProtein}
               onPress={canExplainMetric(day, 'Protein') ? () => openExplain('Protein') : undefined}
             />
             <MacroColumn
               label="Fat"
               value={day.fat}
               goal={day.fatGoal}
-              color={NutritionAccents.fat}
+              color={theme.macroFat}
               onPress={canExplainMetric(day, 'Fat') ? () => openExplain('Fat') : undefined}
             />
           </View>
@@ -307,7 +306,7 @@ export function NutritionTargetsCard({
           {/* Hydration Row */}
           {showHydration && (day.waterMl > 0 || day.fluidGoalMl != null) ? (
             <View className="mt-3.5 flex-row items-center gap-2.5">
-              <AppIcon name="drop" size={13} tintColor={NutritionAccents.hydration} />
+              <AppIcon name="drop" size={13} tintColor={theme.hydrationOnSurface} />
               <Text className="text-xs font-bold text-text-primary">
                 {formatFluid(day.waterMl)}
                 <Text className="text-xs font-normal text-text-muted">
@@ -317,7 +316,7 @@ export function NutritionTargetsCard({
               <View className="flex-1">
                 <GoalBar
                   pct={goalProgressPct(day.waterMl, day.fluidGoalMl)}
-                  color={NutritionAccents.hydration}
+                  color={theme.hydration}
                 />
               </View>
             </View>
