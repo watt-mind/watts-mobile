@@ -1,5 +1,9 @@
 import { apiFetch } from '@/src/api/client';
 import { ApiError } from '@/src/api/errors';
+import {
+  assertAuthSessionCurrent,
+  getAuthSessionGeneration,
+} from '@/src/auth/authSessionGeneration';
 
 import { localDateYmd } from '@/src/lib/date';
 import { pickTodayWellness } from './mapLogForm';
@@ -23,6 +27,7 @@ export async function fetchTodayWellness(
 }
 
 export async function saveWellnessCheckin(payload: WellnessUploadPayload): Promise<void> {
+  const generation = getAuthSessionGeneration();
   const { date, ...fields } = payload;
   const entries = Object.entries(fields);
   const filled = entries.filter(([, value]) => value != null);
@@ -35,6 +40,7 @@ export async function saveWellnessCheckin(payload: WellnessUploadPayload): Promi
     // The upload only takes values. Clearing one is an edit of the saved day.
     const body = Object.fromEntries(cleared);
     if ('sleepHours' in body) body.sleepSecs = null;
+    assertAuthSessionCurrent(generation);
     await sendWellness(`/api/wellness/${date}`, 'PATCH', body);
   }
 }

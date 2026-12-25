@@ -73,6 +73,8 @@ function isSyncingAttemptLive(ledgerItem: SyncLedgerItem | undefined, now: numbe
  * the server, and otherwise to `needs_sync` — which `isUnsyncedRecentStatus`
  * already covers, making the row retryable again by hand and by
  * `syncUnsyncedWorkouts`. The unsynced set itself is deliberately unchanged.
+ *
+ * While a refresh is unconfirmed, the workout on the server is the older version of it.
  */
 export function resolveRecentWorkoutStatus(
   session: PlatformWorkoutSession,
@@ -84,8 +86,10 @@ export function resolveRecentWorkoutStatus(
 
   if (ledgerItem?.status === 'synced') return 'synced';
 
-  const matched = matchRemoteWorkout(session, remotes);
-  if (matched || ledgerItem?.remoteWorkoutId) return 'synced';
+  if (!ledgerItem?.refreshPending) {
+    const matched = matchRemoteWorkout(session, remotes);
+    if (matched || ledgerItem?.remoteWorkoutId) return 'synced';
+  }
 
   if (ledgerItem?.status === 'failed') return 'failed';
   if (ledgerItem?.status === 'pending') return 'pending';

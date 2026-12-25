@@ -1698,6 +1698,7 @@
   "Sensitivity Factor": "敏感系数",
   "September": "九月",
   "Server": "服务器",
+  "Server accepted the workout but did not process it ({attemptCount} attempts). Tap Retry to try again.": "服务器已接收该训练，但未完成处理（已尝试 {attemptCount} 次）。点按“重试”再试一次。",
   "Server accepted the workout but never returned an id ({attemptCount} attempts). Tap Retry to try again.": "服务器已接收该训练，但始终未返回 ID（已尝试 {attemptCount} 次）。点按“重试”再试一次。",
   "Server error ({status}) — try again shortly": "服务器错误 ({status})，请稍后重试",
   "Sesame": "芝麻",

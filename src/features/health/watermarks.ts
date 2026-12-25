@@ -71,12 +71,20 @@ export async function setWatermark(
   await persist();
 }
 
+const rewinds: Partial<Record<keyof WatermarkStore, number>> = {};
+
+/** Changes when older data arrives. A read that began before then may have missed it. */
+export function getRewindCount(kind: SyncLedgerKind, source: HealthPlatform): number {
+  return rewinds[key(source, kind)] ?? 0;
+}
+
 /** Make the next pass read from `to` on, when data arrived for days that were read before. */
 export async function rewindWatermark(
   kind: SyncLedgerKind,
   to: Date,
   source: HealthPlatform = currentPlatform() ?? 'healthkit',
 ): Promise<void> {
+  rewinds[key(source, kind)] = getRewindCount(kind, source) + 1;
   const mark = await getWatermark(kind, source);
   if (!mark) return;
   const covered = new Date(mark.lastReadThrough).getTime() - WATERMARK_OVERLAP_MS;

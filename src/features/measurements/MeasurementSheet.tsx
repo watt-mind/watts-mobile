@@ -1,6 +1,6 @@
 /* Hallmark · genre: modern-minimal · design-system: docs/DESIGN.md · designed-as-app */
 import { useAnnounce } from '@/src/hooks/useAnnounce';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Modal, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 
 import { friendlyError } from '@/src/api/errors';
@@ -66,6 +66,12 @@ export function MeasurementSheet({ visible, onClose }: MeasurementSheetProps) {
     }
   }
 
+  /** Tells a save that ends late whether its form is still the open one. */
+  const formId = useRef(0);
+  useEffect(() => {
+    formId.current += 1;
+  }, [visible]);
+
   const draftUnits = useDraftUnits(form.value, unitOpts);
   const selectedOption = findMetricOption(form.metricKey);
   const canonicalUnit: CanonicalUnit =
@@ -95,12 +101,15 @@ export function MeasurementSheet({ visible, onClose }: MeasurementSheetProps) {
       return;
     }
     setError(null);
+    const savedForm = formId.current;
     try {
       await createMutation.mutateAsync(payload);
+      if (formId.current !== savedForm) return;
       hapticSuccess();
       setForm(emptyMeasurementForm(form.metricKey));
       onClose();
     } catch (err) {
+      if (formId.current !== savedForm) return;
       hapticError();
       setError(friendlyError(err, t('Save failed')));
     }

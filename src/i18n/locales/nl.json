@@ -1706,6 +1706,7 @@
   "Sensitivity Factor": "Gevoeligheidsfactor",
   "September": "september",
   "Server": "Server",
+  "Server accepted the workout but did not process it ({attemptCount} attempts). Tap Retry to try again.": "De server accepteerde de training maar heeft die niet verwerkt (pogingen: {attemptCount}). Tik op Opnieuw om het nog eens te proberen.",
   "Server accepted the workout but never returned an id ({attemptCount} attempts). Tap Retry to try again.": "De server accepteerde de training maar gaf geen ID terug (pogingen: {attemptCount}). Tik op Opnieuw om het nog eens te proberen.",
   "Server error ({status}) — try again shortly": "Serverfout ({status}): probeer het zo opnieuw",
   "Sesame": "Sesam",

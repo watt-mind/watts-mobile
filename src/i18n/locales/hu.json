@@ -1706,6 +1706,7 @@
   "Sensitivity Factor": "Érzékenységi tényező",
   "September": "szeptember",
   "Server": "Szerver",
+  "Server accepted the workout but did not process it ({attemptCount} attempts). Tap Retry to try again.": "A szerver elfogadta az edzést, de nem dolgozta fel (próbálkozások száma: {attemptCount}). Koppints az Újra gombra.",
   "Server accepted the workout but never returned an id ({attemptCount} attempts). Tap Retry to try again.": "A szerver elfogadta az edzést, de nem adott vissza azonosítót (próbálkozások száma: {attemptCount}). Koppints az Újra gombra.",
   "Server error ({status}) — try again shortly": "Szerverhiba ({status}) – próbáld újra kicsit később",
   "Sesame": "Szezámmag",

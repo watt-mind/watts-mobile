@@ -45,7 +45,7 @@ const OFFLINE_SAVE_CLOSE_MS = 1600;
 const FIELD_LABELS = { sleepHours: 'sleep', weight: 'weight' } as const;
 
 /** What an open form is about. It stays the same while the clock and the profile move on. */
-type Draft = { date: string; units: WeightUnits; opened: LogFormValues };
+type Draft = { id: number; date: string; units: WeightUnits; opened: LogFormValues };
 
 interface WellnessCheckinSheetProps {
   visible: boolean;
@@ -68,12 +68,13 @@ export function WellnessCheckinSheet({
   const { scrollRef, contentRef } = useScrollToFocusedField(keyboardInset);
   const saveMutation = useSaveWellnessCheckin();
   const wasVisibleRef = useRef(false);
-  /** The open form, for a Health read that ends after the profile arrived or the sheet closed. */
+  /** The open form, for work that ends after the profile arrived or the sheet closed. */
   const openFormRef = useRef({ id: 0, units: weightUnits });
   const offlineCloseTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const [values, setValues] = useState<LogFormValues>(initialValues ?? emptyLogForm());
   const [draft, setDraft] = useState<Draft>(() => ({
+    id: 0,
     date: localDateYmd(),
     units: weightUnits,
     opened: initialValues ?? emptyLogForm(),
@@ -105,7 +106,7 @@ export function WellnessCheckinSheet({
     if (visible && !wasVisibleRef.current) {
       const opened = initialValues ?? emptyLogForm();
       setValues(opened);
-      setDraft({ date: localDateYmd(), units: weightUnits, opened });
+      setDraft({ id: openFormRef.current.id, date: localDateYmd(), units: weightUnits, opened });
       setError(null);
       setSaveNotice(null);
       setHealthBusy(false);
@@ -134,15 +135,19 @@ export function WellnessCheckinSheet({
     setValues((prev) => ({ ...prev, [key]: text }));
   };
 
+  const whileThisFormIsOpen = () => {
+    const formId = openFormRef.current.id;
+    return () => openFormRef.current.id === formId;
+  };
+
   const onPrefillFromHealth = async () => {
     hapticLight();
     setHealthBusy(true);
     setHealthHint(null);
     setError(null);
-    const formId = openFormRef.current.id;
-    const isSameForm = () => openFormRef.current.id === formId;
+    const isSameForm = whileThisFormIsOpen();
     try {
-      const prefill = await fetchHealthPrefill();
+      const prefill = await fetchHealthPrefill(draft.date);
       if (!isSameForm()) return;
       if (!prefill) {
         setHealthHint(t('No sleep or weight found in Health.'));
@@ -197,23 +202,26 @@ export function WellnessCheckinSheet({
     }
     setError(null);
     setSaveNotice(null);
+    const isSameForm = whileThisFormIsOpen();
     try {
       const result = await saveMutation.mutateAsync({
         ...toWellnessPayload(edited, draft.date, draft.units),
         ...cleared,
       });
+      if (!isSameForm()) return;
       hapticSuccess();
       if (result.queuedOffline) {
         setSaveNotice(t('Saved offline — will sync when you’re back online.'));
         if (offlineCloseTimer.current) clearTimeout(offlineCloseTimer.current);
         offlineCloseTimer.current = setTimeout(() => {
           offlineCloseTimer.current = null;
-          onClose();
+          if (isSameForm()) onClose();
         }, OFFLINE_SAVE_CLOSE_MS);
         return;
       }
       onClose();
     } catch (err) {
+      if (!isSameForm()) return;
       hapticError();
       setError(friendlyError(err, t('Save failed')));
     }
@@ -307,13 +315,16 @@ export function WellnessCheckinSheet({
                 onChange={updateSubjective('soreness')}
               />
 
+              {/* Remounted per form: both decide from the first value whether they show a field. */}
               <SleepDurationInput
+                key={`sleep-${draft.id}`}
                 value={values.sleepHours}
                 isAutoSynced={sleepAutoSynced}
                 onChangeText={updateField('sleepHours')}
               />
 
               <WeightInput
+                key={`weight-${draft.id}`}
                 value={values.weight}
                 unitLabel={weightUnitLabel}
                 isAutoSynced={weightAutoSynced}

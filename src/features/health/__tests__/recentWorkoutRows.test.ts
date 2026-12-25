@@ -55,6 +55,23 @@ describe('recentWorkoutRows', () => {
       expect(resolveRecentWorkoutStatus(sampleSession, ledger, [], NOW)).toBe('syncing');
     });
 
+    it.each(['pending', 'failed'] as const)(
+      'shows an unconfirmed refresh as %s although the server has the workout',
+      (status) => {
+        const ledger: SyncLedgerItem = {
+          id: 'workout:sess-123',
+          kind: 'workout',
+          platform: 'healthkit',
+          title: 'Cycling',
+          status,
+          refreshPending: true,
+          remoteWorkoutId: sampleRemote.id,
+          attemptCount: 1,
+        };
+        expect(resolveRecentWorkoutStatus(sampleSession, ledger, [sampleRemote], NOW)).toBe(status);
+      },
+    );
+
     it('honours a fresh syncing attempt even when the workout is already on the server', () => {
       const ledger: SyncLedgerItem = {
         id: 'w:healthkit:sess-123',
