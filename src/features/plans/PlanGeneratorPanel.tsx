@@ -300,7 +300,9 @@ export function PlanGeneratorPanel({
   const [customInstructions, setCustomInstructions] = useState('');
   const [strategyRationale, setStrategyRationale] = useState<string | null>(null);
   const [startYmd, setStartYmd] = useState(() => localDateYmd());
-  const [preferDurationEnd, setPreferDurationEnd] = useState(false);
+  /** Null until the athlete chooses; then a resumed draft keeps its own end. */
+  const [preferDurationEnd, setPreferDurationEnd] = useState<boolean | null>(null);
+  const [resumedEndYmd, setResumedEndYmd] = useState<string | null>(null);
   const [durationWeeks, setDurationWeeks] = useState(12);
   const [phase, setPhase] = useState<'form' | 'working' | 'preview'>('form');
   const [formStep, setFormStep] = useState<FormStep>('goal');
@@ -361,8 +363,9 @@ export function PlanGeneratorPanel({
     [goals, selectedGoalId],
   );
 
-  const endMode: PlanEndMode = selectedGoal?.planEndDateKey
-    ? preferDurationEnd
+  const goalEndYmd = selectedGoal?.planEndDateKey;
+  const endMode: PlanEndMode = goalEndYmd
+    ? (preferDurationEnd ?? (resumedEndYmd != null && resumedEndYmd !== goalEndYmd))
       ? 'duration'
       : 'goal'
     : 'duration';
@@ -615,11 +618,11 @@ export function PlanGeneratorPanel({
     setLastFailure(null);
     // The form may be used to change this plan, so it has to start from the settings of the plan.
     const settings = settingsOfDraft(result.plan);
-    const goalEnd = goals.find((goal) => goal.id === settings.goalId)?.planEndDateKey;
     setSelectedGoalIdOverride(settings.goalId);
     setDayChanges({});
     setStartYmd(startsOn);
-    setPreferDurationEnd(settings.endYmd !== goalEnd);
+    setPreferDurationEnd(null);
+    setResumedEndYmd(settings.endYmd);
     if (settings.durationWeeks) setDurationWeeks(settings.durationWeeks);
     if (settings.volumeHours) setVolumeHours(settings.volumeHours);
     if (settings.sports) setSports(settings.sports);
