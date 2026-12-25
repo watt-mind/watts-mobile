@@ -206,6 +206,34 @@ describe('aiConsent and the account', () => {
     expect(m.getAiConsentState(A)).toBe('missing');
   });
 
+  it.each([1, 2])('stays withdrawn after a restart when %i removals fail', async (failures) => {
+    const m = await freshModule();
+    await m.grantAiConsent(A);
+    await m.rememberIdentity(A);
+    storage.removeItem.mockRejectedValueOnce(new Error('disk'));
+    if (failures === 2) storage.setItem.mockRejectedValueOnce(new Error('disk'));
+    await m.withdrawAiConsent(A);
+
+    const restarted = await freshModule();
+    const last = await restarted.loadLastIdentity('https://coachwatts.com');
+    if (last) await restarted.loadAiConsent(last);
+    expect(restarted.getAiConsentState(last)).not.toBe('granted');
+    expect(await restarted.isCurrentAccountGranted()).toBe(false);
+  });
+
+  it('can be withdrawn again when nothing could be stored', async () => {
+    const m = await freshModule();
+    await m.grantAiConsent(A);
+    storage.setItem.mockRejectedValueOnce(new Error('disk'));
+    storage.removeItem.mockRejectedValueOnce(new Error('disk'));
+    storage.removeItem.mockRejectedValueOnce(new Error('disk'));
+    await expect(m.withdrawAiConsent(A)).rejects.toThrow('disk');
+    expect(m.getAiConsentState(A)).toBe('granted');
+
+    await m.withdrawAiConsent(A);
+    expect(m.getAiConsentState(A)).toBe('missing');
+  });
+
   it('ignores a lookup that is older than an answer given here', async () => {
     const m = await freshModule();
     let answer!: (value: unknown) => void;

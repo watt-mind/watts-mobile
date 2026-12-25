@@ -25,8 +25,12 @@ const PENDING_REMOVALS_KEY = 'watts.push.pendingRemovals';
 /** One token without its origin, written by older builds. */
 const LEGACY_PENDING_KEY = 'watts.push.pendingUnregisterToken';
 
-/** `identity` is the instance and the account, see `activationIdentity`. Null when not known. */
-type PendingRemoval = { identity: string | null; token: string };
+/**
+ * `identity` is the instance and the account, see `activationIdentity`. Older builds didn't
+ * store it: then the account is empty (`<instance>|`), or all of it is null. Success says
+ * nothing about such a removal, so it is kept, and `askedAs` lists who has tried already.
+ */
+type PendingRemoval = { identity: string | null; token: string; askedAs?: string[] };
 
 function sameRemoval(a: PendingRemoval, b: PendingRemoval): boolean {
   return a.identity === b.identity && a.token === b.token;
@@ -34,6 +38,15 @@ function sameRemoval(a: PendingRemoval, b: PendingRemoval): boolean {
 
 function instanceOf(identity: string | null): string | null {
   return identity?.split('|')[0] ?? null;
+}
+
+function mayBelongTo(removal: PendingRemoval, identity: string): boolean {
+  if (removal.askedAs?.includes(identity)) return false;
+  return (
+    removal.identity === null ||
+    removal.identity === identity ||
+    removal.identity === `${instanceOf(identity)}|`
+  );
 }
 
 async function readPendingRemovals(): Promise<PendingRemoval[]> {
@@ -74,6 +87,16 @@ function addPendingRemoval(removal: PendingRemoval): Promise<void> {
   ]);
 }
 
+function rememberAsked(removal: PendingRemoval, identity: string): Promise<void> {
+  return changePendingRemovals((all) =>
+    all.map((entry) =>
+      sameRemoval(entry, removal)
+        ? { ...entry, askedAs: [...(entry.askedAs ?? []), identity] }
+        : entry,
+    ),
+  );
+}
+
 function dropPendingRemoval(removal: PendingRemoval): Promise<void> {
   return changePendingRemovals((all) => all.filter((entry) => !sameRemoval(entry, removal)));
 }
@@ -95,11 +118,11 @@ export type PushRegistrationStatus =
   | { state: 'unavailable'; token: string }
   | { state: 'failed'; error: string };
 
-/** Registers this device for `identity`, the account that is signed in at the moment of the call. */
+/** Registers this device for `identity`, the account of `session`. */
 export async function registerPushForAuthenticatedSession(
   identity: string,
+  session = getAuthSessionGeneration(),
 ): Promise<PushRegistrationStatus> {
-  const session = getAuthSessionGeneration();
   await settleWithin(signOutRemoval, SIGN_OUT_REMOVAL_WAIT_MS);
   assertAuthSessionCurrent(session);
 
@@ -123,14 +146,14 @@ export async function registerPushForAuthenticatedSession(
   const result = await request.finally(() => {
     if (registrationRequest === request) registrationRequest = null;
   });
+  // After a sign-out the device is to be removed, so its pending removal has to stay.
+  assertAuthSessionCurrent(session);
 
   if (result.ok) {
     // This server moved the device to this account, so no removal is left to do there.
     await changePendingRemovals((all) =>
       all.filter(
-        (entry) =>
-          entry.token !== token ||
-          (entry.identity !== null && instanceOf(entry.identity) !== instanceOf(identity)),
+        (entry) => entry.token !== token || instanceOf(entry.identity) !== instanceOf(identity),
       ),
     );
     return { state: 'registered', token };
@@ -148,21 +171,25 @@ const SIGN_OUT_UNREGISTER_TIMEOUT_MS = 5_000;
 /**
  * Takes this device's notifications away from the account that has just left.
  * `endedSession` can still authenticate the request; null when the server rejected it.
+ * `departing` is that account, for a token that an older build stored without its owner.
  */
 export function clearPushRegistrationOnSignOut(
   endedSession: Promise<{ instanceUrl: string; accessToken: string }> | null,
+  departing: Promise<string | null>,
 ): Promise<void> {
-  const removal = removePushRegistration(endedSession);
+  const removal = removePushRegistration(endedSession, departing);
   signOutRemoval = Promise.all([signOutRemoval, removal.catch(() => undefined)]);
   return removal;
 }
 
 async function removePushRegistration(
   endedSession: Promise<{ instanceUrl: string; accessToken: string }> | null,
+  departing: Promise<string | null>,
 ): Promise<void> {
   const registering = registrationRequest;
-  const stored = await getStoredPushRegistration();
-  if (stored) {
+  const registration = await getStoredPushRegistration();
+  if (registration) {
+    const stored = { ...registration, identity: registration.identity ?? (await departing) };
     // Remembered first: the app can be closed before the server has answered.
     await addPendingRemoval(stored);
     await clearStoredPushToken().catch((error: unknown) => {
@@ -173,13 +200,16 @@ async function removePushRegistration(
       const session = await endedSession;
       const registered = Promise.resolve(registering).catch(() => undefined);
       await settleWithin(registered, REGISTRATION_REQUEST_WAIT_MS);
-      await unregisterMobileDevice(stored.token, {
-        timeoutMs: SIGN_OUT_UNREGISTER_TIMEOUT_MS,
-        endedSession: session,
-      });
-      // A registration that is still on its way may arrive after this removal.
+      const unregister = () =>
+        unregisterMobileDevice(stored.token, {
+          timeoutMs: SIGN_OUT_UNREGISTER_TIMEOUT_MS,
+          endedSession: session,
+        });
+      await unregister();
       if (registering && registrationRequest === registering) {
-        throw new Error('A registration has not settled');
+        // It is still on its way and may arrive after this removal. The request timeout ends it.
+        await registered;
+        await unregister();
       }
       await dropPendingRemoval(stored);
     } catch (error) {
@@ -196,17 +226,18 @@ async function removePushRegistration(
  * session, and must not overlap with a registration of the same device:
  * PushNotificationsBootstrap runs them in turn.
  */
-export async function retryPendingPushUnregistration(identity: string): Promise<void> {
-  const session = getAuthSessionGeneration();
+export async function retryPendingPushUnregistration(
+  identity: string,
+  session = getAuthSessionGeneration(),
+): Promise<void> {
   await settleWithin(signOutRemoval, SIGN_OUT_REMOVAL_WAIT_MS);
   try {
-    const removals = (await readPendingRemovals()).filter(
-      (entry) => entry.identity === null || entry.identity === identity,
-    );
+    const removals = (await readPendingRemovals()).filter((entry) => mayBelongTo(entry, identity));
     for (const removal of removals) {
       assertAuthSessionCurrent(session);
       await unregisterMobileDevice(removal.token);
-      await dropPendingRemoval(removal);
+      if (removal.identity === identity) await dropPendingRemoval(removal);
+      else await rememberAsked(removal, identity);
     }
   } catch (error) {
     console.warn('Retry of pending push unregistration failed, will retry again later', error);

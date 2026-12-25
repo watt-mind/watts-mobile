@@ -62,6 +62,11 @@ const A_HOSTED = 'https://coachwatts.com|athlete-a';
 const session = { instanceUrl: HOME, accessToken: 'access-a' };
 const pending = () => JSON.parse(store.get(PENDING_KEY) ?? '[]') as unknown[];
 
+const signOut = (
+  endedSession: Promise<typeof session> | null = Promise.resolve(session),
+  departing = A,
+) => clearPushRegistrationOnSignOut(endedSession, Promise.resolve(departing));
+
 function storeRegistration(token: string, identity = A) {
   store.set(PUSH_TOKEN_KEY, token);
   store.set(OWNER_KEY, identity);
@@ -79,7 +84,7 @@ describe('clearPushRegistrationOnSignOut', () => {
   it('removes the device with the session that ended', async () => {
     storeRegistration('tok-1');
 
-    await clearPushRegistrationOnSignOut(Promise.resolve(session));
+    await signOut();
 
     expect(unregisterMobileDevice).toHaveBeenCalledWith('tok-1', {
       timeoutMs: 5_000,
@@ -93,7 +98,7 @@ describe('clearPushRegistrationOnSignOut', () => {
     storeRegistration('tok-2');
     unregisterMobileDevice.mockRejectedValueOnce(new Error('network down'));
 
-    await clearPushRegistrationOnSignOut(Promise.resolve(session));
+    await signOut();
 
     expect(stopPushDelivery).toHaveBeenCalledTimes(1);
     expect(pending()).toEqual([{ token: 'tok-2', identity: A }]);
@@ -104,7 +109,7 @@ describe('clearPushRegistrationOnSignOut', () => {
   it('stops delivery on the device without a request when the session was rejected', async () => {
     storeRegistration('tok-5');
 
-    await clearPushRegistrationOnSignOut(null);
+    await signOut(null);
 
     expect(unregisterMobileDevice).not.toHaveBeenCalled();
     expect(stopPushDelivery).toHaveBeenCalledTimes(1);
@@ -112,7 +117,7 @@ describe('clearPushRegistrationOnSignOut', () => {
   });
 
   it('is a no-op when there is no stored token', async () => {
-    await clearPushRegistrationOnSignOut(Promise.resolve(session));
+    await signOut();
     expect(unregisterMobileDevice).not.toHaveBeenCalled();
     expect(store.size).toBe(0);
   });
@@ -146,13 +151,79 @@ describe('a sign-out during the registration', () => {
     await vi.waitFor(() => expect(finish).toBeDefined());
 
     bumpAuthSessionGeneration();
-    const removal = clearPushRegistrationOnSignOut(Promise.resolve(session));
+    const removal = signOut();
     await vi.waitFor(() => expect(pending()).toHaveLength(1));
     finish();
-    await Promise.all([registration, removal]);
+    await Promise.all([expect(registration).rejects.toThrow('session ended'), removal]);
 
     expect(order).toEqual(['registered', 'removed']);
     expect(pending()).toEqual([]);
+  });
+});
+
+describe('a registration that outlasts the first removal', () => {
+  async function signOutDuringRegistration() {
+    vi.useFakeTimers();
+    try {
+      const order: string[] = [];
+      let finish!: () => void;
+      registerMobileDevice.mockImplementation(async () => {
+        await new Promise<void>((resolve) => (finish = resolve));
+        order.push('registered');
+        return { ok: true };
+      });
+      unregisterMobileDevice.mockImplementation(async () => {
+        order.push('removed');
+        if (order.includes('registered') && failLastRemoval) throw new Error('offline');
+      });
+      const registration = registerPushForAuthenticatedSession(A).catch(() => undefined);
+      await vi.advanceTimersByTimeAsync(0);
+      bumpAuthSessionGeneration();
+      const removal = signOut();
+      await vi.advanceTimersByTimeAsync(6_000);
+      expect(pending()).toHaveLength(1);
+      finish();
+      await Promise.all([registration, removal]);
+      return order;
+    } finally {
+      vi.useRealTimers();
+    }
+  }
+  let failLastRemoval = false;
+
+  it('is removed again after it', async () => {
+    failLastRemoval = false;
+    expect(await signOutDuringRegistration()).toEqual(['removed', 'registered', 'removed']);
+    expect(pending()).toEqual([]);
+  });
+
+  it('stays to be removed later when that fails', async () => {
+    failLastRemoval = true;
+    await signOutDuringRegistration();
+    expect(pending()).toEqual([{ token: 'tok', identity: A }]);
+  });
+});
+
+describe('a registration that an older build stored without its owner', () => {
+  it('is removed on the server and for the account that signed out', async () => {
+    store.set(PUSH_TOKEN_KEY, 'tok-7');
+    await signOut(null);
+    expect(pending()).toEqual([{ token: 'tok-7', identity: A }]);
+    await retryPendingPushUnregistration(A_HOSTED);
+    expect(unregisterMobileDevice).not.toHaveBeenCalled();
+  });
+
+  it('is asked for once per account of that server when the account is not known', async () => {
+    const removal = { token: 'tok-7', identity: `${HOME}|` };
+    store.set(PUSH_TOKEN_KEY, 'tok-7');
+    await signOut(null, `${HOME}|`);
+
+    await retryPendingPushUnregistration(A_HOSTED);
+    expect(unregisterMobileDevice).not.toHaveBeenCalled();
+    await retryPendingPushUnregistration(A);
+    await retryPendingPushUnregistration(A);
+    expect(unregisterMobileDevice).toHaveBeenCalledTimes(1);
+    expect(pending()).toEqual([{ ...removal, askedAs: [A] }]);
   });
 });
 
@@ -193,11 +264,13 @@ describe('retryPendingPushUnregistration', () => {
     expect(pending()).toEqual([]);
   });
 
-  it('retries a removal that an older build stored without its origin', async () => {
+  it('takes no answer as final for a removal stored without its origin', async () => {
     store.set(LEGACY_PENDING_KEY, 'tok-6');
+    await retryPendingPushUnregistration(A_HOSTED);
     await retryPendingPushUnregistration(A);
-    expect(unregisterMobileDevice).toHaveBeenCalledWith('tok-6');
-    expect(store.size).toBe(0);
+    expect(unregisterMobileDevice.mock.calls).toEqual([['tok-6'], ['tok-6']]);
+    expect(pending()).toEqual([{ token: 'tok-6', identity: null, askedAs: [A_HOSTED, A] }]);
+    expect(store.has(LEGACY_PENDING_KEY)).toBe(false);
   });
 
   it('keeps the removal when the retry fails again', async () => {

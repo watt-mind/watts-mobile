@@ -21,7 +21,7 @@ function backInApp(): Promise<void> {
 
 /**
  * After the visit to the deletion page: is the account still there? A rejected request ends
- * the session and clears the device (see `failAuthSession`), so asking is all it takes.
+ * the session and clears the device (see `retryRejectedRequest`), so asking is all it takes.
  */
 export async function watchForDeletion(): Promise<void> {
   const generation = getAuthSessionGeneration();

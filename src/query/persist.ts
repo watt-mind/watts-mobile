@@ -3,7 +3,7 @@ import { createAsyncStoragePersister } from '@tanstack/query-async-storage-persi
 import { defaultShouldDehydrateQuery, type Query } from '@tanstack/react-query';
 import type { PersistedClient } from '@tanstack/react-query-persist-client';
 
-import { ApiError } from '@/src/api/errors';
+import { httpStatus } from '@/src/api/errors';
 
 import { encryptedStorage } from './encryptedStorage';
 
@@ -37,12 +37,13 @@ const REFUSALS = new Set([401, 403, 404, 410]);
 
 /**
  * A failed refresh keeps the data of the last good one. It is still worth reading offline,
- * unless the server said that it is gone or not for this athlete anymore.
+ * unless the server said that it is gone or not for this athlete anymore. The readers of
+ * persisted queries therefore have to throw an `ApiError`.
  */
 function hasDataFromBeforeFailure({ state }: Query): boolean {
   if (state.status !== 'error' || state.data === undefined) return false;
-  const error: unknown = state.error;
-  return !(error instanceof ApiError && REFUSALS.has(error.status));
+  const status = httpStatus(state.error);
+  return status === undefined || !REFUSALS.has(status);
 }
 
 /**

@@ -416,12 +416,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const signOut = useCallback(async () => {
     await endSession(instanceUrl);
+    // Can wait for a health upload. The next sign-in waits for it, this athlete doesn't have to.
+    // Queued before the login screen appears, so that no sign-in can get ahead of it.
+    void teardownAccount();
+    // Not part of the teardown: a sign-in runs that too, and has to return to this page after.
+    const returnPathCleared = clearPendingReturnPath().catch(() => undefined);
     setUser(null);
     setStatus(instanceUrl ? 'needs_login' : 'needs_instance');
-    // Not part of the teardown: a sign-in runs that too, and has to return to this page after.
-    await clearPendingReturnPath().catch(() => undefined);
-    // Can wait for a health upload. The next sign-in waits for it, this athlete doesn't have to.
-    void teardownAccount();
+    await returnPathCleared;
   }, [instanceUrl]);
 
   const updateAccess = useCallback(async () => {

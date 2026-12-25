@@ -1,6 +1,7 @@
 import { AuthFlowError } from '@/src/auth/authErrors';
 import { requestTokenRefresh, revokeRefreshToken } from '@/src/auth/oauth';
 import type { StoredTokens } from '@/src/auth/tokenStorage';
+import { getInstanceUrl } from '@/src/config/instance';
 import { trackAuthStage } from '@/src/features/auth/analytics';
 import { settleWithin } from '@/src/lib/settleWithin';
 
@@ -12,8 +13,11 @@ import { settleWithin } from '@/src/lib/settleWithin';
  * features below import the API client, which depends on auth.
  */
 
-/** The grant is revoked after the push removal, which needs it, but not much later. */
-const PUSH_REMOVAL_LIMIT_MS = 15_000;
+/**
+ * The grant is revoked after the push removal, which needs it. That can include the 30 seconds
+ * a registration may still take, but then the grant doesn't wait any longer.
+ */
+const PUSH_REMOVAL_LIMIT_MS = 45_000;
 
 type Step = { label: string; run: () => Promise<unknown> };
 
@@ -97,6 +101,14 @@ async function renewed({ instanceUrl, tokens }: EndedSession): Promise<StoredTok
   }
 }
 
+/** Who is leaving, see `activationIdentity`. The account stays empty when it is not known. */
+async function departingIdentity(session: EndedSession | null): Promise<string | null> {
+  const instanceUrl = session?.instanceUrl ?? (await getInstanceUrl());
+  if (!instanceUrl) return null;
+  const { loadLastIdentity } = await import('@/src/features/ai-consent/aiConsent');
+  return (await loadLastIdentity(instanceUrl)) ?? `${instanceUrl.replace(/\/$/, '')}|`;
+}
+
 /**
  * Tells the server that the athlete has left: no more push notifications for this device, and
  * the grant is revoked. Nobody waits for it, because the device is already signed out, and
@@ -109,12 +121,14 @@ export async function endRemoteSession(session: EndedSession | null): Promise<vo
     session && tokens
       ? tokens.then(({ accessToken }) => ({ instanceUrl: session.instanceUrl, accessToken }))
       : null;
+  // Before anything slow: the local data, and with it the last account, is cleared meanwhile.
+  const departing = departingIdentity(session).catch(() => null);
   const removal = runStep({
     label: 'push registration',
-    run: async () =>
-      (
-        await import('@/src/features/notifications/pushRegistration')
-      ).clearPushRegistrationOnSignOut(endedSession),
+    run: async () => {
+      const push = await import('@/src/features/notifications/pushRegistration');
+      return push.clearPushRegistrationOnSignOut(endedSession, departing);
+    },
   });
   await settleWithin(removal, PUSH_REMOVAL_LIMIT_MS);
 

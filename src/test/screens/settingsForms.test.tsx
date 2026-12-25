@@ -1,7 +1,9 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { expect, it, vi } from 'vitest';
 
-const { profile, nutrition, prefs, update } = vi.hoisted(() => ({
+const { profile, ai, saveCoach, nutrition, prefs, update } = vi.hoisted(() => ({
+  ai: { available: false, query: {} as Record<string, unknown> },
+  saveCoach: vi.fn(async () => {}),
   profile: { data: {} as Record<string, unknown> },
   nutrition: { query: {} as Record<string, unknown> },
   prefs: { RECOMMENDATION_READY: true, WORKOUT_ANALYSIS_READY: false, COACH_MESSAGE: false },
@@ -18,9 +20,9 @@ vi.mock('@/src/features/account/openInstanceWeb', () => ({ openInstanceWeb: vi.f
 vi.mock('@/src/hooks/useTabScrollPadding', () => ({ useTabScrollPadding: () => 0 }));
 vi.mock('@/src/features/profile/useProfile', () => ({
   useAthleteProfileQuery: () => ({ data: profile.data, isFetching: false }),
-  useAiSettingsAvailableQuery: () => ({ data: false }),
-  useAiSettingsLiteQuery: () => ({}),
-  usePatchCoachIdentity: () => ({ isPending: false }),
+  useAiSettingsAvailableQuery: () => ({ data: ai.available }),
+  useAiSettingsLiteQuery: () => ai.query,
+  usePatchCoachIdentity: () => ({ isPending: false, mutateAsync: saveCoach }),
 }));
 vi.mock('@/src/features/nutrition/useNutritionSettings', () => ({
   useNutritionSettingsQuery: () => nutrition.query,
@@ -50,6 +52,23 @@ it('keeps typed instructions when another part of the profile changes', () => {
   rerender(<CoachIdentityScreen />);
   expect(about().value).toBe('Knee injury');
   expect(screen.getByLabelText<HTMLInputElement>('Nickname').value).toBe('Ada L.');
+});
+
+it('offers no coach settings to save before the saved ones are known', async () => {
+  profile.data = { nickname: 'Ada', aiContext: 'old' };
+  ai.available = true;
+  // Paused: the first request failed, and the next one waits for a connection.
+  ai.query = { isFetching: false, failureReason: new TypeError('Network request failed') };
+  const { rerender } = render(<CoachIdentityScreen />);
+  expect(screen.queryByText('Save')).toBeNull();
+  expect(screen.getByText(/check your connection/)).toBeTruthy();
+
+  const saved = { aiPersona: 'Analytical', aiRequireToolApproval: true };
+  ai.query = { data: saved };
+  rerender(<CoachIdentityScreen />);
+  fireEvent.click(screen.getByText('Save'));
+  expect(saveCoach).toHaveBeenCalledWith(expect.objectContaining({ ai: saved }));
+  await screen.findByText('Coach persona saved.');
 });
 
 it('says why the nutrition settings are missing without a connection', () => {

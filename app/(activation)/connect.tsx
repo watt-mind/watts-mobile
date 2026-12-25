@@ -60,11 +60,13 @@ export default function ActivationConnectScreen() {
       if (!identity) throw new Error('Activation identity is unavailable');
       await setConnectLater(identity, false);
       trackActivationEvent('activation_connect_completed');
+      // Before the refresh, which can end the wizard by itself and would find no path left.
+      const href = await consumeReturnHref();
       // Setup is done either way, and without a connection this doesn't end.
       void refetchActivation().then((refreshed) => {
         if (refreshed.data?.fullyActivated) trackActivationEvent('activation_fully_activated');
       });
-      router.replace((await consumeReturnHref()) as Href);
+      router.replace(href as Href);
     } catch (err) {
       setError(friendlyError(err, t('Could not finish connection setup')));
     } finally {

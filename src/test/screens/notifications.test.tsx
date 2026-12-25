@@ -1,9 +1,14 @@
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { type QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, render, renderHook, waitFor } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-const { native, router, api } = vi.hoisted(() => ({
+const { native, router, api, auth, push } = vi.hoisted(() => ({
+  auth: { sub: 'a' },
+  push: {
+    register: vi.fn(async (..._args: unknown[]) => ({ state: 'registered', token: 't' })),
+    retry: vi.fn(async (..._args: unknown[]) => {}),
+  },
   native: {
     last: null as unknown,
     tap: null as ((response: unknown) => void) | null,
@@ -35,29 +40,33 @@ vi.mock('@/src/auth/AuthContext', () => ({
   useAuth: () => ({
     status: 'authenticated',
     instanceUrl: 'https://coachwatts.com',
-    user: { sub: 'a' },
+    user: { sub: auth.sub },
   }),
 }));
 vi.mock('@/src/features/notifications/api', () => api);
 vi.mock('@/src/features/notifications/pushRegistration', () => ({
-  registerPushForAuthenticatedSession: vi.fn(async () => ({ state: 'registered', token: 't' })),
-  retryPendingPushUnregistration: vi.fn(async () => {}),
+  registerPushForAuthenticatedSession: push.register,
+  retryPendingPushUnregistration: push.retry,
 }));
 vi.mock('@/src/features/notifications/pushToken', () => ({ getPushPermissionState: vi.fn() }));
 
-import { bumpAuthSessionGeneration } from '@/src/auth/authSessionGeneration';
+import {
+  bumpAuthSessionGeneration,
+  getAuthSessionGeneration,
+} from '@/src/auth/authSessionGeneration';
 import { PushNotificationsBootstrap } from '@/src/features/notifications/PushNotificationsBootstrap';
 import {
   NOTIFICATIONS_QUERY_KEY,
   useMarkNotificationRead,
 } from '@/src/features/notifications/useNotifications';
+import { createAppQueryClient } from '@/src/query/queryClient';
 
 let client: QueryClient;
 const wrapper = ({ children }: { children: ReactNode }) => (
   <QueryClientProvider client={client}>{children}</QueryClientProvider>
 );
 beforeEach(() => {
-  client = new QueryClient();
+  client = createAppQueryClient();
 });
 
 describe('marking a notification as read', () => {
@@ -104,4 +113,21 @@ it('opens a tapped notification once, also after the next sign-in', async () => 
   render(<PushNotificationsBootstrap />, { wrapper });
   await act(async () => {});
   expect(router.push).toHaveBeenCalledTimes(1);
+});
+
+it('registers the device for the next athlete only as theirs', async () => {
+  let removed!: () => void;
+  push.retry.mockReturnValueOnce(new Promise<void>((resolve) => (removed = resolve)));
+  const { rerender } = render(<PushNotificationsBootstrap />, { wrapper });
+  expect(push.retry).toHaveBeenCalledTimes(1);
+
+  bumpAuthSessionGeneration();
+  auth.sub = 'b';
+  rerender(<PushNotificationsBootstrap />);
+  await act(async () => removed());
+  auth.sub = 'a';
+
+  expect(push.register.mock.calls).toEqual([
+    ['https://coachwatts.com|b', getAuthSessionGeneration()],
+  ]);
 });

@@ -1,4 +1,5 @@
 import { apiFetch } from '@/src/api/client';
+import { ApiError } from '@/src/api/errors';
 import type { WeightUnits } from '@/src/features/profile/types';
 
 import { mapWellnessOverview } from './mapWellnessOverview';
@@ -11,7 +12,7 @@ export async function fetchWellnessOverview(
   const response = await apiFetch(`/api/wellness/${encodeURIComponent(date)}`);
   if (response.status === 404) return null;
   if (!response.ok) {
-    throw new Error(`Failed to load wellness (${response.status})`);
+    throw new ApiError(`Failed to load wellness (${response.status})`, response.status);
   }
   const text = await response.text();
   if (!text || text === 'null') return null;

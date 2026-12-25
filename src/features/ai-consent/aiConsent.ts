@@ -21,6 +21,9 @@ const STORAGE_PREFIX = 'watts.aiConsent.';
 /** The account last seen on this device, for starts and background work that can't ask the server. */
 const LAST_IDENTITY_KEY = 'watts.aiConsent.lastIdentity';
 
+/** Any value but the current version means no permission. */
+const WITHDRAWN = 'withdrawn';
+
 export type AiConsentState = 'unknown' | 'granted' | 'missing';
 
 const states = new Map<string, AiConsentState>();
@@ -57,7 +60,21 @@ export function getAiConsentState(identity: string | null): AiConsentState {
 
 async function storeLocally(identity: string, granted: boolean): Promise<void> {
   if (granted) await AsyncStorage.setItem(storageKey(identity), String(AI_CONSENT_VERSION));
-  else await AsyncStorage.removeItem(storageKey(identity));
+  else await forgetGrant(identity);
+}
+
+/**
+ * A stored permission opens the app again at a start without a connection, so when it can't be
+ * removed, something else has to stop that: another value, or not knowing the last account.
+ */
+async function forgetGrant(identity: string): Promise<void> {
+  try {
+    await AsyncStorage.removeItem(storageKey(identity));
+  } catch {
+    await AsyncStorage.setItem(storageKey(identity), WITHDRAWN).catch(() =>
+      AsyncStorage.removeItem(LAST_IDENTITY_KEY),
+    );
+  }
 }
 
 /** What was answered since the start counts more than storage, where saving it may have failed. */
@@ -128,11 +145,12 @@ export async function grantAiConsent(identity: string): Promise<void> {
   setState(identity, 'granted');
 }
 
-/** The account comes first: if that fails, the athlete must still be able to try again. */
+/** The gate closes last: if a step before fails, the athlete must still be able to try again. */
 export async function withdrawAiConsent(identity: string): Promise<void> {
   answers += 1;
+  await storeLocally(identity, false);
   await saveAccountAiConsent(false, String(AI_CONSENT_VERSION));
-  await followAccount(identity, false);
+  setState(identity, 'missing');
 }
 
 export async function rememberIdentity(identity: string): Promise<void> {

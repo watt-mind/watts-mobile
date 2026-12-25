@@ -1,12 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import {
-  assertAuthSessionCurrent,
-  getAuthSessionGeneration,
-  isAuthSessionCurrent,
-} from '@/src/auth/authSessionGeneration';
-
-import {
   fetchNotificationPreferences,
   fetchNotifications,
   markAllNotificationsRead,
@@ -60,8 +54,7 @@ function markLocalAllRead(current: NotificationsInbox | undefined): Notification
 
 /**
  * Applies a change to a cached answer before the server confirms it, and takes it back when
- * that fails. A request can end after its athlete has signed out, when the same key holds the
- * data of the next one, so it only touches the cache of the session it started in.
+ * that fails.
  */
 function useOptimisticMutation<Data, Variables>(options: {
   queryKey: readonly string[];
@@ -73,23 +66,17 @@ function useOptimisticMutation<Data, Variables>(options: {
   return useMutation({
     mutationFn,
     onMutate: async (variables: Variables) => {
-      const session = getAuthSessionGeneration();
       await queryClient.cancelQueries({ queryKey });
-      assertAuthSessionCurrent(session);
       const previous = queryClient.getQueryData<Data>(queryKey);
       queryClient.setQueryData<Data>(queryKey, (current) => apply(current, variables));
-      return { previous, session };
+      return { previous };
     },
     onError: (_error, _variables, context) => {
-      if (context?.previous && isAuthSessionCurrent(context.session)) {
+      if (context?.previous) {
         queryClient.setQueryData(queryKey, context.previous);
       }
     },
-    onSettled: async (_data, _error, _variables, context) => {
-      if (context && isAuthSessionCurrent(context.session)) {
-        await queryClient.invalidateQueries({ queryKey });
-      }
-    },
+    onSettled: () => queryClient.invalidateQueries({ queryKey }),
   });
 }
 

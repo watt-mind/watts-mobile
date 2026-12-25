@@ -1,4 +1,5 @@
 import { apiFetch, fetchForEndedSession } from '@/src/api/client';
+import { ApiError } from '@/src/api/errors';
 import { getAuthSessionGeneration, isAuthSessionCurrent } from '@/src/auth/authSessionGeneration';
 import { deleteItemAsync, getItemAsync, setItemAsync } from '@/src/storage/secureStorage';
 
@@ -51,8 +52,9 @@ export async function fetchNotifications(
   });
   const response = await apiFetch(`/api/notifications?${params.toString()}`);
   if (!response.ok) {
-    throw new Error(
+    throw new ApiError(
       await readErrorMessage(response, `Failed to load notifications (${response.status})`),
+      response.status,
     );
   }
   return mapNotificationsList(await response.json());

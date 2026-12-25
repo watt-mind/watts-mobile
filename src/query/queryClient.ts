@@ -1,4 +1,15 @@
-import { QueryClient, type DefaultOptions } from '@tanstack/react-query';
+import {
+  MutationCache,
+  QueryClient,
+  type DefaultOptions,
+  type Mutation,
+} from '@tanstack/react-query';
+
+import {
+  AuthSessionEndedError,
+  getAuthSessionGeneration,
+  isAuthSessionCurrent,
+} from '@/src/auth/authSessionGeneration';
 
 /**
  * App-wide TanStack defaults.
@@ -29,6 +40,44 @@ export const APP_QUERY_DEFAULTS: DefaultOptions = {
   },
 };
 
+type AnyMutation = Mutation<unknown, unknown, unknown, unknown>;
+
+/**
+ * A mutation can end after its athlete has signed out, when the same query keys hold the data
+ * of the next one. It fails then, and its `onSuccess`, `onError` and `onSettled` don't run, so
+ * that mutations may write to the cache without asking about the session themselves.
+ */
+function createMutationCache(): MutationCache {
+  const startedIn = new WeakMap<AnyMutation, number>();
+
+  const stopWhenEnded = (mutation: AnyMutation): boolean => {
+    const session = startedIn.get(mutation);
+    if (session === undefined || isAuthSessionCurrent(session)) return false;
+    mutation.setOptions({
+      ...mutation.options,
+      onSuccess: undefined,
+      onError: undefined,
+      onSettled: undefined,
+    });
+    return true;
+  };
+
+  return new MutationCache({
+    onMutate: (_variables, mutation) => {
+      startedIn.set(mutation, getAuthSessionGeneration());
+    },
+    onSuccess: (_data, _variables, _context, mutation) => {
+      if (stopWhenEnded(mutation)) throw new AuthSessionEndedError();
+    },
+    onError: (_error, _variables, _context, mutation) => {
+      stopWhenEnded(mutation);
+    },
+  });
+}
+
 export function createAppQueryClient(): QueryClient {
-  return new QueryClient({ defaultOptions: APP_QUERY_DEFAULTS });
+  return new QueryClient({
+    defaultOptions: APP_QUERY_DEFAULTS,
+    mutationCache: createMutationCache(),
+  });
 }

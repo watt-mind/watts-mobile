@@ -98,6 +98,15 @@ describe('saveTokens', () => {
     expect(loaded?.refreshToken).toBe('r-new');
   });
 
+  it('clears a rejected access token only while it is the stored one', async () => {
+    await saveTokens({ accessToken: 'a-new', refreshToken: 'r-new' });
+    expect(await clearTokens(0, 'a-old')).toBe(false);
+    expect(store.get('cw.refreshToken')).toBe('r-new');
+
+    expect(await clearTokens(0, 'a-new')).toBe(true);
+    expect(store.size).toBe(0);
+  });
+
   it('removes a partial token save when the auth generation changes during persistence', async () => {
     bumpDuringAccessWrite = true;
 

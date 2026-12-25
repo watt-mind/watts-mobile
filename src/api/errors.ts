@@ -16,7 +16,8 @@ export class ApiError extends Error {
   }
 }
 
-function httpStatus(err: unknown): number | undefined {
+/** The status a request failed with, or undefined when there was no answer. */
+export function httpStatus(err: unknown): number | undefined {
   if (err instanceof ApiError) return err.status;
   if (
     typeof err === 'object' &&

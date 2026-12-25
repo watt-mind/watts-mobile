@@ -128,6 +128,14 @@ describe('a link opened before setup is done', () => {
     await waitFor(() => expect(router.replace).toHaveBeenCalledWith(link));
   });
 
+  it('is where a wizard ends that has nothing left to ask', async () => {
+    await setPendingReturnPath(link);
+    nav.segments = ['(activation)', 'consent'];
+    activation.data = { supportsActivation: true, fullyActivated: true };
+    render(<ActivationLayout />);
+    expect(await screen.findByText(`to ${link}`)).toBeTruthy();
+  });
+
   it('is forgotten once the app shows it', async () => {
     await setPendingReturnPath(link);
     render(<PendingReturnPathCleanup />);

@@ -96,7 +96,7 @@ export default function CoachIdentityScreen() {
           aiContext: aiContext.trim() || null,
         },
         aiAvailable,
-        ai: aiAvailable
+        ai: aiQuery.data
           ? {
               aiPersona: persona,
               aiRequireToolApproval: requireToolApproval,
@@ -114,13 +114,14 @@ export default function CoachIdentityScreen() {
     }
   };
 
+  // Without a connection a query waits for one after the first failure, without an error.
+  const aiMissing = aiAvailable && !aiQuery.data;
   const loading =
     (profileQuery.isFetching && !profile) ||
     availableQuery.isLoading ||
-    (aiAvailable && aiQuery.isLoading && !aiQuery.data);
+    (aiMissing && aiQuery.isFetching);
 
-  const loadError =
-    (!profileQuery.isFetching && !profile) || (aiAvailable && aiQuery.isError && !aiQuery.data);
+  const loadError = !profile || aiMissing;
 
   const pending = saveMutation.isPending;
 
@@ -134,7 +135,7 @@ export default function CoachIdentityScreen() {
           <View className="content-column flex-1 bg-surface px-6 pt-6">
             <Text className="text-danger">
               {friendlyError(
-                profileQuery.error ?? aiQuery.error,
+                profileQuery.failureReason ?? aiQuery.failureReason,
                 t('Failed to load coach identity'),
               )}
             </Text>

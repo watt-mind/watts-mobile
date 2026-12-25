@@ -15,7 +15,7 @@ import type {
 export async function fetchChatRooms(): Promise<ChatRoomSummary[]> {
   const response = await apiFetch('/api/chat/rooms');
   if (!response.ok) {
-    throw new Error(`Failed to load chat rooms (${response.status})`);
+    throw new ApiError(`Failed to load chat rooms (${response.status})`, response.status);
   }
   return (await response.json()) as ChatRoomSummary[];
 }
@@ -185,7 +185,7 @@ export async function uploadChatImage(file: {
 export async function fetchChatMessages(roomId: string): Promise<StoredChatMessage[]> {
   const response = await apiFetch(`/api/chat/messages?roomId=${encodeURIComponent(roomId)}`);
   if (!response.ok) {
-    throw new Error(`Failed to load messages (${response.status})`);
+    throw new ApiError(`Failed to load messages (${response.status})`, response.status);
   }
   return (await response.json()) as StoredChatMessage[];
 }

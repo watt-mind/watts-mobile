@@ -49,6 +49,7 @@ vi.mock('@/src/features/notifications/pushRegistration', () => ({
 
 import { apiFetch } from '@/src/api/client';
 import { AuthProvider, useAuth } from '@/src/auth/AuthContext';
+import { loadLastIdentity, rememberIdentity } from '@/src/features/ai-consent/aiConsent';
 
 type Handler = (url: string, init?: RequestInit) => Promise<Response> | Response;
 const reply = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status });
@@ -209,6 +210,46 @@ describe('signing out', () => {
     expect(await getItemAsync('cw.accessToken')).toBeNull();
     await waitFor(() => expect(order).toEqual(['push removal', 'revocation']));
   });
+});
+
+it('clears the data of the athlete before the next one is in', async () => {
+  await storeSession(A, {});
+  serve((url, init) => {
+    if (url.endsWith('/token')) {
+      return reply({ access_token: 'access-b', refresh_token: 'refresh-b', expires_in: 60 });
+    }
+    if (url.endsWith('/userinfo')) {
+      return reply({ sub: bearer(init) === 'Bearer access-b' ? 'athlete-b' : 'athlete-a' });
+    }
+    return reply({});
+  });
+  const auth = await start('authenticated');
+  // The path of a stored link takes its time to be removed.
+  let removed!: () => void;
+  const slow = new Promise<void>((resolve) => (removed = resolve));
+  const { deleteItemAsync: remove } = await import('@/src/storage/secureStorage');
+  const original = vi.mocked(remove).getMockImplementation()!;
+  vi.mocked(remove).mockImplementation(async (key: string) => {
+    if (key === 'pending_deep_link_href') await slow;
+    return original(key);
+  });
+
+  try {
+    let signOut!: Promise<void>;
+    act(() => {
+      signOut = auth.current.signOut();
+    });
+    await waitFor(() => expect(auth.current.status).toBe('needs_login'));
+    await act(() => auth.current.signIn());
+    expect(auth.current.user).toEqual({ sub: 'athlete-b' });
+    await rememberIdentity(`${A}|athlete-b`);
+    removed();
+    await act(() => signOut);
+    await act(() => new Promise((resolve) => setTimeout(resolve, 20)));
+    expect(await loadLastIdentity(A)).toBe(`${A}|athlete-b`);
+  } finally {
+    vi.mocked(remove).mockImplementation(original);
+  }
 });
 
 describe('a start without a connection', () => {

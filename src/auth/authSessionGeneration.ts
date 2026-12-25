@@ -2,7 +2,7 @@
  * Monotonic generation for the local auth session.
  *
  * Bumped when tokens are intentionally replaced (sign-in / sign-out / instance switch)
- * so in-flight 401 → refresh → failAuthSession paths from a prior session cannot clear
+ * so in-flight 401 → refresh → end-of-session paths from a prior session cannot clear
  * or overwrite the new tokens (classic "signed in, instantly kicked out" race).
  */
 let authSessionGeneration = 0;

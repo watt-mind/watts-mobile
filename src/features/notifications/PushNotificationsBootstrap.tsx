@@ -1,10 +1,11 @@
 import { useQueryClient } from '@tanstack/react-query';
 import * as Notifications from 'expo-notifications';
 import { router, type Href } from 'expo-router';
-import { useCallback, useEffect, useRef } from 'react';
+import { useEffect, useRef } from 'react';
 import { AppState, Platform, type AppStateStatus } from 'react-native';
 
 import { useAuth } from '@/src/auth/AuthContext';
+import { getAuthSessionGeneration } from '@/src/auth/authSessionGeneration';
 import { activationIdentity } from '@/src/features/activation/connectLater';
 
 import { invalidateQueriesForPush } from './invalidateFromPush';
@@ -68,38 +69,7 @@ export function PushNotificationsBootstrap() {
   const identity = activationIdentity(instanceUrl, user);
   const queryClient = useQueryClient();
   const handledResponseIds = useRef(new Set<string>());
-  const lastRegistrationStateRef = useRef<'failed' | 'skipped' | 'succeeded' | null>(null);
-  const registrationInFlightRef = useRef(false);
   const unreadCount = useUnreadNotificationsCount();
-
-  const attemptPushRegistration = useCallback(
-    (account: string, cancelledRef: { current: boolean }) => {
-      if (registrationInFlightRef.current) return;
-      registrationInFlightRef.current = true;
-      void (async () => {
-        try {
-          // A removal that failed at the last sign-out comes first: registering reclaims the device.
-          await retryPendingPushUnregistration(account);
-          const result = await registerPushForAuthenticatedSession(account);
-          if (cancelledRef.current) return;
-          if (result.state === 'failed') {
-            console.warn('Push device registration failed:', result.error);
-            captureRegistrationFailure(result.error);
-            lastRegistrationStateRef.current = 'failed';
-          } else {
-            lastRegistrationStateRef.current = result.state === 'skipped' ? 'skipped' : 'succeeded';
-          }
-        } catch (error) {
-          // Offline, for example. The next return to the app tries again.
-          console.warn('Push device registration failed:', error);
-          if (!cancelledRef.current) lastRegistrationStateRef.current = 'failed';
-        } finally {
-          registrationInFlightRef.current = false;
-        }
-      })();
-    },
-    [],
-  );
 
   useEffect(() => {
     if (status !== 'authenticated' || Platform.OS === 'web') {
@@ -113,31 +83,59 @@ export function PushNotificationsBootstrap() {
       return;
     }
 
-    const cancelledRef = { current: false };
+    // All of this belongs to one account: the next one starts anew, whatever is still running.
+    const session = getAuthSessionGeneration();
+    let cancelled = false;
+    let inFlight = false;
+    let lastState: 'failed' | 'skipped' | 'succeeded' | null = null;
+
+    const attempt = async () => {
+      if (inFlight) return;
+      inFlight = true;
+      try {
+        // A removal that failed at the last sign-out comes first: registering reclaims the device.
+        await retryPendingPushUnregistration(identity, session);
+        if (cancelled) return;
+        const result = await registerPushForAuthenticatedSession(identity, session);
+        if (cancelled) return;
+        if (result.state === 'failed') {
+          console.warn('Push device registration failed:', result.error);
+          captureRegistrationFailure(result.error);
+          lastState = 'failed';
+        } else {
+          lastState = result.state === 'skipped' ? 'skipped' : 'succeeded';
+        }
+      } catch (error) {
+        if (cancelled) return;
+        // Offline, for example. The next return to the app tries again.
+        console.warn('Push device registration failed:', error);
+        lastState = 'failed';
+      } finally {
+        inFlight = false;
+      }
+    };
 
     // Attempt registration on this auth transition / app launch.
-    attemptPushRegistration(identity, cancelledRef);
+    void attempt();
 
     // Retry on subsequent foregrounds until it succeeds — registration can
     // fail transiently (network, backend outage) and should not require a
     // fresh auth transition to recover.
     const appStateSub = AppState.addEventListener('change', (next: AppStateStatus) => {
       if (next !== 'active') return;
-      if (lastRegistrationStateRef.current === 'succeeded') return;
+      if (lastState === 'succeeded') return;
       void (async () => {
         // Allowed in Settings meanwhile, or offline at the first try. Never ask again from here.
-        const permitted =
-          lastRegistrationStateRef.current !== 'skipped' ||
-          (await getPushPermissionState()) === 'granted';
-        if (permitted && !cancelledRef.current) attemptPushRegistration(identity, cancelledRef);
+        const permitted = lastState !== 'skipped' || (await getPushPermissionState()) === 'granted';
+        if (permitted && !cancelled) await attempt();
       })();
     });
 
     return () => {
-      cancelledRef.current = true;
+      cancelled = true;
       appStateSub.remove();
     };
-  }, [status, identity, attemptPushRegistration]);
+  }, [status, identity]);
 
   useEffect(() => {
     if (status !== 'authenticated' || Platform.OS === 'web') {

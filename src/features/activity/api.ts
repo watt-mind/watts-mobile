@@ -1,4 +1,5 @@
 import { apiFetch } from '@/src/api/client';
+import { ApiError } from '@/src/api/errors';
 
 import type {
   ActivityStreamCharts,
@@ -57,8 +58,9 @@ export async function fetchRecentActivities(
   const capped = Math.min(Math.max(limit, 1), RECENT_ACTIVITY_LIMIT);
   const response = await apiFetch(`/api/workouts?limit=${capped}&offset=0`);
   if (!response.ok) {
-    throw new Error(
+    throw new ApiError(
       await readErrorMessage(response, `Failed to load workouts (${response.status})`),
+      response.status,
     );
   }
   const json = (await response.json()) as WorkoutListItemApi[];
@@ -102,8 +104,9 @@ async function fetchPlannedInRange(options: {
 
   const response = await apiFetch(`/api/planned-workouts?${params.toString()}`);
   if (!response.ok) {
-    throw new Error(
+    throw new ApiError(
       await readErrorMessage(response, `Failed to load planned workouts (${response.status})`),
+      response.status,
     );
   }
   const json = (await response.json()) as PlannedListItemApi[];
@@ -162,8 +165,9 @@ export async function fetchActivitySummary(
 ): Promise<ActivitySummary> {
   const response = await apiFetch(`/api/workouts/${encodeURIComponent(id)}?includeStreams=false`);
   if (!response.ok) {
-    throw new Error(
+    throw new ApiError(
       await readErrorMessage(response, `Failed to load workout (${response.status})`),
+      response.status,
     );
   }
   const json = (await response.json()) as WorkoutSummaryApi;
@@ -223,8 +227,9 @@ export async function requestWorkoutAnalysis(id: string): Promise<void> {
 export async function fetchPlannedWorkoutDetail(id: string): Promise<PlannedDetail> {
   const response = await apiFetch(`/api/planned-workouts/${encodeURIComponent(id)}`);
   if (!response.ok) {
-    throw new Error(
+    throw new ApiError(
       await readErrorMessage(response, `Failed to load planned workout (${response.status})`),
+      response.status,
     );
   }
   const json = (await response.json()) as PlannedDetailApi;
@@ -235,7 +240,7 @@ export async function fetchPlannedWorkoutDetail(id: string): Promise<PlannedDeta
 export async function fetchPlannedWorkout(id: string): Promise<Record<string, unknown>> {
   const response = await apiFetch(`/api/planned-workouts/${encodeURIComponent(id)}`);
   if (!response.ok) {
-    throw new Error(`Failed to load planned workout (${response.status})`);
+    throw new ApiError(`Failed to load planned workout (${response.status})`, response.status);
   }
   return (await response.json()) as Record<string, unknown>;
 }

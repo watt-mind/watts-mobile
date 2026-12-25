@@ -15,10 +15,21 @@ import {
 } from '@/src/features/activation/useActivationStatus';
 import { AiConsentGate } from '@/src/features/ai-consent/AiConsentGate';
 import { APP_HREFS } from '@/src/linking/appHrefs';
-import { keepReturnPathDuringSetup } from '@/src/linking/pendingReturnPath';
+import { consumeReturnHref, keepReturnPathDuringSetup } from '@/src/linking/pendingReturnPath';
 import { useThemeColors } from '@/src/theme/useThemeColors';
 import { t } from '@/src/i18n';
 import { screenSides } from '@/src/components/ScreenSides';
+
+/** The wizard ends without its last button, and still leads to the link that was opened. */
+function ReturnFromSetup() {
+  const [href, setHref] = useState<string | null>(null);
+  useEffect(() => {
+    void consumeReturnHref()
+      .catch(() => APP_HREFS.today)
+      .then(setHref);
+  }, []);
+  return href ? <Redirect href={href as Href} /> : null;
+}
 
 export default function ActivationLayout() {
   const { status } = useAuth();
@@ -54,7 +65,7 @@ export default function ActivationLayout() {
   }
   if (activationQuery.isError) {
     if (dismissedStatusError) {
-      return <Redirect href={APP_HREFS.today as Href} />;
+      return <ReturnFromSetup />;
     }
     // A cached status (last successful fetch) still tells us whether this athlete is
     // soft-activated / connect-only, so a transient status-refresh failure can offer
@@ -73,7 +84,7 @@ export default function ActivationLayout() {
   const activation = activationQuery.data;
   const currentStep = segments[segments.length - 1];
   if (activation?.fullyActivated) {
-    return <Redirect href={APP_HREFS.today as Href} />;
+    return <ReturnFromSetup />;
   }
   if (activation?.supportsActivation) {
     const requiredHref = activation.softActivated

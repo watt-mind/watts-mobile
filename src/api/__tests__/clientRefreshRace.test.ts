@@ -40,10 +40,12 @@ vi.mock('@/src/auth/tokenStorage', () => ({
     }
     return { ...store };
   },
-  clearTokens: (...args: unknown[]) => {
-    mockClearTokens(...args);
+  clearTokens: async (_session: number, rejected: string) => {
+    if (store.accessToken && store.accessToken !== rejected) return false;
+    mockClearTokens();
     store.accessToken = null;
     store.refreshToken = null;
+    return true;
   },
 }));
 
@@ -80,6 +82,59 @@ describe('apiFetch and the session it was called in', () => {
     bumpAuthSessionGeneration();
     await expect(pending).rejects.toBeInstanceOf(AuthSessionEndedError);
     expect(global.fetch).not.toHaveBeenCalled();
+  });
+
+  it('ends an operation of several steps with the session it was started in', async () => {
+    let answered!: () => void;
+    const slow = new Promise<void>((resolve) => (answered = resolve));
+    global.fetch = vi.fn(async () => {
+      await slow;
+      return answer(200);
+    });
+    const written: string[] = [];
+    const operation = (async () => {
+      await apiFetch('/api/profile', { method: 'PATCH' });
+      await apiFetch('/api/settings/ai', { method: 'POST' });
+      written.push('cache');
+    })();
+    await vi.waitFor(() => expect(global.fetch).toHaveBeenCalled());
+
+    bumpAuthSessionGeneration();
+    store.accessToken = 'access-of-b';
+    answered();
+
+    await expect(operation).rejects.toBeInstanceOf(AuthSessionEndedError);
+    expect(global.fetch).toHaveBeenCalledTimes(1);
+    expect(written).toEqual([]);
+  });
+
+  it('ends it as well when only the body arrives later, or the request fails', async () => {
+    global.fetch = vi.fn(async () => new Response('{"nickname":"A"}'));
+    const response = await apiFetch('/api/profile');
+    const failing = apiFetch('/api/today');
+    global.fetch = vi.fn(async () => {
+      bumpAuthSessionGeneration();
+      throw new TypeError('Network request failed');
+    });
+    await expect(failing).rejects.toBeInstanceOf(AuthSessionEndedError);
+    await expect(response.json()).rejects.toBeInstanceOf(AuthSessionEndedError);
+  });
+
+  it('keeps a grant that replaced the renewed one before its last rejection', async () => {
+    global.fetch = vi.fn(async (input, init) => {
+      if (String(input).endsWith('/api/oauth/token')) {
+        return answer(200, { access_token: 'access-2', refresh_token: 'refresh-2' });
+      }
+      if (authHeaderOf(init) === 'Bearer access-2') {
+        // "Update access" finishes while the second attempt is on its way.
+        Object.assign(store, { accessToken: 'access-3', refreshToken: 'refresh-3' });
+      }
+      return answer(authHeaderOf(init) === 'Bearer access-3' ? 200 : 401);
+    });
+
+    expect((await apiFetch('/api/today')).status).toBe(200);
+    expect(store.accessToken).toBe('access-3');
+    expect(failureHandler).not.toHaveBeenCalled();
   });
 
   it('keeps the session when the rejected grant was replaced during its refresh', async () => {

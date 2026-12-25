@@ -134,18 +134,27 @@ export async function takeTokens(): Promise<StoredTokens | null> {
 
 /**
  * Clear tokens. When `expectedGeneration` is set, skip if this process already saved
- * another login's tokens (stale failAuthSession must not wipe a fresh session).
+ * another login's tokens (a stale rejection must not wipe a fresh session). With
+ * `rejectedAccessToken`, tokens that replaced it stay as well, and the result is false.
  */
-export async function clearTokens(expectedGeneration?: number): Promise<void> {
+export async function clearTokens(
+  expectedGeneration?: number,
+  rejectedAccessToken?: string,
+): Promise<boolean> {
   return mutateTokens(async () => {
     if (expectedGeneration !== undefined) {
       const storedTag = await getItemAsync(SESSION_GEN_KEY);
       const savedByThisProcess = storedTag?.startsWith(`${PROCESS_ID}:`) ?? false;
       if (savedByThisProcess && storedTag !== sessionTag(expectedGeneration)) {
-        return;
+        return true;
       }
+    }
+    if (rejectedAccessToken !== undefined) {
+      const storedAccessToken = await getItemAsync(ACCESS_KEY);
+      if (storedAccessToken && storedAccessToken !== rejectedAccessToken) return false;
     }
 
     await clearTokenKeys();
+    return true;
   });
 }
