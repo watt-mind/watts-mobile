@@ -10,11 +10,16 @@ export type UploadWorkoutResult = {
   duplicate?: boolean;
   /** Not processed yet. With a `remoteWorkoutId`, that workout still holds the older file. */
   queued: boolean;
+  /**
+   * Set when the server only looked the file up. Older servers don't know the question and
+   * take the file as an upload.
+   */
+  confirmed?: 'stored' | 'queued' | 'unknown';
 };
 
 export async function uploadPlatformWorkout(
   session: PlatformWorkoutSession,
-  options: { refreshExisting?: boolean } = {},
+  options: { refreshExisting?: boolean; confirmOnly?: boolean } = {},
 ): Promise<UploadWorkoutResult> {
   const fitBytes = buildMinimalFit(session);
   const filename = fitFilename(session);
@@ -44,6 +49,8 @@ export async function uploadPlatformWorkout(
     );
     // Without this the server keeps the file it already has for this workout.
     if (options.refreshExisting) form.append('refreshExisting', 'true');
+    // Asks whether this very file is processed, without storing or queueing it.
+    if (options.confirmOnly) form.append('confirmOnly', 'true');
     if (session.title) {
       form.append('name', session.title);
     }
@@ -54,6 +61,7 @@ export async function uploadPlatformWorkout(
     });
     const body = (await response.json().catch(() => null)) as {
       success?: boolean;
+      confirmOnly?: boolean;
       message?: string;
       statusMessage?: string;
       results?: {
@@ -61,11 +69,25 @@ export async function uploadPlatformWorkout(
         processed?: number;
         failed?: number;
         errors?: string[];
-        items?: { workoutId?: string; state?: string }[];
+        items?: { workoutId?: string; state?: string; refreshed?: boolean }[];
       };
       data?: { id?: string };
       id?: string;
     } | null;
+
+    const answer = body?.results?.items?.[0];
+    if (response.ok && body?.confirmOnly && answer && answer.state !== 'failed') {
+      const confirmed = answer.refreshed
+        ? 'stored'
+        : answer.state === 'queued'
+          ? 'queued'
+          : 'unknown';
+      return {
+        remoteWorkoutId: answer.workoutId,
+        queued: confirmed !== 'stored',
+        confirmed,
+      };
+    }
 
     if (!response.ok || body?.success === false || (body?.results?.failed ?? 0) > 0) {
       const detail = body?.results?.errors?.filter(Boolean).join('; ');

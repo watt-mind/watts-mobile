@@ -171,6 +171,7 @@ export function buildMinimalFit(session: PlatformWorkoutSession): Uint8Array {
     speed: session.speedSamples,
     route: session.routePoints,
     pausedMs: new Date(endIso).getTime() - new Date(session.startedAt).getTime() - duration * 1000,
+    durationMs: duration * 1000,
   });
 
   const hasStream = merged.length > 0;

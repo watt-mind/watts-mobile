@@ -74,7 +74,7 @@ const SESSION = {
 };
 const LEDGER_ID = workoutLedgerId(SESSION.platformSessionId);
 
-afterEach(() => vi.restoreAllMocks());
+afterEach(() => vi.useRealTimers());
 
 describe('workout uploads that come back queued (CW-463)', () => {
   beforeEach(async () => {
@@ -133,8 +133,14 @@ describe('workout uploads that come back queued (CW-463)', () => {
     // The server still gets its time for the last upload.
     expect((await runHealthSyncPass()).workoutsPending).toBe(1);
 
-    // Then an unforced pass asks one last time and gives up rather than re-uploading forever.
-    vi.spyOn(Date, 'now').mockReturnValue(Date.now() + 31 * 60 * 1000);
+    // Then an unforced pass asks one last time, and gives that upload its time as well.
+    const now = Date.now();
+    vi.useFakeTimers({ toFake: ['Date'], now: now + 31 * 60 * 1000 });
+    expect((await runHealthSyncPass()).workoutsPending).toBe(1);
+    expect(uploadPlatformWorkout).toHaveBeenCalledTimes(1);
+
+    // It gives up rather than re-uploading forever.
+    vi.setSystemTime(now + 62 * 60 * 1000);
     const last = await runHealthSyncPass();
     expect(uploadPlatformWorkout).toHaveBeenCalledTimes(1);
     expect(last.workoutsAbandoned).toBe(1);

@@ -96,6 +96,7 @@ export function completeLedgerSuccess(
     abandoned: undefined,
     refreshPending: undefined,
     queuedRounds: undefined,
+    canConfirm: undefined,
     failedFingerprint: undefined,
     remoteWorkoutId: opts.remoteWorkoutId ?? item.remoteWorkoutId,
     serverDuplicateNoId: opts.serverDuplicateNoId ?? item.serverDuplicateNoId,
@@ -121,6 +122,11 @@ export function isUploadUnconfirmed(item: SyncLedgerItem | undefined): boolean {
   return item?.refreshPending === true || item?.status === 'pending';
 }
 
+/** Rows of older app versions have no count of their own. */
+export function queuedRoundsOf(item: SyncLedgerItem | undefined): number {
+  return item?.queuedRounds ?? (item?.status === 'pending' ? item.attemptCount : 0);
+}
+
 /**
  * Mark an item failed. An item that is already `synced` is never downgraded —
  * its data is on the server, and flipping it to `failed` (e.g. from an
@@ -143,6 +149,7 @@ export function completeLedgerFailure(
   };
 }
 
+/** The server has the file, so earlier failures no longer count towards the limit. */
 export function completeLedgerPending(
   item: SyncLedgerItem,
   at: string = new Date().toISOString(),
@@ -151,7 +158,8 @@ export function completeLedgerPending(
     ...item,
     status: 'pending',
     lastAttemptAt: at,
-    queuedRounds: (item.queuedRounds ?? 0) + 1,
+    attemptCount: 0,
+    queuedRounds: queuedRoundsOf(item) + 1,
     lastError: undefined,
   };
 }

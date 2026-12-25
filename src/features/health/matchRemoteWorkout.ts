@@ -20,16 +20,15 @@ function dateOnlyDay(remote: RemoteWorkoutMatchCandidate): string | null {
 /** Max duration difference accepted when only a calendar date is available. */
 const DATE_ONLY_DURATION_TOLERANCE_S = 10 * 60;
 
-export function platformWorkoutExternalId(session: PlatformWorkoutSession): string {
+type SessionKey = Pick<PlatformWorkoutSession, 'platform' | 'platformSessionId'>;
+
+export function platformWorkoutExternalId(session: SessionKey): string {
   // Keep this identical to the API's Workout.externalId construction/column bound.
   return `health_${session.platform}_${session.platformSessionId}`.slice(0, 500);
 }
 
 /** The copy uploaded from this phone, not one from another source. */
-export function isOwnRemoteCopy(
-  session: PlatformWorkoutSession,
-  remote: RemoteWorkoutMatchCandidate,
-): boolean {
+export function isOwnRemoteCopy(session: SessionKey, remote: RemoteWorkoutMatchCandidate): boolean {
   return remote.externalId === platformWorkoutExternalId(session);
 }
 

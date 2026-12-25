@@ -34,7 +34,9 @@ vi.mock('../uploadWellness', () => ({
 }));
 
 const uploadPlatformWorkout = vi.fn(
-  async (..._args: unknown[]): Promise<{ queued: boolean; remoteWorkoutId?: string }> => ({
+  async (
+    ..._args: unknown[]
+  ): Promise<{ queued: boolean; remoteWorkoutId?: string; confirmed?: string }> => ({
     queued: false,
     remoteWorkoutId: 'r1',
   }),
@@ -272,7 +274,10 @@ describe('workouts the server already has', () => {
 
       later(31);
       expect(await runHealthSyncPass()).toMatchObject({ workoutsSynced: 1 });
-      expect(uploadPlatformWorkout).toHaveBeenLastCalledWith(session, { refreshExisting: true });
+      expect(uploadPlatformWorkout).toHaveBeenLastCalledWith(session, {
+        refreshExisting: true,
+        confirmOnly: true,
+      });
       expect((await getLedgerItem(id))?.refreshPending).toBeUndefined();
 
       later(31);
@@ -344,6 +349,62 @@ describe('workouts the server already has', () => {
       expect(uploadPlatformWorkout).toHaveBeenCalledTimes(1);
     });
 
+    it('settle a stored first upload whose confirmations keep failing', async () => {
+      fetchRemoteWorkoutsForMatch.mockResolvedValue([]);
+      uploadPlatformWorkout.mockResolvedValueOnce({ queued: true });
+      await runHealthSyncPass();
+      fetchRemoteWorkoutsForMatch.mockResolvedValue([remote]);
+      uploadPlatformWorkout.mockRejectedValue(new Error('timeout'));
+      for (let round = 0; round < 8; round++) {
+        later(31);
+        await runHealthSyncPass();
+      }
+      expect(uploadPlatformWorkout).toHaveBeenCalledTimes(6);
+      expect(await getLedgerItem(id)).toMatchObject({
+        status: 'synced',
+        remoteWorkoutId: remote.id,
+      });
+    });
+
+    it('wait after the app was closed during an upload, and stop after a few', async () => {
+      fetchRemoteWorkoutsForMatch.mockResolvedValue([]);
+      // Never settles, like an upload of an app that is gone.
+      const killed = async () => {
+        const item = await getLedgerItem(id);
+        await saveLedgerItem({ ...item!, status: 'syncing' });
+      };
+      uploadPlatformWorkout.mockRejectedValue(new Error('closed'));
+      await runHealthSyncPass();
+      await killed();
+      expect(await runHealthSyncPass()).toMatchObject({ workoutsPending: 1 });
+      expect(uploadPlatformWorkout).toHaveBeenCalledTimes(1);
+      for (let round = 0; round < 8; round++) {
+        later(31);
+        await runHealthSyncPass();
+        if (round < 4) await killed();
+      }
+      expect(uploadPlatformWorkout).toHaveBeenCalledTimes(5);
+      expect((await getLedgerItem(id))?.status).toBe('failed');
+    });
+
+    it('upload again only what the server does not have', async () => {
+      uploadPlatformWorkout.mockResolvedValueOnce(queued);
+      await runHealthSyncPass({ fullResync: true });
+
+      uploadPlatformWorkout.mockResolvedValueOnce({ queued: true, confirmed: 'queued' });
+      later(31);
+      expect(await runHealthSyncPass()).toMatchObject({ workoutsPending: 1 });
+      expect(uploadPlatformWorkout).toHaveBeenCalledTimes(2);
+
+      uploadPlatformWorkout
+        .mockResolvedValueOnce({ queued: true, confirmed: 'unknown' })
+        .mockResolvedValueOnce(queued);
+      later(61);
+      expect(await runHealthSyncPass()).toMatchObject({ workoutsPending: 1 });
+      expect(uploadPlatformWorkout).toHaveBeenCalledTimes(4);
+      expect(uploadPlatformWorkout).toHaveBeenLastCalledWith(session, { refreshExisting: true });
+    });
+
     describe('and the workout is older than the read window', () => {
       const old = { ...session, startedAt: isoDaysAgo(LOOKBACK_DAYS + 3) };
       const readOld = async (window: ReadWindowArg) =>
@@ -368,7 +429,30 @@ describe('workouts the server already has', () => {
         expect(readPlatformWorkouts).toHaveBeenCalledTimes(1);
       });
 
-      it('give up when the phone no longer has it', async () => {
+      it('try again after a failed confirmation', async () => {
+        uploadPlatformWorkout.mockRejectedValueOnce(new Error('timeout'));
+        later(31);
+        await runHealthSyncPass();
+        expect((await getLedgerItem(id))?.status).toBe('failed');
+        later(31);
+        expect(await runHealthSyncPass()).toMatchObject({ workoutsSynced: 1 });
+      });
+
+      it('settle when only the server still has it', async () => {
+        readPlatformWorkouts.mockImplementation(async () => []);
+        later(31);
+        expect(await runHealthSyncPass()).toMatchObject({ workoutsSynced: 1 });
+        expect((await getLedgerItem(id))?.status).toBe('synced');
+      });
+
+      it('settle on a retry when only the server still has it', async () => {
+        readPlatformWorkouts.mockImplementation(async () => []);
+        await retryLedgerItem(id);
+        expect((await getLedgerItem(id))?.status).toBe('synced');
+      });
+
+      it('give up when the phone and the server no longer have it', async () => {
+        fetchRemoteWorkoutsForMatch.mockResolvedValue([]);
         readPlatformWorkouts.mockImplementation(async () => []);
         for (let round = 0; round < 6; round++) {
           later(31);

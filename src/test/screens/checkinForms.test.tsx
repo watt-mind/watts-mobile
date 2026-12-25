@@ -230,6 +230,21 @@ describe('wellness check-in', () => {
     expect(api.saveCheckin).toHaveBeenLastCalledWith(expect.objectContaining({ weight: 75 }));
   });
 
+  it('saves an edit made while the offline notice shows', async () => {
+    api.saveCheckin.mockResolvedValue({ queuedOffline: true });
+    const onClose = vi.fn();
+    show(sheet({ onClose }));
+    type(/^Weight/, '72');
+    press(/^Save/);
+    await screen.findByTestId('wellness-checkin-saved');
+    type(/^Weight/, '');
+    expect(screen.queryByTestId('wellness-checkin-saved')).toBeNull();
+    press(/^Save/);
+    await waitFor(() =>
+      expect(api.saveCheckin).toHaveBeenLastCalledWith({ date: expect.any(String), weight: null }),
+    );
+  });
+
   it('clears a saved weight', async () => {
     show(sheet({ initialValues: { ...emptyLogForm(), weight: '70' } }));
     // Weight is the last field with an Adjust button.

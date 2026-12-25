@@ -29,8 +29,10 @@ export type SyncLedgerItem = {
    * workout being there says nothing about it; uploading the same file again does.
    */
   refreshPending?: boolean;
-  /** Uploads in a row that the server queued, since the last success. */
+  /** Answers in a row that the file is still queued, since the last success. */
   queuedRounds?: number;
+  /** The server can tell what became of a file without queueing it again. */
+  canConfirm?: boolean;
   /** Stable hash of last-uploaded content; used to skip unchanged re-pushes. */
   contentFingerprint?: string;
   /** Content of the last failed upload. Other content gets new automatic attempts. */
