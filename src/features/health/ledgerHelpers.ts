@@ -114,6 +114,14 @@ export function isWorkoutLedgerConverged(item: SyncLedgerItem | undefined): bool
 }
 
 /**
+ * A file of this workout was sent, but the server has not said that it is stored. Rows of
+ * older app versions are only marked as pending.
+ */
+export function isUploadUnconfirmed(item: SyncLedgerItem | undefined): boolean {
+  return item?.refreshPending === true || item?.status === 'pending';
+}
+
+/**
  * Mark an item failed. An item that is already `synced` is never downgraded —
  * its data is on the server, and flipping it to `failed` (e.g. from an
  * unrelated pass-level error) would show a bogus "Failed" row with a Retry

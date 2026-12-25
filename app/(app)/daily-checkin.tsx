@@ -39,7 +39,15 @@ export default function DailyCheckinScreen() {
   const theme = useThemeColors();
   const { instanceUrl } = useAuth();
   const todayQuery = useTodayQuery();
-  const { data: checkin, isLoading, isSuccess, isError, error, refetch } = useDailyCheckinQuery();
+  const {
+    data: checkin,
+    isLoading,
+    isSuccess,
+    isError,
+    isFetching,
+    error,
+    refetch,
+  } = useDailyCheckinQuery();
   const today = useLocalToday();
   const generateMutation = useGenerateDailyCheckin();
   const submitMutation = useSubmitDailyCheckin();
@@ -56,6 +64,18 @@ export default function DailyCheckinScreen() {
         : { checkinId, answers: {}, notes: null },
     [storedDraft, checkinId],
   );
+  const latestDraft = useRef(draft);
+  useEffect(() => {
+    latestDraft.current = draft;
+  }, [draft]);
+  /** Work can end after the athlete left. Going back then would close another screen. */
+  const isOpen = useRef(true);
+  useEffect(() => {
+    isOpen.current = true;
+    return () => {
+      isOpen.current = false;
+    };
+  }, []);
   const [actionError, setActionError] = useState<string | null>(null);
   useAnnounce(actionError);
   const [timedOut, setTimedOut] = useState(false);
@@ -126,19 +146,32 @@ export default function DailyCheckinScreen() {
         // An empty note clears the saved one; only an untouched note is left out.
         userNotes: draft.notes?.trim(),
       });
-      hapticSuccess();
       void todayQuery.refetch();
-      router.back();
+      if (!isOpen.current) return;
+      hapticSuccess();
+      // Answers changed while the others were sent still need a submit.
+      if (latestDraft.current === draft) router.back();
     } catch (err) {
+      if (!isOpen.current) return;
       hapticError();
       setActionError(friendlyError(err, t('Failed to submit check-in')));
     }
   };
 
-  const handleRetryGenerate = () => {
+  /** New questions replace the saved answers, so ask for them only when there are none. */
+  const handleRetry = async () => {
     setActionError(null);
+    const latest = await refetch();
+    if (!isOpen.current || latest.isError) return;
+    // The questions were never asked for after a failed read; the effect above does that.
+    if (isError && !generateMutation.isError && !timedOut) return;
     setTimedOut(false);
     pollAttemptsRef.current = 0;
+    const isReady = latest.data?.status !== 'PENDING' && latest.data?.status !== 'PROCESSING';
+    if (isReady && latest.data?.questions?.length) {
+      generateMutation.reset();
+      return;
+    }
     generateMutation.mutate({ force: true, day: today });
   };
 
@@ -162,7 +195,11 @@ export default function DailyCheckinScreen() {
             {t('Check-in generation timed out. Retry or continue in Coach Watts.')}
           </Text>
           <View className="mt-6 w-full gap-3">
-            <Button label={t('Try Again')} onPress={handleRetryGenerate} />
+            <Button
+              label={t('Try Again')}
+              loading={isFetching}
+              onPress={() => void handleRetry()}
+            />
             <Button label={t('Open Coach Watts')} variant="secondary" onPress={openWeb} />
             <Button label={t('Go Back')} variant="secondary" onPress={() => router.back()} />
           </View>
@@ -197,7 +234,11 @@ export default function DailyCheckinScreen() {
             {friendlyError(displayErr, t('An error occurred during generation.'))}
           </Text>
           <View className="mt-6 w-full gap-3">
-            <Button label={t('Try Again')} onPress={handleRetryGenerate} />
+            <Button
+              label={t('Try Again')}
+              loading={isFetching}
+              onPress={() => void handleRetry()}
+            />
             <Button label={t('Open Coach Watts')} variant="secondary" onPress={openWeb} />
             <Button label={t('Go Back')} variant="secondary" onPress={() => router.back()} />
           </View>
@@ -241,8 +282,8 @@ export default function DailyCheckinScreen() {
             <Button
               label={t('Generate questions')}
               variant="secondary"
-              loading={generateMutation.isPending}
-              onPress={handleRetryGenerate}
+              loading={generateMutation.isPending || isFetching}
+              onPress={() => void handleRetry()}
             />
             <Button label={t('Go Back')} variant="secondary" onPress={() => router.back()} />
           </View>

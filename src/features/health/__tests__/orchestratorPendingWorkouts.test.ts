@@ -133,10 +133,10 @@ describe('workout uploads that come back queued (CW-463)', () => {
     // The server still gets its time for the last upload.
     expect((await runHealthSyncPass()).workoutsPending).toBe(1);
 
-    // Then an unforced pass gives up rather than re-uploading forever.
+    // Then an unforced pass asks one last time and gives up rather than re-uploading forever.
     vi.spyOn(Date, 'now').mockReturnValue(Date.now() + 31 * 60 * 1000);
     const last = await runHealthSyncPass();
-    expect(uploadPlatformWorkout).not.toHaveBeenCalled();
+    expect(uploadPlatformWorkout).toHaveBeenCalledTimes(1);
     expect(last.workoutsAbandoned).toBe(1);
     expect(last.workoutsPending).toBe(0);
     expect(last.workoutsFailed).toBe(0);
@@ -148,6 +148,6 @@ describe('workout uploads that come back queued (CW-463)', () => {
 
     // And stays given up: the read overlap hands the session to every later pass.
     expect((await runHealthSyncPass()).workoutsAbandoned).toBe(1);
-    expect(uploadPlatformWorkout).not.toHaveBeenCalled();
+    expect(uploadPlatformWorkout).toHaveBeenCalledTimes(1);
   });
 });

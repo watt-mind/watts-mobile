@@ -53,6 +53,10 @@ export function MeasurementSheet({ visible, onClose }: MeasurementSheetProps) {
 
   const [activeCategory, setActiveCategory] = useState<MeasurementCategoryId>('all');
   const [form, setForm] = useState<MeasurementFormValues>(emptyMeasurementForm(DEFAULT_METRIC_KEY));
+  const latestForm = useRef(form);
+  useEffect(() => {
+    latestForm.current = form;
+  }, [form]);
   const [error, setError] = useState<string | null>(null);
   useAnnounce(error);
 
@@ -106,6 +110,8 @@ export function MeasurementSheet({ visible, onClose }: MeasurementSheetProps) {
       await createMutation.mutateAsync(payload);
       if (formId.current !== savedForm) return;
       hapticSuccess();
+      // The next entry can be typed in already.
+      if (latestForm.current !== form) return;
       setForm(emptyMeasurementForm(form.metricKey));
       onClose();
     } catch (err) {

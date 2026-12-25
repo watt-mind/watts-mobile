@@ -292,6 +292,17 @@ describe('Health Connect sleep with and without stages', () => {
     expect(bucketHealthConnectSleep([staged(5, 0, 7), nap])?.sleepSecs).toBe(8 * 3600);
   });
 
+  it('prefers detailed stages over a generic one of another app', () => {
+    const watch: HcSleepSession = {
+      start: 0,
+      end: 8 * HOUR,
+      stages: [staged(4, 0, 3), staged(1, 3, 4), staged(5, 4, 8)].flatMap((s) => s.stages!),
+    };
+    const bucket = bucketHealthConnectSleep([staged(2, 0, 8), watch]);
+    expect(bucket).toMatchObject({ sleepSecs: 7 * 3600, sleepAwakeSecs: 3600 });
+    expect(bucketHealthConnectSleep([staged(2, 0, 8)])?.sleepSecs).toBe(8 * 3600);
+  });
+
   it('counts a session that is awake throughout as no sleep', () => {
     expect(bucketHealthConnectSleep([staged(1, 0, 2)])).toBeNull();
   });
