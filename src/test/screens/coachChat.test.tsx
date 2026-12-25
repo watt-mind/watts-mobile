@@ -342,6 +342,186 @@ it('keeps an approval hidden after a lost connection, and stops waiting in the e
   expect(chat.current.submittedApprovalIds).toEqual(['c1']);
 });
 
+/** The answer to an approval, as the history keeps it. */
+const approvalRow = (id: string, approvalId: string, metadata: StoredChatMessage['metadata']) => ({
+  ...row(id, 'tool', '', metadata),
+  parts: [{ type: 'tool-approval-response', toolCallId: approvalId, approvalId, approved: true }],
+});
+const mealRequest = () =>
+  row('ask', 'assistant', 'Log it?', {
+    turnId: 't0',
+    turnStatus: 'COMPLETED',
+    pendingApprovals: [{ toolCallId: 'c1', toolName: 'log_nutrition_meal' }],
+  });
+const withTurn = (id: string, turnStatus: string, more: object = {}) => {
+  history.a = history.a!.map((item) =>
+    item.metadata?.turnId === id
+      ? { ...item, metadata: { ...item.metadata, turnStatus, ...more } }
+      : item,
+  );
+};
+
+describe('a message whose request lost its connection', () => {
+  const offline = async () => {
+    throw new TypeError('Network request failed');
+  };
+
+  it('goes out again with the same id while nobody knows whether it arrived', async () => {
+    const chat = await openChat();
+    post.mockImplementationOnce(offline);
+    api.fetchChatMessages.mockImplementation(offline);
+    act(() => chat.current.setInput('How was my ride?'));
+    await act(async () => void chat.current.send());
+    await pass(20_000);
+    expect(chat.current.input).toBe('How was my ride?');
+    expect(chat.current.sendError).toBeTruthy();
+    await act(async () => void chat.current.send());
+    await pass(100);
+    const [first, second] = sentBodies().map((body) => body.messages.at(-1)!.id);
+    expect(second).toBe(first);
+  });
+
+  it('gets a new id once it was changed', async () => {
+    const chat = await openChat();
+    post.mockImplementationOnce(offline);
+    await act(async () => void chat.current.send('How was my ride?'));
+    await pass(100);
+    await act(async () => void chat.current.send('How was my run?'));
+    await pass(100);
+    const [first, second] = sentBodies().map((body) => body.messages.at(-1)!.id);
+    expect(second).not.toBe(first);
+  });
+
+  it('leaves the composer, and its error goes, when it did arrive', async () => {
+    const chat = await openChat();
+    post.mockImplementationOnce(async (_url: string, init: { body: string }) => {
+      const id = JSON.parse(init.body).messages.at(-1).id;
+      const done = { turnId: 't2', turnStatus: 'COMPLETED' };
+      history.a!.push(row(id, 'user', 'Ride?', done), row('a2', 'assistant', 'Solid.', done));
+      return offline();
+    });
+    await act(async () => void chat.current.send('Ride?'));
+    await pass(3000);
+    expect(texts(chat)).toEqual(['Hi', 'Hello', 'Ride?', 'Solid.']);
+    expect(chat.current.input).toBe('');
+    expect(chat.current.sendError).toBeNull();
+    expect(chat.current.awaitingReply).toBe(false);
+  });
+});
+
+describe('the turn of an approval', () => {
+  it('is waited for while an earlier question gets its answer', async () => {
+    history.a!.push(
+      mealRequest(),
+      row('u1b', 'user', 'And tomorrow?', { turnId: 't1', turnStatus: 'STREAMING' }),
+    );
+    activeTurn = 'STREAMING';
+    const chat = await openChat();
+    api.submitChatToolApproval.mockImplementation(async () => {
+      history.a!.push(approvalRow('ok', 'c1', { turnId: 't2', turnStatus: 'QUEUED' }));
+    });
+    await act(
+      async () => void chat.current.submitToolApproval({ approvalId: 'c1', approved: true }),
+    );
+    await pass(2000);
+    withTurn('t1', 'COMPLETED');
+    history.a!.push(row('a1b', 'assistant', 'Rest.', { turnId: 't1', turnStatus: 'COMPLETED' }));
+    await pass(20_000);
+    expect(chat.current.awaitingReply).toBe(true);
+
+    withTurn('t2', 'COMPLETED');
+    activeTurn = null;
+    history.a!.push(row('a2', 'assistant', 'Logged.', { turnId: 't2', turnStatus: 'COMPLETED' }));
+    await pass(3000);
+    expect(texts(chat).at(-1)).toBe('Logged.');
+    expect(chat.current.awaitingReply).toBe(false);
+  });
+
+  it('is found again when the chat is opened, whether it waits or failed', async () => {
+    history.a!.push(mealRequest(), approvalRow('ok', 'c1', { turnId: 't2', turnStatus: 'QUEUED' }));
+    activeTurn = 'QUEUED';
+    const chat = await openChat();
+    expect(chat.current.awaitingReply).toBe(true);
+    withTurn('t2', 'FAILED', { turnFailureReason: 'Chat turn failed before execution.' });
+    activeTurn = null;
+    await pass(3000);
+    expect(chat.current.awaitingReply).toBe(false);
+    expect(chat.current.sendError).toBeTruthy();
+    expect(chat.current.recoverableTurnId).toBe('t2');
+  });
+});
+
+describe('an approval whose reply was lost', () => {
+  const approve = async (chat: Awaited<ReturnType<typeof openChat>>) => {
+    api.submitChatToolApproval.mockRejectedValue(new TypeError('Network request failed'));
+    await act(
+      async () => void chat.current.submitToolApproval({ approvalId: 'c1', approved: true }),
+    );
+  };
+
+  it('is offered again once the server has no answer to it after a while', async () => {
+    history.a!.push(mealRequest());
+    const chat = await openChat();
+    await approve(chat);
+    await pass(25_000);
+    expect(chat.current.submittedApprovalIds).toEqual(['c1']);
+    await pass(15_000);
+    expect(chat.current.submittedApprovalIds).toEqual([]);
+    expect(chat.current.awaitingReply).toBe(false);
+    expect(chat.current.sendError).toBe('Tool approval failed');
+  });
+
+  it('stays hidden while the server cannot be asked, and in a chat opened again', async () => {
+    history.a!.push(mealRequest());
+    const chat = await openChat();
+    await approve(chat);
+    await act(async () => void chat.current.selectRoom('b'));
+    await pass(1000);
+    await act(async () => void chat.current.selectRoom('a'));
+    await pass(1000);
+    expect(chat.current.submittedApprovalIds).toEqual(['c1']);
+    api.fetchChatMessages.mockRejectedValue(new TypeError('Network request failed'));
+    await pass(120_000);
+    expect(chat.current.submittedApprovalIds).toEqual(['c1']);
+  });
+
+  it('is not offered again when the server has the answer', async () => {
+    history.a!.push(mealRequest());
+    const chat = await openChat();
+    await approve(chat);
+    const done = { turnId: 't2', turnStatus: 'COMPLETED' };
+    history.a!.push(approvalRow('ok', 'c1', done), row('a2', 'assistant', 'Logged.', done));
+    await pass(60_000);
+    expect(chat.current.submittedApprovalIds).toEqual(['c1']);
+    expect(chat.current.sendError).toBeNull();
+    expect(texts(chat).at(-1)).toBe('Logged.');
+  });
+});
+
+it('explains the failure of the last question when an earlier answer comes later', async () => {
+  const failed = { turnId: 't2', turnStatus: 'FAILED', turnFailureReason: 'Quota exceeded.' };
+  const first = { turnId: 't1', turnStatus: 'COMPLETED' };
+  history.a!.push(
+    row('u2', 'user', 'First', first),
+    row('u3', 'user', 'Second', failed),
+    row('a2', 'assistant', 'To the first', first),
+  );
+  const chat = await openChat();
+  expect(chat.current.sendQuota).toBeTruthy();
+  expect(chat.current.recoverableTurnId).toBe('t2');
+});
+
+it.each(['FAILED', 'INTERRUPTED'])(
+  'does not offer to repeat a change that may be saved: %s',
+  async (turnStatus) => {
+    const turn = { turnId: 't2', turnStatus, turnFailureCode: 'chat_uncertain_change' };
+    history.a!.push(row('u2', 'user', 'Log oats', turn), row('a2', 'assistant', 'Half', turn));
+    const chat = await openChat();
+    expect(chat.current.sendError).toContain('may already be saved');
+    expect(chat.current.recoverableTurnId).toBeNull();
+  },
+);
+
 it('counts a stalled connection once', async () => {
   const chat = await openChat();
   await pass(280_000);
@@ -409,5 +589,36 @@ describe('a discussion started from another screen', () => {
     await pass(100);
     expect(sentBodies()[0]!.roomId).toBe('new');
     expect(sentText(0)).toContain('Tempo');
+  });
+
+  it('stays out of the draft when it fails', async () => {
+    api.fetchChatRooms.mockResolvedValue([rooms[1]]);
+    const { result: chat } = renderHook(() => useCoachChat({ targetRoomId: 'b' }), { wrapper });
+    await pass(50);
+    act(() => chat.current.setInput('How much water?'));
+    post.mockRejectedValueOnce(new TypeError('Network request failed'));
+    const ride = { kind: 'planned' as const, id: 'h', title: 'Hill ride' };
+    await act(async () => void chat.current.startDiscussion('Discuss', ride));
+    await pass(100);
+    expect(chat.current.failedDiscussion).toEqual({ prompt: 'Discuss', session: ride });
+    expect(sentText(0)).toContain('Hill ride');
+    await act(async () => void chat.current.send());
+    await pass(100);
+    expect(sentText(1)).toContain('How much water?');
+    expect(sentText(1)).not.toContain('Hill ride');
+  });
+
+  it('does not take over from a chat opened while its own was being created', async () => {
+    const chat = await openChat();
+    let create!: (room: object) => void;
+    api.createChatRoom.mockReturnValueOnce(new Promise((resolve) => (create = resolve)));
+    await act(async () => void chat.current.startDiscussion('Discuss', null));
+    await act(async () => void chat.current.selectRoom('b'));
+    act(() => chat.current.setInput('My draft'));
+    await act(async () => create({ roomId: 'new', roomName: 'New' }));
+    await pass(100);
+    expect(chat.current.roomId).toBe('b');
+    expect(chat.current.input).toBe('My draft');
+    expect(post).not.toHaveBeenCalled();
   });
 });

@@ -49,7 +49,7 @@ import {
 import { MarkdownLite } from './markdownLite';
 import { askToReportAnswer } from './reportAnswer';
 import { RoomListSheet } from './RoomListSheet';
-import { takeSessionDiscuss, type SessionDiscussContext } from './sessionDiscussStore';
+import { takeSessionDiscuss } from './sessionDiscussStore';
 import {
   COACH_STARTER_PROMPTS,
   DISCUSS_SESSION_PROMPT,
@@ -393,8 +393,6 @@ function AttachSheet({
   );
 }
 
-type Discussion = { prompt: string; session: SessionDiscussContext | null; roomId: string | null };
-
 export function CoachChat({
   targetRoomId,
   autoAttach,
@@ -420,9 +418,9 @@ export function CoachChat({
   const capturedRoomId = useRef<string | null | undefined>(undefined);
   const wasStreaming = useRef(false);
   const [attachSheetOpen, setAttachSheetOpen] = useState(false);
-  const [failedDiscussion, setFailedDiscussion] = useState<Discussion | null>(null);
   const { containerRef, overlap } = useKeyboardOverlap();
   const chat = useCoachChat({ targetRoomId });
+  const { failedDiscussion } = chat;
   const listMessages = useTypingFloor(chat.displayMessages, chat.roomId);
   const dictation = useCoachDictation({
     canStart: !chat.isReadOnly && !chat.sending,
@@ -515,11 +513,6 @@ export function CoachChat({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [autoAttach, chat.roomId, chat.loading, chat.error, chat.isReadOnly]);
 
-  const startDiscussion = (discussion: Discussion) =>
-    chat
-      .startDiscussion(discussion.prompt, discussion.session)
-      .then((started) => setFailedDiscussion(started ? null : discussion));
-
   useEffect(() => {
     const discuss = discussToday || discussSession;
     if (!discuss) discussHandled.current = false;
@@ -528,11 +521,10 @@ export function CoachChat({
     discussHandled.current = true;
     onActionHandled?.();
     const session = takeSessionDiscuss();
-    void startDiscussion({
-      prompt: discussSession ? DISCUSS_SESSION_PROMPT : DISCUSS_TODAY_PROMPT,
-      session: discussSession ? session : null,
-      roomId: chat.roomId,
-    });
+    void chat.startDiscussion(
+      discussSession ? DISCUSS_SESSION_PROMPT : DISCUSS_TODAY_PROMPT,
+      discussSession ? session : null,
+    );
     // Once per request, when Coach has finished loading.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [discussToday, discussSession, chat.roomId, chat.loading, chat.error, chat.sending]);
@@ -778,13 +770,15 @@ export function CoachChat({
         </Text>
       ) : null}
 
-      {failedDiscussion && failedDiscussion.roomId === chat.roomId && chat.sendError ? (
+      {failedDiscussion ? (
         <View className="content-column flex-row gap-3 px-5 pb-2">
           <Pressable
             hitSlop={4}
             accessibilityRole="button"
             className="rounded-lg border border-border-strong px-3 py-2 active:opacity-80"
-            onPress={() => void startDiscussion(failedDiscussion)}
+            onPress={() =>
+              void chat.startDiscussion(failedDiscussion.prompt, failedDiscussion.session)
+            }
           >
             <Text className="text-sm font-semibold text-text-primary">{t('Retry')}</Text>
           </Pressable>
