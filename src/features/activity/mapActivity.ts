@@ -187,6 +187,18 @@ export function formatDistanceMeters(
   return t('{meters} m', { meters: Math.round(meters) });
 }
 
+/** Distance of one structure step, exact enough to tell a 300 m repetition from a 400 m one. */
+export function formatStepDistance(
+  meters: number | null | undefined,
+  units: DistanceDisplayUnits = 'Kilometers',
+): string | null {
+  if (meters == null || meters < (units === 'Miles' ? METERS_PER_MILE / 10 : 1000)) {
+    return formatDistanceMeters(meters, units);
+  }
+  const distance = Number(kmToDisplayDistance(meters / 1000, units).toFixed(2));
+  return units === 'Miles' ? t('{miles} mi', { miles: distance }) : t('{km} km', { km: distance });
+}
+
 /** Kilometres in the athlete's chosen unit (source data is always metric). */
 export function kmToDisplayDistance(km: number, units: DistanceDisplayUnits): number {
   if (!Number.isFinite(km)) return 0;
@@ -710,6 +722,9 @@ export function mapWorkoutListItem(raw: WorkoutListItemApi): ActivityListItem {
     durationSec: typeof raw.durationSec === 'number' ? raw.durationSec : null,
     tss,
     trainingLoad,
+    hrLoad: raw.hrLoad ?? null,
+    trimp: raw.trimp ?? null,
+    plannedWorkoutId: raw.plannedWorkoutId ?? null,
     status: mapWorkoutStatus(raw),
     summaryPolyline: raw.summaryPolyline ?? null,
   };

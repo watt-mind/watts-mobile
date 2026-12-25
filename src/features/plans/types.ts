@@ -12,7 +12,8 @@ export type PlanInitializeInput = {
   volumePreference: VolumePreference;
   preferredActivityTypes: string[];
   volumeHours?: number;
-  endDate?: string;
+  /** YYYY-MM-DD */
+  endDate: string;
   /** For a plan by length; `endDate` is then the day after its last week. */
   durationWeeks?: number;
   strategy?: PlanStrategy;

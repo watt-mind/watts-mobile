@@ -12,6 +12,7 @@ import {
   formatClimbDistanceKm,
   formatClimbElevationM,
   formatDistanceMeters,
+  formatStepDistance,
   formatElevationMeters,
   formatTemperatureC,
   kmToDisplayDistance,
@@ -671,6 +672,15 @@ describe('formatIntensityFactor / formatDistanceMeters', () => {
   it('formats distance in miles when preferred', () => {
     expect(formatDistanceMeters(1609.344, 'Miles')).toBe('1.0 mi');
     expect(formatDistanceMeters(50, 'Miles')).toBe('164 ft');
+  });
+
+  it('tells short repetitions apart', () => {
+    expect(formatStepDistance(300, 'Miles')).toBe('0.19 mi');
+    expect(formatStepDistance(400, 'Miles')).toBe('0.25 mi');
+    expect(formatStepDistance(50, 'Miles')).toBe('164 ft');
+    expect(formatStepDistance(400)).toBe('400 m');
+    expect(formatStepDistance(1250)).toBe('1.25 km');
+    expect(formatStepDistance(null)).toBeNull();
   });
 });
 

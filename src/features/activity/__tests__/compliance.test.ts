@@ -13,6 +13,7 @@ function act(partial: Partial<ActivityListItem> & { id: string; date: string }):
     durationSec: partial.durationSec ?? 3600,
     tss: partial.tss ?? 50,
     trainingLoad: null,
+    plannedWorkoutId: partial.plannedWorkoutId,
     status: { kind: 'ready', label: 'Ready' },
   };
 }
@@ -31,6 +32,33 @@ function plan(partial: Partial<PlannedListItem> & { id: string; date: string }):
 
 describe('buildComplianceIndex', () => {
   const now = new Date(2026, 6, 19, 12, 0, 0);
+
+  describe('with a long recording of the short, completed session', () => {
+    const morning = plan({
+      id: 'morning',
+      date: '2026-07-18',
+      durationSec: 1800,
+      completionStatus: 'COMPLETED',
+    });
+    const evening = plan({ id: 'evening', date: '2026-07-18', durationSec: 3600 });
+
+    it.each([
+      ['by the link', { plannedWorkoutId: 'morning' }],
+      ['by the completed status without one', {}],
+    ])('leaves the other session open, %s', (_, link) => {
+      const ride = act({ id: 'a1', date: '2026-07-18T08:00:00', durationSec: 3600, ...link });
+      const index = buildComplianceIndex([ride], [evening, morning], new Date(2026, 6, 18, 12));
+      expect(index.forActivity.get('a1')).toBe('modified');
+      expect(index.forPlanned.get('morning')).toBe('modified');
+      expect(index.forPlanned.has('evening')).toBe(false);
+    });
+
+    it('pairs nothing with a recording that is linked to another session', () => {
+      const ride = act({ id: 'a1', date: '2026-07-18T08:00:00', plannedWorkoutId: 'elsewhere' });
+      const index = buildComplianceIndex([ride], [evening], new Date(2026, 6, 18, 12));
+      expect(index.forPlanned.has('evening')).toBe(false);
+    });
+  });
 
   it('marks done when same day+type and duration within 25%', () => {
     const index = buildComplianceIndex(

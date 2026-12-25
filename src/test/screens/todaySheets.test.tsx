@@ -1,6 +1,7 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import type { ReactNode } from 'react';
+import { Alert } from 'react-native';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { ApiError } from '@/src/api/errors';
@@ -14,6 +15,8 @@ const api = vi.hoisted(() => ({
   fetchRecommendationStatus: vi.fn(),
   generateAdHocWorkout: vi.fn(),
   fetchAdHocGenerateStatus: vi.fn(),
+  acceptRecommendation: vi.fn(),
+  apiFetch: vi.fn(),
 }));
 const idleQuery = vi.hoisted(() => () => ({ data: undefined, refetch: vi.fn() }));
 const refetchUpcoming = vi.hoisted(() => vi.fn());
@@ -37,7 +40,8 @@ vi.mock('react-native-reanimated', async () => {
 vi.mock('@/src/auth/AuthContext', () => ({
   useAuth: () => ({ instanceUrl: 'https://coachwatts.com', user: null }),
 }));
-vi.mock('@/src/features/today/api', () => ({ ...api, acceptRecommendation: vi.fn() }));
+vi.mock('@/src/features/today/api', () => api);
+vi.mock('@/src/api/client', () => ({ apiFetch: api.apiFetch }));
 vi.mock('@/src/features/today/adHocApi', () => api);
 vi.mock('@/src/features/today/syncTodayWidget', () => ({ syncTodayWidget: vi.fn() }));
 vi.mock('@/src/features/activity/useActivity', () => ({
@@ -322,11 +326,68 @@ describe('generating an ad-hoc workout', () => {
       expect(screen.queryByText('Try again')).toBeNull();
     });
 
+    it.each([
+      ['while the job runs', { isRunning: true, status: 'running' }],
+      ['while a job of an older server runs', { isRunning: true }],
+    ])('is not done by another new workout %s', async (_, status) => {
+      refetchUpcoming.mockResolvedValueOnce(upcoming('p1'));
+      refetchUpcoming.mockResolvedValue(upcoming('p1', 'other'));
+      await finishWith(status);
+      expect(screen.getByText('Generating workout…')).toBeTruthy();
+
+      api.fetchAdHocGenerateStatus.mockResolvedValue({ isRunning: false, status: 'failed' });
+      await act(() => vi.advanceTimersByTimeAsync(3000));
+      expect(reopened()).toBe('Hill repeats');
+    });
+
     it('claims neither success nor failure without any sign of either', async () => {
       await finishWith({ isRunning: false });
       expect(screen.getByText(UNKNOWN)).toBeTruthy();
       expect(screen.queryByText('Couldn’t generate workout')).toBeNull();
       expect(reopened()).toBe('Hill repeats');
     });
+  });
+});
+
+describe('accepting a changed session', () => {
+  const planned = { id: 'p1', title: 'Easy spin', type: 'Ride' };
+
+  it('offers to create the steps when the server could not', async () => {
+    const alert = vi.spyOn(Alert, 'alert').mockImplementation(() => {});
+    api.fetchTodayView.mockResolvedValue({ ...recommendation, plannedWorkout: planned });
+    api.acceptRecommendation.mockResolvedValue({ structureGeneration: 'failed' });
+    api.apiFetch.mockResolvedValue(new Response('{}'));
+    await openSheet('Accept recommendation');
+    await waitFor(() => expect(alert).toHaveBeenCalledOnce());
+
+    const [title, , buttons] = alert.mock.calls[0]!;
+    expect(title).toBe('Session has no steps yet');
+    await act(async () => buttons!.at(-1)!.onPress!());
+    expect(api.apiFetch).toHaveBeenCalledWith('/api/workouts/planned/p1/generate-structure', {
+      method: 'POST',
+    });
+  });
+
+  it('refreshes the session once its queued steps are there', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      api.fetchTodayView.mockResolvedValue({ ...recommendation, plannedWorkout: planned });
+      api.acceptRecommendation.mockResolvedValue({ structureGeneration: 'queued' });
+      let steps: object[] = [];
+      api.apiFetch.mockImplementation(
+        async () => new Response(JSON.stringify({ id: 'p1', structuredWorkout: { steps } })),
+      );
+      await openSheet('Accept recommendation');
+      await act(() => vi.advanceTimersByTimeAsync(6000));
+      const before = api.fetchTodayView.mock.calls.length;
+      await act(() => vi.advanceTimersByTimeAsync(10_000));
+      expect(api.fetchTodayView).toHaveBeenCalledTimes(before);
+
+      steps = [{ name: 'Warm-up', durationSeconds: 600 }];
+      await act(() => vi.advanceTimersByTimeAsync(6000));
+      expect(api.fetchTodayView.mock.calls.length).toBeGreaterThan(before);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

@@ -64,6 +64,25 @@ describe('weekGlance', () => {
     expect(glance.days.find((d) => d.dateKey === '2026-07-16')?.hasPlanned).toBe(true);
   });
 
+  it('counts the load the server counts, and an entered zero as zero', () => {
+    const day = (n: number) => ({ id: `a${n}`, date: `2026-07-${n}T10:00:00` });
+    const glance = computeWeekGlance(
+      [
+        { ...activity(day(13)), tss: 50, trainingLoad: 90 },
+        { ...activity(day(14)), tss: 0, trainingLoad: 90 },
+        { ...activity(day(15)), tss: null, trainingLoad: 75 },
+        { ...activity(day(16)), tss: null, trainingLoad: 0, hrLoad: 40, trimp: 60 },
+        { ...activity(day(17)), tss: null, trimp: 60 },
+        { ...activity(day(18)), tss: null, durationSec: 3600 },
+      ],
+      [],
+      new Date(2026, 6, 18, 12),
+    );
+    expect(glance.doneTss).toBe(50 + 0 + 75 + 40 + 60);
+    // The last one has no load at all: its bar comes from the hour it took.
+    expect(glance.days.map((d) => Math.round(d.height * 100))).toEqual([50, 0, 75, 40, 60, 100, 0]);
+  });
+
   it('localDateKey uses local calendar day', () => {
     expect(localDateKey(new Date(2026, 6, 19, 23, 30, 0))).toBe('2026-07-19');
   });

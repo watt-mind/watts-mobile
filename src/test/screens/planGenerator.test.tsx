@@ -79,4 +79,86 @@ describe('generating a plan', () => {
     await act(async () => release(json([])));
     expect(writes()).toEqual(expected);
   });
+
+  const PLANS = '/api/plans/initialize';
+  const PREVIEW = '/api/plans/generate-ai-week';
+  const initialized = (planId: string, workouts: object[] = []) => ({
+    planId,
+    plan: {
+      id: planId,
+      blocks: [
+        { id: `block-${planId}`, name: planId, weeks: [{ id: `week-${planId}`, workouts }] },
+      ],
+    },
+  });
+  const inits = () => writes().filter((path) => path === PLANS).length;
+
+  /** Holds back the next request to `path`. */
+  function holdBack(path: string) {
+    let release = (_response: Response) => {};
+    hold = { path, method: undefined, answer: new Promise((resolve) => (release = resolve)) };
+    return (body: unknown) => act(async () => release(json(body)));
+  }
+
+  it('creates the next plan only after the cancelled one, and shows that one', async () => {
+    await startGenerating();
+    const answerFirst = holdBack(PLANS);
+    hold!.method = 'POST';
+    generate();
+    await waitFor(() => expect(inits()).toBe(1));
+    cancel();
+    generate();
+    await act(async () => {});
+    expect(inits()).toBe(1);
+
+    hold = null;
+    const answers = apiFetch.getMockImplementation()!;
+    apiFetch.mockImplementation(async (path: string, init?: { method?: string }) =>
+      path === PLANS
+        ? json(initialized('second', [{ title: 'Second ride' }]))
+        : answers(path, init),
+    );
+    await answerFirst(initialized('first', [{ title: 'First ride' }]));
+    await screen.findByText('Second ride');
+    expect(inits()).toBe(2);
+    expect(screen.queryByText('First ride')).toBeNull();
+  });
+
+  it('asks for no plan at all when cancelled while it waits for the one before', async () => {
+    await startGenerating();
+    const answerFirst = holdBack(PLANS);
+    hold!.method = 'POST';
+    generate();
+    await waitFor(() => expect(inits()).toBe(1));
+    cancel();
+    generate();
+    cancel();
+    await answerFirst(initialized('first'));
+    expect(inits()).toBe(1);
+    expect(screen.queryByText('Review your plan')).toBeNull();
+  });
+
+  it.each([
+    ['is still empty', []],
+    ['has arrived', [{ title: 'First ride' }]],
+  ])('stays cancelled when a retried preview %s', async (_, workouts) => {
+    const answers = apiFetch.getMockImplementation()!;
+    apiFetch.mockImplementation(async (path: string, init?: { method?: string }) => {
+      if (path === PLANS) return json(initialized('p1'));
+      if (path === PREVIEW) return new Response('{}', { status: 500 });
+      return answers(path, init);
+    });
+    await startGenerating();
+    generate();
+    await screen.findByText('Review your plan');
+    const before = writes().length;
+
+    const answerPlan = holdBack('/api/plans/p1');
+    fireEvent.click(screen.getByTestId('plan-generator-retry'));
+    await waitFor(() => expect(apiFetch).toHaveBeenLastCalledWith('/api/plans/p1'));
+    cancel();
+    await answerPlan(initialized('p1', workouts).plan);
+    expect(writes()).toHaveLength(before);
+    expect(screen.queryByText('Review your plan')).toBeNull();
+  });
 });

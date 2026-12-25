@@ -14,6 +14,10 @@ export type WorkoutListItemApi = {
   durationSec?: number | null;
   tss?: number | null;
   trainingLoad?: number | null;
+  hrLoad?: number | null;
+  trimp?: number | null;
+  /** The planned workout it completed; older servers leave it out of lists. */
+  plannedWorkoutId?: string | null;
   aiAnalysisStatus?: WorkoutAnalysisStatus | null;
   streams?: { id?: string } | null;
   source?: string | null;
@@ -75,7 +79,6 @@ export type WorkoutSummaryApi = WorkoutListItemApi & {
   maxWatts?: number | null;
   variabilityIndex?: number | null;
   efficiencyFactor?: number | null;
-  plannedWorkoutId?: string | null;
   planAdherence?: PlanAdherenceApi | null;
   exercises?: WorkoutExerciseApi[] | null;
   aiAnalysis?: string | null;
@@ -137,6 +140,9 @@ export type ActivityListItem = {
   durationSec: number | null;
   tss: number | null;
   trainingLoad: number | null;
+  hrLoad?: number | null;
+  trimp?: number | null;
+  plannedWorkoutId?: string | null;
   status: ActivityRowStatus;
   summaryPolyline?: string | null;
 };

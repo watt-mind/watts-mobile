@@ -1,5 +1,4 @@
 import { localDateKey, localDateYmd } from '@/src/lib/date';
-import { ymdToLocalEndOfDayIso } from '@/src/lib/wireDate';
 
 import type { AvailabilityDay } from './api';
 import type { PlanInitializeResult, PlanStrategy, StartingPhase, VolumePreference } from './types';
@@ -27,11 +26,6 @@ export type PhaseGlance = {
   /** Plan block type for `blockTypeColor` accents (BASE, BUILD, …). */
   type: string | null;
 };
-
-/** End-of-day ISO for initialize `endDate`, anchored to the athlete's local day (CW-493). */
-export function planEndDateIso(ymd: string): string {
-  return ymdToLocalEndOfDayIso(ymd);
-}
 
 export function addWeeksToYmd(ymd: string, weeks: number): string {
   const [y, m, d] = ymd.split('-').map(Number);

@@ -22,7 +22,7 @@ afterEach(() => vi.useRealTimers());
 it('refreshes the plan once the job has ended', async () => {
   let completed = false;
   apiFetch.mockImplementation(async () => new Response(JSON.stringify({ completed })));
-  void refreshWhilePlanFills(client, 'run-1');
+  void refreshWhilePlanFills(client, { jobId: 'run-1' });
   await vi.advanceTimersByTimeAsync(60_000);
   expect(isStale()).toBe(false);
   completed = true;
@@ -31,8 +31,28 @@ it('refreshes the plan once the job has ended', async () => {
 });
 
 it('refreshes the plan after a while when the server names no job', async () => {
-  void refreshWhilePlanFills(client);
+  void refreshWhilePlanFills(client, {});
   expect(isStale()).toBe(false);
   await vi.advanceTimersByTimeAsync(30_000);
+  expect(isStale()).toBe(true);
+});
+
+it('follows the job of every block', async () => {
+  const running = new Set(['run-1', 'run-2']);
+  apiFetch.mockImplementation(async (path: string) => {
+    const jobId = path.split('jobId=')[1]!;
+    return new Response(JSON.stringify({ completed: !running.has(jobId) }));
+  });
+  void refreshWhilePlanFills(client, { jobId: 'run-1', jobIds: ['run-1', 'run-2'] });
+
+  running.delete('run-1');
+  await vi.advanceTimersByTimeAsync(10_000);
+  expect(isStale()).toBe(true);
+
+  client.setQueryData(ACTIVE_PLAN_QUERY_KEY, {});
+  await vi.advanceTimersByTimeAsync(5 * 60_000);
+  expect(isStale()).toBe(false);
+  running.delete('run-2');
+  await vi.advanceTimersByTimeAsync(10_000);
   expect(isStale()).toBe(true);
 });

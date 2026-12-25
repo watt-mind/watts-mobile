@@ -115,20 +115,28 @@ describe('a preview job that ends without workouts', () => {
 });
 
 describe('initializePlan', () => {
-  const input = { startDate: '2026-07-20', goalId: 'g1' } as Parameters<typeof initializePlan>[0];
+  const input = {
+    startDate: '2026-07-20',
+    endDate: '2026-08-16',
+    goalId: 'g1',
+  } as Parameters<typeof initializePlan>[0];
 
   beforeEach(() => apiFetch.mockReset());
 
-  it('sends the start as a plain day', async () => {
+  it('sends calendar days, whatever the zone of the phone', async () => {
     apiFetch.mockResolvedValueOnce(json(initialized));
     await initializePlan(input);
-    expect(sent()).toEqual([input]);
+    expect(sent()).toEqual([{ ...input, endDate: '2026-08-16T00:00:00.000Z' }]);
   });
 
-  it('sends an instant to a server that refuses a plain day', async () => {
+  it('sends instants to a server that refuses a plain day', async () => {
     apiFetch.mockResolvedValueOnce(json({}, 400)).mockResolvedValueOnce(json(initialized));
     await initializePlan(input);
-    expect(sent()[1]).toEqual({ ...input, startDate: new Date(2026, 6, 20).toISOString() });
+    expect(sent()[1]).toEqual({
+      ...input,
+      startDate: new Date(2026, 6, 20).toISOString(),
+      endDate: new Date(2026, 7, 16, 23, 59, 59).toISOString(),
+    });
   });
 });
 

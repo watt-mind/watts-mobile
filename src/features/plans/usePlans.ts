@@ -27,6 +27,7 @@ import {
   reorderPlanBlocks,
   replanStructure,
   waitForPlanJob,
+  type PlanActivation,
   type PlannedWorkoutPatchInput,
   type PlannedWorkoutWriteInput,
 } from './api';
@@ -47,22 +48,24 @@ const PLAN_FILL_TIMEOUT_MS = 15 * 60_000;
 const PLAN_FILL_REFRESH_AFTER_MS = [20_000, 40_000, 60_000, 120_000];
 
 /**
- * An activated plan gets its workouts, and new weeks, from a job that goes on after the athlete
- * has left the generator. Refresh the plan everywhere once it ends, however it ends.
+ * An activated plan gets its workouts, and new weeks, from a job per block that goes on after the
+ * athlete has left the generator. Refresh the plan everywhere once each ends, however it ends.
  */
 export async function refreshWhilePlanFills(
   queryClient: QueryClient,
-  jobId?: string,
+  { jobId, jobIds }: PlanActivation,
 ): Promise<void> {
-  if (jobId) {
+  // Older servers name only the first of the jobs, so the others can't be followed.
+  let followed = jobIds != null;
+  for (const id of jobIds ?? (jobId ? [jobId] : [])) {
     try {
-      await waitForPlanJob(jobId, { pollMs: PLAN_FILL_POLL_MS, timeoutMs: PLAN_FILL_TIMEOUT_MS });
-      await invalidatePlannedWorkoutCaches(queryClient);
-      return;
+      await waitForPlanJob(id, { pollMs: PLAN_FILL_POLL_MS, timeoutMs: PLAN_FILL_TIMEOUT_MS });
     } catch {
-      await invalidatePlannedWorkoutCaches(queryClient);
+      followed = false;
     }
+    await invalidatePlannedWorkoutCaches(queryClient);
   }
+  if (followed) return;
   for (const ms of PLAN_FILL_REFRESH_AFTER_MS) {
     await new Promise((resolve) => setTimeout(resolve, ms));
     await invalidatePlannedWorkoutCaches(queryClient);

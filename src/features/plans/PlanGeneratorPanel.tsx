@@ -23,6 +23,7 @@ import { parseQuotaError } from '@/src/features/subscriptions/quota';
 
 import {
   activatePlan,
+  changeDraft,
   extractFirstWeekPreview,
   fetchAvailability,
   fetchDraftPlan,
@@ -43,7 +44,6 @@ import {
   mapPhaseGlance,
   mergeAvailability,
   PLAN_STRATEGY_OPTIONS,
-  planEndDateIso,
   planWeeksThrough,
   type PhaseGlance,
   type PlanEndMode,
@@ -255,6 +255,7 @@ export function PlanGeneratorPanel({
   useEffect(() => {
     return () => {
       generateAbortRef.current?.abort();
+      generateAbortRef.current = null;
     };
   }, []);
 
@@ -346,10 +347,8 @@ export function PlanGeneratorPanel({
     try {
       await step(controller.signal);
     } catch (err) {
-      // An abort means someone else (cancel, or a superseding generate) now owns
-      // the UI state. If no such owner exists, fall through and reset — the
-      // 'working' phase has no exit of its own and must never be stranded.
-      if (controller.signal.aborted && generateAbortRef.current !== controller) return;
+      // Whoever aborts (cancel, a superseding generate, unmount) owns the UI state from then on.
+      if (controller.signal.aborted) return;
       setPhase('form');
       setFormStep('approach');
       setError(friendlyError(err, t('Could not generate plan')));
@@ -370,7 +369,9 @@ export function PlanGeneratorPanel({
   const previewFirstWeek = async (draft: PlanInitializeResult, signal: AbortSignal) => {
     setLastAction('preview');
     try {
-      setPreview(await generateFirstWeekPreview(draft, { signal }));
+      const workouts = await generateFirstWeekPreview(draft, { signal });
+      if (signal.aborted) return;
+      setPreview(workouts);
       hapticSuccess();
     } catch (err) {
       if (signal.aborted) throw err;
@@ -389,6 +390,45 @@ export function PlanGeneratorPanel({
     setPhase('preview');
   };
 
+  /** Saves the schedule and creates the draft; null when cancelled before the server got to it. */
+  const createDraft = async (goal: string, endDate: string, signal: AbortSignal) => {
+    if (signal.aborted) return null;
+    const hours = clampVolumeHours(volumeHours);
+    // Saving replaces the whole schedule, so build on the one the server has now.
+    const saved = await fetchAvailability();
+    if (signal.aborted) return null;
+    const savedNow = trainingDaysOf(saved);
+    const trainingDays = pickedDays ?? (savedNow.length > 0 ? savedNow : days);
+    const schedule = mergeAvailability(saved, trainingDays, sports);
+    if (schedule) await saveAvailability(schedule);
+    if (signal.aborted) return null;
+
+    // The server replaces any earlier draft from here on, also when Cancel is tapped meanwhile.
+    await queryClient.cancelQueries({ queryKey: DRAFT_QUERY_KEY });
+    queryClient.setQueryData(DRAFT_QUERY_KEY, null);
+    let result: PlanInitializeResult | null = null;
+    try {
+      result = await initializePlan({
+        goalId: goal,
+        startDate: startYmd,
+        endDate,
+        ...(endMode === 'duration' ? { durationWeeks: clampDurationWeeks(durationWeeks) } : {}),
+        volumeHours: hours,
+        volumePreference: volumePreferenceFromHours(hours),
+        preferredActivityTypes: sports,
+        strategy,
+        recoveryRhythm,
+        startingPhase,
+        ...(customInstructions.trim() ? { customInstructions: customInstructions.trim() } : {}),
+      });
+      return result;
+    } finally {
+      // After an abort the athlete may even have signed out, so ask the server again.
+      if (result && !signal.aborted) queryClient.setQueryData(DRAFT_QUERY_KEY, result);
+      else void queryClient.invalidateQueries({ queryKey: DRAFT_QUERY_KEY });
+    }
+  };
+
   const onGenerate = async () => {
     setLastAction('generate');
     if (!selectedGoalId) {
@@ -403,32 +443,8 @@ export function PlanGeneratorPanel({
     }
     onGenerateStart?.();
     await runWorking(async (signal) => {
-      const hours = clampVolumeHours(volumeHours);
-      // Saving replaces the whole schedule, so build on the one the server has now.
-      const saved = await fetchAvailability();
-      if (signal.aborted) return;
-      const savedNow = trainingDaysOf(saved);
-      const trainingDays = pickedDays ?? (savedNow.length > 0 ? savedNow : days);
-      const schedule = mergeAvailability(saved, trainingDays, sports);
-      if (schedule) await saveAvailability(schedule);
-      if (signal.aborted) return;
-
-      const result = await initializePlan({
-        goalId: selectedGoalId,
-        startDate: startYmd,
-        endDate: planEndDateIso(endYmd),
-        ...(endMode === 'duration' ? { durationWeeks: clampDurationWeeks(durationWeeks) } : {}),
-        volumeHours: hours,
-        volumePreference: volumePreferenceFromHours(hours),
-        preferredActivityTypes: sports,
-        strategy,
-        recoveryRhythm,
-        startingPhase,
-        ...(customInstructions.trim() ? { customInstructions: customInstructions.trim() } : {}),
-      });
-      // The server replaced any earlier draft, also when Cancel was tapped meanwhile.
-      queryClient.setQueryData(DRAFT_QUERY_KEY, result);
-      if (signal.aborted) return;
+      const result = await changeDraft(() => createDraft(selectedGoalId, endYmd, signal));
+      if (!result || signal.aborted) return;
       showPlan(result, startYmd);
       await previewFirstWeek(result, signal);
     });
@@ -469,9 +485,9 @@ export function PlanGeneratorPanel({
     setBusy(true);
     setError(null);
     try {
-      const { jobId } = await activatePlan(planId, activateStartYmd ?? undefined);
+      const activation = await activatePlan(planId, activateStartYmd ?? undefined);
       queryClient.setQueryData(DRAFT_QUERY_KEY, null);
-      void refreshWhilePlanFills(queryClient, jobId);
+      void refreshWhilePlanFills(queryClient, activation);
       await invalidatePlannedWorkoutCaches(queryClient);
       hapticSuccess();
       await onActivated(planId);
