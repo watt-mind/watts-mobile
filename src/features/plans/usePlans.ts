@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
 import { Alert } from 'react-native';
 
-import { friendlyError } from '@/src/api/errors';
+import { friendlyError, httpStatus } from '@/src/api/errors';
 import { fetchPlannedForActivityGlance } from '@/src/features/activity/api';
 import {
   ACTIVE_PLAN_QUERY_KEY,
@@ -54,10 +54,12 @@ const PLAN_FILL_REFRESH_AFTER_MS = [20_000, 40_000, 60_000, 120_000];
 /**
  * An activated plan gets its workouts, and new weeks, from a job per block that goes on after the
  * athlete has left the generator. Refresh the plan everywhere once each ends, however it ends.
+ * `onJobsEnded` gets the jobs that failed.
  */
 export async function refreshWhilePlanFills(
   queryClient: QueryClient,
   { jobId, jobIds }: PlanActivation,
+  onJobsEnded?: (failedJobIds: string[]) => void,
 ): Promise<void> {
   const ids = jobIds ?? (jobId ? [jobId] : []);
   // The jobs may wait for each other at the server.
@@ -69,6 +71,7 @@ export async function refreshWhilePlanFills(
       return outcome;
     }),
   );
+  onJobsEnded?.(ids.filter((_, index) => outcomes[index] === 'failed'));
   // Older servers name only the first of the jobs, so the others can't be followed.
   if (jobIds && !outcomes.includes('unknown')) return;
   for (const ms of PLAN_FILL_REFRESH_AFTER_MS) {
@@ -77,14 +80,46 @@ export async function refreshWhilePlanFills(
   }
 }
 
-/** Keeps an activated plan up to date, and offers to start the blocks that the server could not. */
+/**
+ * Keeps an activated plan up to date. Once all jobs have ended, offers to start the blocks again
+ * that the server could not queue or whose job failed.
+ */
 export function followActivation(
   queryClient: QueryClient,
   activation: PlanActivation,
   error?: unknown,
 ): void {
-  void refreshWhilePlanFills(queryClient, activation);
-  const blockIds = activation.failedBlockIds ?? [];
+  const { blockJobs = [], failedBlockIds = [] } = activation;
+  void refreshWhilePlanFills(queryClient, activation, (failedJobIds) => {
+    const blockIds = [
+      ...failedBlockIds,
+      ...blockJobs.filter((job) => failedJobIds.includes(job.jobId)).map((job) => job.blockId),
+    ];
+    if (blockIds.length > 0) void offerBlocks(queryClient, blockIds, error);
+  });
+}
+
+/** The jobs take minutes: by now the athlete may have another plan, or have filled the blocks. */
+async function stillMissing(blockIds: string[]): Promise<string[]> {
+  try {
+    const { plan } = await fetchActivePlan();
+    return blockIds.filter((id) => {
+      const block = plan?.blocks?.find((candidate) => candidate.id === id);
+      if (!block) return false;
+      return !block.weeks?.length || block.weeks.some((week) => !week.workouts?.length);
+    });
+  } catch (err) {
+    // Signed out, for example.
+    return (httpStatus(err) ?? 500) < 500 ? [] : blockIds;
+  }
+}
+
+async function offerBlocks(
+  queryClient: QueryClient,
+  failedBlockIds: string[],
+  error: unknown,
+): Promise<void> {
+  const blockIds = await stillMissing(failedBlockIds);
   if (blockIds.length === 0) return;
   const message = t(
     'Your plan is active, but the workouts of some phases couldn’t be generated. Do you want to try again?',
@@ -103,21 +138,22 @@ export function followActivation(
 }
 
 async function startBlocks(queryClient: QueryClient, blockIds: string[]): Promise<void> {
-  const jobIds: string[] = [];
+  const blockJobs: { blockId: string; jobId: string }[] = [];
   const failedBlockIds: string[] = [];
   let error: unknown;
   await Promise.all(
     blockIds.map(async (blockId) => {
       try {
         const { jobId } = await startTrainingBlock(blockId);
-        if (jobId) jobIds.push(jobId);
+        if (jobId) blockJobs.push({ blockId, jobId });
       } catch (err) {
         failedBlockIds.push(blockId);
         error = err;
       }
     }),
   );
-  followActivation(queryClient, { jobIds, failedBlockIds }, error);
+  const jobIds = blockJobs.map((job) => job.jobId);
+  followActivation(queryClient, { jobIds, blockJobs, failedBlockIds }, error);
 }
 
 /** Planned sessions for a plan week range (past or future) — not Today’s upcoming window. */

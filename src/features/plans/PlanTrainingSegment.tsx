@@ -23,7 +23,7 @@ import {
   type ComplianceMark,
 } from '@/src/features/activity/compliance';
 import { ComplianceMarkView } from '@/src/features/activity/ComplianceMark';
-import { formatDuration } from '@/src/features/activity/mapActivity';
+import { formatDuration, isPlannedSettled } from '@/src/features/activity/mapActivity';
 import { invalidatePlannedWorkoutCaches } from '@/src/features/activity/plannedCaches';
 import type { PlannedListItem } from '@/src/features/activity/types';
 import { useActivityGlanceWorkoutsQuery } from '@/src/features/activity/useActivity';
@@ -226,7 +226,7 @@ export function PlanTrainingSegment({
   );
 
   const needsStructureIds = useMemo(
-    () => weekSessions.filter(needsStructure).map((s) => s.id),
+    () => weekSessions.filter((s) => needsStructure(s) && !isPlannedSettled(s)).map((s) => s.id),
     [weekSessions],
   );
 

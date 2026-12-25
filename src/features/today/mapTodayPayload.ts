@@ -251,6 +251,11 @@ export function isRecommendationReady(raw: ActivityRecommendationApi): boolean {
   return raw.status == null || raw.status.toUpperCase() === 'COMPLETED';
 }
 
+/** Advice that the athlete turned down, on the web or in the chat; the server no longer gives it. */
+function isDismissed(raw: ActivityRecommendationApi): boolean {
+  return raw.status?.toUpperCase() === 'DISMISSED';
+}
+
 /** An analysis normally takes a minute or two; one that is still open after this has died. */
 const ANALYSIS_MAX_MS = 5 * 60_000;
 
@@ -259,15 +264,16 @@ export function unfinishedAnalysis(
   raw: ActivityRecommendationApi | null | undefined,
   now = Date.now(),
 ): 'running' | 'failed' | null {
-  if (!raw?.id || isRecommendationReady(raw)) return null;
+  if (!raw?.id || isRecommendationReady(raw) || isDismissed(raw)) return null;
   const startedAt = raw.createdAt ? new Date(raw.createdAt).getTime() : NaN;
   return raw.status?.toUpperCase() !== 'FAILED' && now - startedAt < ANALYSIS_MAX_MS
     ? 'running'
     : 'failed';
 }
 
-function unfinishedLabel(status: string | null | undefined): string {
-  return status?.toUpperCase() === 'FAILED'
+function unfinishedLabel(raw: ActivityRecommendationApi): string {
+  if (isDismissed(raw)) return actionLabel(null);
+  return raw.status?.toUpperCase() === 'FAILED'
     ? t('Analysis didn’t finish')
     : t('Analyzing your day…');
 }
@@ -327,7 +333,7 @@ export function mapTodayPayload(raw: ActivityRecommendationApi | null): TodayVie
   return {
     recommendationId: ready ? raw.id : null,
     action: ready ? (raw.recommendation ?? null) : null,
-    actionLabel: ready ? actionLabel(raw.recommendation) : unfinishedLabel(raw.status),
+    actionLabel: ready ? actionLabel(raw.recommendation) : unfinishedLabel(raw),
     rationale: ready ? (raw.reasoning ?? mods?.description ?? null) : null,
     confidence: ready && typeof raw.confidence === 'number' ? raw.confidence : null,
     status: raw.status ?? null,

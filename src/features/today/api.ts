@@ -42,6 +42,8 @@ export type AcceptResult = {
   structureGeneration?: 'queued' | 'failed';
   /** The job that creates them when they are queued. */
   structureJobId?: string;
+  /** The session it changed or created; older servers leave it out. */
+  plannedWorkoutId?: string;
 };
 
 export async function acceptRecommendation(id: string): Promise<AcceptResult> {

@@ -136,6 +136,20 @@ describe('the training plan', () => {
     expect(screen.queryByText(/Generate structures/)).toBeNull();
   });
 
+  it('leaves finished and skipped sessions out of the generation for the week', async () => {
+    sessions = () =>
+      json([
+        session({ id: 'done', completed: true, completionStatus: 'COMPLETED' }),
+        session({ id: 'skipped', completionStatus: 'SKIPPED' }),
+        session({ id: 'open', completionStatus: 'PENDING' }),
+      ]);
+    renderPlan();
+    fireEvent.click(await screen.findByText('Generate structures (1)'));
+    await waitFor(() =>
+      expect(calls('POST')).toEqual([['/api/workouts/planned/open/generate-structure', undefined]]),
+    );
+  });
+
   describe('undoing a move of a skipped session', () => {
     const labels = () =>
       (showActionSheet.mock.calls[0]![0].options as { label: string; onPress?: () => void }[]).find(
