@@ -1,0 +1,4 @@
+# Temporary: taps one thing on the iPhone Duo. Removed before merge.
+appId: com.coachwatts.app
+---
+- tapOn: ${TARGET}

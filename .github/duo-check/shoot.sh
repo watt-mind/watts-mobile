@@ -44,14 +44,29 @@ restart_app() {
 xcrun simctl io "$udid" enumerate | tee "$out/displays.txt"
 touch /tmp/duo-signed-out
 restart_app
+maestro --udid "$udid" test -e 'TARGET=Close' .github/duo-check/tap.yaml
 shoot login
 
 rm /tmp/duo-signed-out
-restart_app
-shoot first
-for path in today plan log coach more activities activities/done-1 planned/planned-1 events scan-meal; do
-  xcrun simctl openurl "$udid" "coachwatts://$path"
-  shoot "${path//\//-}"
-done
-maestro --udid "$udid" test .github/duo-check/sheets.yaml
+
+# A sheet stays open when a link changes the screen under it, so each one gets a fresh start.
+open_sheet() {
+  restart_app
+  xcrun simctl openurl "$udid" "coachwatts://$2"
+  shoot "before-$1"
+  maestro --udid "$udid" test -e "TARGET=$3" .github/duo-check/tap.yaml
+  shoot "$1"
+}
+open_sheet sheet-meal log 'Log meal.*'
+open_sheet sheet-water log 'Add water.*'
+open_sheet sheet-measurement log 'Measurement.*'
+open_sheet sheet-recovery log 'Recovery event.*'
+open_sheet sheet-checkin log 'Coach check-in.*'
+open_sheet sheet-wellness log 'Start wellness check-in'
+open_sheet sheet-more-actions today 'More'
+open_sheet sheet-recommendation today 'Proceed as planned.*'
+open_sheet sheet-attach coach 'Attach.*'
+open_sheet screen-nutrition plan 'Nutrition'
+open_sheet screen-settings more 'Settings.*'
+rm -f "$out"/before-*.png "$out"/*-inner.png
 exit 0

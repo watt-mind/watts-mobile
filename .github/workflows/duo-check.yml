@@ -73,8 +73,9 @@ jobs:
           MAESTRO_VERSION: 2.14.0
 
       - name: Take screenshots on the iPhone Duo
-        timeout-minutes: 40
+        timeout-minutes: 60
         env:
+          MAESTRO_CLI_NO_ANALYTICS: '1'
           EXPO_PUBLIC_E2E_AUTH: '1'
           EXPO_PUBLIC_E2E_INSTANCE_URL: http://127.0.0.1:3199
           EXPO_PUBLIC_E2E_ACCESS_TOKEN: stub-token
