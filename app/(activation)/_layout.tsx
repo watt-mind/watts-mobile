@@ -1,6 +1,6 @@
 /* Hallmark · genre: modern-minimal · design-system: docs/DESIGN.md · designed-as-app */
-import { Redirect, Stack, useSegments, type Href } from 'expo-router';
-import { useState } from 'react';
+import { Redirect, Stack, useGlobalSearchParams, useSegments, type Href } from 'expo-router';
+import { useEffect, useState } from 'react';
 import { View } from 'react-native';
 
 import { useAuth } from '@/src/auth/AuthContext';
@@ -15,6 +15,7 @@ import {
 } from '@/src/features/activation/useActivationStatus';
 import { AiConsentGate } from '@/src/features/ai-consent/AiConsentGate';
 import { APP_HREFS } from '@/src/linking/appHrefs';
+import { keepReturnPathDuringSetup } from '@/src/linking/pendingReturnPath';
 import { useThemeColors } from '@/src/theme/useThemeColors';
 import { t } from '@/src/i18n';
 
@@ -22,8 +23,11 @@ export default function ActivationLayout() {
   const { status } = useAuth();
   const theme = useThemeColors();
   const segments = useSegments();
+  const { another } = useGlobalSearchParams<{ another?: string }>();
   const activationQuery = useActivationStatus(status === 'authenticated');
   const [dismissedStatusError, setDismissedStatusError] = useState(false);
+
+  useEffect(() => keepReturnPathDuringSetup(), []);
 
   if (status === 'needs_instance') {
     return <Redirect href="/(auth)/instance" />;
@@ -80,7 +84,10 @@ export default function ActivationLayout() {
       const requiredRank = activationStepRank(requiredStep);
       // Resume when behind (or on a non-step route like the activation index).
       // Allow ahead so optimistic advances are not bounced while status lags.
-      const shouldRedirect = currentRank < 0 || (requiredRank >= 0 && currentRank < requiredRank);
+      // "Create another goal" on the plan step goes back on purpose.
+      const addsGoal = currentStep === 'goal' && requiredStep === 'plan' && another === '1';
+      const shouldRedirect =
+        !addsGoal && (currentRank < 0 || (requiredRank >= 0 && currentRank < requiredRank));
       if (shouldRedirect) {
         return <Redirect href={requiredHref as Href} />;
       }

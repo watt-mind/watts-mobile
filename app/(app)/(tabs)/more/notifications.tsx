@@ -84,7 +84,8 @@ function NotificationRow({
 
 export default function NotificationsScreen() {
   const theme = useThemeColors();
-  const { data, isLoading, isError, error, refetch } = useNotificationsQuery();
+  const { data, isLoading, isPaused, isError, error, failureReason, refetch } =
+    useNotificationsQuery();
   const markOne = useMarkNotificationRead();
   const markAll = useMarkAllNotificationsRead();
   const tabBottomPad = useTabScrollPadding();
@@ -148,11 +149,11 @@ export default function NotificationsScreen() {
       />
       {isLoading && !data ? (
         <ListSkeleton rows={8} />
-      ) : isError && !data ? (
+      ) : (isError || isPaused) && !data ? (
         <View className="flex-1 bg-surface px-6 pt-6">
           <View className="rounded-2xl border border-danger/40 bg-tint-error p-4">
             <Text className="text-base text-danger">
-              {friendlyError(error, t('Failed to load notifications'))}
+              {friendlyError(error ?? failureReason, t('Failed to load notifications'))}
             </Text>
             <Pressable
               accessibilityRole="button"

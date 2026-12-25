@@ -5,7 +5,11 @@ import * as WebBrowser from 'expo-web-browser';
 
 import { APP_SCHEME, OAUTH_CLIENT_ID } from '@/src/config/env';
 import { AuthFlowError } from '@/src/auth/authErrors';
-import { getAuthSessionGeneration } from '@/src/auth/authSessionGeneration';
+import {
+  assertAuthSessionCurrent,
+  getAuthSessionGeneration,
+  isAuthSessionCurrent,
+} from '@/src/auth/authSessionGeneration';
 import { COMPANION_SCOPES } from '@/src/auth/scopes';
 import { saveTokens, type StoredTokens } from '@/src/auth/tokenStorage';
 import { Colors } from '@/src/theme/colors';
@@ -165,14 +169,12 @@ export async function loginWithPkce(
   // doesn't chase a second, redundant bump made here.
   const tokens = await authorizeWithPkce(instanceBaseUrl);
 
-  if (expectedGeneration !== getAuthSessionGeneration()) {
-    throw new AuthFlowError({ code: 'cancelled', stage: 'account_verification' });
-  }
-
   try {
+    assertAuthSessionCurrent(expectedGeneration);
     return await saveTokens(tokens, expectedGeneration);
   } catch (cause) {
-    if (expectedGeneration !== getAuthSessionGeneration()) {
+    if (!isAuthSessionCurrent(expectedGeneration)) {
+      discardGrant(instanceBaseUrl, tokens.refreshToken);
       throw new AuthFlowError({ code: 'cancelled', stage: 'account_verification', cause });
     }
     throw cause;
@@ -263,12 +265,17 @@ export async function revokeRefreshToken(params: {
   }
 }
 
-export async function refreshAccessToken(params: {
+/** The server issued it, but nobody will use it. */
+function discardGrant(instanceBaseUrl: string, refreshToken: string): void {
+  void revokeRefreshToken({ instanceBaseUrl, refreshToken }).catch(() => undefined);
+}
+
+/** Exchanges a refresh token for new tokens. Saves nothing. */
+export async function requestTokenRefresh(params: {
   instanceBaseUrl: string;
   refreshToken: string;
-}): Promise<StoredTokens> {
+}): Promise<NewTokens> {
   const clientId = assertOAuthClientConfigured();
-  const generation = getAuthSessionGeneration();
 
   const response = await fetch(`${params.instanceBaseUrl}/api/oauth/token`, {
     method: 'POST',
@@ -300,17 +307,29 @@ export async function refreshAccessToken(params: {
     throw new ApiError(message, response.status, body);
   }
 
-  if (generation !== getAuthSessionGeneration()) {
-    throw new Error('Auth session changed during token refresh');
-  }
+  return {
+    accessToken: body.access_token,
+    refreshToken: body.refresh_token ?? params.refreshToken,
+    expiresIn: body.expires_in ?? 3600,
+  };
+}
 
-  return saveTokens(
-    {
-      accessToken: body.access_token,
-      refreshToken: body.refresh_token ?? params.refreshToken,
-      expiresIn: body.expires_in ?? 3600,
-    },
-    generation,
-    params.refreshToken,
-  );
+export async function refreshAccessToken(params: {
+  instanceBaseUrl: string;
+  refreshToken: string;
+}): Promise<StoredTokens> {
+  const generation = getAuthSessionGeneration();
+  const tokens = await requestTokenRefresh(params);
+  try {
+    if (!isAuthSessionCurrent(generation)) {
+      throw new Error('Auth session changed during token refresh');
+    }
+    return await saveTokens(tokens, generation, params.refreshToken);
+  } catch (error) {
+    // The sign-out revoked the token this one replaced, which no longer reaches the new one.
+    if (!isAuthSessionCurrent(generation)) {
+      discardGrant(params.instanceBaseUrl, tokens.refreshToken);
+    }
+    throw error;
+  }
 }

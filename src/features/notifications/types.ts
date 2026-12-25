@@ -50,5 +50,4 @@ export type RegisterDeviceBody = {
   token: string;
   platform: DevicePlatform;
   appVersion?: string;
-  preferences?: NotificationPreferences;
 };

@@ -1,8 +1,10 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { formatProviderSubscriptionStatus, formatRenewalNotice } from '../adapters';
 
 describe('subscription formatting helpers', () => {
+  afterEach(() => vi.useRealTimers());
+
   it('formats provider subscription statuses with urgency indicators', () => {
     expect(formatProviderSubscriptionStatus('ACTIVE')).toEqual({
       label: 'Active',
@@ -36,6 +38,7 @@ describe('subscription formatting helpers', () => {
   });
 
   it('formats renewal notice correctly based on autoRenew and entitlementEnd', () => {
+    vi.useFakeTimers({ now: new Date('2026-08-01T00:00:00.000Z') });
     expect(formatRenewalNotice(null, null)).toBeNull();
     const date = '2026-08-15T00:00:00.000Z';
     const formattedDate = new Date(date).toLocaleDateString();
@@ -45,5 +48,13 @@ describe('subscription formatting helpers', () => {
       `Cancels automatically on ${formattedDate} (Access through ${formattedDate})`,
     );
     expect(formatRenewalNotice(null, date)).toBe(`Access through ${formattedDate}`);
+  });
+
+  it('announces nothing once the access has ended', () => {
+    vi.useFakeTimers({ now: new Date('2026-08-16T00:00:00.000Z') });
+    const ended = '2026-08-15T00:00:00.000Z';
+    for (const autoRenew of [true, false, null]) {
+      expect(formatRenewalNotice(autoRenew, ended)).toBeNull();
+    }
   });
 });

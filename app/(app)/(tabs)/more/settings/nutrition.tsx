@@ -13,7 +13,9 @@ import { t } from '@/src/i18n';
 
 export default function NutritionSettingsScreen() {
   const theme = useThemeColors();
-  const { data, isLoading, isError, error, refetch, isFetching } = useNutritionSettingsQuery();
+  // Without a connection the query waits for one after the first failure, without an error.
+  const { data, isLoading, isPaused, isError, error, failureReason, refetch, isFetching } =
+    useNutritionSettingsQuery();
 
   return (
     <>
@@ -26,10 +28,10 @@ export default function NutritionSettingsScreen() {
       <SafeAreaView style={{ flex: 1, backgroundColor: theme.surface }}>
         {isLoading && !data ? (
           <DetailSkeleton />
-        ) : isError && !data ? (
+        ) : (isError || isPaused) && !data ? (
           <View className="flex-1 items-center justify-center bg-surface px-6">
             <Text className="text-center text-base text-text-primary">
-              {friendlyError(error, t('Failed to load nutrition settings'))}
+              {friendlyError(error ?? failureReason, t('Failed to load nutrition settings'))}
             </Text>
             <Button
               className="mt-4"

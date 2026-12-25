@@ -184,6 +184,28 @@ describe('aiConsent and the account', () => {
     expect(m.getAiConsentState(A)).toBe('granted');
   });
 
+  it('opens for a permission of the account that this device cannot save', async () => {
+    const m = await freshModule();
+    account.fetchAccountAiConsent.mockResolvedValue({ granted: true, version: V });
+    storage.setItem.mockRejectedValueOnce(new Error('disk full'));
+    await m.syncAiConsent(A);
+    expect(m.getAiConsentState(A)).toBe('granted');
+  });
+
+  it('counts a withdrawal that this device cannot save', async () => {
+    const m = await freshModule();
+    await m.grantAiConsent(A);
+    await m.rememberIdentity(A);
+    storage.removeItem.mockRejectedValueOnce(new Error('disk full'));
+    await m.withdrawAiConsent(A);
+    expect(m.getAiConsentState(A)).toBe('missing');
+    expect(await m.isCurrentAccountGranted()).toBe(false);
+
+    // Offline, the leftover on the disk must not bring the permission back.
+    await m.syncAiConsent(A);
+    expect(m.getAiConsentState(A)).toBe('missing');
+  });
+
   it('ignores a lookup that is older than an answer given here', async () => {
     const m = await freshModule();
     let answer!: (value: unknown) => void;

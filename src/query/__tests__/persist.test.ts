@@ -1,8 +1,12 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { dehydrate, hydrate, QueryClient } from '@tanstack/react-query';
 import { describe, expect, it, vi } from 'vitest';
+
+import { ApiError } from '@/src/api/errors';
 
 import {
   clearPersistedQueryCache,
+  forgetFailedRefreshes,
   redactPersistedClient,
   shouldDehydratePersistedQuery,
   shouldPersistQuery,
@@ -59,6 +63,37 @@ describe('shouldDehydratePersistedQuery', () => {
     expect(shouldDehydratePersistedQuery(query(['performance', 'pmc', 90], 'pending'))).toBe(false);
     expect(shouldDehydratePersistedQuery(query(['performance', 'pmc', 90], 'error'))).toBe(false);
     expect(shouldDehydratePersistedQuery(query(['settings', 'ai'], 'success'))).toBe(false);
+  });
+});
+
+describe('data from before a failed refresh', () => {
+  async function restoredAfter(error: Error) {
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const queryKey = ['activity', 'recent'];
+    client.setQueryData(queryKey, ['ride']);
+    await client.prefetchQuery({ queryKey, queryFn: () => Promise.reject(error) });
+    expect(client.getQueryState(queryKey)?.status).toBe('error');
+
+    const clientState = dehydrate(client, { shouldDehydrateQuery: shouldDehydratePersistedQuery });
+    const saved = forgetFailedRefreshes({ timestamp: 1, buster: '', clientState });
+    const nextStart = new QueryClient();
+    hydrate(nextStart, JSON.parse(JSON.stringify(saved.clientState)));
+    return nextStart.getQueryState(queryKey);
+  }
+
+  it('is there after a restart, to be refreshed', async () => {
+    for (const error of [new Error('Failed (503)'), new ApiError('down', 503)]) {
+      expect(await restoredAfter(error)).toMatchObject({
+        data: ['ride'],
+        status: 'success',
+        error: null,
+        isInvalidated: true,
+      });
+    }
+  });
+
+  it('is not kept when the server refused the request', async () => {
+    expect(await restoredAfter(new ApiError('forbidden', 403))).toBeUndefined();
   });
 });
 

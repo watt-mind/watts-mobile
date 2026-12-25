@@ -1,5 +1,6 @@
 import { ApiError, isAuthTokenInvalidationError } from '@/src/api/errors';
 import {
+  assertAuthSessionCurrent,
   bumpAuthSessionGeneration,
   getAuthSessionGeneration,
 } from '@/src/auth/authSessionGeneration';
@@ -19,7 +20,8 @@ type ApiFetchOptions = RequestInit & {
   /**
    * When true, a 401 is returned as-is without attempting refresh or clearing
    * the session. Reserve this for optional capability endpoints that may still
-   * be session-only on older instances (e.g. integrations status).
+   * be session-only on older instances (e.g. integrations status). An access token
+   * that is known to have expired is still renewed before the request.
    */
   softUnauthorized?: boolean;
   /**
@@ -118,10 +120,19 @@ export async function singleFlightRefresh(instanceBaseUrl: string): Promise<Stor
         // no credential left to recover the session with.
         throw new ApiError('No refresh token available', 401);
       }
-      const tokens = await refreshAccessToken({
-        instanceBaseUrl,
-        refreshToken: stored.refreshToken,
-      });
+      assertAuthSessionCurrent(generation);
+      let tokens: StoredTokens;
+      try {
+        tokens = await refreshAccessToken({
+          instanceBaseUrl,
+          refreshToken: stored.refreshToken,
+        });
+      } catch (error) {
+        // "Update access" may have replaced the rejected grant meanwhile. Then the session is fine.
+        const current = isAuthTokenInvalidationError(error) ? await loadTokens() : null;
+        if (!current?.refreshToken || current.refreshToken === stored.refreshToken) throw error;
+        tokens = current;
+      }
       if (generation !== getAuthSessionGeneration()) {
         throw new Error('Auth session changed during token refresh');
       }
@@ -160,15 +171,46 @@ async function failAuthSession(expectedGeneration: number, reason: string): Prom
   onAuthFailure?.();
 }
 
+async function renewIfExpired(
+  instanceBaseUrl: string,
+  tokens: StoredTokens | null,
+): Promise<StoredTokens | null> {
+  if (!tokens?.refreshToken || !tokens.accessExpiresAt || tokens.accessExpiresAt > Date.now()) {
+    return tokens;
+  }
+  // When it fails, the request goes out as it is. An ordinary one decides about the session.
+  return singleFlightRefresh(instanceBaseUrl).catch(() => tokens);
+}
+
+/** The last requests of a session that has already left the device. Never renews anything. */
+export function fetchForEndedSession(
+  session: { instanceUrl: string; accessToken: string },
+  path: string,
+  options: ApiFetchOptions,
+): Promise<Response> {
+  const headers = new Headers(options.headers);
+  headers.set('Accept', 'application/json');
+  headers.set('Authorization', `Bearer ${session.accessToken}`);
+  return fetch(resolveUrl(session.instanceUrl, path), {
+    ...options,
+    headers,
+    signal: resolveRequestSignal(options),
+  });
+}
+
+/**
+ * Sends a request for the athlete who is signed in at the moment of the call. When someone
+ * else takes over before it is sent, it fails with `AuthSessionEndedError`.
+ */
 export async function apiFetch(path: string, options: ApiFetchOptions = {}): Promise<Response> {
+  // Capture before anything is awaited: the instance and the tokens below have to belong
+  // together, and a stale 401 must not clear the session of a later login.
+  const sessionGeneration = getAuthSessionGeneration();
+
   const instanceBaseUrl = await getInstanceUrl();
   if (!instanceBaseUrl) {
     throw new Error('Instance URL is not configured');
   }
-
-  // Capture before the network round-trip so a re-login during the request cannot
-  // make this handler clear the new session when the stale response finally 401s.
-  const sessionGeneration = getAuthSessionGeneration();
 
   const url = resolveUrl(instanceBaseUrl, path);
   const headers = new Headers(options.headers);
@@ -180,12 +222,18 @@ export async function apiFetch(path: string, options: ApiFetchOptions = {}): Pro
   // concurrent request already refreshed while this one was on the wire (CW-458).
   let requestAccessToken: string | undefined;
   if (!options.skipAuth) {
-    const tokens = await loadTokens();
+    let tokens = await loadTokens();
+    if (options.softUnauthorized) {
+      assertAuthSessionCurrent(sessionGeneration);
+      tokens = await renewIfExpired(instanceBaseUrl, tokens);
+    }
     if (tokens?.accessToken) {
       requestAccessToken = tokens.accessToken;
       headers.set('Authorization', `Bearer ${tokens.accessToken}`);
     }
   }
+
+  assertAuthSessionCurrent(sessionGeneration);
 
   const retryWithAccessToken = async (accessToken: string): Promise<Response> => {
     const retryHeaders = new Headers(options.headers);
@@ -226,20 +274,27 @@ export async function apiFetch(path: string, options: ApiFetchOptions = {}): Pro
     return response;
   }
 
+  // Sent without a session, so the answer says nothing about one.
+  if (!requestAccessToken) {
+    return response;
+  }
+
   let tokens = await loadTokens();
+  assertAuthSessionCurrent(sessionGeneration);
 
   // A concurrent request may have already completed a refresh while this request was in
   // flight — the stored access token is then newer than the one this request used. Retry
   // with it instead of starting a second refresh: the stored refresh token has already been
   // rotated, so refreshing again would send a consumed single-use token, get invalid_grant
   // back, and clear the session that was just successfully renewed (CW-458).
-  if (requestAccessToken && tokens?.accessToken && tokens.accessToken !== requestAccessToken) {
+  if (tokens?.accessToken && tokens.accessToken !== requestAccessToken) {
     const retry = await retryWithAccessToken(tokens.accessToken);
     if (retry.status !== 401) {
       return retry;
     }
     // The newer token was rejected too — fall through to a genuine refresh.
     tokens = await loadTokens();
+    assertAuthSessionCurrent(sessionGeneration);
   }
 
   if (!tokens?.refreshToken) {

@@ -48,10 +48,79 @@ vi.mock('@/src/auth/tokenStorage', () => ({
 }));
 
 import { apiFetch, setAuthFailureHandler } from '../client';
-import { resetAuthSessionGenerationForTests } from '@/src/auth/authSessionGeneration';
+import {
+  AuthSessionEndedError,
+  bumpAuthSessionGeneration,
+  resetAuthSessionGenerationForTests,
+} from '@/src/auth/authSessionGeneration';
 
 const authHeaderOf = (init: RequestInit | undefined): string | null =>
   new Headers(init?.headers).get('Authorization');
+
+describe('apiFetch and the session it was called in', () => {
+  const failureHandler = vi.fn();
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    resetAuthSessionGenerationForTests();
+    setAuthFailureHandler(failureHandler);
+    Object.assign(store, {
+      accessToken: 'access-1',
+      refreshToken: 'refresh-1',
+      accessExpiresAt: null,
+    });
+  });
+
+  const answer = (status: number, body: unknown = {}) =>
+    ({ status, ok: status < 400, json: async () => body }) as Response;
+
+  it('sends nothing for an athlete who left before the request went out', async () => {
+    global.fetch = vi.fn(async () => answer(200));
+    const pending = apiFetch('/api/user/ai-consent', { method: 'PUT' });
+    bumpAuthSessionGeneration();
+    await expect(pending).rejects.toBeInstanceOf(AuthSessionEndedError);
+    expect(global.fetch).not.toHaveBeenCalled();
+  });
+
+  it('keeps the session when the rejected grant was replaced during its refresh', async () => {
+    global.fetch = vi.fn(async (input, init) => {
+      if (String(input).endsWith('/api/oauth/token')) {
+        // "Update access" saves the new grant before the server turns the old one down.
+        Object.assign(store, { accessToken: 'access-2', refreshToken: 'refresh-2' });
+        return answer(400, { error: 'invalid_grant' });
+      }
+      return answer(authHeaderOf(init) === 'Bearer access-2' ? 200 : 401);
+    });
+
+    expect((await apiFetch('/api/today')).status).toBe(200);
+    expect(mockClearTokens).not.toHaveBeenCalled();
+    expect(failureHandler).not.toHaveBeenCalled();
+  });
+
+  it('renews an expired access token before a request that tolerates a 401', async () => {
+    store.accessExpiresAt = Date.now() - 1;
+    const sent: string[] = [];
+    global.fetch = vi.fn(async (input, init) => {
+      if (String(input).endsWith('/api/oauth/token')) {
+        return answer(200, { access_token: 'access-2', refresh_token: 'refresh-2' });
+      }
+      sent.push(authHeaderOf(init) ?? '');
+      return answer(200);
+    });
+
+    await apiFetch('/api/integrations/status', { softUnauthorized: true });
+    expect(sent).toEqual(['Bearer access-2']);
+  });
+
+  it('still leaves the session alone when such a request is refused', async () => {
+    store.accessExpiresAt = Date.now() + 60_000;
+    global.fetch = vi.fn(async () => answer(401));
+    const response = await apiFetch('/api/integrations/status', { softUnauthorized: true });
+    expect(response.status).toBe(401);
+    expect(global.fetch).toHaveBeenCalledTimes(1);
+    expect(failureHandler).not.toHaveBeenCalled();
+  });
+});
 
 describe('apiFetch concurrent-401 refresh race (CW-458)', () => {
   const failureHandler = vi.fn();

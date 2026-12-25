@@ -15,8 +15,14 @@ import {
 } from '@/src/features/profile/mapProfile';
 import { deviceTimeZone, filterTimeZones, listTimeZones } from '@/src/features/profile/timezones';
 import { useAthleteProfileQuery, usePatchUnitsLocale } from '@/src/features/profile/useProfile';
-import type { DistanceUnits, TemperatureUnits, WeightUnits } from '@/src/features/profile/types';
+import type {
+  AthleteProfile,
+  DistanceUnits,
+  TemperatureUnits,
+  WeightUnits,
+} from '@/src/features/profile/types';
 import { hapticError, hapticLight, hapticSuccess } from '@/src/lib/haptics';
+import { keepEdits } from '@/src/lib/keepEdits';
 import { useThemeColors } from '@/src/theme/useThemeColors';
 import { useTabScrollPadding } from '@/src/hooks/useTabScrollPadding';
 import { t } from '@/src/i18n';
@@ -70,11 +76,28 @@ function ChoiceRow<T extends string>({
   );
 }
 
+type UnitChoices = {
+  distanceUnits: DistanceUnits;
+  weightUnits: WeightUnits;
+  temperatureUnits: TemperatureUnits;
+  timezone: string;
+};
+
+function choicesFromProfile(profile: AthleteProfile): UnitChoices {
+  return {
+    distanceUnits: profile.distanceUnits,
+    weightUnits: profile.weightUnits,
+    temperatureUnits: profile.temperatureUnits,
+    timezone: profile.timezone?.trim() || deviceTimeZone(),
+  };
+}
+
 export default function UnitsLocaleScreen() {
   const theme = useThemeColors();
   const tabBottomPad = useTabScrollPadding();
 
-  const { data, isLoading, isError, error, refetch } = useAthleteProfileQuery();
+  const { data, isLoading, isPaused, isError, error, failureReason, refetch } =
+    useAthleteProfileQuery();
   const saveMutation = usePatchUnitsLocale();
 
   const [distanceUnits, setDistanceUnits] = useState<DistanceUnits>('Kilometers');
@@ -87,7 +110,7 @@ export default function UnitsLocaleScreen() {
   useAnnounce(formError);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
   useAnnounce(successMessage);
-  const [previousChoices, setPreviousChoices] = useState<string | undefined>();
+  const [previousChoices, setPreviousChoices] = useState<UnitChoices | undefined>();
 
   const allZones = useMemo(() => listTimeZones(), []);
   const filteredZones = useMemo(
@@ -97,15 +120,15 @@ export default function UnitsLocaleScreen() {
 
   // Guarded render-time sync from query data (React derived-state pattern).
   // Compared by value: a refetch that changes other fields must not discard unsaved choices.
-  const loadedChoices = data
-    ? [data.distanceUnits, data.weightUnits, data.temperatureUnits, data.timezone].join('|')
-    : undefined;
-  if (data && loadedChoices !== previousChoices) {
+  const loadedChoices = data ? choicesFromProfile(data) : undefined;
+  if (loadedChoices && JSON.stringify(loadedChoices) !== JSON.stringify(previousChoices)) {
+    const form = { distanceUnits, weightUnits, temperatureUnits, timezone };
+    const next = keepEdits(form, previousChoices, loadedChoices);
     setPreviousChoices(loadedChoices);
-    setDistanceUnits(data.distanceUnits);
-    setWeightUnits(data.weightUnits);
-    setTemperatureUnits(data.temperatureUnits);
-    setTimezone(data.timezone?.trim() || deviceTimeZone());
+    setDistanceUnits(next.distanceUnits);
+    setWeightUnits(next.weightUnits);
+    setTemperatureUnits(next.temperatureUnits);
+    setTimezone(next.timezone);
   }
 
   const onSave = async () => {
@@ -134,9 +157,11 @@ export default function UnitsLocaleScreen() {
       <SafeAreaView style={{ flex: 1, backgroundColor: theme.surface }}>
         {isLoading && !data ? (
           <DetailSkeleton />
-        ) : isError && !data ? (
+        ) : (isError || isPaused) && !data ? (
           <View className="flex-1 bg-surface px-6 pt-6">
-            <Text className="text-danger">{friendlyError(error, t('Failed to load units'))}</Text>
+            <Text className="text-danger">
+              {friendlyError(error ?? failureReason, t('Failed to load units'))}
+            </Text>
             <Button className="mt-4" label={t('Try again')} onPress={() => void refetch()} />
           </View>
         ) : (

@@ -1,4 +1,4 @@
-import { getAuthSessionGeneration } from '@/src/auth/authSessionGeneration';
+import { AuthSessionEndedError, getAuthSessionGeneration } from '@/src/auth/authSessionGeneration';
 import { deleteItemAsync, getItemAsync, setItemAsync } from '@/src/storage/secureStorage';
 
 const ACCESS_KEY = 'cw.accessToken';
@@ -63,7 +63,9 @@ export async function saveTokens(
     }
     if (refreshedFrom) {
       const stored = await loadTokens();
-      if (stored?.refreshToken && stored.refreshToken !== refreshedFrom) return stored;
+      // Signed out meanwhile: a refresh only renews a session, it never starts one.
+      if (!stored?.refreshToken) throw new AuthSessionEndedError();
+      if (stored.refreshToken !== refreshedFrom) return stored;
     }
 
     await setItemAsync(ACCESS_KEY, tokens.accessToken);
@@ -119,6 +121,15 @@ export async function loadTokens(): Promise<StoredTokens | null> {
     refreshToken,
     accessExpiresAt: expiresRaw ? Number(expiresRaw) : null,
   };
+}
+
+/** Removes the tokens from the device and hands them over for the last requests with them. */
+export async function takeTokens(): Promise<StoredTokens | null> {
+  return mutateTokens(async () => {
+    const tokens = await loadTokens();
+    await clearTokenKeys();
+    return tokens;
+  });
 }
 
 /**

@@ -1,10 +1,11 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import {
+  AuthSessionEndedError,
   bumpAuthSessionGeneration,
   resetAuthSessionGenerationForTests,
 } from '../authSessionGeneration';
-import { clearTokens, loadTokens, saveTokens } from '../tokenStorage';
+import { clearTokens, loadTokens, saveTokens, takeTokens } from '../tokenStorage';
 
 const store = new Map<string, string>();
 let bumpDuringAccessWrite = false;
@@ -42,6 +43,16 @@ describe('saveTokens', () => {
 
     await saveTokens({ accessToken: 'a3', refreshToken: 'r3' }, undefined, 'r-new');
     expect(store.get('cw.refreshToken')).toBe('r3');
+  });
+
+  it('does not bring a session back that ended during its refresh', async () => {
+    await saveTokens({ accessToken: 'a1', refreshToken: 'r1', expiresIn: 60 });
+    expect((await takeTokens())?.refreshToken).toBe('r1');
+
+    await expect(
+      saveTokens({ accessToken: 'a2', refreshToken: 'r2', expiresIn: 60 }, undefined, 'r1'),
+    ).rejects.toBeInstanceOf(AuthSessionEndedError);
+    expect(await loadTokens()).toBeNull();
   });
 
   it('deletes refresh token and expiry when explicitly null', async () => {

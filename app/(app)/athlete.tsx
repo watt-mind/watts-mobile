@@ -34,6 +34,7 @@ import {
 import { useKeyboardOverlap } from '@/src/hooks/useKeyboardOverlap';
 import { hapticError, hapticLight, hapticSuccess } from '@/src/lib/haptics';
 import { APP_HREFS } from '@/src/linking/appHrefs';
+import { keepEdits } from '@/src/lib/keepEdits';
 import { useThemeColors } from '@/src/theme/useThemeColors';
 import { t } from '@/src/i18n';
 
@@ -42,7 +43,8 @@ export default function AthleteMetricsScreen() {
 
   const queryClient = useQueryClient();
   const { instanceUrl, refreshUser, signIn } = useAuth();
-  const { data, isLoading, isError, error, refetch } = useAthleteProfileQuery();
+  const { data, isLoading, isPaused, isError, error, failureReason, refetch } =
+    useAthleteProfileQuery();
   const saveMutation = usePatchAthleteMetrics();
   const { containerRef, overlap } = useKeyboardOverlap();
 
@@ -55,14 +57,18 @@ export default function AthleteMetricsScreen() {
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
   useAnnounce(successMessage);
   const [metricsOpen, setMetricsOpen] = useState(false);
-  const [previousForm, setPreviousForm] = useState<string | undefined>();
+  const [previousProfile, setPreviousProfile] = useState<AthleteProfile | undefined>();
 
   // Guarded render-time sync from query data (React derived-state pattern).
-  // Compared by value: a refetch that changes other fields must not discard typed numbers.
-  const loadedForm = data ? JSON.stringify(formFromAthleteProfile(data)) : undefined;
-  if (data && loadedForm !== previousForm) {
-    setPreviousForm(loadedForm);
-    setValues(formFromAthleteProfile(data));
+  // A refetch must not discard typed numbers.
+  if (data && data !== previousProfile) {
+    // A typed weight means something else in another unit, so then the form starts over.
+    const saved =
+      previousProfile?.weightUnits === data.weightUnits
+        ? formFromAthleteProfile(previousProfile)
+        : undefined;
+    setPreviousProfile(data);
+    setValues((form) => keepEdits(form, saved, formFromAthleteProfile(data)));
   }
 
   const patch = <K extends keyof AthleteMetricsFormValues>(
@@ -124,11 +130,11 @@ export default function AthleteMetricsScreen() {
       <Stack.Screen options={{ title: t('Athlete'), headerShown: true }} />
       {isLoading && !data ? (
         <AthleteScreenSkeleton />
-      ) : isError && !data ? (
+      ) : (isError || isPaused) && !data ? (
         <View className="flex-1 bg-surface px-6 pt-6">
           <View className="rounded-xl border border-danger/40 bg-tint-error px-4 py-4">
             <Text className="text-sm text-danger">
-              {friendlyError(error, t('Failed to load profile'))}
+              {friendlyError(error ?? failureReason, t('Failed to load profile'))}
             </Text>
             <AnimatedPressable
               accessibilityRole="button"
