@@ -770,6 +770,33 @@ export function CoachChat({
         </Text>
       ) : null}
 
+      {chat.unsentMessages.map((message) => (
+        <View key={message.id} className="content-column flex-row items-center gap-3 px-5 pb-2">
+          <Text className="min-w-0 flex-1 text-sm text-text-muted" numberOfLines={2}>
+            {[message.text, message.attachments.length > 0 && t('Attached photo')]
+              .filter(Boolean)
+              .join(' · ')}
+          </Text>
+          <Pressable
+            hitSlop={4}
+            accessibilityRole="button"
+            className="rounded-lg border border-border-strong px-3 py-2 active:opacity-80"
+            disabled={composerBusy || chat.isReadOnly}
+            onPress={() => void chat.retryUnsent(message)}
+          >
+            <Text className="text-sm font-semibold text-text-primary">{t('Retry')}</Text>
+          </Pressable>
+          <Pressable
+            hitSlop={4}
+            accessibilityRole="button"
+            className="rounded-lg border border-border-strong px-3 py-2 active:opacity-80"
+            onPress={() => chat.removeUnsent(message.id)}
+          >
+            <Text className="text-sm font-semibold text-text-primary">{t('Remove')}</Text>
+          </Pressable>
+        </View>
+      ))}
+
       {failedDiscussion ? (
         <View className="content-column flex-row gap-3 px-5 pb-2">
           <Pressable
