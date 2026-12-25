@@ -792,6 +792,7 @@ export function LogMealSheet({
   };
 
   const clearEstimate = () => {
+    photoRequestRef.current += 1;
     setCapturedPhoto(null);
     setEstimateConfidence(undefined);
     setEstimateInsight(undefined);
@@ -849,6 +850,8 @@ export function LogMealSheet({
       return;
     }
     setError(null);
+    // A photo that is still on its way must not replace the meal that is being saved.
+    photoRequestRef.current += 1;
     const mealName = form.name;
     const date = dayOfChange();
     savingRef.current = true;
@@ -1423,6 +1426,7 @@ export function LogMealSheet({
                       onPress={() => {
                         if (savingRef.current) return;
                         hapticLight();
+                        if (tab !== 'photo') photoRequestRef.current += 1;
                         setComposeTab(tab);
                       }}
                       className={`flex-1 flex-row items-center justify-center gap-1.5 rounded-lg py-2.5 ${

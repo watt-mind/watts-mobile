@@ -227,3 +227,69 @@ it.each(['camera', 'library'])('drops a photo when the meal is canceled: %s', as
   expect(screen.getByDisplayValue('Apple')).toBeTruthy();
   photoSettings.saveToLibrary = false;
 });
+
+describe('a photo that is still being saved to the library', () => {
+  let saved!: (outcome: unknown) => void;
+  const wait = () => act(async () => new Promise((resolve) => setTimeout(resolve, 10)));
+  beforeEach(() => {
+    photoSettings.saveToLibrary = true;
+    saveToLibrary.mockReset();
+    api.estimatePhotoNutrition.mockReset().mockResolvedValue(estimate);
+    saveToLibrary.mockImplementation(() => new Promise((resolve) => (saved = resolve)));
+    return () => {
+      photoSettings.saveToLibrary = false;
+    };
+  });
+  const enterApple = () => {
+    const name = screen.getByPlaceholderText(/Greek yogurt/);
+    fireEvent.change(name, { target: { value: 'Apple' } });
+  };
+  const choosePhoto = async () => {
+    show();
+    await wait();
+    fireEvent.click(screen.getByText('Photo Log'));
+    fireEvent.click(screen.getByText('Choose Photo Source'));
+    await waitFor(() => expect(saveToLibrary).toHaveBeenCalledOnce());
+  };
+  const retake = async () => {
+    await choosePhoto();
+    await act(async () => saved('saved'));
+    await screen.findByDisplayValue('Porridge');
+    fireEvent.click(screen.getByText('Retake or change photo'));
+    await waitFor(() => expect(saveToLibrary).toHaveBeenCalledTimes(2));
+  };
+
+  it('is dropped by a change to another way of logging', async () => {
+    await choosePhoto();
+    fireEvent.click(screen.getByText('Quick Log'));
+    enterApple();
+    await act(async () => saved('saved'));
+    await wait();
+    expect(api.estimatePhotoNutrition).not.toHaveBeenCalled();
+    expect(screen.getByDisplayValue('Apple')).toBeTruthy();
+  });
+
+  it('is dropped with the estimate that it was to replace', async () => {
+    await retake();
+    fireEvent.click(screen.getByText('Clear estimate'));
+    // Without another tap on a tab, which would drop the photo too.
+    await act(async () => saved('saved'));
+    await wait();
+    expect(api.estimatePhotoNutrition).toHaveBeenCalledOnce();
+    fireEvent.click(screen.getByText('Quick Log'));
+    enterApple();
+    expect(screen.getByDisplayValue('Apple')).toBeTruthy();
+  });
+
+  it('does not replace a meal that is being saved', async () => {
+    await retake();
+    let fail!: (reason: unknown) => void;
+    api.logNutritionItem.mockReturnValueOnce(new Promise((_resolve, reject) => (fail = reject)));
+    fireEvent.click(screen.getByText(/^Save Meal for/));
+    await act(async () => saved('saved'));
+    await act(async () => fail(new ApiError('', 503)));
+    expect(await screen.findByText(SERVER_ERROR)).toBeTruthy();
+    expect(api.estimatePhotoNutrition).toHaveBeenCalledOnce();
+    expect(screen.getByDisplayValue('Porridge')).toBeTruthy();
+  });
+});

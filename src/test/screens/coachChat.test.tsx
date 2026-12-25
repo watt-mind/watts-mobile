@@ -773,3 +773,148 @@ describe('what was not sent in a chat', () => {
     expect(chat.current.sendError).toBeTruthy();
   });
 });
+
+describe('a failed message and what the athlete wrote since', () => {
+  const lost = new TypeError('Network request failed');
+  const photo = { id: 'p', localUri: 'file:///lunch.jpg', mediaType: 'image/jpeg' };
+  const attachPhoto = async (chat: Awaited<ReturnType<typeof openChat>>) => {
+    pickImages.mockResolvedValue({ ok: true, attachments: [{ ...photo, filename: 'lunch.jpg' }] });
+    api.uploadChatImage.mockResolvedValue({ url: 'https://coach.test/lunch.jpg' });
+    await act(async () => void chat.current.attachFromLibrary());
+    act(() => chat.current.setInput('How much is this?'));
+  };
+  const visitOtherChat = async (chat: Awaited<ReturnType<typeof openChat>>) => {
+    await act(async () => void chat.current.selectRoom('b'));
+    await pass(100);
+    await act(async () => void chat.current.selectRoom('a'));
+    await pass(100);
+  };
+
+  it('does not bring back a photo or a text that was removed', async () => {
+    const chat = await openChat();
+    await attachPhoto(chat);
+    post.mockRejectedValueOnce(lost);
+    await act(async () => void chat.current.send());
+    await pass(100);
+    expect(chat.current.input).toBe('How much is this?');
+    expect(chat.current.pendingAttachments).toHaveLength(1);
+
+    act(() => chat.current.removeAttachment('p'));
+    act(() => chat.current.setInput('How far should I run?'));
+    await visitOtherChat(chat);
+    expect(chat.current.input).toBe('How far should I run?');
+    expect(chat.current.pendingAttachments).toEqual([]);
+
+    act(() => chat.current.setInput(''));
+    await visitOtherChat(chat);
+    expect(chat.current.input).toBe('');
+    expect(chat.current.unsentMessages).toEqual([]);
+  });
+
+  /** The server takes a photo, but nobody can read the history. The athlete goes on writing. */
+  const loseWhileWriting = async () => {
+    const chat = await openChat();
+    await attachPhoto(chat);
+    api.fetchChatMessages.mockRejectedValue(lost);
+    await act(async () => void chat.current.send());
+    await pass(1000);
+    act(() => chat.current.setInput('How far should I run?'));
+    await pass(170_000);
+    expect(chat.current.input).toBe('How far should I run?');
+    expect(chat.current.pendingAttachments).toEqual([]);
+    return chat;
+  };
+
+  it('keeps both apart, and sends the failed one again as it was', async () => {
+    const chat = await loseWhileWriting();
+    await visitOtherChat(chat);
+    expect(chat.current.unsentMessages).toMatchObject([
+      { text: 'How much is this?', attachments: [photo] },
+    ]);
+
+    post.mockRejectedValueOnce(lost);
+    await act(async () => void chat.current.retryUnsent(chat.current.unsentMessages[0]!));
+    await pass(100);
+    expect(chat.current.unsentMessages).toHaveLength(1);
+    await act(async () => void chat.current.retryUnsent(chat.current.unsentMessages[0]!));
+    await pass(100);
+    expect(chat.current.unsentMessages).toEqual([]);
+    expect(chat.current.input).toBe('How far should I run?');
+    const sent = sentBodies().map((body) => body.messages.at(-1)!);
+    expect(new Set(sent.map((message) => message.id)).size).toBe(1);
+    expect(sent[2]!.parts).toEqual(sent[0]!.parts);
+  });
+
+  it('shows the failed one next to the composer until it is removed', async () => {
+    render(<CoachChat targetRoomId="a" onActionHandled={vi.fn()} />, { wrapper });
+    await pass(100);
+    const composer = screen.getByTestId<HTMLInputElement>('coach-composer');
+    let fail!: (reason: unknown) => void;
+    post.mockReset().mockReturnValueOnce(new Promise((_resolve, reject) => (fail = reject)));
+    fireEvent.change(composer, { target: { value: 'Ride?' } });
+    fireEvent.click(screen.getByTestId('coach-send'));
+    await pass(100);
+    fireEvent.change(composer, { target: { value: 'Run?' } });
+    await act(async () => fail(lost));
+    await pass(1000);
+    expect(composer.value).toBe('Run?');
+    expect(screen.getByText('Ride?')).toBeTruthy();
+    fireEvent.click(screen.getByText('Remove'));
+    expect(screen.queryByText('Ride?')).toBeNull();
+    expect(screen.queryByText('Retry')).toBeNull();
+    expect(composer.value).toBe('Run?');
+  });
+
+  it('forgets the failed one once the history has it', async () => {
+    const chat = await loseWhileWriting();
+    await act(async () => void chat.current.send());
+    await pass(100);
+    expect(JSON.stringify(sentBodies()[1]!.messages.at(-1))).not.toContain('lunch.jpg');
+    expect(chat.current.unsentMessages).toHaveLength(1);
+    history.a!.push(row(sentBodies()[0]!.messages.at(-1)!.id, 'user', 'How much is this?'));
+    api.fetchChatMessages.mockImplementation(async (room: string) => history[room] ?? []);
+    await pass(10_000);
+    expect(chat.current.unsentMessages).toEqual([]);
+  });
+});
+
+describe('an approval that takes long to reach the server', () => {
+  const approveSlowly = async () => {
+    history.a!.push(mealRequest());
+    const chat = await openChat();
+    let finish!: () => void;
+    api.submitChatToolApproval.mockReturnValue(new Promise<void>((resolve) => (finish = resolve)));
+    await act(
+      async () => void chat.current.submitToolApproval({ approvalId: 'c1', approved: true }),
+    );
+    return {
+      chat,
+      arrive: async () => {
+        const done = { turnId: 't2', turnStatus: 'COMPLETED' };
+        history.a!.push(approvalRow('ok', 'c1', done), row('a2', 'assistant', 'Logged.', done));
+        await act(async () => finish());
+        await pass(100);
+      },
+    };
+  };
+
+  it('is waited for while its request runs', async () => {
+    const { chat, arrive } = await approveSlowly();
+    await pass(38_000);
+    expect(chat.current.sendError).toBeNull();
+    expect(chat.current.awaitingReply).toBe(true);
+    await arrive();
+    expect(chat.current.sendError).toBeNull();
+    expect(texts(chat).at(-1)).toBe('Logged.');
+  });
+
+  it('leaves no warning behind when it arrives after the wait', async () => {
+    const { chat, arrive } = await approveSlowly();
+    await pass(200_000);
+    expect(chat.current.sendError).toContain('may already be saved');
+    expect(chat.current.submittedApprovalIds).toEqual(['c1']);
+    await arrive();
+    expect(chat.current.sendError).toBeNull();
+    expect(texts(chat).at(-1)).toBe('Logged.');
+  });
+});

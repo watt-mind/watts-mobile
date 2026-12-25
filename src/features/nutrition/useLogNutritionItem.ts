@@ -22,9 +22,10 @@ const SCHEDULE_LIMIT_MS = 3000;
 async function loadMealSchedule(queryClient: QueryClient, date: string): Promise<MealSchedule> {
   const dayKey = ['nutrition', 'day', date];
   if (onlineManager.isOnline()) {
+    // Unlike `ensureQueryData`, these also wait for the refresh of an old answer.
     const requests = [
-      queryClient.ensureQueryData({ queryKey: dayKey, queryFn: () => fetchTodayNutrition(date) }),
-      queryClient.ensureQueryData({
+      queryClient.fetchQuery({ queryKey: dayKey, queryFn: () => fetchTodayNutrition(date) }),
+      queryClient.fetchQuery({
         queryKey: NUTRITION_SETTINGS_KEY,
         queryFn: fetchNutritionSettings,
       }),
