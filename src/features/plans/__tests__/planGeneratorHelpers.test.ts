@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { localDateKey, nextMondayYmd } from '@/src/lib/date';
+import { nextMondayYmd } from '@/src/lib/date';
 import { CRITICAL_TIME_ZONES, TZ_NEW_YORK, withTimeZone } from '@/src/test/timezone';
 
 import type { AvailabilityDay } from '../api';
@@ -15,7 +15,6 @@ import {
   mapPhaseGlance,
   mergeAvailability,
   PLAN_GENERATE_TIMEOUT_MS,
-  planEndDateIso,
   planWeeksThrough,
   recommendStrategy,
   resolvePlanEndDateYmd,
@@ -57,18 +56,6 @@ describe('buildAvailabilityDays', () => {
 });
 
 describe('plan calendar helpers', () => {
-  // CW-493: /api/plans/initialize re-derives the calendar day from the instant
-  // using the athlete's stored timezone (a fixed UTC hour is a day out at the extremes).
-  it('builds the end ISO anchored to the athlete local day', () => {
-    for (const tz of CRITICAL_TIME_ZONES) {
-      withTimeZone(tz, () => {
-        const end = new Date(planEndDateIso('2026-10-15'));
-        expect(localDateKey(end)).toBe('2026-10-15');
-        expect(end.getHours()).toBe(23);
-      });
-    }
-  });
-
   it('adds weeks on the local calendar', () => {
     expect(addWeeksToYmd('2026-07-24', 12)).toBe('2026-10-16');
   });

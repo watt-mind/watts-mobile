@@ -1,6 +1,6 @@
 import { apiFetch } from '@/src/api/client';
 import { ApiError } from '@/src/api/errors';
-import { ymdToLocalStartOfDayIso } from '@/src/lib/wireDate';
+import { ymdToLocalEndOfDayIso, ymdToLocalStartOfDayIso, ymdToWireDate } from '@/src/lib/wireDate';
 
 import { pollUntilDone, type JobPollOptions } from './jobPoller';
 import type {
@@ -103,8 +103,22 @@ export async function fetchAvailability(): Promise<AvailabilityDay[]> {
   return Array.isArray(days) ? days : [];
 }
 
+let lastDraftChange: Promise<unknown> = Promise.resolve();
+
+/**
+ * Creating a plan replaces the draft, and goes on at the server after Cancel or after the screen
+ * is closed. So these changes run one after the other, and the last one asked for wins.
+ */
+export function changeDraft<T>(change: () => Promise<T>): Promise<T> {
+  const result = lastDraftChange.then(change);
+  lastDraftChange = result.catch(() => undefined);
+  return result;
+}
+
 /** The athlete's plan that was generated but not activated yet, if there is one. */
 export async function fetchDraftPlan(): Promise<PlanInitializeResult | null> {
+  // What the server has until then is about to be replaced.
+  await lastDraftChange;
   const response = await apiFetch('/api/plans');
   if (!response.ok) return null;
   const plans = (await response.json()) as
@@ -131,17 +145,25 @@ export async function saveAvailability(days: AvailabilityDay[]): Promise<void> {
   }
 }
 
+/** The server designs the season with AI before it answers. */
+const INITIALIZE_TIMEOUT_MS = 120_000;
+
 export async function initializePlan(input: PlanInitializeInput): Promise<PlanInitializeResult> {
   const send = (body: PlanInitializeInput) =>
     apiFetch('/api/plans/initialize', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(body),
+      timeoutMs: INITIALIZE_TIMEOUT_MS,
     });
-  let response = await send(input);
+  let response = await send({ ...input, endDate: ymdToWireDate(input.endDate) });
   if (response.status === 400) {
     // Older servers refuse a plain day and read the day from an instant instead.
-    response = await send({ ...input, startDate: ymdToLocalStartOfDayIso(input.startDate) });
+    response = await send({
+      ...input,
+      startDate: ymdToLocalStartOfDayIso(input.startDate),
+      endDate: ymdToLocalEndOfDayIso(input.endDate),
+    });
   }
   if (!response.ok) {
     const body = await readErrorBody(response);
@@ -186,6 +208,10 @@ async function requestWeekPreview(blockId: string, weekId: string): Promise<{ jo
   return ((await readErrorBody(response)) ?? {}) as { jobId?: string };
 }
 
+function throwIfAborted(signal?: AbortSignal): void {
+  if (signal?.aborted) throw new DOMException('Aborted', 'AbortError');
+}
+
 function delay(ms: number, signal?: AbortSignal): Promise<void> {
   return new Promise((resolve, reject) => {
     if (signal?.aborted) {
@@ -209,6 +235,7 @@ export async function generateFirstWeekPreview(
   initialized: PlanInitializeResult,
   options: { timeoutMs?: number; pollMs?: number; signal?: AbortSignal } = {},
 ): Promise<PlannedWorkoutPreview[]> {
+  throwIfAborted(options.signal);
   const existing = extractFirstWeekPreview(initialized);
   if (existing.length > 0) return existing;
 
@@ -225,11 +252,9 @@ export async function generateFirstWeekPreview(
   const deadline = Date.now() + timeoutMs;
   let jobDone = false;
   while (Date.now() < deadline) {
-    if (options.signal?.aborted) {
-      throw new DOMException('Aborted', 'AbortError');
-    }
     await delay(pollMs, options.signal);
     const refreshed = await fetchPlan(initialized.planId);
+    throwIfAborted(options.signal);
     const preview = extractFirstWeekPreview(refreshed);
     if (preview.length > 0) return preview;
     if (jobDone) throw new PlanJobError(planJobMessage('NO_WORKOUTS_GENERATED'));
@@ -239,11 +264,15 @@ export async function generateFirstWeekPreview(
   throw new ApiError(t('Plan preview is still generating — try again shortly'), 408);
 }
 
-/** Resolves to the job that fills the plan with workouts, when the server names it. */
-export async function activatePlan(
-  planId: string,
-  startDate?: string,
-): Promise<{ jobId?: string }> {
+/** The jobs that fill an activated plan with workouts, as far as the server names them. */
+export type PlanActivation = {
+  /** The first block's job. */
+  jobId?: string;
+  /** One job per block, in order; older servers leave it out. */
+  jobIds?: string[];
+};
+
+export async function activatePlan(planId: string, startDate?: string): Promise<PlanActivation> {
   const response = await apiFetch(`/api/plans/${encodeURIComponent(planId)}/activate`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
@@ -257,7 +286,7 @@ export async function activatePlan(
       body,
     );
   }
-  return ((await readErrorBody(response)) ?? {}) as { jobId?: string };
+  return ((await readErrorBody(response)) ?? {}) as PlanActivation;
 }
 
 export async function fetchUpcomingPlanned(limit = 7): Promise<PlannedWorkoutPreview[]> {
