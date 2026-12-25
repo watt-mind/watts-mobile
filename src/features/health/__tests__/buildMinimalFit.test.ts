@@ -1,6 +1,8 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { buildMinimalFit, fitFilename } from '../buildMinimalFit';
+import { CRITICAL_TIME_ZONES, withTimeZone } from '@/src/test/timezone';
+
+import { buildMinimalFit, fitFilename, workoutFitFingerprint } from '../buildMinimalFit';
 
 describe('buildMinimalFit', () => {
   it('builds a FIT with header magic and trailing CRC', () => {
@@ -95,5 +97,37 @@ describe('buildMinimalFit', () => {
     });
     expect(rich.length).toBeGreaterThan(withHr.length);
     expect(String.fromCharCode(rich[8]!, rich[9]!, rich[10]!, rich[11]!)).toBe('.FIT');
+  });
+});
+
+describe('workoutFitFingerprint', () => {
+  afterEach(() => vi.useRealTimers());
+
+  const ride = () => ({
+    platformSessionId: 's1',
+    platform: 'healthkit' as const,
+    startedAt: '2026-07-20T23:30:00.000Z',
+    endedAt: '2026-07-21T00:30:00.000Z',
+    durationSec: 3600,
+    activeCalories: 600,
+    heartRateSamples: Array.from({ length: 60 }, (_, i) => ({
+      t: new Date(Date.UTC(2026, 6, 20, 23, 30 + i)).toISOString(),
+      bpm: 120 + (i % 30),
+    })),
+  });
+
+  it('is the same for the same data at any time and in any time zone', () => {
+    const before = workoutFitFingerprint(ride());
+    vi.useFakeTimers({ toFake: ['Date'], now: Date.parse('2027-01-02T03:04:05Z') });
+    for (const zone of CRITICAL_TIME_ZONES) {
+      expect(withTimeZone(zone, () => workoutFitFingerprint(ride()))).toBe(before);
+    }
+  });
+
+  it('changes with the data', () => {
+    const { heartRateSamples } = ride();
+    heartRateSamples[7]!.bpm += 1;
+    const all = [ride(), { ...ride(), activeCalories: 400 }, { ...ride(), heartRateSamples }];
+    expect(new Set(all.map(workoutFitFingerprint)).size).toBe(3);
   });
 });

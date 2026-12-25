@@ -29,7 +29,11 @@ export type SyncLedgerItem = {
    * workout being there says nothing about it; uploading the same file again does.
    */
   refreshPending?: boolean;
-  /** Answers in a row that the file is still queued, since the last success. */
+  /** The file sent last, while it is unconfirmed. Rows of older app versions don't have it. */
+  sentFingerprint?: string;
+  /** A different file was sent before that one, so a copy on the server can be made from either. */
+  hasOlderFile?: boolean;
+  /** Answers in a row that the file sent last is still queued. Manual checks don't count. */
   queuedRounds?: number;
   /** The server can tell what became of a file without queueing it again. */
   canConfirm?: boolean;

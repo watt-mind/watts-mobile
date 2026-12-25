@@ -95,6 +95,8 @@ export function completeLedgerSuccess(
     lastError: undefined,
     abandoned: undefined,
     refreshPending: undefined,
+    sentFingerprint: undefined,
+    hasOlderFile: undefined,
     queuedRounds: undefined,
     canConfirm: undefined,
     failedFingerprint: undefined,
@@ -120,6 +122,14 @@ export function isWorkoutLedgerConverged(item: SyncLedgerItem | undefined): bool
  */
 export function isUploadUnconfirmed(item: SyncLedgerItem | undefined): boolean {
   return item?.refreshPending === true || item?.status === 'pending';
+}
+
+/**
+ * Whether this phone's copy on the server shows that the upload arrived. It does not when the
+ * server had an older copy before (`remoteWorkoutId`), or was sent another file as well.
+ */
+export function isProvenByCopy(item: SyncLedgerItem): boolean {
+  return !isUploadUnconfirmed(item) || (!item.remoteWorkoutId && !item.hasOlderFile);
 }
 
 /** Rows of older app versions have no count of their own. */
