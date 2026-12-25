@@ -1,0 +1,7 @@
+Coach Watts, your AI endurance coach, above the colored bars of an interval workout
+Today screen: after a short night, the coach suggests an easy ride and moves the intervals to Friday
+Chat with the AI coach about bad sleep, with a new plan for today, Friday and Saturday
+Training plan for a gran fondo with base, build, peak and race phases and this week’s sessions
+Workout with its steps as colored bars, each with duration, target power and cadence
+Calories, carbs, protein, fat and fluids for today, with sleep, HRV and training load below
+Elevation profile of a ride with three climbs, colored by gradient, and details of each climb

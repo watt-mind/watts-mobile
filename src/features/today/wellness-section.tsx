@@ -132,7 +132,8 @@ export function WellnessSection({
     );
   }
 
-  const sleepVal = profile?.recentSleep != null ? localizeDecimal(profile.recentSleep.toFixed(1)) : null;
+  const sleepVal =
+    profile?.recentSleep != null ? localizeDecimal(profile.recentSleep.toFixed(1)) : null;
   const hrvVal = profile?.recentHRV ?? null;
   const rhrVal = profile?.restingHr ?? null;
   const hasAnyMetric = sleepVal != null || hrvVal != null || rhrVal != null;
