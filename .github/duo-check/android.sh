@@ -5,12 +5,14 @@ out=$1
 app=com.coachwatts.app
 tools=$ANDROID_HOME/cmdline-tools/latest/bin
 image='system-images;android-35;google_apis;x86_64'
+export ANDROID_AVD_HOME=$HOME/.android/avd
+mkdir -p "$ANDROID_AVD_HOME"
 export PATH="$ANDROID_HOME/platform-tools:$PATH"
 
 yes | "$tools/sdkmanager" --install "$image" emulator platform-tools >/dev/null
 echo no | "$tools/avdmanager" create avd -n check -k "$image" -d pixel_7
 "$ANDROID_HOME/emulator/emulator" -avd check -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect >"$out/emulator.log" 2>&1 &
-adb wait-for-device
+timeout 180 adb wait-for-device || exit 1
 for _ in $(seq 150); do
   [ "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1 ] && break
   sleep 2
