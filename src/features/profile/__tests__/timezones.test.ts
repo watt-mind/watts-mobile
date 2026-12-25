@@ -46,3 +46,7 @@ describe('timezones', () => {
     });
   });
 });
+
+it('finds a time zone by a name of several words', () => {
+  expect(filterTimeZones('new york', ['America/New_York', 'UTC'])).toEqual(['America/New_York']);
+});

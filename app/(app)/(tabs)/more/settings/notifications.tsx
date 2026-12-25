@@ -13,7 +13,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-screens/experimental';
 
-import { friendlyError } from '@/src/api/errors';
+import { friendlyError, httpStatus } from '@/src/api/errors';
 import { Button } from '@/src/components/Button';
 import { AppIcon } from '@/src/components/AppIcon';
 import { DetailSkeleton } from '@/src/components/Skeleton';
@@ -230,7 +230,11 @@ export default function NotificationSettingsScreen() {
 
             {updateMutation.isError ? (
               <Text className="mt-4 text-center text-sm text-danger">
-                {t('Failed to save changes. Please try again.')}
+                {httpStatus(updateMutation.error) === 404
+                  ? t(
+                      'Your Coach Watts server is too old to store this setting, so nothing changed. Update the server to use it.',
+                    )
+                  : t('Failed to save changes. Please try again.')}
               </Text>
             ) : null}
           </ScrollView>

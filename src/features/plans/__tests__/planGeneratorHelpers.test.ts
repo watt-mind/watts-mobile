@@ -251,3 +251,22 @@ describe('mergeAvailability', () => {
     expect(merged?.[0]?.slots?.length).toBeGreaterThan(0);
   });
 });
+
+describe('a saved day without a slot', () => {
+  it.each([
+    ['morning', '07:00'],
+    ['afternoon', '14:00'],
+    ['evening', '18:00'],
+  ] as const)('gets one in the %s that is free', (period, startTime) => {
+    const day = {
+      dayOfWeek: 2,
+      morning: false,
+      afternoon: false,
+      evening: false,
+      [period]: true,
+      slots: [],
+    } as unknown as AvailabilityDay;
+    const [merged] = mergeAvailability([day], [2], ['Run']) ?? [];
+    expect(merged).toMatchObject({ [period]: true, slots: [{ startTime }] });
+  });
+});

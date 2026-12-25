@@ -9,6 +9,7 @@ import {
   toggleEventId,
   validateEventGoalWizardForm,
   ymdToGoalDateIso,
+  formatGoalValue,
 } from '../eventGoalWizardModel';
 
 describe('eventGoalWizard', () => {
@@ -187,5 +188,55 @@ describe('an event over several days', () => {
     const past = mapApiEventForWizard({ id: 'e0', date: '2026-07-10T00:00:00.000Z' })!;
     const order = sortEventsForGoalWizard([past, race], '2026-07-19').map((event) => event.id);
     expect(order).toEqual(['e1', 'e0']);
+  });
+});
+
+describe('changing the selected events', () => {
+  const races = [
+    { id: 'a', title: 'A', dateKey: '2026-09-01', description: 'Flat', subType: 'Time Trial' },
+    { id: 'b', title: 'B', dateKey: '2026-10-01' },
+  ];
+  const start = emptyEventGoalWizardForm('EVENT');
+
+  it('takes the date, type and description from the new race', () => {
+    const first = applyPrimaryEventToForm(start, races, ['a']);
+    expect(applyPrimaryEventToForm(first, races, ['b'])).toMatchObject({
+      title: 'B',
+      targetDate: '2026-10-01',
+      description: '',
+      eventType: 'Road Race',
+    });
+  });
+
+  it('leaves nothing of a race that was taken back', () => {
+    const first = applyPrimaryEventToForm(start, races, ['a']);
+    expect(applyPrimaryEventToForm(first, races, [])).toEqual(start);
+  });
+
+  it('keeps a typed description', () => {
+    const first = applyPrimaryEventToForm(start, races, ['a']);
+    const typed = { ...first, description: 'My first one' };
+    expect(applyPrimaryEventToForm(typed, races, ['b']).description).toBe('My first one');
+  });
+});
+
+describe('a pace goal', () => {
+  const pace = (targetValue: string) => ({
+    ...emptyEventGoalWizardForm('PERFORMANCE'),
+    title: 'Faster',
+    targetDate: '2026-12-01',
+    metric: '5k Pace (min/km)',
+    targetValue,
+  });
+
+  it('is typed and shown in minutes and seconds', () => {
+    expect(validateEventGoalWizardForm(pace('4:30'))).toBeNull();
+    expect(buildEventGoalWizardInput(pace('4:30')).targetValue).toBe(4.5);
+    expect(formatGoalValue(4.5, '5k Pace (min/km)')).toBe('4:30');
+    expect(formatGoalValue(4.5, 'Hours')).toBe('4.5');
+  });
+
+  it('is refused when it is no pace', () => {
+    expect(validateEventGoalWizardForm(pace('4:75'))).toMatch(/mm:ss/);
   });
 });

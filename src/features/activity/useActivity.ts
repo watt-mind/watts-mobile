@@ -4,6 +4,7 @@ import type { DistanceUnits } from '@/src/features/profile/types';
 import { useAthleteProfileQuery } from '@/src/features/profile/useProfile';
 import { useLocalToday } from '@/src/hooks/useLocalToday';
 import { localDateFromYmd } from '@/src/lib/date';
+import { refreshQueries } from '@/src/query/refreshQueries';
 
 import {
   completePlannedWorkout,
@@ -124,8 +125,7 @@ export function useRequestWorkoutAnalysis(id: string | undefined) {
     mutationFn: () => requestWorkoutAnalysis(id!),
     onSuccess: async () => {
       if (!id) return;
-      await queryClient.invalidateQueries({ queryKey: activityDetailQueryPrefix(id) });
-      await queryClient.invalidateQueries({ queryKey: RECENT_ACTIVITY_QUERY_KEY });
+      await refreshQueries(queryClient, activityDetailQueryPrefix(id), RECENT_ACTIVITY_QUERY_KEY);
     },
   });
 }

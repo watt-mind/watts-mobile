@@ -6,6 +6,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 const { apiFetch } = vi.hoisted(() => ({ apiFetch: vi.fn() }));
 const Nothing = vi.hoisted(() => () => null);
 const goal = vi.hoisted(() => ({ id: 'g1', title: 'Spring race', planEndDateKey: null }));
+const goals = vi.hoisted(() => ({ query: {} as Record<string, unknown>, refetch: vi.fn() }));
 
 vi.mock('@/src/api/client', () => ({ apiFetch }));
 vi.mock('expo-router', () => ({ useFocusEffect: vi.fn() }));
@@ -17,7 +18,7 @@ vi.mock('@/src/components/Skeleton', () => ({ Skeleton: Nothing }));
 vi.mock('@/src/components/SportIcon', () => ({ SportIcon: Nothing }));
 vi.mock('@/src/features/plans/StrategySparkline', () => ({ StrategySparkline: Nothing }));
 vi.mock('@/src/features/goals/useGoals', () => ({
-  useGoalsQuery: () => ({ data: [goal], refetch: vi.fn() }),
+  useGoalsQuery: () => ({ ...goals.query, refetch: goals.refetch }),
   usePrimaryGoalQuery: () => ({ data: goal }),
 }));
 
@@ -39,8 +40,9 @@ async function startGenerating() {
       <PlanGeneratorPanel onActivated={onActivated} />
     </QueryClientProvider>,
   );
-  await waitFor(() => expect(apiFetch).toHaveBeenCalledWith('/api/availability'));
-  for (const step of ['days', 'volume', 'sports', 'timeline', 'approach']) {
+  fireEvent.click(screen.getByTestId('plan-generator-continue-days'));
+  await screen.findByTestId('plan-generator-day-1');
+  for (const step of ['volume', 'sports', 'timeline', 'approach']) {
     fireEvent.click(screen.getByTestId(`plan-generator-continue-${step}`));
   }
 }
@@ -50,6 +52,7 @@ const cancel = () => fireEvent.click(screen.getByTestId('plan-generator-cancel')
 
 beforeEach(() => {
   hold = null;
+  goals.query = { data: [goal] };
   onActivated.mockReset();
   apiFetch.mockReset();
   apiFetch.mockImplementation(async (path: string, init?: { method?: string }) => {
@@ -305,4 +308,114 @@ describe('generating a plan', () => {
       expect(onActivated).not.toHaveBeenCalled();
     });
   });
+});
+
+describe('the training days', () => {
+  const slot = (startTime: string) => ({
+    name: 'Own slot',
+    startTime,
+    duration: 60,
+    activityTypes: ['Ride'],
+  });
+  const saved = (dayOfWeek: number, startTime: string) => ({
+    dayOfWeek,
+    morning: true,
+    afternoon: false,
+    evening: false,
+    slots: [slot(startTime)],
+  });
+
+  function open() {
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    render(
+      <QueryClientProvider client={client}>
+        <PlanGeneratorPanel onActivated={onActivated} />
+      </QueryClientProvider>,
+    );
+    fireEvent.click(screen.getByTestId('plan-generator-continue-days'));
+    return client;
+  }
+
+  function answerSchedule(schedule: () => Response) {
+    const answers = apiFetch.getMockImplementation()!;
+    apiFetch.mockImplementation(async (path: string, init?: { method?: string }) =>
+      path === '/api/availability' && !init?.method ? schedule() : answers(path, init),
+    );
+  }
+
+  it('keeps the saved days and their times next to an added one', async () => {
+    let release = (_response: Response) => {};
+    hold = {
+      path: '/api/availability',
+      answer: new Promise((resolve) => (release = resolve)),
+    };
+    const client = open();
+    expect(screen.queryByTestId('plan-generator-day-2')).toBeNull();
+    const schedule = [saved(4, '06:15'), saved(6, '09:30')];
+    hold = null;
+    answerSchedule(() => json(schedule));
+    await act(async () => release(json([saved(4, '06:15')])));
+    fireEvent.click(await screen.findByTestId('plan-generator-day-2'));
+
+    // Saturday was added elsewhere in the meantime.
+    await act(() => client.invalidateQueries({ queryKey: ['plans', 'availability'] }));
+
+    for (const step of ['volume', 'sports', 'timeline', 'approach']) {
+      fireEvent.click(screen.getByTestId(`plan-generator-continue-${step}`));
+    }
+    generate();
+    await waitFor(() => expect(writes()).toContain('/api/availability'));
+    const [, init] = apiFetch.mock.calls.find(
+      ([path, options]) => path === '/api/availability' && options?.method,
+    )!;
+    const { availability } = JSON.parse(init.body) as { availability: ReturnType<typeof saved>[] };
+    expect(availability.map((day) => [day.dayOfWeek, day.slots[0]?.startTime])).toEqual([
+      [2, '14:00'],
+      [4, '06:15'],
+      [6, '09:30'],
+    ]);
+  });
+
+  it('can be loaded again after a failure, and not skipped', async () => {
+    answerSchedule(() => new Response('{}', { status: 500 }));
+    open();
+    const retry = await screen.findByTestId('plan-generator-days-retry');
+    expect(screen.queryByTestId('plan-generator-day-1')).toBeNull();
+    answerSchedule(() => json([saved(4, '06:15')]));
+    fireEvent.click(retry);
+    expect(await screen.findByTestId('plan-generator-day-4')).toBeTruthy();
+  });
+});
+
+it('offers to load the goals again instead of asking for a first one', () => {
+  goals.query = { data: undefined, isLoading: false, failureReason: new Error('500') };
+  render(
+    <QueryClientProvider client={new QueryClient()}>
+      <PlanGeneratorPanel onActivated={onActivated} />
+    </QueryClientProvider>,
+  );
+  expect(screen.queryByText(/Create a goal with a target date/)).toBeNull();
+  goals.refetch.mockClear();
+  fireEvent.click(screen.getByTestId('plan-generator-goals-retry'));
+  expect(goals.refetch).toHaveBeenCalled();
+});
+
+it('takes a failed activation back with the review', async () => {
+  const answers = apiFetch.getMockImplementation()!;
+  apiFetch.mockImplementation(async (path: string, init?: { method?: string }) => {
+    if (path.endsWith('/activate')) return new Response('{}', { status: 500 });
+    if (path === '/api/plans/initialize') {
+      const weeks = [{ id: 'w', workouts: [{ title: 'First ride' }] }];
+      return json({ planId: 'p1', plan: { id: 'p1', blocks: [{ id: 'b', weeks }] } });
+    }
+    return answers(path, init);
+  });
+  await startGenerating();
+  generate();
+  await screen.findByText('First ride');
+  fireEvent.click(screen.getByTestId('plan-generator-activate'));
+  await screen.findByTestId('plan-generator-retry');
+  fireEvent.click(screen.getByText('Back to edit'));
+  expect(screen.queryByText('First ride')).toBeNull();
+  expect(screen.queryByTestId('plan-generator-retry')).toBeNull();
 });

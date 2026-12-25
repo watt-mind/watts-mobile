@@ -213,6 +213,18 @@ export function formFromAthleteProfile(profile: AthleteProfile): AthleteMetricsF
   };
 }
 
+/** Metrics that had a value and were emptied: `editedMetrics` can't tell them from untouched. */
+export function clearedMetrics(
+  values: AthleteMetricsFormValues,
+  loaded: AthleteMetricsFormValues,
+): Partial<Record<keyof AthleteMetricsFormValues, null>> {
+  const cleared: Partial<Record<keyof AthleteMetricsFormValues, null>> = {};
+  for (const key of ['weight', 'ftp', 'maxHr', 'lthr'] as const) {
+    if (loaded[key] && !values[key].trim()) cleared[key] = null;
+  }
+  return cleared;
+}
+
 /**
  * Only the metrics that differ from the loaded profile. The server takes every field it gets
  * as a change: it logs the weight for today and settles advice about the thresholds.

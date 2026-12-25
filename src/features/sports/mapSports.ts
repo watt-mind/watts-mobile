@@ -6,6 +6,7 @@ import {
   parsePaceToMps,
   paceUnitDistanceName,
   paceUnitLabel,
+  paceUnitSuffix,
   type PaceUnit,
 } from '@/src/lib/pace';
 
@@ -223,11 +224,19 @@ export function buildSportSettingsUpsertPayload(
   ];
 }
 
-export function thresholdSummary(profile: SportProfile): string {
+export function thresholdSummary(
+  profile: SportProfile,
+  distanceUnits?: DistanceUnits | null,
+): string {
   const parts: string[] = [];
   if (profile.ftp != null) parts.push(t('FTP {ftp}', { ftp: profile.ftp }));
   if (profile.lthr != null) parts.push(t('LTHR {lthr}', { lthr: profile.lthr }));
   if (profile.maxHr != null) parts.push(t('Max HR {maxHr}', { maxHr: profile.maxHr }));
+  if (profile.thresholdPace != null) {
+    const unit = paceUnitForSport(profile, distanceUnits);
+    const value = mpsToPaceLabel(profile.thresholdPace, paceUnitSuffix(unit), unit);
+    parts.push(t('Pace {value}', { value }));
+  }
   if (parts.length === 0) return t('No thresholds set');
   return parts.join(' · ');
 }

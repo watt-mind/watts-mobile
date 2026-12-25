@@ -168,3 +168,7 @@ describe('an event over several days', () => {
     expect(mapEventDetail(event, new Date(2026, 6, 19))?.dateLabel).toMatch(/17.* – .*20/);
   });
 });
+
+it('names a race that the app saved', () => {
+  expect(formatEventMeta({ id: '1', title: 'A', type: 'RACE' })).toBe('Race');
+});

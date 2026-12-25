@@ -1,11 +1,13 @@
 import { eventLastDayKey } from '@/src/features/events/mapEvents';
 import { isValidCalendarYmd } from '@/src/features/log/mapLogForm';
 import { localDateKey } from '@/src/lib/date';
+import { thresholdPaceHelperText } from '@/src/features/sports/mapSports';
+import { mpsToPaceLabel, PACE_UNIT_METERS, parsePaceToMps } from '@/src/lib/pace';
 import { parseDecimal } from '@/src/lib/parseDecimal';
 import { ymdToWireDate } from '@/src/lib/wireDate';
 
 import type { CreateGoalInput, GoalType } from './types';
-import { t } from '@/src/i18n';
+import { localizeDecimal, t } from '@/src/i18n';
 
 export type GoalPriority = 'LOW' | 'MEDIUM' | 'HIGH';
 
@@ -103,6 +105,23 @@ function parseOptionalNumber(value: string): number | undefined {
   return n == null ? undefined : n;
 }
 
+export function isPaceMetric(metric: string | null | undefined): boolean {
+  return metric?.endsWith('(min/km)') ?? false;
+}
+
+/** A pace goal is stored in minutes per km (4.5) and shown as 4:30. */
+export function formatGoalValue(value: number, metric: string | null | undefined): string {
+  return isPaceMetric(metric) && value > 0
+    ? mpsToPaceLabel(PACE_UNIT_METERS['per-km'] / (value * 60))
+    : localizeDecimal(value);
+}
+
+function parseGoalValue(value: string, metric: string): number | undefined {
+  if (!isPaceMetric(metric)) return parseOptionalNumber(value);
+  const mps = parsePaceToMps(value, 'per-km');
+  return mps && Number((PACE_UNIT_METERS['per-km'] / (mps * 60)).toFixed(4));
+}
+
 export function emptyEventGoalWizardForm(type: GoalType = 'EVENT'): EventGoalWizardForm {
   return {
     type,
@@ -190,37 +209,42 @@ export function mapApiEventForWizard(raw: {
   };
 }
 
-/** Prefill title/dates from selected events (web toggleUserEvent). */
+const EVENT_FIELDS = ['title', 'targetDate', 'description', 'eventType'] as const;
+
+/** What the form takes from the selected events; without any, its empty values. */
+function eventFields(
+  events: SelectableEvent[],
+  eventIds: string[],
+): Pick<EventGoalWizardForm, (typeof EVENT_FIELDS)[number]> {
+  const { title, targetDate, description, eventType } = emptyEventGoalWizardForm('EVENT');
+  const primary = events.find((event) => event.id === eventIds[eventIds.length - 1]);
+  if (!primary) return { title, targetDate, description, eventType };
+  return {
+    title:
+      eventIds.length === 1 ? primary.title : t('{title} and others', { title: primary.title }),
+    targetDate: primary.lastDayKey ?? primary.dateKey ?? targetDate,
+    description: primary.description?.trim() ? primary.description : description,
+    eventType: EVENT_SUBTYPES.find((subType) => subType === primary.subType) ?? eventType,
+  };
+}
+
+/**
+ * Prefill from the selected events (web toggleUserEvent). What came from the ones before goes with
+ * them; what the athlete typed stays, unless it describes another primary event.
+ */
 export function applyPrimaryEventToForm(
   form: EventGoalWizardForm,
   events: SelectableEvent[],
   eventIds: string[],
 ): EventGoalWizardForm {
-  if (eventIds.length === 0) {
-    return { ...form, eventIds };
-  }
-  const primaryId = eventIds[eventIds.length - 1]!;
-  const primary = events.find((e) => e.id === primaryId);
-  if (!primary) return { ...form, eventIds };
-
-  const title =
-    eventIds.length === 1 ? primary.title : t('{title} and others', { title: primary.title });
-
-  const next: EventGoalWizardForm = {
-    ...form,
-    eventIds,
-    title,
-    targetDate: primary.lastDayKey ?? primary.dateKey ?? form.targetDate,
-    description:
-      typeof primary.description === 'string' && primary.description.trim()
-        ? primary.description
-        : form.description,
-  };
-  if (
-    primary.subType &&
-    EVENT_SUBTYPES.includes(primary.subType as (typeof EVENT_SUBTYPES)[number])
-  ) {
-    next.eventType = primary.subType;
+  const before = eventFields(events, form.eventIds);
+  const after = eventFields(events, eventIds);
+  const samePrimary = form.eventIds[form.eventIds.length - 1] === eventIds[eventIds.length - 1];
+  const next: EventGoalWizardForm = { ...form, eventIds };
+  for (const field of EVENT_FIELDS) {
+    const isTyped = form[field] !== before[field];
+    const isKept = isTyped && (samePrimary || field === 'description' || !after[field]);
+    if (!isKept) next[field] = after[field];
   }
   return next;
 }
@@ -261,11 +285,12 @@ export function validateEventGoalWizardForm(
     form.type === 'BODY_COMPOSITION' ||
     form.type === 'CONSISTENCY'
   ) {
-    if (form.targetValue.trim() && parseOptionalNumber(form.targetValue) === undefined) {
-      return t('Target value must be a number.');
+    const isPace = isPaceMetric(form.metric);
+    if (form.targetValue.trim() && parseGoalValue(form.targetValue, form.metric) === undefined) {
+      return isPace ? thresholdPaceHelperText('per-km') : t('Target value must be a number.');
     }
-    if (form.startValue.trim() && parseOptionalNumber(form.startValue) === undefined) {
-      return t('Start value must be a number.');
+    if (form.startValue.trim() && parseGoalValue(form.startValue, form.metric) === undefined) {
+      return isPace ? thresholdPaceHelperText('per-km') : t('Start value must be a number.');
     }
   }
   return null;
@@ -341,8 +366,8 @@ export function buildEventGoalWizardInput(
     return input;
   }
 
-  const startValue = parseOptionalNumber(form.startValue);
-  const targetValue = parseOptionalNumber(form.targetValue);
+  const startValue = parseGoalValue(form.startValue, form.metric);
+  const targetValue = parseGoalValue(form.targetValue, form.metric);
 
   if (form.type === 'BODY_COMPOSITION') {
     input.metric = 'weight_kg';

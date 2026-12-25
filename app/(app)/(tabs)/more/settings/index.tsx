@@ -358,7 +358,7 @@ export default function SettingsScreen() {
             />
             <MenuRow
               title={t('Notifications')}
-              detail={t('Push & email alerts')}
+              detail={t('Push notifications')}
               icon="bell"
               onPress={() => router.push('/(app)/(tabs)/more/settings/notifications' as Href)}
             />

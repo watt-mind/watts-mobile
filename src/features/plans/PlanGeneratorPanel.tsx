@@ -82,7 +82,16 @@ type FormStep = (typeof FORM_STEPS)[number];
 type LastAction = 'generate' | 'preview' | 'activate';
 
 const DEFAULT_TRAINING_DAYS = [1, 3, 5];
+const AVAILABILITY_QUERY_KEY = ['plans', 'availability'] as const;
 const DRAFT_QUERY_KEY = ['plans', 'draft'] as const;
+
+type DayChanges = Partial<Record<number, boolean>>;
+
+/** The saved training days, or the usual ones without any, with the changes of the athlete. */
+function applyDayChanges(savedDays: number[], changes: DayChanges): number[] {
+  const base = savedDays.length > 0 ? savedDays : DEFAULT_TRAINING_DAYS;
+  return DAY_LABELS.map((_, day) => day).filter((day) => changes[day] ?? base.includes(day));
+}
 
 type Props = {
   /** Preferred default when multiple goals exist (activation primary / host). */
@@ -185,6 +194,36 @@ function BackLink({
   );
 }
 
+function LoadError({
+  message,
+  onRetry,
+  testID,
+}: {
+  message: string;
+  onRetry: () => void;
+  testID: string;
+}) {
+  return (
+    <View className="rounded-xl border border-danger/40 bg-tint-error p-3">
+      <Text accessibilityLiveRegion="polite" className="text-sm text-danger">
+        {message}
+      </Text>
+      <AnimatedPressable
+        hitSlop={8}
+        onPress={() => {
+          hapticLight();
+          onRetry();
+        }}
+        accessibilityRole="button"
+        className="mt-2 self-start"
+        testID={testID}
+      >
+        <Text className="text-sm font-semibold text-brand">{t('Retry')}</Text>
+      </AnimatedPressable>
+    </View>
+  );
+}
+
 export function PlanGeneratorPanel({
   preferredGoalId,
   goalId,
@@ -212,16 +251,16 @@ export function PlanGeneratorPanel({
       : defaultGoalId;
   const queryClient = useQueryClient();
   const availabilityQuery = useQuery({
-    queryKey: ['plans', 'availability'],
+    queryKey: AVAILABILITY_QUERY_KEY,
     queryFn: fetchAvailability,
   });
   const savedDays = useMemo(
     () => trainingDaysOf(availabilityQuery.data ?? []),
     [availabilityQuery.data],
   );
-  /** Null until the athlete changes them: the saved schedule counts until then. */
-  const [pickedDays, setPickedDays] = useState<number[] | null>(null);
-  const days = pickedDays ?? (savedDays.length > 0 ? savedDays : DEFAULT_TRAINING_DAYS);
+  /** Kept apart from the saved days, which can still be refreshed. */
+  const [dayChanges, setDayChanges] = useState<DayChanges>({});
+  const days = useMemo(() => applyDayChanges(savedDays, dayChanges), [savedDays, dayChanges]);
   const draftQuery = useQuery({ queryKey: DRAFT_QUERY_KEY, queryFn: fetchDraftPlan });
   // Activation moves the start but not the weeks, so an old draft would begin in its middle.
   const draftStart = localDateKey(draftQuery.data?.plan?.startDate);
@@ -306,7 +345,7 @@ export function PlanGeneratorPanel({
 
   const toggleDay = (d: number) => {
     hapticLight();
-    setPickedDays(days.includes(d) ? days.filter((x) => x !== d) : [...days, d].sort());
+    setDayChanges((prev) => ({ ...prev, [d]: !days.includes(d) }));
   };
   const toggleSport = (id: string) => {
     hapticLight();
@@ -439,9 +478,8 @@ export function PlanGeneratorPanel({
     // Saving replaces the whole schedule, so build on the one the server has now.
     const saved = await fetchAvailability();
     if (signal.aborted) return null;
-    const savedNow = trainingDaysOf(saved);
-    const trainingDays = pickedDays ?? (savedNow.length > 0 ? savedNow : days);
-    const schedule = mergeAvailability(saved, trainingDays, sports);
+    const daysNow = applyDayChanges(trainingDaysOf(saved), dayChanges);
+    const schedule = mergeAvailability(saved, daysNow.length > 0 ? daysNow : days, sports);
     if (schedule) await saveAvailability(schedule);
     if (signal.aborted) return null;
 
@@ -581,6 +619,9 @@ export function PlanGeneratorPanel({
   };
 
   const goalsLoading = goalsQuery.isLoading && goals.length === 0;
+  const goalsMissing = !goalsLoading && !goalsQuery.data;
+  const daysLoading = availabilityQuery.isLoading;
+  const daysMissing = !daysLoading && !availabilityQuery.data;
 
   return (
     <View testID="plan-generator" className="gap-4">
@@ -705,6 +746,12 @@ export function PlanGeneratorPanel({
             </Text>
             {goalsLoading ? (
               <Skeleton className="h-16 rounded-xl" />
+            ) : goalsMissing ? (
+              <LoadError
+                message={friendlyError(goalsQuery.failureReason, t('Could not load goals'))}
+                onRetry={() => void refetchGoals()}
+                testID="plan-generator-goals-retry"
+              />
             ) : goals.length === 0 ? (
               <View className="gap-3">
                 <Text className="text-sm text-text-muted">
@@ -801,32 +848,45 @@ export function PlanGeneratorPanel({
               {t('Training days')}
             </Text>
             <Text className="mb-3 text-sm text-text-muted">{t('Which days can you train?')}</Text>
-            <View className="flex-row flex-wrap gap-2">
-              {DAY_LABELS.map((label, index) => {
-                const selected = days.includes(index);
-                return (
-                  <AnimatedPressable
-                    key={label}
-                    testID={`plan-generator-day-${index}`}
-                    onPress={() => toggleDay(index)}
-                    hitSlop={8}
-                    accessibilityRole="button"
-                    accessibilityState={{ selected }}
-                    className={`rounded-xl border px-3 py-1.5 ${
-                      selected ? 'border-brand bg-brand/15' : 'border-border bg-card'
-                    }`}
-                  >
-                    <Text
-                      className={`text-sm font-medium ${
-                        selected ? 'text-brand' : 'text-text-muted'
+            {daysLoading ? (
+              <Skeleton className="h-16 rounded-xl" />
+            ) : daysMissing ? (
+              <LoadError
+                message={friendlyError(
+                  availabilityQuery.failureReason,
+                  t('Could not load your training days'),
+                )}
+                onRetry={() => void availabilityQuery.refetch()}
+                testID="plan-generator-days-retry"
+              />
+            ) : (
+              <View className="flex-row flex-wrap gap-2">
+                {DAY_LABELS.map((label, index) => {
+                  const selected = days.includes(index);
+                  return (
+                    <AnimatedPressable
+                      key={label}
+                      testID={`plan-generator-day-${index}`}
+                      onPress={() => toggleDay(index)}
+                      hitSlop={8}
+                      accessibilityRole="button"
+                      accessibilityState={{ selected }}
+                      className={`rounded-xl border px-3 py-1.5 ${
+                        selected ? 'border-brand bg-brand/15' : 'border-border bg-card'
                       }`}
                     >
-                      {label}
-                    </Text>
-                  </AnimatedPressable>
-                );
-              })}
-            </View>
+                      <Text
+                        className={`text-sm font-medium ${
+                          selected ? 'text-brand' : 'text-text-muted'
+                        }`}
+                      >
+                        {label}
+                      </Text>
+                    </AnimatedPressable>
+                  );
+                })}
+              </View>
+            )}
           </View>
           <Button
             label={t('Continue')}
@@ -834,7 +894,7 @@ export function PlanGeneratorPanel({
               hapticLight();
               setFormStep('volume');
             }}
-            disabled={days.length === 0}
+            disabled={!availabilityQuery.data || days.length === 0}
             testID="plan-generator-continue-volume"
           />
         </>
@@ -1387,6 +1447,10 @@ export function PlanGeneratorPanel({
             testID="plan-generator-back-edit"
             onPress={() => {
               hapticLight();
+              // Trying again would still be about the plan from before the edit.
+              setLastAction(null);
+              setOutOfAllowance(false);
+              setError(null);
               setPhase('form');
               setFormStep('approach');
             }}

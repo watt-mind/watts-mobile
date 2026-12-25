@@ -1,6 +1,7 @@
 import type { QueryClient } from '@tanstack/react-query';
 
 import { TODAY_QUERY_KEY } from '@/src/features/today/types';
+import { refreshQueries } from '@/src/query/refreshQueries';
 
 export const RECENT_ACTIVITY_QUERY_KEY = ['activity', 'recent'] as const;
 export const UPCOMING_PLANNED_QUERY_KEY = ['activity', 'upcoming'] as const;
@@ -40,5 +41,5 @@ export async function invalidatePlannedWorkoutCaches(
   ];
   // Not awaited: nobody waits for the fuel targets to finish editing a workout.
   void queryClient.invalidateQueries({ queryKey: ['nutrition'] });
-  await Promise.all(keys.map((queryKey) => queryClient.invalidateQueries({ queryKey })));
+  await refreshQueries(queryClient, ...keys);
 }

@@ -16,11 +16,7 @@ import { useLogTabPreference } from '@/src/features/log/useLogTabPreference';
 import { useTodayWellnessQuery } from '@/src/features/log/useLog';
 import { MeasurementSheet } from '@/src/features/measurements/MeasurementSheet';
 import { MeasurementsDetailSheet } from '@/src/features/measurements/MeasurementsDetailSheet';
-import {
-  displayUnitLabel,
-  formatMetricName,
-  toDisplayValue,
-} from '@/src/features/measurements/mapMeasurements';
+import { formatMeasurement, formatMetricName } from '@/src/features/measurements/mapMeasurements';
 import { useBodyMeasurementsQuery } from '@/src/features/measurements/useMeasurements';
 import { HydrationQuickAddSheet } from '@/src/features/nutrition/HydrationQuickAddSheet';
 import { LogMealSheet } from '@/src/features/nutrition/LogMealSheet';
@@ -66,12 +62,11 @@ export default function LogScreen() {
   const latestMeasurements = useMemo(
     () =>
       measurementsData?.latestByMetric.slice(0, 3).map((entry) => {
-        const units = { weightUnits, distanceUnits };
-        const value = toDisplayValue(entry.value, entry.metricKey, entry.unit, units);
+        const { value, unit } = formatMeasurement(entry, { weightUnits, distanceUnits });
         return {
           id: entry.id,
           name: formatMetricName(entry),
-          value: `${value} ${displayUnitLabel(entry.metricKey, entry.unit, units)}`,
+          value: `${value} ${unit}`,
         };
       }) ?? [],
     [measurementsData, weightUnits, distanceUnits],

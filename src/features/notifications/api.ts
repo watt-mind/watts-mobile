@@ -150,7 +150,7 @@ export async function unregisterMobileDevice(
 /**
  * Load push prefs. Server is authoritative when GET succeeds.
  * SecureStore is a cache; on GET failure use cache then defaults.
- * 404 (old self-hosted without prefs API) falls through to cache/defaults.
+ * 404 (old self-hosted without prefs API) means the defaults: that server follows no others.
  */
 export async function fetchNotificationPreferences(): Promise<NotificationPreferences> {
   const session = getAuthSessionGeneration();
@@ -161,9 +161,8 @@ export async function fetchNotificationPreferences(): Promise<NotificationPrefer
       await cachePreferences(parsed, session);
       return parsed;
     }
-    if (response.status !== 404) {
-      console.warn(`Failed to fetch preferences (${response.status}), using cache/defaults`);
-    }
+    if (response.status === 404) return { ...DEFAULT_NOTIFICATION_PREFERENCES };
+    console.warn(`Failed to fetch preferences (${response.status}), using cache/defaults`);
   } catch (error) {
     console.warn('Failed to fetch preferences from backend, using cache/defaults:', error);
   }
@@ -175,8 +174,8 @@ export async function fetchNotificationPreferences(): Promise<NotificationPrefer
 
 /**
  * Persist the changed prefs, and only those: the others may be defaults that were shown
- * because the saved ones could not be loaded. When the prefs API is reachable, PUT must succeed or this throws.
- * On 404 (prefs API missing), saves locally only for old instances.
+ * because the saved ones could not be loaded. Throws unless the server stored them; with status 404
+ * when it is too old to know preferences.
  */
 export async function updateNotificationPreferences(
   changes: Partial<NotificationPreferences>,
@@ -195,20 +194,11 @@ export async function updateNotificationPreferences(
     return parsed;
   }
 
-  if (response.status === 404) {
-    // Old instance without 364 — local-only; send path will not enforce.
-    const next = normalizeNotificationPreferences({
-      ...(await readCachedPreferences()),
-      ...changes,
-    });
-    await cachePreferences(next, session);
-    return next;
-  }
-
-  throw new Error(
+  throw new ApiError(
     await readErrorMessage(
       response,
       `Failed to save notification preferences (${response.status})`,
     ),
+    response.status,
   );
 }

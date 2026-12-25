@@ -81,7 +81,11 @@ export function inviteRowDetail(attributedCount: number | undefined): string {
   return tn(attributedCount, '{count} friend joined so far', '{count} friends joined so far');
 }
 
-export function notificationsRowDetail(unreadCount: number): string {
+export function notificationsRowDetail(
+  unreadCount: number | undefined,
+  opts: { isLoading?: boolean } = {},
+): string {
+  if (unreadCount === undefined) return opts.isLoading ? t('Checking…') : t('Status unavailable');
   if (unreadCount <= 0) return t('All caught up');
   return tn(unreadCount, '{count} unread', '{count} unread');
 }

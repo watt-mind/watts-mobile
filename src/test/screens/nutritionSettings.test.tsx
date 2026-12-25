@@ -98,3 +98,25 @@ it('asks for the name and the time of a meal instead of making them up', async (
   expect(save).not.toHaveBeenCalled();
   expect(screen.getByLabelText<HTMLInputElement>('Meal 2 time').value).toBe('');
 });
+
+it('makes a target adjustment negative without a minus key', async () => {
+  save.mockReset();
+  save.mockImplementation(async (payload: object) =>
+    mapNutritionSettingsResponse({ settings: payload }),
+  );
+  render(
+    <QueryClientProvider client={new QueryClient()}>
+      <NutritionSettingsForm
+        initial={mapNutritionSettingsResponse({
+          settings: { goalProfile: 'GAIN', targetAdjustmentPercent: 5 },
+        })}
+      />
+    </QueryClientProvider>,
+  );
+  type('Target adjustment', '12');
+  fireEvent.click(screen.getByLabelText('Change the sign'));
+  expect(screen.getByLabelText<HTMLInputElement>('Target adjustment').value).toBe('-12');
+  fireEvent.click(screen.getByText('Save nutrition settings'));
+  await waitFor(() => expect(save).toHaveBeenCalledOnce());
+  expect(save.mock.calls[0]?.[0]).toMatchObject({ targetAdjustmentPercent: -12 });
+});

@@ -1,5 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
+import { refreshQueries } from '@/src/query/refreshQueries';
+
 import {
   createJourneyEvent,
   deleteJourneyEvent,
@@ -28,16 +30,12 @@ export function useActiveRecoveryQuery() {
   };
 }
 
-async function invalidateRecoveryContext(queryClient: ReturnType<typeof useQueryClient>) {
-  await queryClient.invalidateQueries({ queryKey: ['recovery-context'] });
-}
-
 export function useCreateJourneyEvent() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (payload: JourneyEventPayload) => createJourneyEvent(payload),
-    onSuccess: async () => {
-      await invalidateRecoveryContext(queryClient);
+    onSuccess: () => {
+      void refreshQueries(queryClient, ['recovery-context']);
     },
   });
 }
@@ -47,8 +45,8 @@ export function useUpdateJourneyEvent() {
   return useMutation({
     mutationFn: ({ id, payload }: { id: string; payload: JourneyEventPayload }) =>
       updateJourneyEvent(id, payload),
-    onSuccess: async () => {
-      await invalidateRecoveryContext(queryClient);
+    onSuccess: () => {
+      void refreshQueries(queryClient, ['recovery-context']);
     },
   });
 }
@@ -57,8 +55,8 @@ export function useDeleteJourneyEvent() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (id: string) => deleteJourneyEvent(id),
-    onSuccess: async () => {
-      await invalidateRecoveryContext(queryClient);
+    onSuccess: () => {
+      void refreshQueries(queryClient, ['recovery-context']);
     },
   });
 }

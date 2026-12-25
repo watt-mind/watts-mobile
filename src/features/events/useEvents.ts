@@ -1,5 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
+import { refreshQueries } from '@/src/query/refreshQueries';
+
 import { createEvent, fetchEvent, fetchEvents } from './api';
 import { mapEventDetail, mapUpcomingEvents } from './mapEvents';
 import type { CreateEventInput, EventApi } from './types';
@@ -14,7 +16,7 @@ export function useCreateEventMutation() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (input: CreateEventInput) => createEvent(input),
-    onSuccess: async (created) => {
+    onSuccess: (created) => {
       if (created?.id) {
         queryClient.setQueryData<EventApi>(eventDetailQueryKey(created.id), created);
         queryClient.setQueryData<EventApi[]>(EVENTS_QUERY_KEY, (prev) => {
@@ -25,10 +27,8 @@ export function useCreateEventMutation() {
           return [created, ...prev];
         });
       }
-      await queryClient.invalidateQueries({ queryKey: EVENTS_QUERY_KEY });
-      if (created?.id) {
-        await queryClient.invalidateQueries({ queryKey: eventDetailQueryKey(created.id) });
-      }
+      void refreshQueries(queryClient, EVENTS_QUERY_KEY);
+      if (created?.id) void refreshQueries(queryClient, eventDetailQueryKey(created.id));
     },
   });
 }

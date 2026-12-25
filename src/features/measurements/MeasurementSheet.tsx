@@ -18,6 +18,7 @@ import {
   emptyMeasurementForm,
   measurementFormHasContent,
   prefersImperialMass,
+  selectMetric,
   toCreatePayload,
 } from '@/src/features/measurements/mapMeasurements';
 import type { CanonicalUnit, MeasurementFormValues } from '@/src/features/measurements/types';
@@ -218,10 +219,7 @@ export function MeasurementSheet({ visible, onClose }: MeasurementSheetProps) {
                       onPress={() => {
                         hapticLight();
                         touch();
-                        setForm((prev) => ({
-                          ...emptyMeasurementForm(metric.key),
-                          notes: prev.notes,
-                        }));
+                        setForm((prev) => selectMetric(prev, metric.key));
                       }}
                     >
                       <Text

@@ -19,6 +19,7 @@ import { GoalsLiteSection } from '@/src/features/goals/GoalsLiteSection';
 import { AthleteProfileOverview } from '@/src/features/profile/AthleteProfileOverview';
 import {
   athleteProfileWebPath,
+  clearedMetrics,
   editedMetrics,
   emptyAthleteForm,
   formFromAthleteProfile,
@@ -97,7 +98,11 @@ export default function AthleteMetricsScreen() {
       return;
     }
 
-    const body = toAthleteMetricsPatch(editedMetrics(values, loaded), data.weightUnits);
+    const cleared = clearedMetrics(values, loaded);
+    const body = {
+      ...toAthleteMetricsPatch(editedMetrics(values, loaded), data.weightUnits),
+      ...cleared,
+    };
     if (!patchHasFields(body)) {
       hapticError();
       setFormError(t('Enter at least one metric to save.'));
@@ -105,10 +110,15 @@ export default function AthleteMetricsScreen() {
     }
 
     try {
-      await saveMutation.mutateAsync(body);
+      const saved = formFromAthleteProfile(await saveMutation.mutateAsync(body));
       setDraft((prev) => ({ ...prev, edits: {} }));
-      setSuccessMessage(t('Metrics saved.'));
-      hapticSuccess();
+      if (Object.keys(cleared).some((key) => saved[key as keyof typeof cleared])) {
+        setFormError(t('Your Coach Watts server kept a value that you cleared.'));
+        hapticError();
+      } else {
+        setSuccessMessage(t('Metrics saved.'));
+        hapticSuccess();
+      }
       try {
         await refreshUser();
       } catch {

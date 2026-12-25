@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { ATHLETE_PROFILE_KEY } from '@/src/features/profile/useProfile';
+import { refreshQueries } from '@/src/query/refreshQueries';
 
 import { fetchSportProfiles, patchSportProfileThresholds } from './api';
 import type { SportProfile, SportThresholdPatch } from './types';
@@ -19,13 +20,9 @@ export function usePatchSportThresholds() {
   return useMutation({
     mutationFn: ({ profile, patch }: { profile: SportProfile; patch: SportThresholdPatch }) =>
       patchSportProfileThresholds(profile, patch),
-    onSuccess: async (profiles) => {
+    onSuccess: (profiles) => {
       queryClient.setQueryData(SPORT_PROFILES_KEY, profiles);
-      await Promise.all([
-        queryClient.invalidateQueries({ queryKey: SPORT_PROFILES_KEY }),
-        queryClient.invalidateQueries({ queryKey: ATHLETE_PROFILE_KEY }),
-        queryClient.invalidateQueries({ queryKey: ['today'] }),
-      ]);
+      void refreshQueries(queryClient, SPORT_PROFILES_KEY, ATHLETE_PROFILE_KEY, ['today']);
     },
   });
 }

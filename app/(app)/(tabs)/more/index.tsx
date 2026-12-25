@@ -19,7 +19,7 @@ import {
   SUPPORT_URL,
   TERMS_OF_SERVICE_URL,
 } from '@/src/features/account/paths';
-import { useUnreadNotificationsCount } from '@/src/features/notifications/useNotifications';
+import { useNotificationsQuery } from '@/src/features/notifications/useNotifications';
 import { canAcquireNativeSubscription } from '@/src/features/subscriptions/gating';
 import { openExternalUrl } from '@/src/features/subscriptions/links';
 import { useSubscriptionSummary } from '@/src/features/subscriptions/useSubscriptions';
@@ -168,7 +168,7 @@ export default function MoreScreen() {
   const theme = useThemeColors();
 
   const { user, instanceUrl, signOut, refreshUser } = useAuth();
-  const unreadCount = useUnreadNotificationsCount();
+  const notificationsQuery = useNotificationsQuery();
   const tabBottomPad = useTabScrollPadding();
   const [busy, setBusy] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
@@ -186,6 +186,7 @@ export default function MoreScreen() {
       await Promise.all([
         refreshUser(),
         subscriptionQuery.refetch(),
+        notificationsQuery.refetch(),
         showInviteFriends ? referralQuery.refetch() : Promise.resolve(),
       ]);
     } catch {
@@ -321,7 +322,9 @@ export default function MoreScreen() {
           />
           <MenuRow
             title={t('Notifications')}
-            detail={notificationsRowDetail(unreadCount)}
+            detail={notificationsRowDetail(notificationsQuery.data?.unreadCount, {
+              isLoading: notificationsQuery.isLoading,
+            })}
             icon="bell"
             onPress={() => router.push('/(app)/(tabs)/more/notifications' as Href)}
           />

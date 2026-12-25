@@ -112,6 +112,7 @@ function NumberField({
   onChange,
   suffix,
   range,
+  signed = false,
 }: {
   label: string;
   value: number | null;
@@ -119,6 +120,8 @@ function NumberField({
   onChange: (n: number) => void;
   suffix?: string;
   range?: WholeNumberRange;
+  /** Adds a button for the sign, which the decimal pad of iOS lacks. */
+  signed?: boolean;
 }) {
   const theme = useThemeColors();
   const setInvalidFields = useContext(SetInvalidFieldsContext);
@@ -143,26 +146,45 @@ function NumberField({
       });
   }, [invalid, isEdited, label, setInvalidFields]);
 
+  const onChangeText = (next: string) => {
+    setText(next);
+    const n = parseField(next, range);
+    if (n != null) onChange(n);
+  };
+
   return (
     <View className="border-b border-border/80 px-4 py-3">
       <FieldLabel>
         {label}
         {suffix ? ` (${suffix})` : ''}
       </FieldLabel>
-      <TextInput
-        accessibilityLabel={label}
-        keyboardType="decimal-pad"
-        value={text}
-        onFocus={() => setFocused(true)}
-        onBlur={() => setFocused(false)}
-        onChangeText={(next) => {
-          setText(next);
-          const n = parseField(next, range);
-          if (n != null) onChange(n);
-        }}
-        className="rounded-lg border border-border-control bg-surface px-3 py-2.5 text-base text-text-primary"
-        placeholderTextColor={theme.textMuted}
-      />
+      <View className="flex-row items-center gap-2">
+        {signed ? (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={t('Change the sign')}
+            hitSlop={8}
+            className="rounded-lg border border-border-strong bg-surface px-3 py-2.5 active:opacity-80"
+            onPress={() => {
+              hapticLight();
+              const digits = text.trim().replace(/^[+-]/, '');
+              onChangeText(text.trim().startsWith('-') ? digits : `-${digits}`);
+            }}
+          >
+            <Text className="text-base font-medium text-text-primary">+/−</Text>
+          </Pressable>
+        ) : null}
+        <TextInput
+          accessibilityLabel={label}
+          keyboardType="decimal-pad"
+          value={text}
+          onFocus={() => setFocused(true)}
+          onBlur={() => setFocused(false)}
+          onChangeText={onChangeText}
+          className="min-w-0 flex-1 rounded-lg border border-border-control bg-surface px-3 py-2.5 text-base text-text-primary"
+          placeholderTextColor={theme.textMuted}
+        />
+      </View>
       {invalid && !focused ? (
         <Text accessibilityLiveRegion="polite" className="mt-1.5 text-xs text-danger">
           {range
@@ -510,6 +532,7 @@ function SettingsFields({
             label={t('Target adjustment')}
             value={form.targetAdjustmentPercent}
             suffix="%"
+            signed
             onChange={(n) => patch('targetAdjustmentPercent', n)}
           />
         ) : null}

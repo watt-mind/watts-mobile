@@ -11,6 +11,7 @@ import {
   thresholdPaceFieldLabel,
   thresholdPaceHelperText,
   toSportThresholdPatch,
+  thresholdSummary,
 } from '../mapSports';
 import type { SportProfile } from '../types';
 
@@ -255,5 +256,13 @@ describe('convertPaceText', () => {
   it('leaves unfinished text alone', () => {
     expect(convertPaceText('4:', 'per-km', 'per-mile')).toBe('4:');
     expect(convertPaceText('', 'per-km', 'per-mile')).toBe('');
+  });
+});
+
+describe('thresholdSummary', () => {
+  it('shows a threshold pace, also when it is the only threshold', () => {
+    const run = { ...sample, types: ['Run'], ftp: null, lthr: null, maxHr: null };
+    expect(thresholdSummary({ ...run, thresholdPace: 1000 / 270 }, 'Kilometers')).toMatch(/4:30/);
+    expect(thresholdSummary(run, 'Kilometers')).toBe('No thresholds set');
   });
 });

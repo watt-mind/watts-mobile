@@ -90,7 +90,7 @@ export default function CoachIdentityScreen() {
     setFormError(null);
     setSuccessMessage(null);
     try {
-      await saveMutation.mutateAsync({
+      const { aiError } = await saveMutation.mutateAsync({
         profile: {
           nickname: nickname.trim() || null,
           aiContext: aiContext.trim() || null,
@@ -103,10 +103,19 @@ export default function CoachIdentityScreen() {
             }
           : undefined,
       });
-      hapticSuccess();
       // As saved, so that the fields count as unedited again.
       setNickname(nickname.trim());
       setAiContext(aiContext.trim());
+      if (aiError) {
+        hapticError();
+        setFormError(
+          t(
+            'Your nickname and About me are saved, but the persona and tool approval are not. Try again.',
+          ),
+        );
+        return;
+      }
+      hapticSuccess();
       setSuccessMessage(t('Coach persona saved.'));
     } catch (err) {
       hapticError();

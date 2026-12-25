@@ -10,7 +10,7 @@ import type {
   CreateBodyMeasurementPayload,
   MeasurementFormValues,
 } from './types';
-import { dateLocale, t } from '@/src/i18n';
+import { dateLocale, localizeDecimal, t } from '@/src/i18n';
 
 const CM_PER_INCH = 2.54;
 
@@ -102,6 +102,20 @@ export function parseBodyMeasurementsResponse(json: unknown): BodyMeasurementsSn
   return { items, latestByMetric };
 }
 
+/** The snapshot after an entry was deleted: the one before it becomes the latest. */
+export function withoutMeasurement(
+  { items, latestByMetric }: BodyMeasurementsSnapshot,
+  id: string,
+): BodyMeasurementsSnapshot {
+  const rest = items.filter((item) => item.id !== id);
+  return {
+    items: rest,
+    latestByMetric: latestByMetric
+      .map((entry) => (entry.id === id ? newestOf(rest, entry.metricKey) : entry))
+      .filter((entry): entry is BodyMeasurementEntry => entry != null),
+  };
+}
+
 export function prefersImperialLength(distanceUnits: DistanceUnits): boolean {
   return distanceUnits === 'Miles';
 }
@@ -142,6 +156,23 @@ export function toDisplayValue(
   }
   if (category === 'percent') return Number(value.toFixed(1));
   return Number(value.toFixed(1));
+}
+
+/** The value as text for the current language, with its unit apart so that it can look different. */
+export function formatMeasurement(
+  { value, metricKey, unit }: Pick<BodyMeasurementEntry, 'value' | 'metricKey' | 'unit'>,
+  opts: { weightUnits: WeightUnits; distanceUnits: DistanceUnits },
+): { value: string; unit: string } {
+  return {
+    value: localizeDecimal(toDisplayValue(value, metricKey, unit, opts)),
+    unit: displayUnitLabel(metricKey, unit, opts),
+  };
+}
+
+/** The form after a tap on a metric: a draft goes with its metric, the notes with any. */
+export function selectMetric(form: MeasurementFormValues, metricKey: string) {
+  if (metricKey === form.metricKey) return form;
+  return { ...emptyMeasurementForm(metricKey), notes: form.notes };
 }
 
 export function fromDisplayValue(

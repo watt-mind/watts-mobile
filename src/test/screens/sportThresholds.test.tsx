@@ -1,4 +1,4 @@
-import { QueryClientProvider } from '@tanstack/react-query';
+import { onlineManager, QueryClientProvider } from '@tanstack/react-query';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, expect, it, vi } from 'vitest';
 
@@ -17,7 +17,11 @@ vi.mock('@/src/hooks/useKeyboardOverlap', () => ({
 }));
 
 import SportProfileEditorScreen from '@/app/(app)/sports/[id]';
-import { usePatchAthleteMetrics } from '@/src/features/profile/useProfile';
+import {
+  ATHLETE_PROFILE_KEY,
+  useAthleteProfileQuery,
+  usePatchAthleteMetrics,
+} from '@/src/features/profile/useProfile';
 import { parseSportProfilesFromProfileResponse } from '@/src/features/sports/mapSports';
 import { SPORT_PROFILES_KEY } from '@/src/features/sports/useSports';
 import { createAppQueryClient } from '@/src/query/queryClient';
@@ -95,4 +99,32 @@ it('asks for the sport thresholds again after the metrics of the athlete changed
   );
   fireEvent.click(screen.getByText('save'));
   await waitFor(() => expect(client.getQueryState(SPORT_PROFILES_KEY)?.isInvalidated).toBe(true));
+});
+
+it('counts as saved although the connection drops right after it', async () => {
+  const client = clientWithCache();
+  client.setQueryData(ATHLETE_PROFILE_KEY, { ftp: 250 });
+  function SaveMetrics() {
+    useAthleteProfileQuery();
+    const save = usePatchAthleteMetrics();
+    return <button onClick={() => save.mutate({ ftp: 260 })}>{save.status}</button>;
+  }
+  const answers = apiFetch.getMockImplementation()!;
+  apiFetch.mockImplementation(async (path: string, init?: RequestInit) => {
+    if (init?.method !== 'PATCH') throw new TypeError('Network request failed');
+    const response = await answers(path, init);
+    onlineManager.setOnline(false);
+    return response;
+  });
+  try {
+    render(
+      <QueryClientProvider client={client}>
+        <SaveMetrics />
+      </QueryClientProvider>,
+    );
+    fireEvent.click(screen.getByText('idle'));
+    expect(await screen.findByText('success')).toBeTruthy();
+  } finally {
+    onlineManager.setOnline(true);
+  }
 });

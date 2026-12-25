@@ -38,3 +38,22 @@ it('shows a report that was still being written when the screen opened', async (
   await act(() => vi.advanceTimersByTimeAsync(15_000));
   expect(screen.getByText('Strong base')).toBeTruthy();
 });
+
+it('opens a finished report that has no summary', async () => {
+  const report = {
+    id: 'r',
+    status: 'COMPLETED',
+    analysisJson: { athlete_scores: { current_fitness: { score: 7 } } },
+  };
+  apiFetch.mockImplementation(async () => new Response(JSON.stringify([report])));
+  render(
+    <QueryClientProvider client={createAppQueryClient()}>
+      <AthleteProfileOverview
+        profile={parseAthleteProfile({ name: 'Ada' })}
+        onOpenWebReport={() => {}}
+        onReauth={() => {}}
+      />
+    </QueryClientProvider>,
+  );
+  expect(await screen.findByText('View report')).toBeTruthy();
+});

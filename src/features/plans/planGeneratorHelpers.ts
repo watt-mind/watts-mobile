@@ -143,21 +143,31 @@ export function mapPhaseGlance(
 
 export const DURATION_WEEK_CHIPS = [8, 12, 16, 20, 24] as const;
 
-/** Afternoon training slot so week gen does not treat the day as rest. */
-export function buildAvailabilityDays(dayOfWeeks: number[], sports: string[]): AvailabilityDay[] {
+const DAY_PERIODS = [
+  { key: 'afternoon', name: 'Afternoon', startTime: '14:00' },
+  { key: 'morning', name: 'Morning', startTime: '07:00' },
+  { key: 'evening', name: 'Evening', startTime: '18:00' },
+] as const;
+
+/** Training slot so week gen does not treat the day as rest: in the afternoon, unless told otherwise. */
+export function buildAvailabilityDays(
+  dayOfWeeks: number[],
+  sports: string[],
+  period: (typeof DAY_PERIODS)[number] = DAY_PERIODS[0],
+): AvailabilityDay[] {
   const activityTypes = sports.length > 0 ? sports : ['Ride'];
   const gymAccess = activityTypes.some((s) => /gym|weight/i.test(s));
   const bikeAccess = activityTypes.some((s) => /ride|bike/i.test(s));
 
   return dayOfWeeks.map((dayOfWeek) => ({
     dayOfWeek,
-    morning: false,
-    afternoon: true,
-    evening: false,
+    morning: period.key === 'morning',
+    afternoon: period.key === 'afternoon',
+    evening: period.key === 'evening',
     slots: [
       {
-        name: 'Afternoon',
-        startTime: '14:00',
+        name: period.name,
+        startTime: period.startTime,
         duration: 90,
         activityTypes,
         gymAccess,
@@ -212,7 +222,11 @@ export function mergeAvailability(
               ? { ...slot, activityTypes: [...slot.activityTypes, ...missingSports] }
               : slot,
           )
-        : buildAvailabilityDays([day.dayOfWeek], sports)[0]?.slots,
+        : buildAvailabilityDays(
+            [day.dayOfWeek],
+            sports,
+            DAY_PERIODS.find(({ key }) => day[key]),
+          )[0]?.slots,
     }));
   const added = dayOfWeeks.filter((day) => !savedDays.includes(day));
   return [...kept, ...buildAvailabilityDays(added, sports)].sort(

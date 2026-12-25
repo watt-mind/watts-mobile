@@ -12,8 +12,10 @@ import { AppIcon, type IconName } from '@/src/components/AppIcon';
 import { Button } from '@/src/components/Button';
 import { DateYmdField } from '@/src/components/DateYmdField';
 import { Skeleton } from '@/src/components/Skeleton';
+import { eventTypeLabel } from '@/src/features/events/mapEvents';
 import { useEventsListQuery } from '@/src/features/events/useEvents';
-import { localDateYmd } from '@/src/lib/date';
+import { convertPaceText, thresholdPaceHelperText } from '@/src/features/sports/mapSports';
+import { localDateFromYmd, localDateYmd } from '@/src/lib/date';
 import { hapticError, hapticLight, hapticSuccess } from '@/src/lib/haptics';
 import { APP_HREFS } from '@/src/linking/appHrefs';
 import { useThemeColors } from '@/src/theme/useThemeColors';
@@ -25,6 +27,7 @@ import {
   emptyEventGoalWizardForm,
   EVENT_SUBTYPES,
   GOAL_TYPE_OPTIONS,
+  isPaceMetric,
   mapApiEventForWizard,
   PERFORMANCE_METRICS,
   PRIORITY_OPTIONS,
@@ -35,7 +38,7 @@ import {
 } from './eventGoalWizardModel';
 import type { GoalApi, GoalType } from './types';
 import { useCreateGoalMutation } from './useGoals';
-import { t, tTerm, tn } from '@/src/i18n';
+import { dateLocale, t, tTerm, tn } from '@/src/i18n';
 
 type Step = 'type' | 'events' | 'configure';
 
@@ -141,6 +144,24 @@ export function EventGoalWizard({ testID = 'event-goal-wizard', onCreated, onCre
     hapticLight();
     setError(null);
     setStep('configure');
+  };
+
+  /** For a race that is not among the events: the server creates it with the goal. */
+  const continueWithoutEvent = () => {
+    setForm((prev) => applyPrimaryEventToForm(prev, selectableEvents, []));
+    continueFromEvents();
+  };
+
+  const openCreateEvent = () => {
+    hapticLight();
+    if (onCreateEvent) onCreateEvent();
+    else router.push(APP_HREFS.eventsNew as Href);
+  };
+
+  const paceInput = isPaceMetric(form.metric);
+  /** Shows a pace typed as decimal minutes for what it is: 4.3 becomes 4:18. */
+  const restatePace = (field: 'startValue' | 'targetValue') => {
+    if (paceInput) patchForm({ [field]: convertPaceText(form[field], 'per-km', 'per-km') });
   };
 
   const onSubmit = async () => {
@@ -258,18 +279,14 @@ export function EventGoalWizard({ testID = 'event-goal-wizard', onCreated, onCre
                 <Button
                   label={t('Continue with race date')}
                   testID="goal-wizard-continue-stub"
-                  onPress={continueFromEvents}
+                  onPress={continueWithoutEvent}
                 />
               ) : null}
               {onCreateEvent !== null ? (
                 <Button
                   label={t('Create event')}
                   testID="goal-wizard-create-event"
-                  onPress={() => {
-                    hapticLight();
-                    if (onCreateEvent) onCreateEvent();
-                    else router.push(APP_HREFS.eventsNew as Href);
-                  }}
+                  onPress={openCreateEvent}
                 />
               ) : null}
             </View>
@@ -298,7 +315,17 @@ export function EventGoalWizard({ testID = 'event-goal-wizard', onCreated, onCre
                       {ev.title}
                     </Text>
                     <Text className="mt-0.5 text-xs text-text-muted">
-                      {[ev.dateKey, tTerm(ev.subType || ev.type || '')].filter(Boolean).join(' · ')}
+                      {[
+                        ev.dateKey &&
+                          localDateFromYmd(ev.dateKey).toLocaleDateString(dateLocale(), {
+                            month: 'short',
+                            day: 'numeric',
+                            year: 'numeric',
+                          }),
+                        eventTypeLabel(ev),
+                      ]
+                        .filter(Boolean)
+                        .join(' · ')}
                     </Text>
                   </AnimatedPressable>
                 );
@@ -307,12 +334,29 @@ export function EventGoalWizard({ testID = 'event-goal-wizard', onCreated, onCre
           ) : null}
 
           {selectableEvents.length > 0 ? (
-            <Button
-              label={t('Continue')}
-              testID="goal-wizard-continue-configure"
-              disabled={form.eventIds.length === 0}
-              onPress={continueFromEvents}
-            />
+            <>
+              <Button
+                label={t('Continue')}
+                testID="goal-wizard-continue-configure"
+                disabled={form.eventIds.length === 0}
+                onPress={continueFromEvents}
+              />
+              {allowEventDataStub ? (
+                <Button
+                  label={t('Enter another race')}
+                  variant="secondary"
+                  testID="goal-wizard-continue-stub"
+                  onPress={continueWithoutEvent}
+                />
+              ) : (
+                <Button
+                  label={t('Create event')}
+                  variant="secondary"
+                  testID="goal-wizard-create-event"
+                  onPress={openCreateEvent}
+                />
+              )}
+            </>
           ) : null}
         </>
       ) : null}
@@ -471,9 +515,11 @@ export function EventGoalWizard({ testID = 'event-goal-wizard', onCreated, onCre
                     accessibilityLabel={t('Start')}
                     testID="goal-wizard-start-value"
                     className="rounded-xl border border-border-control bg-card px-4 py-3 text-base text-text-primary"
-                    keyboardType="decimal-pad"
+                    // The decimal pad of iOS has no colon.
+                    keyboardType={paceInput ? 'numbers-and-punctuation' : 'decimal-pad'}
                     value={form.startValue}
                     onChangeText={(startValue) => patchForm({ startValue })}
+                    onBlur={() => restatePace('startValue')}
                     placeholderTextColor={theme.textMuted}
                   />
                 </View>
@@ -483,13 +529,18 @@ export function EventGoalWizard({ testID = 'event-goal-wizard', onCreated, onCre
                     accessibilityLabel={t('Target')}
                     testID="goal-wizard-target-value"
                     className="rounded-xl border border-border-control bg-card px-4 py-3 text-base text-text-primary"
-                    keyboardType="decimal-pad"
+                    // The decimal pad of iOS has no colon.
+                    keyboardType={paceInput ? 'numbers-and-punctuation' : 'decimal-pad'}
                     value={form.targetValue}
                     onChangeText={(targetValue) => patchForm({ targetValue })}
+                    onBlur={() => restatePace('targetValue')}
                     placeholderTextColor={theme.textMuted}
                   />
                 </View>
               </View>
+              {paceInput ? (
+                <Text className="text-xs text-text-muted">{thresholdPaceHelperText('per-km')}</Text>
+              ) : null}
             </>
           ) : null}
 

@@ -1,4 +1,6 @@
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+
+import { activateLocale } from '@/src/i18n';
 
 import {
   emptyMeasurementForm,
@@ -8,6 +10,9 @@ import {
   parseBodyMeasurementsResponse,
   toCreatePayload,
   toDisplayValue,
+  selectMetric,
+  withoutMeasurement,
+  formatMeasurement,
 } from '../mapMeasurements';
 import { metricsInCategory, slugifyCustomMetric } from '../catalog';
 import { CRITICAL_TIME_ZONES, withTimeZone } from '@/src/test/timezone';
@@ -283,5 +288,61 @@ describe('formatRecordedAt', () => {
         expect(formatRecordedAt({ recordedAt })).toMatch(/:/);
       });
     }
+  });
+});
+
+describe('selectMetric', () => {
+  const draft = { ...emptyMeasurementForm('waist'), value: '81', notes: 'After breakfast' };
+
+  it('keeps the draft when its own metric is tapped again', () => {
+    expect(selectMetric(draft, 'waist')).toEqual(draft);
+  });
+
+  it('starts a new draft with the same notes for another metric', () => {
+    expect(selectMetric(draft, 'weight')).toMatchObject({
+      metricKey: 'weight',
+      value: '',
+      notes: 'After breakfast',
+    });
+  });
+});
+
+describe('withoutMeasurement', () => {
+  it('makes the entry before a deleted one the latest', () => {
+    const entry = (id: string, recordedAt: string) => ({
+      id,
+      metricKey: 'waist',
+      displayName: null,
+      value: 80,
+      unit: 'cm',
+      recordedAt,
+      source: 'manual_measurement',
+      notes: null,
+    });
+    const items = [
+      entry('new', '2026-07-20T08:00:00.000Z'),
+      entry('old', '2026-07-10T08:00:00.000Z'),
+    ];
+    const snapshot = parseBodyMeasurementsResponse({
+      items,
+      latestByMetric: { waist: items[0] },
+    });
+    const once = withoutMeasurement(snapshot, 'new');
+    expect(once.latestByMetric.map((e) => e.id)).toEqual(['old']);
+    expect(withoutMeasurement(once, 'old')).toEqual({ items: [], latestByMetric: [] });
+  });
+});
+
+describe('formatMeasurement', () => {
+  afterEach(() => activateLocale('en', 'en-US'));
+
+  it('writes the value in the current language', () => {
+    activateLocale('de', 'de-DE');
+    expect(
+      formatMeasurement(
+        { value: 80.5, metricKey: 'waist', unit: 'cm' },
+        { weightUnits: 'Kilograms', distanceUnits: 'Kilometers' },
+      ).value,
+    ).toBe('80,5');
   });
 });

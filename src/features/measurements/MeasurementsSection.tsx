@@ -21,14 +21,15 @@ import {
 import {
   displayUnitLabel,
   emptyMeasurementForm,
+  formatMeasurement,
   formatMetricName,
   formatRecordedAt,
   formatSource,
   measurementFormHasContent,
   measurementsWebPath,
   prefersImperialMass,
+  selectMetric,
   toCreatePayload,
-  toDisplayValue,
 } from './mapMeasurements';
 import type { BodyMeasurementEntry, CanonicalUnit, MeasurementFormValues } from './types';
 import { useDraftUnits } from './useDraftUnits';
@@ -134,14 +135,12 @@ function MetricPicker({ value, onChange }: { value: string; onChange: (next: str
 
 function LatestCard({
   entry,
-  unitLabel,
-  displayValue,
+  measurement,
   onDelete,
   deleting,
 }: {
   entry: BodyMeasurementEntry;
-  unitLabel: string;
-  displayValue: number;
+  measurement: { value: string; unit: string };
   onDelete: () => void;
   deleting: boolean;
 }) {
@@ -157,8 +156,8 @@ function LatestCard({
 
           <View className="mt-1 flex-row items-baseline gap-2">
             <Text className="text-xl font-bold text-text-primary">
-              {displayValue}{' '}
-              <Text className="text-xs font-medium text-text-muted">{unitLabel}</Text>
+              {measurement.value}{' '}
+              <Text className="text-xs font-medium text-text-muted">{measurement.unit}</Text>
             </Text>
           </View>
 
@@ -356,8 +355,7 @@ export function MeasurementsSection() {
         <LatestCard
           key={entry.id}
           entry={entry}
-          unitLabel={displayUnitLabel(entry.metricKey, entry.unit, unitOpts)}
-          displayValue={toDisplayValue(entry.value, entry.metricKey, entry.unit, unitOpts)}
+          measurement={formatMeasurement(entry, unitOpts)}
           deleting={deletingId === entry.id}
           onDelete={() => confirmDelete(entry)}
         />
@@ -368,10 +366,7 @@ export function MeasurementsSection() {
         value={form.metricKey}
         onChange={(next) => {
           touch();
-          setForm((prev) => ({
-            ...emptyMeasurementForm(next),
-            notes: prev.notes,
-          }));
+          setForm((prev) => selectMetric(prev, next));
         }}
       />
 

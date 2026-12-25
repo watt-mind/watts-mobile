@@ -105,9 +105,9 @@ function ActivityGlancePage({ pageOffset, width }: { pageOffset: number; width: 
   const loading =
     (workoutsQuery.isLoading && !workoutsQuery.data) ||
     (plannedQuery.isLoading && !plannedQuery.data);
-  const error = workoutsQuery.error ?? plannedQuery.error;
-  const failed =
-    (workoutsQuery.isError || plannedQuery.isError) && !workoutsQuery.data && !plannedQuery.data;
+  const error = workoutsQuery.failureReason ?? plannedQuery.failureReason;
+  // One half alone would count the other as zero.
+  const failed = !workoutsQuery.data || !plannedQuery.data;
 
   const glance = useMemo(
     () =>
@@ -140,8 +140,8 @@ function ActivityGlancePage({ pageOffset, width }: { pageOffset: number; width: 
 
   const onRetry = () => {
     hapticLight();
-    void workoutsQuery.refetch();
-    void plannedQuery.refetch();
+    if (!workoutsQuery.data) void workoutsQuery.refetch();
+    if (!plannedQuery.data) void plannedQuery.refetch();
   };
 
   if (loading) {
@@ -235,7 +235,7 @@ function NutritionGlancePage({ pageOffset, width }: { pageOffset: number; width:
   const loggedQuery = useNutritionGlanceLoggedDaysQuery(range.startKey, range.endKey);
 
   const loading = loggedQuery.isLoading && !loggedQuery.data;
-  const failed = loggedQuery.isError && !loggedQuery.data;
+  const failed = !loggedQuery.data;
 
   const glance = useMemo(
     () => computeNutritionGlance(loggedQuery.data, localDateFromYmd(today), pageOffset),
@@ -261,7 +261,7 @@ function NutritionGlancePage({ pageOffset, width }: { pageOffset: number; width:
       <View style={{ width }}>
         <View className="rounded-xl border border-danger/40 bg-tint-error px-4 py-3">
           <Text className="text-sm text-danger">
-            {friendlyError(loggedQuery.error, t('Could not load nutrition glance'))}
+            {friendlyError(loggedQuery.failureReason, t('Could not load nutrition glance'))}
           </Text>
           <AnimatedPressable
             accessibilityRole="button"

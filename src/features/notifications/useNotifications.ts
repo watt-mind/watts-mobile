@@ -1,5 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
+import { refreshQueries } from '@/src/query/refreshQueries';
+
 import {
   fetchNotificationPreferences,
   fetchNotifications,
@@ -76,7 +78,9 @@ function useOptimisticMutation<Data, Variables>(options: {
         queryClient.setQueryData(queryKey, context.previous);
       }
     },
-    onSettled: () => queryClient.invalidateQueries({ queryKey }),
+    onSettled: () => {
+      void refreshQueries(queryClient, queryKey);
+    },
   });
 }
 
