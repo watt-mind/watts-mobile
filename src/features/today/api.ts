@@ -37,7 +37,12 @@ export async function fetchTodayView(): Promise<TodayViewModel> {
   return mapTodayPayload(json);
 }
 
-export async function acceptRecommendation(id: string): Promise<void> {
+export type AcceptResult = {
+  /** How the new steps of the changed session stand; older servers leave it out. */
+  structureGeneration?: 'queued' | 'failed';
+};
+
+export async function acceptRecommendation(id: string): Promise<AcceptResult> {
   const response = await apiFetch(`/api/recommendations/${id}/accept`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
@@ -47,6 +52,7 @@ export async function acceptRecommendation(id: string): Promise<void> {
   if (!response.ok) {
     throw await readApiError(response, `Accept failed (${response.status})`);
   }
+  return ((await response.json().catch(() => null)) ?? {}) as AcceptResult;
 }
 
 export async function generateTodayRecommendation(userFeedback?: string): Promise<{

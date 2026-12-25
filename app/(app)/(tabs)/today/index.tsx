@@ -61,6 +61,7 @@ import { TrainingLoadGlance } from '@/src/features/performance/TrainingLoadGlanc
 import { pmcQueryKey } from '@/src/features/performance/usePmc';
 import { MonthlyProgressGlance } from '@/src/features/stats/MonthlyProgressGlance';
 import { monthlyComparisonQueryKey } from '@/src/features/stats/useMonthlyProgress';
+import { useGenerateStructureMutation } from '@/src/features/plans/usePlans';
 import { WellnessSection } from '@/src/features/today/wellness-section';
 import {
   confidenceFilledCount,
@@ -253,6 +254,7 @@ export default function TodayScreen() {
     !healthSyncPrefs.syncEnabled &&
     !activation?.hasUsableData;
   const acceptMutation = useAcceptRecommendation();
+  const structureMutation = useGenerateStructureMutation();
   const plannedId = data?.plannedWorkout?.id;
   const completePlannedMutation = useCompletePlannedWorkout(plannedId);
   const skipPlannedMutation = useSkipPlannedWorkout(plannedId);
@@ -435,13 +437,43 @@ export default function TodayScreen() {
     void syncTodayWidget(data);
   }, [data]);
 
+  /** The change went through, but the session has no steps now. */
+  const offerStructure = (plannedWorkoutId: string) => {
+    Alert.alert(
+      t('Session has no steps yet'),
+      t(
+        'The session was changed, but its new steps couldn’t be created. Do you want to try again?',
+      ),
+      [
+        { text: t('Not now'), style: 'cancel' },
+        {
+          text: t('Generate structure'),
+          onPress: () =>
+            structureMutation.mutate(
+              { plannedWorkoutId },
+              {
+                onSuccess: () => hapticSuccess(),
+                onError: (err) => {
+                  hapticError();
+                  setActionError(friendlyError(err, t('The generation didn’t finish. Try again.')));
+                },
+              },
+            ),
+        },
+      ],
+    );
+  };
+
   const onAccept = async () => {
     if (!data?.recommendationId || !data.canAccept || actionsBusy) return;
     setActionError(null);
     try {
-      await acceptMutation.mutateAsync(data.recommendationId);
+      const { structureGeneration, plannedId } = await acceptMutation.mutateAsync(
+        data.recommendationId,
+      );
       hapticSuccess();
       setDetailOpen(false);
+      if (structureGeneration === 'failed' && plannedId) offerStructure(plannedId);
     } catch (err) {
       hapticError();
       setActionError(friendlyError(err, t('Accept failed')));
@@ -503,7 +535,7 @@ export default function TodayScreen() {
           try {
             const job = res.jobId ? await fetchAdHocGenerateStatus(res.jobId) : null;
             let created = Boolean(job?.plannedWorkoutId) || job?.status === 'completed';
-            if (!created && job?.status !== 'failed') {
+            if (!created && !job?.status && !job?.isRunning) {
               // Older servers don't say how the job ended: a new workout in the plan does.
               const ids = await loadPlannedTodayIds();
               created = priorIds != null && Boolean(ids?.some((id) => !priorIds.includes(id)));
