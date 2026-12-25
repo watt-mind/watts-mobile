@@ -343,3 +343,30 @@ describe('a recommendation whose workout moved to another day', () => {
     expect(same.canAccept).toBe(true);
   });
 });
+
+describe('a recommendation whose workout is already settled', () => {
+  const advice = (settled: object): ActivityRecommendationApi => ({
+    id: 'r1',
+    status: 'COMPLETED',
+    recommendation: 'modify',
+    analysisJson: { suggested_modifications: { description: 'Shorter' } },
+    plannedWorkout: { id: 'p1', title: 'Long ride', ...settled },
+  });
+
+  it.each([
+    ['Skipped', { completionStatus: 'SKIPPED' }],
+    ['Completed', { completionStatus: 'COMPLETED' }],
+    ['Completed', { completed: true, completionStatus: 'PENDING' }],
+  ])('shows it as %s and offers no change', (label, settled) => {
+    const view = mapTodayPayload(advice(settled));
+    expect(view).toMatchObject({ canAccept: false, modificationSummary: null });
+    expect(view.plannedWorkout?.settledLabel).toBe(label);
+    expect(mapRecommendationDetail(advice(settled))?.canAccept).toBe(false);
+  });
+
+  it('offers the change while it is still to do', () => {
+    const view = mapTodayPayload(advice({ completionStatus: 'PENDING', completed: false }));
+    expect(view.canAccept).toBe(true);
+    expect(view.plannedWorkout?.settledLabel).toBeNull();
+  });
+});

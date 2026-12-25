@@ -924,9 +924,17 @@ export function mapWorkoutSummary(
   };
 }
 
-function completionStatusOf(raw: PlannedListItemApi): string | null {
+type Completion = Pick<PlannedListItemApi, 'completed' | 'completionStatus'>;
+
+function completionStatusOf(raw: Completion): string | null {
   const status = raw.completionStatus?.trim().toUpperCase();
   return status || (raw.completed ? 'COMPLETED' : null);
+}
+
+/** Done or skipped: nothing is left to train or to change. */
+export function isPlannedSettled(raw: Completion): boolean {
+  const status = completionStatusOf(raw);
+  return raw.completed === true || status === 'COMPLETED' || status === 'SKIPPED';
 }
 
 export function mapPlannedListItem(

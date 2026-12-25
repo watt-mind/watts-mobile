@@ -1,11 +1,14 @@
 import { useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
+import { Alert } from 'react-native';
 
+import { friendlyError } from '@/src/api/errors';
 import { fetchPlannedForActivityGlance } from '@/src/features/activity/api';
 import {
   ACTIVE_PLAN_QUERY_KEY,
   invalidatePlannedWorkoutCaches,
   PLAN_WEEK_SESSIONS_QUERY_KEY,
 } from '@/src/features/activity/plannedCaches';
+import { t } from '@/src/i18n';
 import { localDateFromYmd } from '@/src/lib/date';
 
 import {
@@ -16,6 +19,7 @@ import {
   deletePlanBlock,
   deletePlannedWorkout,
   fetchActivePlan,
+  followPlanJob,
   generateAiWeek,
   generateTrainingBlock,
   generateWeekStructures,
@@ -26,7 +30,7 @@ import {
   patchPlannedWorkout,
   reorderPlanBlocks,
   replanStructure,
-  waitForPlanJob,
+  startTrainingBlock,
   type PlanActivation,
   type PlannedWorkoutPatchInput,
   type PlannedWorkoutWriteInput,
@@ -55,21 +59,65 @@ export async function refreshWhilePlanFills(
   queryClient: QueryClient,
   { jobId, jobIds }: PlanActivation,
 ): Promise<void> {
+  const ids = jobIds ?? (jobId ? [jobId] : []);
+  // The jobs may wait for each other at the server.
+  const timeoutMs = PLAN_FILL_TIMEOUT_MS * ids.length;
+  const outcomes = await Promise.all(
+    ids.map(async (id) => {
+      const outcome = await followPlanJob(id, { pollMs: PLAN_FILL_POLL_MS, timeoutMs });
+      await invalidatePlannedWorkoutCaches(queryClient);
+      return outcome;
+    }),
+  );
   // Older servers name only the first of the jobs, so the others can't be followed.
-  let followed = jobIds != null;
-  for (const id of jobIds ?? (jobId ? [jobId] : [])) {
-    try {
-      await waitForPlanJob(id, { pollMs: PLAN_FILL_POLL_MS, timeoutMs: PLAN_FILL_TIMEOUT_MS });
-    } catch {
-      followed = false;
-    }
-    await invalidatePlannedWorkoutCaches(queryClient);
-  }
-  if (followed) return;
+  if (jobIds && !outcomes.includes('unknown')) return;
   for (const ms of PLAN_FILL_REFRESH_AFTER_MS) {
     await new Promise((resolve) => setTimeout(resolve, ms));
     await invalidatePlannedWorkoutCaches(queryClient);
   }
+}
+
+/** Keeps an activated plan up to date, and offers to start the blocks that the server could not. */
+export function followActivation(
+  queryClient: QueryClient,
+  activation: PlanActivation,
+  error?: unknown,
+): void {
+  void refreshWhilePlanFills(queryClient, activation);
+  const blockIds = activation.failedBlockIds ?? [];
+  if (blockIds.length === 0) return;
+  const message = t(
+    'Your plan is active, but the workouts of some phases couldn’t be generated. Do you want to try again?',
+  );
+  Alert.alert(
+    t('Some phases have no workouts yet'),
+    error ? friendlyError(error, message) : message,
+    [
+      { text: t('Not now'), style: 'cancel' },
+      {
+        text: t('Generate phase workouts'),
+        onPress: () => void startBlocks(queryClient, blockIds),
+      },
+    ],
+  );
+}
+
+async function startBlocks(queryClient: QueryClient, blockIds: string[]): Promise<void> {
+  const jobIds: string[] = [];
+  const failedBlockIds: string[] = [];
+  let error: unknown;
+  await Promise.all(
+    blockIds.map(async (blockId) => {
+      try {
+        const { jobId } = await startTrainingBlock(blockId);
+        if (jobId) jobIds.push(jobId);
+      } catch (err) {
+        failedBlockIds.push(blockId);
+        error = err;
+      }
+    }),
+  );
+  followActivation(queryClient, { jobIds, failedBlockIds }, error);
 }
 
 /** Planned sessions for a plan week range (past or future) — not Today’s upcoming window. */
