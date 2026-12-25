@@ -25,16 +25,18 @@ shoot() {
 }
 
 # Starts the app from Metro and waits until it asks the stub who is signed in.
+# The first bundle can take longer than the app waits, so it tries again.
 restart_app() {
-  local before after
+  local before
   before=$(grep -c userinfo "$out/stub.log")
-  xcrun simctl terminate "$udid" "$bundle" 2>/dev/null
-  xcrun simctl openurl "$udid" \
-    'exp+coach-watts-app://expo-development-client/?url=http%3A%2F%2F127.0.0.1%3A8081'
-  for _ in $(seq 90); do
-    after=$(grep -c userinfo "$out/stub.log")
-    [ "$after" -gt "$before" ] && return
-    sleep 2
+  for _ in 1 2 3 4; do
+    xcrun simctl terminate "$udid" "$bundle" 2>/dev/null
+    xcrun simctl openurl "$udid" \
+      'exp+coach-watts-app://expo-development-client/?url=http%3A%2F%2F127.0.0.1%3A8081&disableOnboarding=1&disableFab=1'
+    for _ in $(seq 45); do
+      [ "$(grep -c userinfo "$out/stub.log")" -gt "$before" ] && return
+      sleep 2
+    done
   done
   echo 'the app never reached the stub'
 }
@@ -51,4 +53,5 @@ for path in today plan log coach more activities activities/done-1 planned/plann
   xcrun simctl openurl "$udid" "coachwatts://$path"
   shoot "${path//\//-}"
 done
+maestro --udid "$udid" test .github/duo-check/sheets.yaml
 exit 0

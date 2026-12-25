@@ -32,7 +32,7 @@ jobs:
         uses: actions/cache/restore@v4
         with:
           path: build-output/CoachWatts.app
-          key: duo-debug-app-${{ hashFiles('app/**', 'src/**', 'assets/**', 'patches/**', 'app.json', 'app.config.ts', 'pnpm-lock.yaml') }}
+          key: duo-debug-app-${{ hashFiles('assets/**', 'patches/**', 'app.json', 'app.config.ts', 'pnpm-lock.yaml') }}
 
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
         with:
@@ -65,6 +65,13 @@ jobs:
           path: build-output/CoachWatts.app
           key: ${{ steps.cache.outputs.cache-primary-key }}
 
+      - name: Install Maestro
+        run: |
+          curl -fsSL https://get.maestro.mobile.dev | bash
+          echo "$HOME/.maestro/bin" >> "$GITHUB_PATH"
+        env:
+          MAESTRO_VERSION: 2.14.0
+
       - name: Take screenshots on the iPhone Duo
         timeout-minutes: 40
         env:
@@ -74,6 +81,9 @@ jobs:
           EXPO_PUBLIC_OAUTH_CLIENT_ID: e2e00000-0000-4000-8000-000000000001
         run: |
           mkdir -p shots
+          # The question about notifications would cover the pictures.
+          sed -i '' 's/Notifications.requestPermissionsAsync()/Notifications.getPermissionsAsync()/' \
+            src/features/notifications/pushToken.ts
           CI=1 pnpm exec expo start --dev-client --localhost > shots/metro.log 2>&1 &
           node .github/duo-check/stub-api.mjs > shots/stub.log 2>&1 &
           xcrun simctl list devices available

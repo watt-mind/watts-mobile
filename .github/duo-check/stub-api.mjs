@@ -43,6 +43,8 @@ const weeks = Array.from({ length: 4 }, (_, i) => ({
   workouts: i === 0 ? planned : [],
 }));
 
+const room = { roomId: 'room-1', roomName: 'New chat', index: Date.now() };
+
 const routes = [
   [
     /^\/api\/oauth\/userinfo/,
@@ -97,7 +99,8 @@ const routes = [
       },
     }),
   ],
-  [/^\/api\/chat\/rooms/, () => []],
+  [/^\/api\/chat\/rooms/, (method) => (method === 'POST' ? room : [room])],
+  [/^\/api\/chat\/messages/, () => []],
   [/^\/api\/events/, () => []],
 ];
 
@@ -108,5 +111,5 @@ createServer((request, response) => {
   console.log(status, request.method, request.url);
   request.resume();
   response.writeHead(status, { 'content-type': 'application/json' });
-  response.end(JSON.stringify(match ? match[1]() : { message: 'Not found' }));
+  response.end(JSON.stringify(match ? match[1](request.method) : { message: 'Not found' }));
 }).listen(3199, '127.0.0.1');
