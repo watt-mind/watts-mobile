@@ -114,18 +114,21 @@ async function reconcile(
   const known = (await load()).revisions;
   const revisions: Record<string, string> = {};
   const dates = new Map(scheduled.map((item) => [item.id, item.date]));
-  try {
-    for (const workout of wanted) {
-      const unchanged =
-        dates.get(workout.id) === workout.date && known[workout.id] === workout.revision;
+  let failure: unknown = null;
+  for (const workout of wanted) {
+    const unchanged =
+      dates.get(workout.id) === workout.date && known[workout.id] === workout.revision;
+    try {
       if (!unchanged) await native.schedule(workout);
-      if (!isCurrent()) return 0;
       revisions[workout.id] = workout.revision;
+    } catch (error) {
+      // The others still go to the watch, and the next sync tries this one again.
+      failure = error;
     }
-  } finally {
-    // Also after a failure, so that the next sync goes on from here.
-    if (isCurrent()) await save({ enabled: true, revisions });
+    if (!isCurrent()) return 0;
   }
+  await save({ enabled: true, revisions });
+  if (failure) throw failure;
   return wanted.length;
 }
 
@@ -137,8 +140,16 @@ async function runSync(): Promise<void> {
   const isCurrent = () => started === generation;
   setState({ status: 'syncing' });
   try {
-    if ((await native.getAuthorization()) !== 'authorized') {
-      if (isCurrent()) setState({ status: 'denied', count: 0 });
+    const authorization = await native.getAuthorization();
+    if (!isCurrent()) return;
+    if (authorization === 'notDetermined') {
+      // Permissions were reset on the phone. Switching it on again asks for them.
+      await save({ enabled: false, revisions: {} });
+      setState({ status: 'idle', count: 0 });
+      return;
+    }
+    if (authorization !== 'authorized') {
+      setState({ status: 'denied', count: 0 });
       return;
     }
     const today = dayAhead(0);
@@ -189,10 +200,12 @@ export async function enableWatchWorkouts(): Promise<void> {
 export async function disableWatchWorkouts(): Promise<void> {
   generation += 1;
   again = false;
-  await settleWithin(Promise.allSettled([writing]), WRITING_LIMIT_MS);
-  await save({ enabled: false, revisions: {} });
+  // At once: a sync that starts while this waits has to find it off.
+  const saved = save({ enabled: false, revisions: {} });
   setState({ status: 'idle', count: 0 });
+  await Promise.allSettled([saved, settleWithin(Promise.allSettled([writing]), WRITING_LIMIT_MS)]);
   await watchWorkouts()?.removeAll();
+  await saved;
 }
 
 /** Test helper */

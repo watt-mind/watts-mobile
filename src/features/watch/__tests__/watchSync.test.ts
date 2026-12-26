@@ -156,6 +156,32 @@ describe('planned workouts on Apple Watch', () => {
     expect([...onWatch.keys()]).toEqual(['a']);
   });
 
+  it('sends the other workouts when one fails, and tries that one again', async () => {
+    fetchWatchWorkouts.mockResolvedValue([workout('a', '2026-06-01'), workout('b', '2026-06-02')]);
+    native.schedule.mockRejectedValueOnce(new Error('invalid'));
+    await enableWatchWorkouts();
+    expect([...onWatch.keys()]).toEqual(['b']);
+    expect(getWatchSyncState().status).toBe('failed');
+    await syncWatchWorkouts();
+    expect(sent()).toEqual(['a', 'b', 'a']);
+    expect(getWatchSyncState()).toMatchObject({ status: 'synced', count: 2 });
+  });
+
+  it('switches off when the permission was reset, so that switching on asks again', async () => {
+    await enableWatchWorkouts();
+    native.getAuthorization.mockResolvedValueOnce('notDetermined');
+    await syncWatchWorkouts();
+    expect(getWatchSyncState()).toMatchObject({ enabled: false, status: 'idle' });
+  });
+
+  it('empties the watch even when the choice can’t be stored', async () => {
+    fetchWatchWorkouts.mockResolvedValue([workout('a', '2026-06-01')]);
+    await enableWatchWorkouts();
+    vi.mocked(AsyncStorage.setItem).mockRejectedValueOnce(new Error('disk full'));
+    await expect(disableWatchWorkouts()).rejects.toThrow('disk full');
+    expect([...onWatch.keys()]).toEqual([]);
+  });
+
   it('syncs once more when the plan changes during a sync', async () => {
     await enableWatchWorkouts();
     fetchWatchWorkouts.mockClear();
@@ -184,8 +210,10 @@ describe('planned workouts on Apple Watch', () => {
     const writing = syncWatchWorkouts();
     await vi.waitFor(() => expect(sent()).toEqual(['b']));
     const signingOut = disableWatchWorkouts();
+    // The app comes to the foreground meanwhile.
+    const another = syncWatchWorkouts();
     written();
-    await Promise.all([signingOut, writing]);
+    await Promise.all([signingOut, writing, another]);
     expect(sent()).toEqual(['b']);
     expect([...onWatch.keys()]).toEqual([]);
     expect(getWatchSyncState()).toMatchObject({ enabled: false, status: 'idle', count: 0 });

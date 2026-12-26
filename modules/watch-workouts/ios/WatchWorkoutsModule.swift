@@ -87,7 +87,10 @@ private func authorizationName(_ state: WorkoutScheduler.AuthorizationState) -> 
 private func dayComponents(_ day: String) -> DateComponents? {
   let parts = day.split(separator: "-").compactMap { Int($0) }
   guard parts.count == 3 else { return nil }
-  return DateComponents(year: parts[0], month: parts[1], day: parts[2])
+  // Without it, the year would be read in the calendar that is set on the phone.
+  return DateComponents(
+    calendar: Calendar(identifier: .gregorian), year: parts[0], month: parts[1], day: parts[2]
+  )
 }
 
 private func dayString(_ date: DateComponents) -> String {
