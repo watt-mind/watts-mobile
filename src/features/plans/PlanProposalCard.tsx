@@ -63,14 +63,16 @@ export function PlanProposalCard() {
         onError: (error) => {
           hapticError();
           // Not on the card, which goes away when the suggestion no longer fits.
+          if (httpStatus(error) === 409) {
+            Alert.alert(
+              t('Your plan could not be changed'),
+              t('Your plan has changed in the meantime, so this suggestion no longer fits.'),
+            );
+            return;
+          }
           Alert.alert(
-            t('Your plan could not be changed'),
-            httpStatus(error) === 409
-              ? t('Your plan has changed in the meantime, so this suggestion no longer fits.')
-              : friendlyError(
-                  error,
-                  t('Something went wrong. Try again, or continue in Coach Watts.'),
-                ),
+            t('We couldn’t confirm your answer'),
+            friendlyError(error, t('Something went wrong. Try again, or continue in Coach Watts.')),
           );
         },
       },

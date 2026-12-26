@@ -104,6 +104,32 @@ it('says why a suggestion that no longer fits goes away', async () => {
   );
 });
 
+it('believes the server when only the response to an answer was lost', async () => {
+  const alert = vi.spyOn(Alert, 'alert').mockImplementation(() => {});
+  answer = ({ answer: choice }) => {
+    current = choice === 'accept' ? { ...open, status: 'ACCEPTED' } : null;
+    throw new TypeError('Network request failed');
+  };
+  show();
+  fireEvent.click(await screen.findByText('Change my plan'));
+  fireEvent.click(await screen.findByText('Undo'));
+  await waitFor(() => expect(screen.queryByTestId('plan-proposal')).toBeNull());
+  expect(alert).not.toHaveBeenCalled();
+});
+
+it('keeps the suggestion when the answer did not get through', async () => {
+  const alert = vi.spyOn(Alert, 'alert').mockImplementation(() => {});
+  answer = () => {
+    throw new TypeError('Network request failed');
+  };
+  show();
+  fireEvent.click(await screen.findByText('Keep it as it is'));
+  await waitFor(() =>
+    expect(alert).toHaveBeenCalledWith('We couldn’t confirm your answer', expect.any(String)),
+  );
+  expect(screen.getByText('Change my plan')).toBeTruthy();
+});
+
 it.each([
   ['an older server', () => new Response('', { status: 404 })],
   ['a kind this app does not know', () => json({ proposal: { ...open, kind: 'TAPER' } })],

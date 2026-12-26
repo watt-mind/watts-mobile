@@ -2162,6 +2162,7 @@
   "We could not confirm your current subscription status. Pull down to refresh and try again.": "Не удалось подтвердить статус вашей подписки. Потяните вниз, чтобы обновить, и попробуйте ещё раз.",
   "We could not open your Coach Watts account page because no server is currently connected. Please sign in again and try once more.": "Не удалось открыть страницу вашего аккаунта Coach Watts: сейчас не подключён ни один сервер. Войдите снова и попробуйте ещё раз.",
   "We could not sign you in to the page where you confirm the deletion. Nothing was deleted. Try again, or open the page yourself and make sure the browser is signed in as {who}.": "Не удалось войти на страницу подтверждения удаления. Ничего не удалено. Попробуйте ещё раз или откройте страницу самостоятельно и убедитесь, что в браузере выполнен вход: {who}.",
+  "We couldn’t confirm your answer": "Не удалось подтвердить ваш ответ",
   "We couldn’t load your current subscription status, so purchases stay disabled for now. Pull down to refresh and try again.": "Не удалось загрузить статус вашей подписки, поэтому покупки пока отключены. Потяните вниз, чтобы обновить, и попробуйте ещё раз.",
   "We hit an unexpected error. Your data is safe — try again, or reopen the app if it keeps happening.": "Произошла непредвиденная ошибка. Ваши данные в порядке — попробуйте ещё раз или перезапустите приложение, если это повторится.",
   "We received your report and will look at this answer.": "Мы получили вашу жалобу и проверим этот ответ.",
