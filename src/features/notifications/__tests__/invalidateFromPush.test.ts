@@ -45,6 +45,15 @@ describe('invalidateQueriesForPush', () => {
     expect(invalidateQueries).toHaveBeenCalledWith({ queryKey: ['today'] });
   });
 
+  it('refreshes the suggested change of the plan when a push opens Today', async () => {
+    const invalidateQueries = vi.fn(async () => undefined);
+    await invalidateQueriesForPush(
+      { cancelQueries, invalidateQueries },
+      { type: 'COACH_MESSAGE', path: '/today' },
+    );
+    expect(invalidateQueries).toHaveBeenCalledWith({ queryKey: ['plans', 'proposal'] });
+  });
+
   it('invalidates activity detail on WORKOUT_ANALYSIS_READY', async () => {
     const invalidateQueries = vi.fn(async () => undefined);
     await invalidateQueriesForPush(
