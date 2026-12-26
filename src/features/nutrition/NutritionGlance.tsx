@@ -16,6 +16,7 @@ import { localDateYmd } from '@/src/lib/date';
 import {
   canExplainMetric,
   formatFluid,
+  formatGoalGrams,
   formatMacroGrams,
   formatWindowTime,
   fuelStateLabel,
@@ -91,9 +92,7 @@ function MacroColumn({
       </View>
       <Text className="mt-1 text-sm font-bold text-text-primary">
         {formatMacroGrams(value)}
-        <Text className="text-xs font-normal text-text-muted">
-          {goal != null ? ` / ${t('{grams} g', { grams: formatMacroGrams(goal) })}` : ` ${t('g')}`}
-        </Text>
+        <Text className="text-xs font-normal text-text-muted">{formatGoalGrams(goal)}</Text>
       </Text>
       <GoalBar pct={pct} color={color} />
     </Container>
@@ -303,7 +302,7 @@ export function NutritionGlance() {
                 <Text className="text-xs text-text-muted">
                   {t('Next window · {label} {windowTime}', {
                     label: nextWindow.label,
-                    windowTime: formatWindowTime(nextWindow.startTime),
+                    windowTime: formatWindowTime(nextWindow.startTime, profileQuery.data?.timezone),
                   })}
                 </Text>
                 <Text className="mt-0.5 text-sm font-semibold text-text-primary">

@@ -2,14 +2,17 @@ import { describe, expect, it } from 'vitest';
 
 import {
   applyTimePreset,
+  eventTimeError,
   clampDescription,
   filterActiveToday,
   formFromRecoveryItem,
   fromLocalDateTimeValue,
   isLocalTimestampValid,
   parseRecoveryContextList,
+  recoveryHistory,
   recoveryItemHref,
   recoveryItemOption,
+  recoveryItemTitle,
   toJourneyPayload,
 } from '../mapRecovery';
 import { optionById, severityValueFromPreset } from '../taxonomy';
@@ -337,5 +340,73 @@ describe('earlier today', () => {
     [new Date(2026, 6, 20, 0, 20), '2026-07-20T00:00'],
   ])('at %s is %s', (now, expected) => {
     expect(applyTimePreset('earlier-today', now)).toBe(expected);
+  });
+});
+
+describe('what the server words in English', () => {
+  const event = {
+    id: 'recovery:journey:e1',
+    sourceRecordId: 'e1',
+    kind: 'journey_event',
+    sourceType: 'manual_event',
+    label: 'Illness 9/10',
+    description: 'Logged manually',
+    severity: 9,
+    startAt: '2026-07-20T08:00:00.000Z',
+    endAt: '2026-07-20T08:00:00.000Z',
+    origin: 'Logged manually',
+    category: 'FATIGUE',
+    metadata: { eventType: 'WELLNESS_CHECK' },
+  };
+  const checkin = {
+    ...event,
+    id: 'recovery:checkin:c1',
+    sourceRecordId: 'c1',
+    kind: 'daily_checkin',
+    sourceType: 'daily_checkin',
+    label: 'Daily check-in',
+    description: 'Submitted via daily check-in',
+    severity: null,
+    category: null,
+  };
+
+  it('names the severity once and leaves out the default text', () => {
+    const [item] = parseRecoveryContextList([event]);
+    expect(recoveryItemTitle(item!)).toBe(`${optionById('illness').title} · 9/10`);
+    expect(item!.description).toBeNull();
+  });
+
+  it('leaves out a coach check-in that nobody answered', () => {
+    const questions = [{ text: 'Slept well?', answer: null }];
+    expect(parseRecoveryContextList([checkin])).toEqual([]);
+    expect(parseRecoveryContextList([{ ...checkin, rawAnswerSummary: questions }])).toEqual([]);
+  });
+
+  it('shows the answers of a coach check-in', () => {
+    const questions = [{ text: 'Slept well?', answer: 'YES' }];
+    const [item] = parseRecoveryContextList([
+      { ...checkin, rawAnswerSummary: questions, userNotes: 'Tired' },
+    ]);
+    expect(item!.description).toMatch(/^Slept well\?: yes · Tired$/i);
+  });
+
+  it('lists past events newest first, without check-ins', () => {
+    const older = { ...event, id: 'x', sourceRecordId: 'e0', startAt: '2026-06-01T08:00:00.000Z' };
+    const answered = { ...checkin, userNotes: 'Tired', rawAnswerSummary: [] };
+    const items = parseRecoveryContextList([older, answered, event]);
+    expect(recoveryHistory(items).map((item) => item.sourceRecordId)).toEqual(['e1', 'e0']);
+  });
+});
+
+describe('eventTimeError', () => {
+  const now = new Date(2026, 6, 20, 12, 0);
+
+  it('takes a time as it is typed', () => {
+    expect(eventTimeError({ localTimestamp: '2026-07-20T7:30' }, now)).toBeNull();
+  });
+
+  it('explains what is wrong', () => {
+    expect(eventTimeError({ localTimestamp: '2026-07-20Tnoonish' }, now)).toContain('7:30');
+    expect(eventTimeError({ localTimestamp: '2026-07-20T12:01' }, now)).toContain('future');
   });
 });

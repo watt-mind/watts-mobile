@@ -17,7 +17,7 @@ import { useThemeColors } from '@/src/theme/useThemeColors';
 
 import { EditNutritionItemSheet } from './EditNutritionItemSheet';
 import { NutritionMacroExplainSheet } from './NutritionMacroExplainSheet';
-import { localDateYmd } from '@/src/lib/date';
+import { localDateFromYmd, localDateYmd } from '@/src/lib/date';
 import { useSelectedDay } from './useSelectedDay';
 import {
   apiMealTypeLabel,
@@ -26,6 +26,7 @@ import {
   formatFluid,
   formatMacroGrams,
   goalProgressPct,
+  isPlainDrink,
   nutritionWebPath,
   quickLogHasContent,
   quickLogValidationError,
@@ -45,7 +46,7 @@ import {
   type NutritionLoggedItem,
   type NutritionQuickLogForm,
 } from './types';
-import { t, tn, tTerm } from '@/src/i18n';
+import { dateLocale, localizeDecimal, t, tn, tTerm } from '@/src/i18n';
 import { useLargeText } from '@/src/hooks/useLargeText';
 
 const COLLAPSED_ENTRIES = 3;
@@ -193,7 +194,7 @@ function MacroTile({
       <Text className={`mt-1 text-base font-extrabold ${accentClassName}`}>
         {formatMacroGrams(value)}
         <Text className="text-xs font-semibold text-text-muted">
-          {goal != null ? ` / ${formatMacroGrams(goal)}${unit}` : unit}
+          {goal != null ? ` /\u00a0${formatMacroGrams(goal)}${unit}` : unit}
         </Text>
       </Text>
       <GoalBar pct={pct} barClassName={barClassName} />
@@ -217,7 +218,7 @@ function MacroTile({
       accessibilityRole="button"
       accessibilityLabel={t('{label} analysis', { label: tTerm(label) })}
       accessibilityValue={{
-        text: `${formatMacroGrams(value)}${goal != null ? ` / ${formatMacroGrams(goal)}${unit}` : unit}`,
+        text: `${formatMacroGrams(value)}${goal != null ? ` /\u00a0${formatMacroGrams(goal)}${unit}` : unit}`,
       }}
       className="flex-1 rounded-xl border border-border bg-card p-3 active:opacity-80"
       style={columnStyle}
@@ -289,6 +290,14 @@ export function NutritionSection({ entriesMode = 'full' }: NutritionSectionProps
     d.setDate(d.getDate() - 1);
     return localDateYmd(d);
   }, [todayYmd]);
+
+  const dayName = isToday ? t('Today') : selectedDate === yesterdayYmd ? t('Yesterday') : null;
+  const dayDate = localDateFromYmd(selectedDate).toLocaleDateString(dateLocale(), {
+    weekday: 'short',
+    month: 'short',
+    day: 'numeric',
+    year: 'numeric',
+  });
 
   const { data: today, isLoading, isError, error, refetch } = useTodayNutritionQuery(selectedDate);
   // Ready by the time a meal is logged for an earlier day.
@@ -477,10 +486,8 @@ export function NutritionSection({ entriesMode = 'full' }: NutritionSectionProps
             showToday();
           }}
         >
-          <Text className="text-xs font-bold text-text-primary">
-            {isToday ? t('Today') : selectedDate === yesterdayYmd ? t('Yesterday') : selectedDate}
-          </Text>
-          <Text className="text-[11px] text-text-muted">{selectedDate}</Text>
+          <Text className="text-xs font-bold text-text-primary">{dayName ?? dayDate}</Text>
+          {dayName ? <Text className="text-[11px] text-text-muted">{dayDate}</Text> : null}
         </Pressable>
 
         <Pressable
@@ -516,7 +523,9 @@ export function NutritionSection({ entriesMode = 'full' }: NutritionSectionProps
         <View className="mt-4">
           {today.isEmpty && !today.hasGoals ? (
             <View className="rounded-xl border border-border bg-card px-4 py-4">
-              <Text className="text-sm text-text-muted">{t('No meals logged yet today.')}</Text>
+              <Text className="text-sm text-text-muted">
+                {isToday ? t('No meals logged yet today.') : t('No meals logged on this day.')}
+              </Text>
             </View>
           ) : (
             <View className="gap-3">
@@ -653,6 +662,11 @@ export function NutritionSection({ entriesMode = 'full' }: NutritionSectionProps
               {visibleItems.map((item, index) => {
                 const key = item.id ?? `${item.mealType}-${index}-${item.name}`;
                 const canAct = Boolean(item.id);
+                const isDrink = isPlainDrink(item);
+                const name = isDrink ? tTerm(item.name) : item.name;
+                const total = isDrink
+                  ? formatFluid(item.waterMl)
+                  : t('{calories} kcal', { calories: item.calories });
                 return (
                   <Pressable
                     key={key}
@@ -660,13 +674,9 @@ export function NutritionSection({ entriesMode = 'full' }: NutritionSectionProps
                       item.id ? `nutrition-entry-${item.id}` : `nutrition-entry-noid-${index}`
                     }
                     accessibilityRole={canAct ? 'button' : undefined}
-                    accessibilityValue={
-                      canAct
-                        ? { text: t('{calories} kcal', { calories: item.calories }) }
-                        : undefined
-                    }
+                    accessibilityValue={canAct ? { text: total } : undefined}
                     accessibilityLabel={
-                      canAct ? `${item.name}, ${apiMealTypeLabel(item.mealType)}` : undefined
+                      canAct ? `${name}, ${apiMealTypeLabel(item.mealType)}` : undefined
                     }
                     disabled={!canAct}
                     className={`rounded-xl border border-border bg-card px-3 py-3 ${
@@ -677,24 +687,26 @@ export function NutritionSection({ entriesMode = 'full' }: NutritionSectionProps
                     <View className="flex-row items-start justify-between gap-2">
                       <View className="flex-1">
                         <Text className="text-sm font-semibold text-text-primary" numberOfLines={2}>
-                          {item.name}
+                          {name}
                         </Text>
                         <Text className="mt-0.5 text-xs text-text-muted">
                           {apiMealTypeLabel(item.mealType)}
-                          {item.amount != null && item.unit ? ` · ${item.amount}${item.unit}` : ''}
+                          {!isDrink && item.amount != null && item.unit
+                            ? ` · ${localizeDecimal(item.amount)}${item.unit}`
+                            : ''}
                         </Text>
                       </View>
-                      <Text className="text-text-secondary text-xs font-semibold">
-                        {t('{calories} kcal', { calories: item.calories })}
-                      </Text>
+                      <Text className="text-text-secondary text-xs font-semibold">{total}</Text>
                     </View>
-                    <Text className="mt-1.5 text-[11px] text-text-muted">
-                      {t('C {carbs}g · P {protein}g · F {fat}g', {
-                        carbs: formatMacroGrams(item.carbs),
-                        protein: formatMacroGrams(item.protein),
-                        fat: formatMacroGrams(item.fat),
-                      })}
-                    </Text>
+                    {isDrink ? null : (
+                      <Text className="mt-1.5 text-[11px] text-text-muted">
+                        {t('C {carbs}g · P {protein}g · F {fat}g', {
+                          carbs: formatMacroGrams(item.carbs),
+                          protein: formatMacroGrams(item.protein),
+                          fat: formatMacroGrams(item.fat),
+                        })}
+                      </Text>
+                    )}
                   </Pressable>
                 );
               })}

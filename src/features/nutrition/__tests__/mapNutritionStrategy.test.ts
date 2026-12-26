@@ -67,7 +67,10 @@ describe('mapActiveFuelFeed', () => {
         reasoningText: 'Easy carbs',
       },
       suggestedIntake: { carbs: 40 },
-      recentItems: [{ name: 'Oats', carbs: 45, absorptionProgress: 60, profileLabel: 'Slow' }],
+      recentItems: [
+        { name: 'Water', carbs: 0, absorptionProgress: 0 },
+        { name: 'Oats', carbs: 45, absorptionProgress: 60, profileLabel: 'Slow' },
+      ],
     });
     expect(feed.empty).toBe(false);
     expect(feed.entries[0]?.kind).toBe('recommendation');

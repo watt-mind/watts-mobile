@@ -489,9 +489,9 @@ function SettingsFields({
 
       <SectionCard title={t('Metabolic')} subtitle={t('BMR, activity, and calorie goal profile.')}>
         <NumberField
-          label="BMR"
+          label={t('BMR')}
           value={form.bmr}
-          suffix="kcal/day"
+          suffix={t('kcal/day')}
           onChange={(n) => patch('bmr', n)}
         />
         <Text className="border-b border-border/80 px-4 py-2 text-xs text-text-muted">
@@ -513,7 +513,7 @@ function SettingsFields({
           <NumberField
             label={t('Non-exercise baseline')}
             value={form.nonExerciseBaseCalories}
-            suffix="kcal"
+            suffix={t('kcal')}
             onChange={(n) => patch('nonExerciseBaseCalories', n)}
           />
         ) : null}
@@ -664,13 +664,13 @@ function SettingsFields({
         <NumberField
           label={t('Eco min')}
           value={form.fuelState1Min}
-          suffix="g/kg"
+          suffix={t('g/kg')}
           onChange={(n) => patch('fuelState1Min', n)}
         />
         <NumberField
           label={t('Eco max')}
           value={form.fuelState1Max}
-          suffix="g/kg"
+          suffix={t('g/kg')}
           onChange={(n) => patch('fuelState1Max', n)}
         />
         <NumberField
@@ -681,25 +681,25 @@ function SettingsFields({
         <NumberField
           label={t('Steady min')}
           value={form.fuelState2Min}
-          suffix="g/kg"
+          suffix={t('g/kg')}
           onChange={(n) => patch('fuelState2Min', n)}
         />
         <NumberField
           label={t('Steady max')}
           value={form.fuelState2Max}
-          suffix="g/kg"
+          suffix={t('g/kg')}
           onChange={(n) => patch('fuelState2Max', n)}
         />
         <NumberField
           label={t('Performance min')}
           value={form.fuelState3Min}
-          suffix="g/kg"
+          suffix={t('g/kg')}
           onChange={(n) => patch('fuelState3Min', n)}
         />
         <NumberField
           label={t('Performance max')}
           value={form.fuelState3Max}
-          suffix="g/kg"
+          suffix={t('g/kg')}
           onChange={(n) => patch('fuelState3Max', n)}
         />
       </SectionCard>
@@ -718,13 +718,13 @@ function SettingsFields({
         <NumberField
           label={t('Current carb max')}
           value={form.currentCarbMax}
-          suffix="g/hr"
+          suffix={t('g/hr')}
           onChange={(n) => patch('currentCarbMax', n)}
         />
         <NumberField
           label={t('Ultimate carb goal')}
           value={form.ultimateCarbGoal}
-          suffix="g/hr"
+          suffix={t('g/hr')}
           onChange={(n) => patch('ultimateCarbGoal', n)}
         />
         <NumberField
@@ -735,25 +735,25 @@ function SettingsFields({
         <NumberField
           label={t('Base protein')}
           value={form.baseProteinPerKg}
-          suffix="g/kg"
+          suffix={t('g/kg')}
           onChange={(n) => patch('baseProteinPerKg', n)}
         />
         <NumberField
           label={t('Base fat')}
           value={form.baseFatPerKg}
-          suffix="g/kg"
+          suffix={t('g/kg')}
           onChange={(n) => patch('baseFatPerKg', n)}
         />
         <NumberField
           label={t('Pre-workout window')}
           value={form.preWorkoutWindow}
-          suffix="min"
+          suffix={t('min')}
           onChange={(n) => patch('preWorkoutWindow', n)}
         />
         <NumberField
           label={t('Post-workout window')}
           value={form.postWorkoutWindow}
-          suffix="min"
+          suffix={t('min')}
           onChange={(n) => patch('postWorkoutWindow', n)}
         />
         <MultiChips
@@ -768,19 +768,19 @@ function SettingsFields({
         <NumberField
           label={t('Sweat rate')}
           value={form.sweatRate}
-          suffix="L/hr"
+          suffix={t('L/hr')}
           onChange={(n) => patch('sweatRate', n)}
         />
         <NumberField
           label={t('Sodium target')}
           value={form.sodiumTarget}
-          suffix="mg/L"
+          suffix={t('mg/L')}
           onChange={(n) => patch('sodiumTarget', n)}
         />
         <NumberField
           label={t('Quick-add volume 1')}
           value={form.quickAddVolumes[0]}
-          suffix="ml"
+          suffix={t('ml')}
           range={QUICK_ADD_VOLUME_ML}
           onChange={(n) =>
             patch('quickAddVolumes', [n, form.quickAddVolumes[1], form.quickAddVolumes[2]])
@@ -789,7 +789,7 @@ function SettingsFields({
         <NumberField
           label={t('Quick-add volume 2')}
           value={form.quickAddVolumes[1]}
-          suffix="ml"
+          suffix={t('ml')}
           range={QUICK_ADD_VOLUME_ML}
           onChange={(n) =>
             patch('quickAddVolumes', [form.quickAddVolumes[0], n, form.quickAddVolumes[2]])
@@ -798,7 +798,7 @@ function SettingsFields({
         <NumberField
           label={t('Quick-add volume 3')}
           value={form.quickAddVolumes[2]}
-          suffix="ml"
+          suffix={t('ml')}
           range={QUICK_ADD_VOLUME_ML}
           onChange={(n) =>
             patch('quickAddVolumes', [form.quickAddVolumes[0], form.quickAddVolumes[1], n])

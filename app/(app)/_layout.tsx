@@ -82,6 +82,10 @@ export default function AppLayout() {
               presentation: 'modal',
             }}
           />
+          <Stack.Screen
+            name="recovery-history"
+            options={{ headerShown: true, title: t('Recovery events') }}
+          />
           <Stack.Screen name="athlete" options={{ headerShown: true, title: t('Athlete') }} />
           <Stack.Screen
             name="invite"

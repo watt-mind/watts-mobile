@@ -7,6 +7,7 @@ import {
   formatRecordedAt,
   fromDisplayValue,
   measurementFormHasContent,
+  measurementRangeError,
   parseBodyMeasurementsResponse,
   toCreatePayload,
   toDisplayValue,
@@ -344,5 +345,22 @@ describe('formatMeasurement', () => {
         { weightUnits: 'Kilograms', distanceUnits: 'Kilometers' },
       ).value,
     ).toBe('80,5');
+  });
+});
+
+describe('measurementRangeError', () => {
+  const metric = { weightUnits: 'Kilograms', distanceUnits: 'Kilometers' } as const;
+  const imperial = { weightUnits: 'Pounds', distanceUnits: 'Miles' } as const;
+  const weight = (value: string) => ({ ...emptyMeasurementForm(), metricKey: 'weight', value });
+
+  it('names the limits in the unit of the athlete', () => {
+    expect(measurementRangeError(weight('720'), metric)).toContain('from 20 to 350 kg');
+    expect(measurementRangeError(weight('400'), imperial)).toBeNull();
+    expect(measurementRangeError(weight('900'), imperial)).toMatch(/to 771\.6 lbs?/);
+  });
+
+  it('leaves own measurements alone', () => {
+    const own = { ...emptyMeasurementForm(), metricKey: 'custom', value: '99999' };
+    expect(measurementRangeError(own, metric)).toBeNull();
   });
 });

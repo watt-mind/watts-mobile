@@ -24,8 +24,10 @@ type Props = {
   value: string;
   onChange: (ymd: string) => void;
   label?: string;
-  /** Earliest selectable day (local). Defaults to today. */
+  /** Earliest selectable day (local). Defaults to today, or to no limit with a latest day. */
   minimumDate?: Date;
+  /** Latest selectable day (local). Also hides the shortcuts to days ahead. */
+  maximumDate?: Date;
   testID?: string;
   disabled?: boolean;
 };
@@ -51,6 +53,7 @@ export function DateYmdField({
   onChange,
   label = t('Target date'),
   minimumDate,
+  maximumDate,
   testID,
   disabled = false,
 }: Props) {
@@ -59,13 +62,16 @@ export function DateYmdField({
   const [open, setOpen] = useState(false);
   const [draftYmd, setDraftYmd] = useState(value);
 
-  const minDate = useMemo(() => minimumDate ?? ymdToLocalDate(localDateYmd())!, [minimumDate]);
+  const minDate = useMemo(
+    () => minimumDate ?? (maximumDate ? undefined : ymdToLocalDate(localDateYmd())!),
+    [minimumDate, maximumDate],
+  );
   const pickerValue = useMemo(() => {
     const fromDraft = ymdToLocalDate(draftYmd);
     if (fromDraft) return fromDraft;
     const fromValue = ymdToLocalDate(value);
-    return fromValue ?? minDate;
-  }, [draftYmd, value, minDate]);
+    return fromValue ?? minDate ?? maximumDate ?? new Date();
+  }, [draftYmd, value, minDate, maximumDate]);
 
   const applyYmd = (ymd: string) => {
     onChange(ymd);
@@ -103,13 +109,13 @@ export function DateYmdField({
         }`}
       >
         <Text className="text-base font-medium text-text-primary">{formatYmdLabel(value)}</Text>
-        <Text className="mt-0.5 text-xs text-text-muted">
-          {isValidCalendarYmd(value) ? value : t('Tap to choose')}
-        </Text>
+        {isValidCalendarYmd(value) ? null : (
+          <Text className="mt-0.5 text-xs text-text-muted">{t('Tap to choose')}</Text>
+        )}
       </AnimatedPressable>
 
       <View className="mt-2 flex-row flex-wrap gap-2">
-        {PRESETS.map((preset) => {
+        {(maximumDate ? [] : PRESETS).map((preset) => {
           const ymd = addLocalMonthsYmd(preset.months);
           const selected = value === ymd;
           return (
@@ -141,6 +147,7 @@ export function DateYmdField({
           mode="date"
           presentation="dialog"
           minimumDate={minDate}
+          maximumDate={maximumDate}
           accentColor={theme.brandOnSurface}
           onValueChange={(_event, selected) => {
             setOpen(false);
@@ -175,6 +182,7 @@ export function DateYmdField({
             mode="date"
             display="inline"
             minimumDate={minDate}
+            maximumDate={maximumDate}
             accentColor={theme.brandOnSurface}
             themeVariant={scheme === 'light' ? 'light' : 'dark'}
             onValueChange={(_event, selected) => {

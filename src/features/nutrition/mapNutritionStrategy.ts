@@ -255,9 +255,11 @@ export function mapActiveFuelFeed(payload: unknown): ActiveFuelFeedView {
   }
 
   const recent = Array.isArray(root.recentItems) ? root.recentItems : [];
-  for (const item of recent.slice(0, 3)) {
-    const r = asRecord(item);
-    if (!r) continue;
+  // Water and other items without carbs have nothing to absorb.
+  const fuels = recent
+    .map(asRecord)
+    .filter((r): r is Record<string, unknown> => r != null && !((asNumber(r.carbs) ?? 1) <= 0));
+  for (const r of fuels.slice(0, 3)) {
     const name = typeof r.name === 'string' && r.name.trim() ? r.name.trim() : t('Logged food');
     const carbs = asNumber(r.carbs);
     const absorption = asNumber(r.absorptionProgress);

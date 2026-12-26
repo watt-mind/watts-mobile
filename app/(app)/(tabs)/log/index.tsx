@@ -463,7 +463,9 @@ export default function LogScreen() {
                     </View>
                     <View className="flex-1">
                       <Text className="text-sm font-semibold text-text-primary">{entry.title}</Text>
-                      <Text className="text-xs text-text-muted">{entry.sub}</Text>
+                      {entry.sub ? (
+                        <Text className="text-xs text-text-muted">{entry.sub}</Text>
+                      ) : null}
                     </View>
                   </View>
 
@@ -479,6 +481,19 @@ export default function LogScreen() {
               ))}
             </View>
           )}
+
+          <Pressable
+            testID="log-recovery-history"
+            accessibilityRole="button"
+            hitSlop={8}
+            className="mt-3 self-start active:opacity-70"
+            onPress={() => {
+              hapticLight();
+              router.push(APP_HREFS.recoveryHistory as Href);
+            }}
+          >
+            <Text className="text-sm font-semibold text-brand">{t('Recovery events')}</Text>
+          </Pressable>
 
           {/* Secondary Summary Cards */}
           {(nutritionEnabled && todayNutrition) || measurementsData ? (

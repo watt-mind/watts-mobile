@@ -1,5 +1,5 @@
 /* Hallmark · genre: modern-minimal · design-system: docs/DESIGN.md · designed-as-app */
-import { useAnnounce } from '@/src/hooks/useAnnounce';
+import { announceIfRepeated, useAnnounce } from '@/src/hooks/useAnnounce';
 import { useEffect, useRef, useState } from 'react';
 import { Modal, Pressable, ScrollView, Text, View } from 'react-native';
 
@@ -14,6 +14,7 @@ import {
   emptyLogForm,
   formHasContent,
   logFormInvalidFields,
+  logFormRangeError,
   toWellnessPayload,
 } from '@/src/features/log/mapLogForm';
 import { SleepDurationInput } from '@/src/features/log/SleepDurationInput';
@@ -42,7 +43,7 @@ type SubjectiveKey = 'mood' | 'stress' | 'fatigue' | 'soreness';
 
 const OFFLINE_SAVE_CLOSE_MS = 1600;
 
-const FIELD_LABELS = { sleepHours: 'sleep', weight: 'weight' } as const;
+const FIELD_LABELS = { sleepHours: t('Sleep'), weight: t('Weight') } as const;
 
 /** What an open form is about. It stays the same while the clock and the profile move on. */
 type Draft = { id: number; date: string; units: WeightUnits; opened: LogFormValues };
@@ -205,6 +206,13 @@ export function WellnessCheckinSheet({
     const edited = editedLogFields(values, draft.opened);
     if (!formHasContent(edited) && Object.keys(cleared).length === 0) {
       onClose();
+      return;
+    }
+    const rangeError = logFormRangeError(edited, draft.units);
+    if (rangeError) {
+      hapticError();
+      announceIfRepeated(rangeError, error);
+      setError(rangeError);
       return;
     }
     setError(null);

@@ -28,6 +28,7 @@ export type NutritionItemPatchPayload = {
     fat: number;
     amount?: number;
     unit?: string;
+    water_ml?: number;
     logged_at?: string;
   };
   itemId?: string;
@@ -287,6 +288,7 @@ export async function estimatePhotoNutrition(
   return json.estimate;
 }
 
+/** Resolves to null while there is no plan for these days. */
 export async function fetchNutritionPlan(start: string, end: string): Promise<unknown> {
   const params = new URLSearchParams({ start, end });
   const response = await apiFetch(`/api/nutrition/plan?${params.toString()}`);
@@ -295,7 +297,9 @@ export async function fetchNutritionPlan(start: string, end: string): Promise<un
       await readErrorMessage(response, `Failed to load nutrition plan (${response.status})`),
     );
   }
-  return response.json();
+  // Without a plan the server answers 204, which has no body to read.
+  const text = await response.text();
+  return text ? JSON.parse(text) : null;
 }
 
 export async function generateNutritionPlanDraft(

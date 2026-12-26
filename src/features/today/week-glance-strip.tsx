@@ -8,7 +8,7 @@ import {
 } from '@/src/features/activity/useActivity';
 import { useLocalToday } from '@/src/hooks/useLocalToday';
 import { localDateFromYmd, weekRangeContaining } from '@/src/lib/date';
-import { resolveWeekGlanceStripState } from '@/src/features/today/weekGlance';
+import { resolveWeekGlanceStripState, shortWeekdayNames } from '@/src/features/today/weekGlance';
 import { t } from '@/src/i18n';
 
 /**
@@ -41,6 +41,7 @@ export function WeekGlanceStrip() {
   }
 
   const glance = state.glance;
+  const dayNames = shortWeekdayNames(glance.days.map((day) => day.weekday));
 
   return (
     <View className="mt-8">
@@ -49,7 +50,7 @@ export function WeekGlanceStrip() {
         {glance.summaryLine.replace(/^This week:\s*/, '')}
       </Text>
       <View className="mt-3 flex-row items-end justify-between gap-1">
-        {glance.days.map((day) => {
+        {glance.days.map((day, index) => {
           const barH = Math.max(4, Math.round(day.height * 28));
           const fill = day.hasDone ? 'bg-brand' : day.hasPlanned ? 'bg-border-strong' : 'bg-border';
           return (
@@ -62,7 +63,7 @@ export function WeekGlanceStrip() {
               <View className="h-8 w-full items-center justify-end">
                 <View className={`w-2 rounded-sm ${fill}`} style={{ height: barH }} />
               </View>
-              <Text className="mt-1 text-[11px] text-text-muted">{day.weekday.slice(0, 2)}</Text>
+              <Text className="mt-1 text-[11px] text-text-muted">{dayNames[index]}</Text>
             </View>
           );
         })}

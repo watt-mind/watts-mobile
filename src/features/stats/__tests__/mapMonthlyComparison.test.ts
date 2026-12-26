@@ -1,8 +1,11 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
+
+import { activateLocale } from '@/src/i18n';
 
 import {
   formatDeltaPercent,
   formatMetricValue,
+  formatSportLabel,
   mapMonthlyChartSeries,
   mapMonthlyComparisonPayload,
   metricUnitLabel,
@@ -45,8 +48,8 @@ describe('mapMonthlyComparisonPayload / summarizeMonthlyProgress', () => {
     expect(summary.currentTotal).toBe(400);
     expect(summary.lastTotal).toBe(320);
     expect(summary.percentDiff).toBeCloseTo(25);
-    expect(summary.unitLabel).toBe('pts');
-    expect(summary.formattedCurrent).toBe('400pts');
+    expect(summary.unitLabel).toBe('');
+    expect(summary.formattedCurrent).toBe('400');
     expect(formatDeltaPercent(summary.percentDiff)).toBe('+25%');
   });
 
@@ -188,5 +191,15 @@ describe('mapMonthlyChartSeries', () => {
     expect(current?.points).toHaveLength(10);
     expect(last?.points).toHaveLength(31);
     expect(last?.points.at(-1)?.x).toBe(30);
+  });
+});
+
+describe('in another language', () => {
+  afterEach(() => activateLocale('en'));
+
+  it('writes percentages and sports the way the athlete does', () => {
+    activateLocale('de');
+    expect(formatDeltaPercent(0.12)).toBe('+0,1%');
+    expect(formatSportLabel('Ride')).toBe('Radfahren');
   });
 });
