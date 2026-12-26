@@ -22,6 +22,7 @@ import {
   ACTIVITY_GLANCE_PLANNED_KEY,
   ACTIVITY_GLANCE_WORKOUTS_KEY,
   invalidatePlannedWorkoutCaches,
+  PLAN_PROPOSAL_QUERY_KEY,
 } from '@/src/features/activity/plannedCaches';
 import {
   useCompletePlannedWorkout,
@@ -61,6 +62,7 @@ import { TrainingLoadGlance } from '@/src/features/performance/TrainingLoadGlanc
 import { pmcQueryKey } from '@/src/features/performance/usePmc';
 import { MonthlyProgressGlance } from '@/src/features/stats/MonthlyProgressGlance';
 import { monthlyComparisonQueryKey } from '@/src/features/stats/useMonthlyProgress';
+import { PlanProposalCard } from '@/src/features/plans/PlanProposalCard';
 import { useGenerateStructureMutation } from '@/src/features/plans/usePlans';
 import { WellnessSection } from '@/src/features/today/wellness-section';
 import {
@@ -605,6 +607,7 @@ export default function TodayScreen() {
         dailyCheckinQuery.refetch(),
         queryClient.invalidateQueries({ queryKey: ACTIVITY_GLANCE_WORKOUTS_KEY }),
         queryClient.invalidateQueries({ queryKey: ACTIVITY_GLANCE_PLANNED_KEY }),
+        queryClient.invalidateQueries({ queryKey: PLAN_PROPOSAL_QUERY_KEY }),
         queryClient.invalidateQueries({ queryKey: DASHBOARD_PROFILE_KEY }),
         queryClient.invalidateQueries({ queryKey: ['wellness'] }),
         queryClient.invalidateQueries({ queryKey: pmcQueryKey(90) }),
@@ -795,6 +798,8 @@ export default function TodayScreen() {
             </Pressable>
           </View>
         ) : null}
+
+        <PlanProposalCard />
 
         <AnalysisReadyCard recent={recentQuery.data} />
 

@@ -44,6 +44,8 @@ export async function invalidateQueriesForPush(
   const queryKeys: string[][] = [['notifications', 'inbox']];
 
   if (data?.type === 'RECOMMENDATION_READY') queryKeys.push(['today']);
+  // A suggested change of the plan arrives as a coach message that opens Today.
+  if (data?.path === '/today') queryKeys.push(['plans', 'proposal']);
   if (data?.type === 'WORKOUT_ANALYSIS_READY') {
     const workoutId = workoutIdFromPushData(data);
     queryKeys.push(workoutId ? ['activity', 'detail', workoutId] : ['activity', 'detail']);

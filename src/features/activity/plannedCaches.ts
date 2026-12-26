@@ -23,6 +23,9 @@ const PLANNED_FUELING_QUERY_KEY = ['activity', 'planned-fueling'] as const;
 export const ACTIVE_PLAN_QUERY_KEY = ['plans', 'active'] as const;
 export const PLAN_WEEK_SESSIONS_QUERY_KEY = ['plans', 'week-sessions'] as const;
 
+/** The suggested change of the plan. */
+export const PLAN_PROPOSAL_QUERY_KEY = ['plans', 'proposal'] as const;
+
 export function plannedDetailQueryKey(id: string) {
   return [...PLANNED_DETAIL_QUERY_KEY, id] as const;
 }
@@ -51,6 +54,7 @@ export async function invalidatePlannedWorkoutCaches(
     id ? plannedFuelingQueryKey(id) : PLANNED_FUELING_QUERY_KEY,
     ACTIVE_PLAN_QUERY_KEY,
     PLAN_WEEK_SESSIONS_QUERY_KEY,
+    PLAN_PROPOSAL_QUERY_KEY,
   ];
   // Not awaited: nobody waits for the fuel targets to finish editing a workout.
   void refreshQueries(queryClient, ['nutrition']);
