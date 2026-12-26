@@ -49,6 +49,8 @@ export type ChatMessageMetadata = {
   turnFailureReason?: string | null;
   /** Names the reason. Older servers send only its English text. */
   turnFailureCode?: string | null;
+  /** For a used-up allowance: the same data as a 429 has. Older servers leave it out. */
+  turnFailureQuota?: Record<string, unknown> | null;
   runId?: string | null;
   senderId?: string | null;
   createdAt?: string | Date | null;

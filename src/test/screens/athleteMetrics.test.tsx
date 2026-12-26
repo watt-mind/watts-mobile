@@ -32,6 +32,7 @@ vi.mock('@/src/hooks/useKeyboardOverlap', () => ({
   useKeyboardOverlap: () => ({ containerRef: { current: null }, overlap: 0 }),
 }));
 
+import { ApiError } from '@/src/api/errors';
 import AthleteMetricsScreen from '@/app/(app)/athlete';
 
 it.each([
@@ -53,4 +54,22 @@ it.each([
   fireEvent.click(screen.getByText('Save metrics'));
   expect(await screen.findByText(message)).toBeTruthy();
   expect(save).toHaveBeenCalledWith({ ftp: null });
+});
+
+it('says which weight is possible, and shows why the server refused', async () => {
+  save.mockReset().mockRejectedValue(new ApiError('Your weight looks wrong.', 400));
+  render(
+    <QueryClientProvider client={new QueryClient()}>
+      <AthleteMetricsScreen />
+    </QueryClientProvider>,
+  );
+  fireEvent.click(screen.getByLabelText('Show edit metrics'));
+  fireEvent.change(screen.getByLabelText('Weight (kg)'), { target: { value: '13' } });
+  fireEvent.click(screen.getByText('Save metrics'));
+  expect(screen.getByText('Weight: enter a value from 20 to 350 kg.')).toBeTruthy();
+  expect(save).not.toHaveBeenCalled();
+
+  fireEvent.change(screen.getByLabelText('Weight (kg)'), { target: { value: '73' } });
+  fireEvent.click(screen.getByText('Save metrics'));
+  expect(await screen.findByText('Your weight looks wrong.')).toBeTruthy();
 });

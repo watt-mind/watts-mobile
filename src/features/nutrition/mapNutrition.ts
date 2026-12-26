@@ -1,7 +1,13 @@
 import { localDateFromYmd, localDateYmd } from '@/src/lib/date';
+import { formatTimeInZone } from '@/src/lib/zonedTime';
 import { parseDecimal } from '@/src/lib/parseDecimal';
 
-import { EDIT_ITEM_INVALID_NUMBER, EDIT_ITEM_NEGATIVE } from './editNutritionItemForm';
+import {
+  EDIT_ITEM_INVALID_NUMBER,
+  EDIT_ITEM_NEGATIVE,
+  exceedsMealLimits,
+  MEAL_LIMIT_ERROR,
+} from './editNutritionItemForm';
 import { MEAL_OPTIONS } from './types';
 import type {
   ApiMealType,
@@ -18,7 +24,7 @@ import type {
   NutritionQuickLogForm,
   NutritionUploadPayload,
 } from './types';
-import { t, tTerm } from '@/src/i18n';
+import { localizeDecimal, t, tTerm } from '@/src/i18n';
 
 const API_MEAL_TYPES: ApiMealType[] = ['breakfast', 'lunch', 'dinner', 'snacks'];
 
@@ -78,6 +84,7 @@ export function mapLoggedItem(raw: unknown, mealType: ApiMealType): NutritionLog
     amount:
       r.amount != null && Number.isFinite(asNumber(r.amount)) ? asNumber(r.amount) : undefined,
     unit: typeof r.unit === 'string' && r.unit.trim() ? r.unit.trim() : undefined,
+    waterMl: Math.max(0, Math.round(asNumber(r.water_ml ?? r.fluidMl ?? r.waterMl))),
     loggedAt:
       typeof r.logged_at === 'string' && r.logged_at.trim()
         ? r.logged_at.trim()
@@ -86,6 +93,20 @@ export function mapLoggedItem(raw: unknown, mealType: ApiMealType): NutritionLog
           : null,
     stored: r,
   };
+}
+
+/** Water and the like: a volume without energy, so the volume is what counts. */
+export function isPlainDrink(
+  item: Pick<NutritionLoggedItem, 'waterMl' | 'calories' | 'carbs' | 'protein' | 'fat'>,
+): boolean {
+  return item.waterMl > 0 && !item.calories && !item.carbs && !item.protein && !item.fat;
+}
+
+/** The name to show: the server names quickly added water "Water". */
+export function itemDisplayName(
+  item: Pick<NutritionLoggedItem, 'name' | 'waterMl' | 'calories' | 'carbs' | 'protein' | 'fat'>,
+): string {
+  return isPlainDrink(item) ? tTerm(item.name) : item.name;
 }
 
 /** Flatten breakfast/lunch/dinner/snacks arrays from a nutrition day row. */
@@ -114,9 +135,11 @@ function withItems(day: NutritionDayTotals, items: NutritionLoggedItem[]): Nutri
     carbs: total('carbs'),
     fat: total('fat'),
   };
+  const water = (list: NutritionLoggedItem[]) => list.reduce((n, item) => n + item.waterMl, 0);
+  const waterMl = Math.max(0, day.waterMl + water(items) - water(day.items));
   const isEmpty =
-    items.length === 0 && day.waterMl === 0 && Object.values(totals).every((value) => value === 0);
-  return { ...day, ...totals, items, isEmpty };
+    items.length === 0 && waterMl === 0 && Object.values(totals).every((value) => value === 0);
+  return { ...day, ...totals, waterMl, items, isEmpty };
 }
 
 /** Optimistic helper: remove one item by id from a day totals snapshot. */
@@ -326,11 +349,16 @@ export function pickTodayNutrition(payload: unknown, today = localDateYmd()): Nu
     const waterMl = Math.round(asNumber(r.waterMl));
     const isEmpty = calories === 0 && protein === 0 && carbs === 0 && fat === 0 && waterMl === 0;
 
-    const caloriesGoal =
-      asGoal(r.caloriesGoal) != null ? Math.round(asGoal(r.caloriesGoal)!) : null;
-    const proteinGoal = asGoal(r.proteinGoal) != null ? roundMacro(asGoal(r.proteinGoal)!) : null;
-    const carbsGoal = asGoal(r.carbsGoal) != null ? roundMacro(asGoal(r.carbsGoal)!) : null;
-    const fatGoal = asGoal(r.fatGoal) != null ? roundMacro(asGoal(r.fatGoal)!) : null;
+    // A day that began with a glass of water can have its targets only in the plan.
+    const planTotals = planDailyTotals(r.fuelingPlan);
+    const goal = (saved: unknown, planned: unknown, round: (n: number) => number) => {
+      const value = asGoal(saved) ?? asGoal(planned);
+      return value == null ? null : round(value);
+    };
+    const caloriesGoal = goal(r.caloriesGoal, planTotals?.calories, Math.round);
+    const proteinGoal = goal(r.proteinGoal, planTotals?.protein, roundMacro);
+    const carbsGoal = goal(r.carbsGoal, planTotals?.carbs, roundMacro);
+    const fatGoal = goal(r.fatGoal, planTotals?.fat, roundMacro);
     const fluidGoalMl =
       fluidGoalFromPlan(r.fuelingPlan) != null
         ? Math.round(fluidGoalFromPlan(r.fuelingPlan)!)
@@ -420,6 +448,10 @@ export function quickLogNegativeFields(form: NutritionQuickLogForm): QuickLogNum
 export function quickLogValidationError(form: NutritionQuickLogForm): string | null {
   if (quickLogInvalidFields(form).length > 0) return QUICK_LOG_INVALID_NUMBER;
   if (quickLogNegativeFields(form).length > 0) return QUICK_LOG_NEGATIVE;
+  const [calories = 0, ...macros] = QUICK_LOG_NUMERIC_FIELDS.map(
+    (key) => parseOptionalNumber(form[key]) ?? 0,
+  );
+  if (exceedsMealLimits(calories, macros)) return MEAL_LIMIT_ERROR;
   return null;
 }
 
@@ -600,7 +632,14 @@ export function roundMacro(value: number): number {
 export function formatMacroGrams(value: number): string {
   if (!Number.isFinite(value)) return '0';
   const rounded = roundMacro(value);
-  return Number.isInteger(rounded) ? String(rounded) : rounded.toFixed(1);
+  return localizeDecimal(rounded);
+}
+
+/** What follows the eaten grams: " / 206 g" or " g". A line only breaks before the slash. */
+export function formatGoalGrams(goal: number | null): string {
+  if (goal == null) return `\u00a0${t('g')}`;
+  const grams = t('{grams} g', { grams: formatMacroGrams(goal) }).replace(/ /g, '\u00a0');
+  return ` /\u00a0${grams}`;
 }
 
 const WINDOW_TYPE_LABELS: Record<string, string> = {
@@ -648,12 +687,9 @@ export function pickNextFuelingWindow(
   return best;
 }
 
-export function formatWindowTime(iso: string): string {
-  const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return '';
-  const h = String(d.getHours()).padStart(2, '0');
-  const m = String(d.getMinutes()).padStart(2, '0');
-  return `${h}:${m}`;
+/** The time of a planned meal, in the athlete's timezone: the plan was made for that one. */
+export function formatWindowTime(iso: string, timeZone?: string | null): string {
+  return formatTimeInZone(iso, timeZone) ?? '';
 }
 
 /** Progress toward a goal as 0–100, clamped; null when there is no goal. */

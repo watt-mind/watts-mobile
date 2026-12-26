@@ -10,6 +10,7 @@ import {
   TERMINAL_TURN_STATUSES,
   WELLNESS_TOOL_NAMES,
   CHAT_QUOTA_FAILURE_CODE,
+  type ChatMessageMetadata,
   type CoachUIMessage,
   type FailedApproval,
   type PendingChatApproval,
@@ -235,7 +236,11 @@ export function applyTurnStatus<T extends CoachUIMessage | StoredChatMessage>(
   messages: T[],
   turnId: string,
   status: string,
-  failure?: { reason?: string | null; quotaExceeded?: boolean },
+  failure?: {
+    reason?: string | null;
+    quotaExceeded?: boolean;
+    quota?: ChatMessageMetadata['turnFailureQuota'];
+  },
 ): T[] {
   return messages.map((message) =>
     message.metadata?.turnId === turnId && message.metadata.turnStatus !== status
@@ -246,6 +251,7 @@ export function applyTurnStatus<T extends CoachUIMessage | StoredChatMessage>(
             turnStatus: status,
             turnFailureReason: failure?.reason ?? null,
             turnFailureCode: failure?.quotaExceeded ? CHAT_QUOTA_FAILURE_CODE : null,
+            turnFailureQuota: failure?.quota ?? null,
           },
         }
       : message,

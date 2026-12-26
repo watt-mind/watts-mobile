@@ -5,21 +5,22 @@ import { useMemo, useState, type RefObject } from 'react';
 import { Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import type { ViewInstance } from 'react-native';
 
-import { friendlyError } from '@/src/api/errors';
+import { friendlyError, refusalMessage } from '@/src/api/errors';
 import { useAuth } from '@/src/auth/AuthContext';
 import { Button } from '@/src/components/Button';
+import { announceRepeatedErrors, FieldError, fieldBorder } from '@/src/components/FieldError';
 import { DetailSkeleton } from '@/src/components/Skeleton';
 import {
   convertPaceText,
   displaySportName,
+  editedThresholds,
   formFromSportProfile,
-  formHasInvalidNumbers,
   paceUnitForSport,
   showThresholdPace,
+  sportThresholdErrors,
   sportSettingsWebPath,
   thresholdPaceFieldLabel,
   thresholdPaceHelperText,
-  toSportThresholdPatch,
 } from '@/src/features/sports/mapSports';
 import type { SportProfile, SportThresholdFormValues } from '@/src/features/sports/types';
 import { usePatchSportThresholds, useSportProfilesQuery } from '@/src/features/sports/useSports';
@@ -118,6 +119,7 @@ function SportProfileForm({
   // Only what was typed: the other fields follow the profile, which can still be refreshed.
   const [edits, setEdits] = useState<Partial<SportThresholdFormValues>>({});
   const values = { ...formFromSportProfile(profile, paceUnit), ...edits };
+  const [errors, setErrors] = useState<Partial<Record<keyof SportThresholdFormValues, string>>>({});
   const [formError, setFormError] = useState<string | null>(null);
   useAnnounce(formError);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
@@ -142,6 +144,7 @@ function SportProfileForm({
   ) => {
     setFormError(null);
     setSuccessMessage(null);
+    setErrors((prev) => ({ ...prev, [key]: undefined }));
     setEdits((prev) => ({ ...prev, [key]: value }));
   };
 
@@ -152,22 +155,14 @@ function SportProfileForm({
   const onSave = async () => {
     setFormError(null);
     setSuccessMessage(null);
-    if (formHasInvalidNumbers(values, includePace, paceUnit)) {
+    const found = sportThresholdErrors(profile, values, paceUnit);
+    announceRepeatedErrors(found, errors);
+    setErrors(found);
+    if (Object.keys(found).length > 0) {
       hapticError();
-      setFormError(
-        formHasInvalidNumbers(values, false)
-          ? t('Enter valid numbers for each threshold you want to update.')
-          : thresholdPaceHelperText(paceUnit),
-      );
       return;
     }
-    const body = toSportThresholdPatch(values, includePace, paceUnit);
-    if (!body) {
-      hapticError();
-      setFormError(t('Enter valid numbers for each threshold you want to update.'));
-      return;
-    }
-    const edited = Object.fromEntries(Object.entries(body).filter(([key]) => key in edits));
+    const edited = editedThresholds(profile, values, paceUnit);
     try {
       await saveMutation.mutateAsync({ profile, patch: edited });
       hapticSuccess();
@@ -175,7 +170,7 @@ function SportProfileForm({
       setSuccessMessage(t('Thresholds saved.'));
     } catch (err) {
       hapticError();
-      setFormError(friendlyError(err, t('Failed to save sport profile')));
+      setFormError(refusalMessage(err, t('Failed to save sport profile')));
     }
   };
 
@@ -197,6 +192,7 @@ function SportProfileForm({
         <Field
           label={t('FTP (W)')}
           value={values.ftp}
+          error={errors.ftp}
           onChangeText={(text) => patch('ftp', text)}
           keyboardType="number-pad"
           editable={!saveMutation.isPending}
@@ -204,6 +200,7 @@ function SportProfileForm({
         <Field
           label={t('LTHR (bpm)')}
           value={values.lthr}
+          error={errors.lthr}
           onChangeText={(text) => patch('lthr', text)}
           keyboardType="number-pad"
           editable={!saveMutation.isPending}
@@ -211,6 +208,7 @@ function SportProfileForm({
         <Field
           label={t('Max HR (bpm)')}
           value={values.maxHr}
+          error={errors.maxHr}
           onChangeText={(text) => patch('maxHr', text)}
           keyboardType="number-pad"
           editable={!saveMutation.isPending}
@@ -219,6 +217,7 @@ function SportProfileForm({
           <Field
             label={thresholdPaceFieldLabel(paceUnit)}
             value={values.thresholdPace}
+            error={errors.thresholdPace}
             onChangeText={(text) => patch('thresholdPace', text)}
             // The decimal pad of iOS has no colon.
             keyboardType="numbers-and-punctuation"
@@ -273,6 +272,7 @@ function SportProfileForm({
 function Field({
   label,
   value,
+  error,
   onChangeText,
   keyboardType,
   editable,
@@ -281,6 +281,7 @@ function Field({
 }: {
   label: string;
   value: string;
+  error?: string;
   onChangeText: (text: string) => void;
   keyboardType: 'numbers-and-punctuation' | 'number-pad';
   editable: boolean;
@@ -293,7 +294,7 @@ function Field({
       <Text className="text-xs uppercase tracking-wide text-text-muted">{label}</Text>
       <TextInput
         accessibilityLabel={label}
-        className="mt-2 rounded-xl border border-border-control bg-card px-4 py-3 text-base text-text-primary"
+        className={`mt-2 rounded-xl border bg-card px-4 py-3 text-base text-text-primary ${fieldBorder(error)}`}
         value={value}
         onChangeText={onChangeText}
         keyboardType={keyboardType}
@@ -301,6 +302,7 @@ function Field({
         placeholder={placeholder}
         placeholderTextColor={theme.textMuted}
       />
+      <FieldError message={error} />
       {helperText ? <Text className="mt-1 text-xs text-text-muted">{helperText}</Text> : null}
     </View>
   );

@@ -8,6 +8,8 @@ import type {
   TemperatureUnits,
   WeightUnits,
 } from './types';
+import { thresholdErrors } from '@/src/features/sports/thresholdRanges';
+import { rangeInUnit, rangeMessage, WEIGHT_KG_RANGE } from '@/src/lib/bodyRanges';
 import { parseDecimal } from '@/src/lib/parseDecimal';
 import { t, tTerm } from '@/src/i18n';
 
@@ -250,13 +252,27 @@ export function parseOptionalInteger(value: string): number | undefined {
   return Math.round(n);
 }
 
-export function formHasInvalidNumbers(values: AthleteMetricsFormValues): boolean {
-  for (const key of ['weight', 'ftp', 'maxHr', 'lthr'] as const) {
-    const trimmed = values[key].trim();
-    if (!trimmed) continue;
-    if (parseDecimal(trimmed) == null) return true;
+/** What is wrong with the changed metrics. */
+export function metricErrors(
+  values: AthleteMetricsFormValues,
+  loaded: AthleteMetricsFormValues,
+  weightUnits: WeightUnits,
+): Partial<AthleteMetricsFormValues> {
+  const errors: Partial<AthleteMetricsFormValues> = thresholdErrors(values, loaded);
+  if (values.weight.trim() && values.weight.trim() !== loaded.weight) {
+    const error = weightError(values.weight, weightUnits);
+    if (error) errors.weight = error;
   }
-  return false;
+  return errors;
+}
+
+/** Null when the text is a weight that a person can have. */
+export function weightError(text: string, units: WeightUnits): string | null {
+  const range = rangeInUnit(WEIGHT_KG_RANGE, units === 'Pounds' ? LBS_TO_KG : 1);
+  const weight = parseDecimal(text) ?? Number.NaN;
+  return weight >= range.min && weight <= range.max
+    ? null
+    : rangeMessage(t('Weight'), range, weightUnitLabel(units));
 }
 
 /**

@@ -1,4 +1,5 @@
 import { addLocalMonthsYmd, isValidCalendarYmd } from '@/src/features/log/mapLogForm';
+import { parseClockTime } from '@/src/lib/clockTime';
 import { ymdToWireDate } from '@/src/lib/wireDate';
 
 import type { CreateEventInput, EventPriority } from './types';
@@ -34,13 +35,18 @@ export function defaultEventDateYmd(monthsAhead = 2): string {
   return addLocalMonthsYmd(monthsAhead);
 }
 
-export function validateEventCreateForm(values: EventCreateFormValues): string | null {
-  if (!values.title.trim()) return t('Enter an event title.');
-  const date = values.date.trim();
-  if (!isValidCalendarYmd(date)) {
-    return t('Enter a valid date as YYYY-MM-DD.');
+export type EventFormErrors = Partial<Record<'title' | 'date' | 'startTime', string>>;
+
+export function eventFormErrors(values: EventCreateFormValues): EventFormErrors {
+  const errors: EventFormErrors = {};
+  if (!values.title.trim()) errors.title = t('Enter an event title.');
+  if (!isValidCalendarYmd(values.date.trim())) {
+    errors.date = t('Enter a valid date as YYYY-MM-DD.');
   }
-  return null;
+  if (values.startTime.trim() && !parseClockTime(values.startTime)) {
+    errors.startTime = t('Enter a time such as 7:30 or 19:30.');
+  }
+  return errors;
 }
 
 export function buildCreateEventInput(values: EventCreateFormValues): CreateEventInput {
@@ -52,6 +58,7 @@ export function buildCreateEventInput(values: EventCreateFormValues): CreateEven
   if (values.priority) input.priority = values.priority;
   if (values.location.trim()) input.location = values.location.trim();
   if (values.description.trim()) input.description = values.description.trim();
-  if (values.startTime.trim()) input.startTime = values.startTime.trim();
+  const startTime = parseClockTime(values.startTime);
+  if (startTime) input.startTime = startTime;
   return input;
 }

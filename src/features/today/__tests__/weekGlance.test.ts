@@ -2,7 +2,11 @@ import { describe, expect, it } from 'vitest';
 
 import type { ActivityListItem, PlannedListItem } from '@/src/features/activity/types';
 import { localDateKey, weekRangeContaining } from '@/src/lib/date';
-import { computeWeekGlance, resolveWeekGlanceStripState } from '@/src/features/today/weekGlance';
+import {
+  computeWeekGlance,
+  resolveWeekGlanceStripState,
+  shortWeekdayNames,
+} from '@/src/features/today/weekGlance';
 
 function activity(
   partial: Partial<ActivityListItem> & { date: string; durationSec?: number; tss?: number },
@@ -220,5 +224,24 @@ describe('bar heights', () => {
       planned({ date: '2026-07-13T00:00:00.000Z', tss: 80, completionStatus: 'SKIPPED' }),
     ]);
     expect(monday).toBe(tuesday);
+  });
+});
+
+describe('shortWeekdayNames', () => {
+  it('takes two letters where they tell the days apart', () => {
+    expect(shortWeekdayNames(['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'])).toEqual([
+      'Mo',
+      'Tu',
+      'We',
+      'Th',
+      'Fr',
+      'Sa',
+      'Su',
+    ]);
+  });
+
+  it('keeps the whole short name in Hungarian', () => {
+    const names = ['H', 'K', 'Sze', 'Cs', 'P', 'Szo', 'V'];
+    expect(shortWeekdayNames(names)).toEqual(names);
   });
 });

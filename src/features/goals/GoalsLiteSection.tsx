@@ -31,6 +31,11 @@ export function GoalsLiteSection() {
     router.push(APP_HREFS.goalsList as Href);
   };
 
+  const openCreateGoal = () => {
+    hapticLight();
+    router.push(APP_HREFS.goalsNew as Href);
+  };
+
   const openPrimaryDetail = () => {
     if (!primary) {
       openGoalsHub();
@@ -58,16 +63,11 @@ export function GoalsLiteSection() {
       ) : !primary ? (
         <View className="mt-3">
           <Text className="text-sm text-text-muted">
-            {t('No goal yet. Set one during activation.')}
+            {t('No goal yet. Add one to give your training a direction.')}
           </Text>
           <View className="mt-3 flex-row flex-wrap items-center gap-x-4 gap-y-2">
-            <AnimatedPressable
-              accessibilityRole="button"
-              accessibilityLabel={t('Open Goals')}
-              hitSlop={8}
-              onPress={openGoalsHub}
-            >
-              <Text className="text-sm font-semibold text-brand">{t('View Goals')}</Text>
+            <AnimatedPressable accessibilityRole="button" hitSlop={8} onPress={openCreateGoal}>
+              <Text className="text-sm font-semibold text-brand">{t('Create goal')}</Text>
             </AnimatedPressable>
             <AnimatedPressable
               accessibilityRole="link"

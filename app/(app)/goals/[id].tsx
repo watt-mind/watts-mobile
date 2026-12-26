@@ -13,26 +13,32 @@ import { HeroStatTiles, type HeroStat } from '@/src/components/HeroStatTiles';
 import { OfflineBanner } from '@/src/components/OfflineBanner';
 import { DetailSkeleton } from '@/src/components/Skeleton';
 import { openInstanceWeb } from '@/src/features/account/openInstanceWeb';
-import { formatGoalValue } from '@/src/features/goals/eventGoalWizardModel';
+import {
+  formatGoalValue,
+  goalMetricLabel,
+  STORED_GOAL_UNITS,
+  type GoalUnits,
+} from '@/src/features/goals/eventGoalWizardModel';
 import { goalsWebPath } from '@/src/features/goals/mapGoals';
 import type { GoalDetail } from '@/src/features/goals/types';
 import { useGoalDetailQuery } from '@/src/features/goals/useGoals';
+import { useAthleteProfileQuery } from '@/src/features/profile/useProfile';
 import { useOfflineCached } from '@/src/hooks/useOfflineCached';
 import { hapticLight } from '@/src/lib/haptics';
 import { APP_HREFS } from '@/src/linking/appHrefs';
 import { useThemeColors } from '@/src/theme/useThemeColors';
 import { t } from '@/src/i18n';
 
-function progressStats(data: GoalDetail): HeroStat[] {
+function progressStats(data: GoalDetail, units: GoalUnits): HeroStat[] {
   const stats: HeroStat[] = [];
   if (data.startValue != null) {
-    stats.push({ label: t('Start'), value: formatGoalValue(data.startValue, data.metric) });
+    stats.push({ label: t('Start'), value: formatGoalValue(data.startValue, data, units) });
   }
   if (data.currentValue != null) {
-    stats.push({ label: t('Current'), value: formatGoalValue(data.currentValue, data.metric) });
+    stats.push({ label: t('Current'), value: formatGoalValue(data.currentValue, data, units) });
   }
   if (data.targetValue != null) {
-    stats.push({ label: t('Target'), value: formatGoalValue(data.targetValue, data.metric) });
+    stats.push({ label: t('Target'), value: formatGoalValue(data.targetValue, data, units) });
   }
   return stats.slice(0, 3);
 }
@@ -44,6 +50,8 @@ export default function GoalDetailScreen() {
   const { instanceUrl } = useAuth();
   const { data, isPending, isError, error, refetch, dataUpdatedAt, isFetching, isFetched } =
     useGoalDetailQuery(goalId);
+  const units = useAthleteProfileQuery().data ?? STORED_GOAL_UNITS;
+  const metricLabel = data && (data.metric ? goalMetricLabel(data, units) : null);
   const { showCachedOffline, lastUpdatedLabel } = useOfflineCached({
     data,
     isError,
@@ -114,7 +122,7 @@ export default function GoalDetailScreen() {
             ) : null}
           </View>
 
-          <HeroStatTiles stats={progressStats(data)} />
+          <HeroStatTiles stats={progressStats(data, units)} />
 
           {data.targetDateLabel ? (
             <View className="mt-6">
@@ -125,12 +133,12 @@ export default function GoalDetailScreen() {
             </View>
           ) : null}
 
-          {data.metric ? (
+          {metricLabel ? (
             <View className="mt-6">
               <Text className="text-xs font-semibold uppercase tracking-widest text-text-muted">
                 {t('Metric')}
               </Text>
-              <Text className="mt-2 text-base text-text-body">{data.metric}</Text>
+              <Text className="mt-2 text-base text-text-body">{metricLabel}</Text>
             </View>
           ) : null}
 

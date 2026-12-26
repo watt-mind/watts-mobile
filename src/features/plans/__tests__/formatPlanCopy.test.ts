@@ -4,15 +4,22 @@ import { Themes } from '@/src/theme/colors';
 
 import {
   blockTypeAccent,
+  defaultFocusOf,
   formatDayChipLabel,
+  formatFullDayLabel,
   formatVolumeHours,
   formatWeekRangeLabel,
   humanizeBlockType,
+  humanizeFocus,
   humanizeMealStatus,
   humanizePlanStrategy,
+  phaseMinWidth,
+  positionInBlocks,
   shortBlockLabel,
   timelineBlockLabels,
   upcomingLocalDateKeys,
+  parseBlockWeeks,
+  seasonBarLayout,
 } from '../formatPlanCopy';
 
 describe('humanizePlanStrategy', () => {
@@ -84,5 +91,50 @@ describe('timelineBlockLabels', () => {
     expect(labels.get('a')).toBe('Base 1');
     expect(labels.get('b')).toBe('Base 2');
     expect(labels.get('c')).toBe('Build');
+  });
+});
+
+describe('humanizeFocus', () => {
+  it('names the keys of the server and leaves other text alone', () => {
+    expect(humanizeFocus('SWEET_SPOT')).toBe('Sweet spot');
+    expect(humanizeFocus('HILL_WORK')).toBe('Hill Work');
+    expect(humanizeFocus('My own focus')).toBe('My own focus');
+    expect(humanizeFocus(' ')).toBeNull();
+    expect(humanizeFocus(defaultFocusOf('PEAK'))).toBe('Race specific');
+  });
+});
+
+describe('formatFullDayLabel', () => {
+  it('has the month and the year', () => {
+    expect(formatFullDayLabel('2026-12-26')).toBe('Sat, Dec 26, 2026');
+  });
+});
+
+describe('the season bar', () => {
+  it('gives a phase room for its label', () => {
+    expect(phaseMinWidth('Base')).toBe(48);
+    expect(phaseMinWidth('ピーク期')).toBeGreaterThanOrEqual(4 * 12 + 18);
+  });
+
+  it('finds the phase of today', () => {
+    const blocks = [{ durationWeeks: 4 }, { durationWeeks: 4 }, { durationWeeks: 2 }];
+    expect(positionInBlocks(blocks, 20)).toEqual({ index: 0, fraction: 0.5 });
+    expect(positionInBlocks(blocks, 90)).toEqual({ index: 2, fraction: 0.5 });
+  });
+});
+
+describe('parseBlockWeeks', () => {
+  it('takes 1 to 12 weeks and changes nothing else into them', () => {
+    expect(parseBlockWeeks('12')).toBe(12);
+    for (const text of ['0', '13', '20', '2.5', '', 'x']) expect(parseBlockWeeks(text)).toBeNull();
+  });
+});
+
+describe('seasonBarLayout', () => {
+  it('keeps every phase of a long plan in view, and scrolls only when they can not fit', () => {
+    expect(seasonBarLayout([60, 60], 270, 1)).toBe('names');
+    expect(seasonBarLayout(Array(9).fill(60), 270, 1)).toBe('compact');
+    expect(seasonBarLayout(Array(16).fill(60), 270, 1)).toBe('scroll');
+    expect(seasonBarLayout(Array(9).fill(60), 270, 2)).toBe('scroll');
   });
 });

@@ -3,14 +3,15 @@ import { describe, expect, it } from 'vitest';
 import {
   buildSportSettingsUpsertPayload,
   convertPaceText,
+  editedThresholds,
+  findSportProfile,
   formFromSportProfile,
-  formHasInvalidNumbers,
   isSwimSportProfile,
   paceUnitForSport,
   parseSportProfilesFromProfileResponse,
+  sportThresholdErrors,
   thresholdPaceFieldLabel,
   thresholdPaceHelperText,
-  toSportThresholdPatch,
   thresholdSummary,
 } from '../mapSports';
 import type { SportProfile } from '../types';
@@ -93,38 +94,75 @@ describe('buildSportSettingsUpsertPayload', () => {
   });
 });
 
-describe('toSportThresholdPatch', () => {
-  it('builds ints from form values', () => {
-    const form = formFromSportProfile(sample);
-    form.ftp = '255';
-    expect(toSportThresholdPatch(form, false)).toEqual({
-      ftp: 255,
-      lthr: 165,
-      maxHr: 185,
+describe('editedThresholds', () => {
+  const form = formFromSportProfile({ ...sample, thresholdPace: 1000 / 300.4 });
+
+  it('has only what the athlete changed', () => {
+    const profile = { ...sample, thresholdPace: 1000 / 300.4 };
+    expect(editedThresholds(profile, form)).toEqual({});
+    expect(editedThresholds(profile, { ...form, ftp: '255' })).toEqual({ ftp: 255 });
+    expect(editedThresholds(profile, { ...form, thresholdPace: '' })).toEqual({
+      thresholdPace: null,
     });
   });
 
-  it('rejects invalid numbers', () => {
-    expect(
-      toSportThresholdPatch({ ftp: 'x', lthr: '1', maxHr: '2', thresholdPace: '' }, false),
-    ).toBeNull();
+  it('converts an mm:ss threshold pace to m/s', () => {
+    // 5:15 min/km == 1000m / 315s
+    expect(editedThresholds(sample, { ...form, thresholdPace: '5:15' }).thresholdPace).toBeCloseTo(
+      1000 / 315,
+      5,
+    );
+  });
+});
+
+describe('sportThresholdErrors', () => {
+  const form = formFromSportProfile(sample);
+  const run = { ...sample, isDefault: false, types: ['Run'] };
+
+  it('says what a threshold can be', () => {
+    expect(sportThresholdErrors(sample, form)).toEqual({});
+    expect(sportThresholdErrors(sample, { ...form, ftp: '' })).toEqual({});
+    expect(sportThresholdErrors(sample, { ...form, ftp: '9999', maxHr: 'x' })).toEqual({
+      ftp: 'FTP: enter a value from 20 to 700 W.',
+      maxHr: 'Max HR: enter a value from 60 to 250 bpm.',
+    });
   });
 
-  it('converts an mm:ss threshold pace to m/s before patching', () => {
-    const form = { ftp: '250', lthr: '165', maxHr: '185', thresholdPace: '5:00' };
-    const patch = toSportThresholdPatch(form, true);
-    // 5:00 min/km == 1000m / 300s
-    expect(patch?.thresholdPace).toBeCloseTo(1000 / 300, 5);
+  it('refuses a threshold heart rate above the maximum, at the changed field', () => {
+    const message = "LTHR can't be higher than max HR.";
+    expect(sportThresholdErrors(sample, { ...form, lthr: '190' })).toEqual({ lthr: message });
+    expect(sportThresholdErrors(sample, { ...form, maxHr: '160' })).toEqual({ maxHr: message });
   });
 
-  it('rejects a malformed threshold pace', () => {
-    const form = { ftp: '250', lthr: '165', maxHr: '185', thresholdPace: 'not-a-pace' };
-    expect(toSportThresholdPatch(form, true)).toBeNull();
+  it('does not stop at an odd value that was stored before', () => {
+    const odd = { ...sample, ftp: 5000, lthr: 200 };
+    const values = formFromSportProfile(odd);
+    expect(sportThresholdErrors(odd, { ...values, thresholdPace: '5:00' })).toEqual({});
   });
 
-  it('clears threshold pace when the field is emptied', () => {
-    const form = { ftp: '250', lthr: '165', maxHr: '185', thresholdPace: '' };
-    expect(toSportThresholdPatch(form, true)?.thresholdPace).toBeNull();
+  it('refuses paces that are impossible in the sport', () => {
+    expect(sportThresholdErrors(run, { ...form, thresholdPace: '530' })).toEqual({});
+    for (const thresholdPace of ['0:30', '2:10', '99:00', '5,25', 'nope']) {
+      expect(sportThresholdErrors(run, { ...form, thresholdPace }).thresholdPace).toMatch(
+        /2:23 to 55:33/,
+      );
+    }
+    const rowing = { ...run, types: ['Rowing'] };
+    expect(sportThresholdErrors(rowing, { ...form, thresholdPace: '2:10' })).toEqual({});
+  });
+
+  it('takes the fastest sport of a profile, also when its pace is per 100 m', () => {
+    // 4:10 per km.
+    const values = { ...form, thresholdPace: '0:25' };
+    const both = { ...run, types: ['Run', 'Swim'] };
+    expect(sportThresholdErrors(both, values, 'per-100m')).toEqual({});
+    expect(editedThresholds(both, values, 'per-100m').thresholdPace).toBeCloseTo(4, 6);
+    const swims = [{ types: ['Swim', 'OpenWaterSwim'] }, { types: [], name: 'Swim' }];
+    for (const swim of swims) {
+      expect(sportThresholdErrors({ ...run, ...swim }, values, 'per-100m')).toHaveProperty(
+        'thresholdPace',
+      );
+    }
   });
 });
 
@@ -140,10 +178,10 @@ describe('formFromSportProfile threshold pace display', () => {
   it('round-trips display -> parse back to the original m/s value', () => {
     const mps = 1000 / 315; // 5:15 min/km
     const label = formFromSportProfile({ ...sample, thresholdPace: mps }).thresholdPace;
-    const patch = toSportThresholdPatch(
-      { ftp: '250', lthr: '165', maxHr: '185', thresholdPace: label },
-      true,
-    );
+    const patch = editedThresholds(sample, {
+      ...formFromSportProfile(sample),
+      thresholdPace: label,
+    });
     expect(patch?.thresholdPace).toBeCloseTo(mps, 5);
   });
 });
@@ -195,18 +233,18 @@ describe('threshold pace form uses the resolved unit end to end', () => {
   });
 
   it('stores 8:00 typed by a miles runner as 3.353 m/s', () => {
-    const patch = toSportThresholdPatch(
-      { ftp: '250', lthr: '165', maxHr: '185', thresholdPace: '8:00' },
-      true,
+    const patch = editedThresholds(
+      sample,
+      { ...formFromSportProfile(sample), thresholdPace: '8:00' },
       'per-mile',
     );
     expect(patch?.thresholdPace).toBeCloseTo(3.3528, 4);
   });
 
   it('stores 1:45 typed by a swimmer as 0.952 m/s', () => {
-    const patch = toSportThresholdPatch(
-      { ftp: '250', lthr: '165', maxHr: '185', thresholdPace: '1:45' },
-      true,
+    const patch = editedThresholds(
+      sample,
+      { ...formFromSportProfile(sample), thresholdPace: '1:45' },
       'per-100m',
     );
     expect(patch?.thresholdPace).toBeCloseTo(0.9524, 4);
@@ -220,28 +258,13 @@ describe('threshold pace form uses the resolved unit end to end', () => {
     ] as const) {
       const mps = meters / (5.25 * 60);
       const label = formFromSportProfile({ ...sample, thresholdPace: mps }, unit).thresholdPace;
-      const patch = toSportThresholdPatch(
-        { ftp: '250', lthr: '165', maxHr: '185', thresholdPace: label },
-        true,
+      const patch = editedThresholds(
+        sample,
+        { ...formFromSportProfile(sample), thresholdPace: label },
         unit,
       );
       expect(patch?.thresholdPace).toBeCloseTo(mps, 5);
     }
-  });
-
-  it('validates the pace field against the resolved unit', () => {
-    const base = { ftp: '250', lthr: '165', maxHr: '185' };
-    expect(formHasInvalidNumbers({ ...base, thresholdPace: '1:45' }, true, 'per-100m')).toBe(false);
-    expect(formHasInvalidNumbers({ ...base, thresholdPace: 'nope' }, true, 'per-mile')).toBe(true);
-    expect(formHasInvalidNumbers({ ...base, thresholdPace: 'nope' }, false, 'per-mile')).toBe(
-      false,
-    );
-  });
-
-  it('refuses a decimal in the pace field', () => {
-    const values = { ftp: '250', lthr: '165', maxHr: '185', thresholdPace: '5,25' };
-    expect(formHasInvalidNumbers(values, true, 'per-km')).toBe(true);
-    expect(toSportThresholdPatch(values, true, 'per-km')).toBeNull();
   });
 });
 
@@ -261,5 +284,17 @@ describe('thresholdSummary', () => {
     const run = { ...sample, types: ['Run'], ftp: null, lthr: null, maxHr: null };
     expect(thresholdSummary({ ...run, thresholdPace: 1000 / 270 }, 'Kilometers')).toMatch(/4:30/);
     expect(thresholdSummary(run, 'Kilometers')).toBe('No thresholds set');
+  });
+});
+
+describe('findSportProfile', () => {
+  const run = { ...sample, id: 'run', isDefault: false, types: ['Run'] };
+  const trail = { ...sample, id: 'trail', isDefault: false, types: ['TrailRun'] };
+
+  it('prefers the exact type, then the sport, then the default', () => {
+    expect(findSportProfile([sample, run, trail], 'TrailRun')?.id).toBe('trail');
+    expect(findSportProfile([sample, run], 'TrailRun')?.id).toBe('run');
+    expect(findSportProfile([sample, run], 'Swim')?.id).toBe('sp-1');
+    expect(findSportProfile([], 'Run')).toBeNull();
   });
 });

@@ -5,7 +5,6 @@ import {
   dangerZoneWebPath,
   emptyAthleteForm,
   formFromAthleteProfile,
-  formHasInvalidNumbers,
   isNutritionTrackingEnabled,
   kgToDisplayWeight,
   normalizeAiPersona,
@@ -18,6 +17,7 @@ import {
   toAthleteMetricsPatch,
   weightUnit,
   weightUnitLabel,
+  metricErrors,
   mergeSavedProfile,
   clearedMetrics,
 } from '../mapProfile';
@@ -175,9 +175,7 @@ describe('mapProfile', () => {
     });
   });
 
-  it('detects invalid numbers and empty patches', () => {
-    expect(formHasInvalidNumbers({ ...emptyAthleteForm(), ftp: 'x' })).toBe(true);
-    expect(formHasInvalidNumbers(emptyAthleteForm())).toBe(false);
+  it('detects empty patches', () => {
     expect(patchHasFields({})).toBe(false);
     expect(patchHasFields({ ftp: 250 })).toBe(true);
   });
@@ -226,9 +224,8 @@ describe('mergeSavedProfile', () => {
 describe('a weight typed with a decimal comma', () => {
   it('is valid and sent as a number', () => {
     const values = { weight: '72,5', ftp: '', maxHr: '', lthr: '' };
-    expect(formHasInvalidNumbers(values)).toBe(false);
+    expect(metricErrors(values, emptyAthleteForm(), 'Kilograms')).toEqual({});
     expect(toAthleteMetricsPatch(values, 'Kilograms').weight).toBe(72.5);
-    expect(formHasInvalidNumbers({ ...values, weight: 'abc' })).toBe(true);
   });
 });
 
@@ -238,5 +235,27 @@ describe('clearedMetrics', () => {
   it('names the metrics that had a value and are empty now', () => {
     expect(clearedMetrics({ ...loaded, ftp: ' ' }, loaded)).toEqual({ ftp: null });
     expect(clearedMetrics({ ...loaded, ftp: '260' }, loaded)).toEqual({});
+  });
+});
+
+describe('metricErrors', () => {
+  const loaded = { ...emptyAthleteForm(), weight: '132.5', ftp: '250' };
+
+  it('says what a weight can be, in the unit of the athlete', () => {
+    expect(metricErrors({ ...loaded, weight: '1325' }, loaded, 'Pounds')).toEqual({
+      weight: 'Weight: enter a value from 44.1 to 771.6 lbs.',
+    });
+    expect(metricErrors({ ...loaded, weight: '13' }, loaded, 'Kilograms')).toEqual({
+      weight: 'Weight: enter a value from 20 to 350 kg.',
+    });
+    expect(metricErrors({ ...loaded, weight: '133' }, loaded, 'Pounds')).toEqual({});
+  });
+
+  it('checks only what was changed', () => {
+    const odd = { ...loaded, ftp: '5000', weight: '4' };
+    expect(metricErrors(odd, odd, 'Kilograms')).toEqual({});
+    expect(metricErrors({ ...odd, ftp: 'x' }, odd, 'Kilograms')).toEqual({
+      ftp: 'FTP: enter a value from 20 to 700 W.',
+    });
   });
 });

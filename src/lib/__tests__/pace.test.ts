@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import {
   PACE_UNIT_METERS,
   mpsToPaceLabel,
+  paceRangeMessage,
   paceUnitDistanceName,
   paceUnitLabel,
   paceUnitSuffix,
@@ -43,6 +44,29 @@ describe('parsePaceToMps — explicit units (CW-483)', () => {
     for (const text of ['4.30', '4,30', '4.3', '5,5']) {
       expect(parsePaceToMps(text, 'per-km')).toBeUndefined();
     }
+  });
+
+  it('reads digits without the colon as minutes and seconds', () => {
+    expect(parsePaceToMps('530', 'per-km')).toBe(parsePaceToMps('5:30', 'per-km'));
+    expect(parsePaceToMps('５：３０', 'per-km')).toBe(parsePaceToMps('5:30', 'per-km'));
+    expect(parsePaceToMps('1005', 'per-km')).toBe(parsePaceToMps('10:05', 'per-km'));
+    expect(parsePaceToMps('145', 'per-100m')).toBe(parsePaceToMps('1:45', 'per-100m'));
+    expect(parsePaceToMps('575', 'per-km')).toBeUndefined();
+  });
+
+  it('refuses a pace that nobody has, and says what is possible', () => {
+    for (const text of ['0:30', '99:00', '99', '530:00', '55:34']) {
+      expect(parsePaceToMps(text, 'per-km')).toBeUndefined();
+    }
+    expect(parsePaceToMps('0:30', 'per-100m')).toBeUndefined();
+    expect(parsePaceToMps('2:22', 'per-km', 7)).toBeUndefined();
+    expect(parsePaceToMps('2:23', 'per-km', 7)).toBeDefined();
+    expect(parsePaceToMps('55:33', 'per-km', 7)).toBeDefined();
+    expect(parsePaceToMps('0:25', 'per-100m', 7)).toBeCloseTo(4, 6);
+    expect(paceRangeMessage('per-km', 7)).toBe('Enter a pace as mm:ss per km, from 2:23 to 55:33.');
+    expect(paceRangeMessage('per-100m')).toBe(
+      'Enter a pace as mm:ss per 100 m, from 0:34 to 5:33.',
+    );
   });
 
   it('rejects blank, non-numeric, zero and negative input', () => {
@@ -91,7 +115,7 @@ describe('mpsToPaceLabel — explicit units', () => {
 
 describe('round-tripping', () => {
   it.each(UNITS)('label → parse → label is stable for %s', (unit) => {
-    for (const label of ['1:45', '5:00', '8:00', '12:30']) {
+    for (const label of unit === 'per-100m' ? ['1:45', '5:00'] : ['2:45', '5:00', '12:30']) {
       const mps = parsePaceToMps(label, unit);
       expect(mps).toBeDefined();
       expect(mpsToPaceLabel(mps!, '', unit)).toBe(label);

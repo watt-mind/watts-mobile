@@ -5,7 +5,7 @@ import { announceIfRepeated, useAnnounce } from '@/src/hooks/useAnnounce';
 import { useState } from 'react';
 import { Text, TextInput, View } from 'react-native';
 
-import { friendlyError } from '@/src/api/errors';
+import { refusalMessage } from '@/src/api/errors';
 import { AnimatedPressable } from '@/src/components/AnimatedPressable';
 import { BottomSheet } from '@/src/components/BottomSheet';
 import { Button } from '@/src/components/Button';
@@ -131,7 +131,10 @@ function EditorBody({ context, onClose }: { context: CreateMode | EditMode; onCl
   const onSave = async () => {
     // In edit mode a session may be stored with no sport at all — don't force the athlete
     // to invent one (and don't block a title fix) just to save (CW-487).
-    const result = validateSessionEditorForm(form, { requireType: context.mode === 'create' });
+    const result = validateSessionEditorForm(form, {
+      requireType: context.mode === 'create',
+      initial,
+    });
     if (!result.ok) {
       announceIfRepeated(sentence(result.fieldErrors) ?? '', fieldErrorText);
       setFieldErrors(result.fieldErrors);
@@ -163,7 +166,7 @@ function EditorBody({ context, onClose }: { context: CreateMode | EditMode; onCl
       onClose();
     } catch (err) {
       hapticError();
-      setError(friendlyError(err, t('Could not save session')));
+      setError(refusalMessage(err, t('Could not save session')));
     }
   };
 

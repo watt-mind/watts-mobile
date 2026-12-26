@@ -1,8 +1,9 @@
 import { localDateKey, localDateYmd } from '@/src/lib/date';
 
+import { formatFullDayLabel, formatSeasonRangeLabel, humanizeBlockType } from './formatPlanCopy';
 import type { AvailabilityDay } from './api';
 import type { PlanInitializeResult, PlanStrategy, StartingPhase, VolumePreference } from './types';
-import { t, tc } from '@/src/i18n';
+import { t, tc, tTerm } from '@/src/i18n';
 
 /** Web PlanWizard mapping: ≤5 LOW, ≥10 HIGH, else MID. */
 export function volumePreferenceFromHours(hours: number): VolumePreference {
@@ -28,10 +29,14 @@ export type PhaseGlance = {
 };
 
 export function addWeeksToYmd(ymd: string, weeks: number): string {
+  return addDaysToYmd(ymd, Math.round(weeks) * 7);
+}
+
+function addDaysToYmd(ymd: string, days: number): string {
   const [y, m, d] = ymd.split('-').map(Number);
   if (!y || !m || !d) return ymd;
   const date = new Date(y, m - 1, d);
-  date.setDate(date.getDate() + Math.round(weeks) * 7);
+  date.setDate(date.getDate() + days);
   return localDateYmd(date);
 }
 
@@ -135,8 +140,8 @@ export function mapPhaseGlance(
     .map((block, index) => {
       const id = typeof block.id === 'string' ? block.id : `block-${index}`;
       const name =
-        (typeof block.name === 'string' && block.name.trim()) ||
-        (typeof block.type === 'string' && block.type.trim()) ||
+        (typeof block.name === 'string' && tTerm(block.name.trim())) ||
+        humanizeBlockType(typeof block.type === 'string' ? block.type : null) ||
         t('Phase {index}', { index: index + 1 });
       const weeks =
         typeof block.durationWeeks === 'number' && block.durationWeeks > 0
@@ -147,10 +152,9 @@ export function mapPhaseGlance(
       const startKey = localDateKey(block.startDate);
       let rangeLabel: string | null = null;
       if (startKey && weeks > 0) {
-        const endKey = addWeeksToYmd(startKey, weeks);
-        rangeLabel = `${startKey} → ${endKey}`;
+        rangeLabel = formatSeasonRangeLabel(startKey, addDaysToYmd(startKey, weeks * 7 - 1));
       } else if (startKey) {
-        rangeLabel = startKey;
+        rangeLabel = formatFullDayLabel(startKey);
       }
       const type = typeof block.type === 'string' && block.type.trim() ? block.type.trim() : null;
       return {

@@ -48,6 +48,16 @@ function weekdayShort(dateKey: string): string {
 }
 
 /**
+ * Names for the narrow columns of the week: two letters where that tells the days apart. In
+ * Hungarian, Wednesday and Saturday both begin with "Sz".
+ */
+export function shortWeekdayNames(weekdays: string[]): string[] {
+  const names = weekdays.map((name) => name.replace(/\.$/, ''));
+  const letters = names.map((name) => name.slice(0, 2));
+  return new Set(letters).size === letters.length ? letters : names;
+}
+
+/**
  * The load a workout counts with, in the server's order (`shared/training-load.ts` in the coach
  * repo). A TSS of 0 counts as entered; a 0 elsewhere means no usable data. TRIMP counts only
  * without any other load, and keeps its own unit.

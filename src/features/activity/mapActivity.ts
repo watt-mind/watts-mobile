@@ -47,6 +47,7 @@ export {
   emptyChartRefs,
   hasStructuredWorkoutPreviewData,
   refsFromAthlete,
+  refsFromSnapshot,
 } from './structureIntensity';
 
 const COACH_INSTRUCTIONS_MAX = 400;
@@ -163,7 +164,7 @@ export function zoneIndexFromBandName(name: string, fallbackIndex: number): numb
 export function formatIntensityFactor(value: unknown): string | null {
   if (typeof value !== 'number' || !Number.isFinite(value)) return null;
   if (value < 0.1 || value > 2) return null;
-  return t('IF {value}', { value: value.toFixed(2) });
+  return t('IF {value}', { value: localizeDecimal(value.toFixed(2)) });
 }
 
 export type DistanceDisplayUnits = 'Kilometers' | 'Miles';
@@ -180,10 +181,10 @@ export function formatDistanceMeters(
   if (typeof meters !== 'number' || !Number.isFinite(meters) || meters <= 0) return null;
   if (units === 'Miles') {
     const miles = meters / METERS_PER_MILE;
-    if (miles >= 0.1) return t('{miles} mi', { miles: miles.toFixed(1) });
+    if (miles >= 0.1) return t('{miles} mi', { miles: localizeDecimal(miles.toFixed(1)) });
     return t('{feet} ft', { feet: Math.round(meters * FEET_PER_METER) });
   }
-  if (meters >= 1000) return t('{km} km', { km: (meters / 1000).toFixed(1) });
+  if (meters >= 1000) return t('{km} km', { km: localizeDecimal((meters / 1000).toFixed(1)) });
   return t('{meters} m', { meters: Math.round(meters) });
 }
 
@@ -286,7 +287,7 @@ export function formatTemperatureC(celsius: number, units: TemperatureDisplayUni
 
 /** Screen-reader form: "18.5 degrees Celsius" / "65.3 degrees Fahrenheit". */
 export function spokenTemperatureC(celsius: number, units: TemperatureDisplayUnits): string {
-  const degrees = celsiusToDisplayTemperature(celsius, units).toFixed(1);
+  const degrees = localizeDecimal(celsiusToDisplayTemperature(celsius, units).toFixed(1));
   return units === 'Fahrenheit'
     ? t('{degrees} degrees Fahrenheit', { degrees })
     : t('{degrees} degrees Celsius', { degrees });
@@ -294,7 +295,7 @@ export function spokenTemperatureC(celsius: number, units: TemperatureDisplayUni
 
 /** Screen-reader form: "3.2 kilometres" / "2.0 miles". */
 export function spokenDistanceKm(km: number, units: DistanceDisplayUnits): string {
-  const value = kmToDisplayDistance(km, units).toFixed(1);
+  const value = localizeDecimal(kmToDisplayDistance(km, units).toFixed(1));
   return units === 'Miles' ? t('{value} miles', { value }) : t('{value} kilometres', { value });
 }
 
@@ -362,7 +363,8 @@ export function mapSyncLabel(status: string | null | undefined): string | null {
   const upper = status.trim().toUpperCase();
   switch (upper) {
     case 'SYNCED':
-      // Already on device — omit jargon from the athlete-facing status line.
+    case 'LOCAL_ONLY':
+      // On the device, or with no device to go to: nothing the athlete has to know.
       return null;
     case 'PENDING':
       return t('Awaiting sync to device');
@@ -374,6 +376,18 @@ export function mapSyncLabel(status: string | null | undefined): string | null {
   }
 }
 
+/** For sports that people measure in pace: on foot and in the water. */
+function formatAveragePace(raw: WorkoutSummaryApi, units: DistanceDisplayUnits): string | null {
+  const type = raw.type ?? '';
+  const isSwim = /swim/i.test(type);
+  if (!isSwim && !/run|walk|hik/i.test(type)) return null;
+  const { averageSpeed, distanceMeters, durationSec } = raw;
+  const mps = averageSpeed || (distanceMeters && durationSec ? distanceMeters / durationSec : 0);
+  if (!(mps > 0)) return null;
+  const unit = isSwim ? 'per-100m' : units === 'Miles' ? 'per-mile' : 'per-km';
+  return mpsToPaceLabel(mps, paceUnitSuffix(unit), unit);
+}
+
 export function mapWorkoutSummaryMetrics(
   raw: WorkoutSummaryApi,
   distanceUnits: DistanceDisplayUnits = 'Kilometers',
@@ -381,6 +395,9 @@ export function mapWorkoutSummaryMetrics(
   const metrics: SummaryMetric[] = [];
   const distance = formatDistanceMeters(raw.distanceMeters, distanceUnits);
   if (distance) metrics.push({ key: 'distance', label: t('Distance'), value: distance });
+
+  const pace = formatAveragePace(raw, distanceUnits);
+  if (pace) metrics.push({ key: 'avgPace', label: t('Avg pace'), value: pace });
 
   const avgPower = formatWatts(raw.averageWatts);
   if (avgPower) metrics.push({ key: 'avgPower', label: t('Avg power'), value: avgPower });
@@ -401,7 +418,7 @@ export function mapWorkoutSummaryMetrics(
   if (cadence) metrics.push({ key: 'cadence', label: t('Cadence'), value: cadence });
 
   const calories = formatCalories(raw.calories);
-  if (calories) metrics.push({ key: 'calories', label: 'Calories', value: calories });
+  if (calories) metrics.push({ key: 'calories', label: t('Calories'), value: calories });
 
   const maxHr = formatHr(raw.maxHr);
   if (maxHr) metrics.push({ key: 'maxHr', label: t('Max HR'), value: maxHr });
@@ -504,7 +521,7 @@ function mapExercisePrescription(exercise: WorkoutExerciseApi): string | null {
   const rpes = sets.map((s) => s.rpe).filter((r): r is number => typeof r === 'number' && r > 0);
   if (rpes.length > 0) {
     const avg = rpes.reduce((a, b) => a + b, 0) / rpes.length;
-    bits.push(t('RPE {avg}', { avg: avg.toFixed(1) }));
+    bits.push(t('RPE {avg}', { avg: localizeDecimal(avg.toFixed(1)) }));
   }
   return bits.join(' · ');
 }
@@ -620,6 +637,31 @@ function mapAllZoneBands(structuredWorkout: unknown, paceUnit: PaceUnit): ZoneBa
     pace: mapZoneBands(s.pace?.ranges, (n) =>
       mpsToPaceLabel(n, paceUnitSuffix(paceUnit), paceUnit),
     ),
+  };
+}
+
+/**
+ * A workout that is still to be done, with the athlete's zones of today instead of the ones from
+ * when it was planned. Pace keeps its zones, because its targets are stored as speeds.
+ */
+export function withCurrentZones(
+  structuredWorkout: unknown,
+  zones: { powerZones?: unknown; hrZones?: unknown } | null | undefined,
+): unknown {
+  const snapshot = (structuredWorkout as { zoneProfileSnapshot?: ZoneProfileSnapshot } | null)
+    ?.zoneProfileSnapshot;
+  if (!snapshot || !zones) return structuredWorkout;
+  const current = <T extends { ranges?: unknown }>(channel: T | undefined, ranges: unknown) =>
+    channel?.ranges && Array.isArray(ranges) && ranges.length > 0
+      ? { ...channel, ranges }
+      : channel;
+  return {
+    ...(structuredWorkout as object),
+    zoneProfileSnapshot: {
+      ...snapshot,
+      power: current(snapshot.power, zones.powerZones),
+      heartRate: current(snapshot.heartRate, zones.hrZones),
+    },
   };
 }
 
@@ -1062,6 +1104,20 @@ function intensityFromZoneTarget(
   return null;
 }
 
+/** A share of a threshold with what it comes to: "80% FTP (200 W)". Needs the threshold. */
+function withAbsolute(
+  label: string | null,
+  target: StepTarget,
+  threshold: number,
+  unit: (value: string) => string,
+): string | null {
+  const absolute =
+    threshold > 0
+      ? rangeLabel(target, (n) => Math.round((n > 3 ? n / 100 : n) * threshold), unit)
+      : null;
+  return label && absolute ? `${label} (${absolute})` : label;
+}
+
 function formatPercentFtpLabel(raw: number): string {
   const pct = raw > 0 && raw <= 3 ? Math.round(raw * 100) : Math.round(raw);
   return t('{pct}% FTP', { pct });
@@ -1086,7 +1142,7 @@ function toPercent(value: number): number {
   return Math.round(value > 3 ? value : value * 100);
 }
 
-function intensityFromHeartRate(hr: StepTarget): string | null {
+function intensityFromHeartRate(hr: StepTarget, refs: ChartTargetRefs): string | null {
   const units = (hr.units ?? '').toLowerCase().replace(/[\s_]/g, '');
   const { min, max } = targetRangeBounds(hr.range);
   const sample = hr.value ?? max ?? min;
@@ -1095,9 +1151,19 @@ function intensityFromHeartRate(hr: StepTarget): string | null {
   }
   // The server writes a share of the maximum heart rate as "HR".
   if (units === 'hr' || units === '%hr' || units.includes('max')) {
-    return rangeLabel(hr, toPercent, (pct) => t('{pct}% max HR', { pct }));
+    return withAbsolute(
+      rangeLabel(hr, toPercent, (pct) => t('{pct}% max HR', { pct })),
+      hr,
+      refs.maxHr,
+      (value) => t('{value} bpm', { value }),
+    );
   }
-  return rangeLabel(hr, toPercent, (pct) => t('{pct}% LTHR', { pct }));
+  return withAbsolute(
+    rangeLabel(hr, toPercent, (pct) => t('{pct}% LTHR', { pct })),
+    hr,
+    refs.lthr,
+    (value) => t('{value} bpm', { value }),
+  );
 }
 
 /** The server resolves pace to a speed range in m/s; older workouts carry a value and its unit. */
@@ -1113,6 +1179,7 @@ function intensityFromPace(
   pace: PaceTarget,
   bands: PlannedZoneBand[],
   paceUnit: PaceUnit,
+  thresholdPace: number,
 ): string | null {
   const zoneLabel =
     pace.kind === 'zone' && typeof pace.zone === 'number'
@@ -1127,21 +1194,29 @@ function intensityFromPace(
     pace.rangeMps?.min ?? paceToMps(pace.value ?? min, units),
     pace.rangeMps?.max ?? paceToMps(pace.value ?? max, units),
   ].filter((mps): mps is number => typeof mps === 'number' && mps > 0);
-  if (speeds.length > 0) {
-    const slow = mpsToPaceLabel(Math.min(...speeds), '', paceUnit);
-    const fast = mpsToPaceLabel(Math.max(...speeds), '', paceUnit);
-    return `${slow === fast ? fast : `${fast}–${slow}`}${paceUnitSuffix(paceUnit)}`;
-  }
+  if (speeds.length > 0) return speedRangeLabel(speeds, paceUnit);
   const relative = /%|^(threshold_)?pace$/i.test(units ?? '');
-  return rangeLabel(pace, relative ? toPercent : (n) => n, (value) =>
+  const label = rangeLabel(pace, relative ? toPercent : (n) => localizeDecimal(n), (value) =>
     t('Pace {value}', { value: relative ? `${value}%` : value }),
   );
+  const shares = [pace.value ?? min, pace.value ?? max].filter((n) => n != null && n > 0);
+  if (!label || !relative || !(thresholdPace > 0) || shares.length === 0) return label;
+  const resolved = shares.map((share) => (toPercent(share!) / 100) * thresholdPace);
+  return `${label} (${speedRangeLabel(resolved, paceUnit)})`;
+}
+
+/** "4:30–5:00/km" for speeds in m/s, the fastest first. */
+function speedRangeLabel(speeds: number[], paceUnit: PaceUnit): string {
+  const slow = mpsToPaceLabel(Math.min(...speeds), '', paceUnit);
+  const fast = mpsToPaceLabel(Math.max(...speeds), '', paceUnit);
+  return `${slow === fast ? fast : `${fast}–${slow}`}${paceUnitSuffix(paceUnit)}`;
 }
 
 function intensityFromStep(
   step: Record<string, unknown>,
   bands: ZoneBandsByMetric,
   paceUnit: PaceUnit,
+  refs: ChartTargetRefs,
 ): string | null {
   const rpe = step.rpe;
   if (typeof rpe === 'number') return t('RPE {rpe}', { rpe });
@@ -1150,14 +1225,18 @@ function intensityFromStep(
   if (power) {
     const zoneLabel = intensityFromZoneTarget(power, bands.power);
     if (zoneLabel) return zoneLabel;
+    const withWatts = (label: string) =>
+      withAbsolute(label, power, refs.ftp, (value) => t('{value} W', { value }));
     if (unitsLookLikePercentFtp(power.units)) {
-      if (typeof power.value === 'number') return formatPercentFtpLabel(power.value);
+      if (typeof power.value === 'number') return withWatts(formatPercentFtpLabel(power.value));
       const { min, max } = targetRangeBounds(power.range);
       if (min != null && max != null) {
-        return `${formatPercentFtpLabel(min).replace(' FTP', '')}–${formatPercentFtpLabel(max)}`;
+        return withWatts(
+          `${formatPercentFtpLabel(min).replace(' FTP', '')}–${formatPercentFtpLabel(max)}`,
+        );
       }
-      if (min != null) return formatPercentFtpLabel(min);
-      if (max != null) return formatPercentFtpLabel(max);
+      if (min != null) return withWatts(formatPercentFtpLabel(min));
+      if (max != null) return withWatts(formatPercentFtpLabel(max));
     }
     // Bare fractional values (≤3) match chart relative-% semantics — not watts.
     if (
@@ -1166,7 +1245,7 @@ function intensityFromStep(
       power.value > 0 &&
       power.value <= 3
     ) {
-      return formatPercentFtpLabel(power.value);
+      return withWatts(formatPercentFtpLabel(power.value));
     }
     if (typeof power.value === 'number') return t('{value} W', { value: Math.round(power.value) });
     const { min, max } = targetRangeBounds(power.range);
@@ -1179,13 +1258,13 @@ function intensityFromStep(
 
   const hr = step.heartRate as StepTarget | undefined;
   if (hr) {
-    const label = intensityFromZoneTarget(hr, bands.heartRate) ?? intensityFromHeartRate(hr);
+    const label = intensityFromZoneTarget(hr, bands.heartRate) ?? intensityFromHeartRate(hr, refs);
     if (label) return label;
   }
 
   const pace = step.pace as PaceTarget | undefined;
   if (pace) {
-    const label = intensityFromPace(pace, bands.pace, paceUnit);
+    const label = intensityFromPace(pace, bands.pace, paceUnit, refs.thresholdPace);
     if (label) return label;
   }
 
@@ -1250,7 +1329,8 @@ function flattenSteps(
   depth: number,
   bands: ZoneBandsByMetric,
   paceUnit: PaceUnit,
-  refs: ChartTargetRefs = emptyChartRefs(),
+  refs: ChartTargetRefs,
+  labelRefs: ChartTargetRefs,
   snapshot?: ZoneProfileSnapshot,
 ): void {
   if (depth > MAX_STEP_DEPTH) return;
@@ -1272,10 +1352,10 @@ function flattenSteps(
           intensityLabel: null,
         });
       }
-      flattenSteps(nested, out, depth + 1, bands, paceUnit, refs, snapshot);
+      flattenSteps(nested, out, depth + 1, bands, paceUnit, refs, labelRefs, snapshot);
       continue;
     }
-    const intensityLabel = intensityFromStep(step, bands, paceUnit);
+    const intensityLabel = intensityFromStep(step, bands, paceUnit, labelRefs);
     const fromLabel = stepIntensity({ intensityLabel });
     const chartIntensity = resolveChartStepIntensity(step, refs, snapshot);
     let zoneIndex: number | null = fromLabel.zoneIndex ?? null;
@@ -1472,6 +1552,8 @@ export function mapPlannedStructure(
   structuredWorkout: unknown,
   refs: ChartTargetRefs = emptyChartRefs(),
   paceUnit: PaceUnit = 'per-km',
+  /** Thresholds for the watts, bpm and paces in the labels, when they aren't the ones of the chart. */
+  labelRefs: ChartTargetRefs = refs,
 ): MappedPlannedStructure {
   if (!structuredWorkout || typeof structuredWorkout !== 'object') {
     return { steps: [], isStrength: false };
@@ -1498,9 +1580,9 @@ export function mapPlannedStructure(
       : undefined;
   const out: PlannedStructureStep[] = [];
   if (Array.isArray(root.steps) && root.steps.length > 0) {
-    flattenSteps(root.steps, out, 0, bands, paceUnit, refs, snapshot);
+    flattenSteps(root.steps, out, 0, bands, paceUnit, refs, labelRefs, snapshot);
   } else if (Array.isArray(root.intervals) && root.intervals.length > 0) {
-    flattenSteps(root.intervals, out, 0, bands, paceUnit, refs, snapshot);
+    flattenSteps(root.intervals, out, 0, bands, paceUnit, refs, labelRefs, snapshot);
   }
   return { steps: out, isStrength: false };
 }

@@ -10,7 +10,8 @@ import {
   type NutritionSettingsPayload,
   type NutritionSettingsState,
 } from './nutritionSettingsTypes';
-import { t } from '@/src/i18n';
+import { parseDecimal } from '@/src/lib/parseDecimal';
+import { t, tTerm } from '@/src/i18n';
 
 function asNumber(value: unknown, fallback: number): number {
   const n = typeof value === 'number' ? value : Number(value);
@@ -58,7 +59,44 @@ export function quickAddVolumesError(values: number[]): string | null {
 }
 
 /** The range that the server accepts. */
-export const QUICK_ADD_VOLUME_ML = { min: 50, max: 2000 };
+export const QUICK_ADD_VOLUME_ML = { min: 50, max: 2000, isWhole: true };
+
+export type NumberRange = { min: number; max: number; isWhole?: boolean };
+
+/** The ranges that the server accepts (`server/api/profile/nutrition.post.ts`). */
+export const SETTINGS_RANGES = {
+  bmr: { min: 500, max: 5000 },
+  nonExerciseBaseCalories: { min: 800, max: 6000 },
+  targetAdjustmentPercent: { min: -50, max: 50 },
+  /** Typed in percent. */
+  metabolicFloor: { min: 10, max: 95, isWhole: true },
+  fuelingSensitivity: { min: 0.5, max: 1.5 },
+  fuelStateTrigger: { min: 0, max: 1 },
+  fuelState1And2: { min: 0, max: 20 },
+  fuelState3: { min: 0, max: 25 },
+  carbMax: { min: 0, max: 150 },
+  carbScalingFactor: { min: 0.5, max: 2 },
+  baseProteinPerKg: { min: 0.5, max: 3 },
+  baseFatPerKg: { min: 0.2, max: 2.5 },
+  workoutWindow: { min: 0, max: 240 },
+  sweatRate: { min: 0, max: 5 },
+  sodiumTarget: { min: 0, max: 2000 },
+} satisfies Record<string, NumberRange>;
+
+/** The typed number, or null when it can't be saved. */
+export function parseSettingsNumber(text: string, range?: NumberRange): number | null {
+  const n = parseDecimal(text);
+  if (n == null || !range) return n;
+  if (range.isWhole && !Number.isInteger(n)) return null;
+  return n >= range.min && n <= range.max ? n : null;
+}
+
+const DEFAULT_MEAL_NAMES = ['Breakfast', 'Lunch', 'Dinner', 'Snack'];
+
+/** The server stores its own meal names in English. Names of the athlete stay as they are. */
+export function mealDisplayName(name: string): string {
+  return DEFAULT_MEAL_NAMES.includes(name) ? tTerm(name) : name;
+}
 
 /** For stored settings, which can miss volumes or hold odd ones. The form checks what people type. */
 export function normalizeQuickAddVolumes(values: unknown): [number, number, number] {

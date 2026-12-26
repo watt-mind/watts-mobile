@@ -21,16 +21,17 @@ import { useLargeText } from '@/src/hooks/useLargeText';
 
 function TrendBadge({
   value,
+  unit,
   lowerIsBetter = false,
 }: {
   value: number | null;
+  unit: string;
   lowerIsBetter?: boolean;
 }) {
   if (value == null || value === 0) return null;
 
   const isGood = lowerIsBetter ? value < 0 : value > 0;
   const sign = value > 0 ? '↑' : '↓';
-  const percent = Math.abs(value);
   const bgClass = isGood
     ? 'bg-success/10 border border-success/25'
     : 'bg-danger/10 border border-danger/25';
@@ -39,7 +40,8 @@ function TrendBadge({
   return (
     <View className={`rounded-full px-1.5 py-0.5 ${bgClass}`}>
       <Text className={`text-[11px] font-bold ${textClass}`}>
-        {sign} {percent}%
+        {sign} {Math.abs(value)}
+        {unit}
       </Text>
     </View>
   );
@@ -117,6 +119,7 @@ export function TrainingLoadGlance() {
             sublabel="TSB"
             value={formatTsb(summary.currentTSB)}
             trend={trends.tsb}
+            trendUnit=""
           />
         </View>
         <Text className={`mt-3 text-xs font-semibold ${statusClass}`}>
@@ -135,12 +138,14 @@ function LoadCell({
   sublabel,
   value,
   trend,
+  trendUnit = '%',
   lowerIsBetter = false,
 }: {
   label: string;
   sublabel: string;
   value: string;
   trend: number | null;
+  trendUnit?: string;
   lowerIsBetter?: boolean;
 }) {
   const { columnStyle } = useLargeText();
@@ -150,7 +155,7 @@ function LoadCell({
       <Text className="text-[11px] font-normal lowercase text-text-muted">({sublabel})</Text>
       <View className="mt-1 flex-row flex-wrap items-center gap-1.5">
         <Text className="text-xl font-semibold text-text-primary">{value}</Text>
-        <TrendBadge value={trend} lowerIsBetter={lowerIsBetter} />
+        <TrendBadge value={trend} unit={trendUnit} lowerIsBetter={lowerIsBetter} />
       </View>
     </View>
   );

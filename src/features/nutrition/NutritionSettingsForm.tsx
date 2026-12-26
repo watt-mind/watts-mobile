@@ -25,10 +25,14 @@ import {
   computeTdee,
   defaultAdjustmentForGoal,
   invalidMealFields,
+  mealDisplayName,
+  parseSettingsNumber,
   QUICK_ADD_VOLUME_ML,
   quickAddVolumesError,
+  SETTINGS_RANGES,
   settingsFormEquals,
   toNutritionSettingsPayload,
+  type NumberRange,
 } from './mapNutritionSettings';
 import {
   ACTIVITY_LEVEL_OPTIONS,
@@ -52,7 +56,7 @@ import type {
   NutritionSettingsState,
 } from './nutritionSettingsTypes';
 import { useSaveNutritionSettings } from './useNutritionSettings';
-import { t } from '@/src/i18n';
+import { localizeDecimal, t } from '@/src/i18n';
 
 function SectionCard({
   title,
@@ -92,19 +96,9 @@ function FieldLabel({ children }: { children: ReactNode }) {
   return <Text className="mb-1.5 text-sm font-medium text-text-muted">{children}</Text>;
 }
 
-type WholeNumberRange = { min: number; max: number };
-
-const METABOLIC_FLOOR_PERCENT: WholeNumberRange = { min: 10, max: 95 };
-
 /** The number fields whose visible text can't be saved, and whether the athlete typed that text. */
 type InvalidFields = Record<string, { isEdited: boolean }>;
 const SetInvalidFieldsContext = createContext<Dispatch<SetStateAction<InvalidFields>>>(() => {});
-
-function parseField(text: string, range?: WholeNumberRange): number | null {
-  const n = parseDecimal(text);
-  if (n == null || !range) return n;
-  return Number.isInteger(n) && n >= range.min && n <= range.max ? n : null;
-}
 
 function NumberField({
   label,
@@ -119,23 +113,23 @@ function NumberField({
   /** Called for complete, valid numbers only. */
   onChange: (n: number) => void;
   suffix?: string;
-  range?: WholeNumberRange;
+  range?: NumberRange;
   /** Adds a button for the sign, which the decimal pad of iOS lacks. */
   signed?: boolean;
 }) {
   const theme = useThemeColors();
   const setInvalidFields = useContext(SetInvalidFieldsContext);
-  const [text, setText] = useState(value == null ? '' : String(value));
+  const valueText = value == null ? '' : localizeDecimal(value);
+  const [text, setText] = useState(valueText);
   const [focused, setFocused] = useState(false);
   const [previousValue, setPreviousValue] = useState(value);
   if (value !== previousValue) {
     setPreviousValue(value);
-    const next = value == null ? '' : String(value);
-    setText((prev) => (prev === next || parseDecimal(prev) === value ? prev : next));
+    setText((prev) => (prev === valueText || parseDecimal(prev) === value ? prev : valueText));
   }
 
-  const invalid = parseField(text, range) == null;
-  const isEdited = text !== (value == null ? '' : String(value));
+  const invalid = parseSettingsNumber(text, range) == null;
+  const isEdited = text !== valueText;
   useEffect(() => {
     if (!invalid) return;
     setInvalidFields((prev) => ({ ...prev, [label]: { isEdited } }));
@@ -148,7 +142,7 @@ function NumberField({
 
   const onChangeText = (next: string) => {
     setText(next);
-    const n = parseField(next, range);
+    const n = parseSettingsNumber(next, range);
     if (n != null) onChange(n);
   };
 
@@ -187,12 +181,48 @@ function NumberField({
       </View>
       {invalid && !focused ? (
         <Text accessibilityLiveRegion="polite" className="mt-1.5 text-xs text-danger">
-          {range
-            ? t('Enter a whole number from {min} to {max}.', range)
-            : t('Enter a valid number.')}
+          {!range
+            ? t('Enter a valid number.')
+            : range.isWhole
+              ? t('Enter a whole number from {min} to {max}.', { min: range.min, max: range.max })
+              : t('Enter a number from {min} to {max}.', { min: range.min, max: range.max })}
         </Text>
       ) : null}
     </View>
+  );
+}
+
+/** Shows a default name in the reader's language, and stores it only once it is edited. */
+function MealNameInput({
+  name,
+  index,
+  onChange,
+}: {
+  name: string;
+  index: number;
+  onChange: (name: string) => void;
+}) {
+  const theme = useThemeColors();
+  const [text, setText] = useState(() => mealDisplayName(name));
+  const [previousName, setPreviousName] = useState(name);
+  if (name !== previousName) {
+    setPreviousName(name);
+    // What was just typed stays, also when it is one of the default names.
+    setText((prev) => (prev === name ? prev : mealDisplayName(name)));
+  }
+
+  return (
+    <TextInput
+      accessibilityLabel={t('Meal {index} name', { index: index + 1 })}
+      value={text}
+      onChangeText={(next) => {
+        setText(next);
+        onChange(next);
+      }}
+      className="min-w-0 flex-1 rounded-lg border border-border-control bg-surface px-3 py-2 text-base text-text-primary"
+      placeholderTextColor={theme.textMuted}
+      placeholder={t('Meal name')}
+    />
   );
 }
 
@@ -489,9 +519,10 @@ function SettingsFields({
 
       <SectionCard title={t('Metabolic')} subtitle={t('BMR, activity, and calorie goal profile.')}>
         <NumberField
-          label="BMR"
+          label={t('BMR')}
+          range={SETTINGS_RANGES.bmr}
           value={form.bmr}
-          suffix="kcal/day"
+          suffix={t('kcal/day')}
           onChange={(n) => patch('bmr', n)}
         />
         <Text className="border-b border-border/80 px-4 py-2 text-xs text-text-muted">
@@ -512,8 +543,9 @@ function SettingsFields({
         {form.baseCaloriesMode === 'MANUAL_NON_EXERCISE' ? (
           <NumberField
             label={t('Non-exercise baseline')}
+            range={SETTINGS_RANGES.nonExerciseBaseCalories}
             value={form.nonExerciseBaseCalories}
-            suffix="kcal"
+            suffix={t('kcal')}
             onChange={(n) => patch('nonExerciseBaseCalories', n)}
           />
         ) : null}
@@ -532,6 +564,7 @@ function SettingsFields({
         {form.goalProfile !== 'MAINTAIN' ? (
           <NumberField
             label={t('Target adjustment')}
+            range={SETTINGS_RANGES.targetAdjustmentPercent}
             value={form.targetAdjustmentPercent}
             suffix="%"
             signed
@@ -548,7 +581,7 @@ function SettingsFields({
           label={t('Metabolic floor')}
           value={Math.round(form.metabolicFloor * 100)}
           suffix="%"
-          range={METABOLIC_FLOOR_PERCENT}
+          range={SETTINGS_RANGES.metabolicFloor}
           onChange={(n) => patch('metabolicFloor', n / 100)}
         />
         <View className="px-4 py-3">
@@ -563,17 +596,14 @@ function SettingsFields({
         {form.mealPattern.map((meal, index) => (
           <View key={`meal-${index}`} className="border-b border-border/80 px-4 py-3">
             <View className="flex-row items-center gap-2">
-              <TextInput
-                accessibilityLabel={t('Meal {index} name', { index: index + 1 })}
-                value={meal.name}
-                onChangeText={(name) => {
+              <MealNameInput
+                name={meal.name}
+                index={index}
+                onChange={(name) => {
                   const next = [...form.mealPattern];
                   next[index] = { ...meal, name };
                   patch('mealPattern', next);
                 }}
-                className="min-w-0 flex-1 rounded-lg border border-border-control bg-surface px-3 py-2 text-base text-text-primary"
-                placeholderTextColor={theme.textMuted}
-                placeholder={t('Meal name')}
               />
               <TextInput
                 accessibilityLabel={t('Meal {index} time', { index: index + 1 })}
@@ -653,53 +683,62 @@ function SettingsFields({
       >
         <NumberField
           label={t('Fueling sensitivity')}
+          range={SETTINGS_RANGES.fuelingSensitivity}
           value={form.fuelingSensitivity}
           onChange={(n) => patch('fuelingSensitivity', n)}
         />
         <NumberField
           label={t('Eco trigger')}
+          range={SETTINGS_RANGES.fuelStateTrigger}
           value={form.fuelState1Trigger}
           onChange={(n) => patch('fuelState1Trigger', n)}
         />
         <NumberField
           label={t('Eco min')}
+          range={SETTINGS_RANGES.fuelState1And2}
           value={form.fuelState1Min}
-          suffix="g/kg"
+          suffix={t('g/kg')}
           onChange={(n) => patch('fuelState1Min', n)}
         />
         <NumberField
           label={t('Eco max')}
+          range={SETTINGS_RANGES.fuelState1And2}
           value={form.fuelState1Max}
-          suffix="g/kg"
+          suffix={t('g/kg')}
           onChange={(n) => patch('fuelState1Max', n)}
         />
         <NumberField
           label={t('Steady trigger')}
+          range={SETTINGS_RANGES.fuelStateTrigger}
           value={form.fuelState2Trigger}
           onChange={(n) => patch('fuelState2Trigger', n)}
         />
         <NumberField
           label={t('Steady min')}
+          range={SETTINGS_RANGES.fuelState1And2}
           value={form.fuelState2Min}
-          suffix="g/kg"
+          suffix={t('g/kg')}
           onChange={(n) => patch('fuelState2Min', n)}
         />
         <NumberField
           label={t('Steady max')}
+          range={SETTINGS_RANGES.fuelState1And2}
           value={form.fuelState2Max}
-          suffix="g/kg"
+          suffix={t('g/kg')}
           onChange={(n) => patch('fuelState2Max', n)}
         />
         <NumberField
           label={t('Performance min')}
+          range={SETTINGS_RANGES.fuelState3}
           value={form.fuelState3Min}
-          suffix="g/kg"
+          suffix={t('g/kg')}
           onChange={(n) => patch('fuelState3Min', n)}
         />
         <NumberField
           label={t('Performance max')}
+          range={SETTINGS_RANGES.fuelState3}
           value={form.fuelState3Max}
-          suffix="g/kg"
+          suffix={t('g/kg')}
           onChange={(n) => patch('fuelState3Max', n)}
         />
       </SectionCard>
@@ -717,43 +756,50 @@ function SettingsFields({
         />
         <NumberField
           label={t('Current carb max')}
+          range={SETTINGS_RANGES.carbMax}
           value={form.currentCarbMax}
-          suffix="g/hr"
+          suffix={t('g/hr')}
           onChange={(n) => patch('currentCarbMax', n)}
         />
         <NumberField
           label={t('Ultimate carb goal')}
+          range={SETTINGS_RANGES.carbMax}
           value={form.ultimateCarbGoal}
-          suffix="g/hr"
+          suffix={t('g/hr')}
           onChange={(n) => patch('ultimateCarbGoal', n)}
         />
         <NumberField
           label={t('Carb scaling factor')}
+          range={SETTINGS_RANGES.carbScalingFactor}
           value={form.carbScalingFactor}
           onChange={(n) => patch('carbScalingFactor', n)}
         />
         <NumberField
           label={t('Base protein')}
+          range={SETTINGS_RANGES.baseProteinPerKg}
           value={form.baseProteinPerKg}
-          suffix="g/kg"
+          suffix={t('g/kg')}
           onChange={(n) => patch('baseProteinPerKg', n)}
         />
         <NumberField
           label={t('Base fat')}
+          range={SETTINGS_RANGES.baseFatPerKg}
           value={form.baseFatPerKg}
-          suffix="g/kg"
+          suffix={t('g/kg')}
           onChange={(n) => patch('baseFatPerKg', n)}
         />
         <NumberField
           label={t('Pre-workout window')}
+          range={SETTINGS_RANGES.workoutWindow}
           value={form.preWorkoutWindow}
-          suffix="min"
+          suffix={t('min')}
           onChange={(n) => patch('preWorkoutWindow', n)}
         />
         <NumberField
           label={t('Post-workout window')}
+          range={SETTINGS_RANGES.workoutWindow}
           value={form.postWorkoutWindow}
-          suffix="min"
+          suffix={t('min')}
           onChange={(n) => patch('postWorkoutWindow', n)}
         />
         <MultiChips
@@ -767,20 +813,22 @@ function SettingsFields({
       <SectionCard title={t('Hydration')} subtitle={t('Sweat, sodium, and quick-add volumes.')}>
         <NumberField
           label={t('Sweat rate')}
+          range={SETTINGS_RANGES.sweatRate}
           value={form.sweatRate}
-          suffix="L/hr"
+          suffix={t('L/hr')}
           onChange={(n) => patch('sweatRate', n)}
         />
         <NumberField
           label={t('Sodium target')}
+          range={SETTINGS_RANGES.sodiumTarget}
           value={form.sodiumTarget}
-          suffix="mg/L"
+          suffix={t('mg/L')}
           onChange={(n) => patch('sodiumTarget', n)}
         />
         <NumberField
           label={t('Quick-add volume 1')}
           value={form.quickAddVolumes[0]}
-          suffix="ml"
+          suffix={t('ml')}
           range={QUICK_ADD_VOLUME_ML}
           onChange={(n) =>
             patch('quickAddVolumes', [n, form.quickAddVolumes[1], form.quickAddVolumes[2]])
@@ -789,7 +837,7 @@ function SettingsFields({
         <NumberField
           label={t('Quick-add volume 2')}
           value={form.quickAddVolumes[1]}
-          suffix="ml"
+          suffix={t('ml')}
           range={QUICK_ADD_VOLUME_ML}
           onChange={(n) =>
             patch('quickAddVolumes', [form.quickAddVolumes[0], n, form.quickAddVolumes[2]])
@@ -798,7 +846,7 @@ function SettingsFields({
         <NumberField
           label={t('Quick-add volume 3')}
           value={form.quickAddVolumes[2]}
-          suffix="ml"
+          suffix={t('ml')}
           range={QUICK_ADD_VOLUME_ML}
           onChange={(n) =>
             patch('quickAddVolumes', [form.quickAddVolumes[0], form.quickAddVolumes[1], n])

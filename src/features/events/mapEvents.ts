@@ -1,5 +1,7 @@
 import { localDateFromYmd, localDateKey } from '@/src/lib/date';
 
+import { parseClockTime } from '@/src/lib/clockTime';
+
 import type {
   CalendarEventGlance,
   EventApi,
@@ -60,8 +62,22 @@ export function formatEventLocation(
 /** The subtype or type of an event; the app itself saves races as `RACE`. */
 export function eventTypeLabel(raw: Pick<EventApi, 'type' | 'subType'>): string | null {
   const type = raw.subType?.trim() || raw.type?.trim();
-  if (!type) return null;
+  return type ? eventTypeTerm(type) : null;
+}
+
+function eventTypeTerm(type: string): string {
   return type === 'RACE' ? t('Race') : tTerm(type);
+}
+
+/** A start time as the reader writes it; an old one that was typed freely shows as it is. */
+export function formatClockTime(text: string): string {
+  const time = parseClockTime(text);
+  if (!time) return text;
+  const [hour, minute] = time.split(':').map(Number);
+  return new Date(2000, 0, 1, hour, minute).toLocaleTimeString(dateLocale(), {
+    hour: 'numeric',
+    minute: '2-digit',
+  });
 }
 
 /** Web AthleteProfileCard `formatEventMeta`: type · location. */
@@ -164,7 +180,9 @@ export function mapEventDetail(raw: EventApi, now = new Date()): EventDetail | n
   const lastDayKey = eventLastDayKey(raw);
   const type = raw.type?.trim() || null;
   const subType = raw.subType?.trim() || null;
-  const typeLine = [type, subType].filter(Boolean).join(' / ') || null;
+  const typeLine =
+    [...new Set([type, subType].filter((name) => name != null).map(eventTypeTerm))].join(' / ') ||
+    null;
 
   const distance =
     raw.distance != null && Number.isFinite(raw.distance) ? Number(raw.distance) : null;
@@ -193,7 +211,7 @@ export function mapEventDetail(raw: EventApi, now = new Date()): EventDetail | n
     distanceKm: distance,
     elevationM: elevation,
     locationLabel: formatEventLocation(raw),
-    startTime: raw.startTime?.trim() || null,
+    startTime: raw.startTime?.trim() ? formatClockTime(raw.startTime.trim()) : null,
     description: raw.description?.trim() || null,
     websiteUrl: raw.websiteUrl?.trim() || null,
     daysUntil: days,

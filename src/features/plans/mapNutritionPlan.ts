@@ -1,4 +1,5 @@
 import { dateKeysInRange, localDateFromYmd, localDateKey } from '@/src/lib/date';
+import { formatTimeInZone } from '@/src/lib/zonedTime';
 
 import type {
   GroceryItemView,
@@ -46,11 +47,11 @@ function isoOrNull(value: unknown): string | null {
   return Number.isNaN(d.getTime()) ? null : d.toISOString();
 }
 
-function scheduledLabelFrom(value: unknown): string | null {
-  if (!value) return null;
-  const d = new Date(value as string | Date);
-  if (Number.isNaN(d.getTime())) return null;
-  return d.toLocaleTimeString(dateLocale(), { hour: 'numeric', minute: '2-digit' });
+/** The athlete's timezone, which the plan was made for. The phone's when it is not known. */
+type PlanTimeZone = string | null | undefined;
+
+function scheduledLabelFrom(value: unknown, timeZone: PlanTimeZone): string | null {
+  return value ? formatTimeInZone(value as string | Date, timeZone) : null;
 }
 
 function weekdayLabelForKey(dateKey: string): string {
@@ -270,6 +271,7 @@ function targetsFromMeal(meal: NutritionPlanMealApi): {
 function mealViewFromApi(
   meal: NutritionPlanMealApi,
   dateKey: string,
+  timeZone: PlanTimeZone,
 ): NutritionPlanMealView | null {
   if (!meal?.id || !mealHasSelection(meal)) return null;
   return {
@@ -278,7 +280,7 @@ function mealViewFromApi(
     windowType: meal.windowType ? String(meal.windowType) : 'MEAL',
     status: meal.status ? String(meal.status) : 'PLANNED',
     title: mealTitle(meal),
-    scheduledLabel: scheduledLabelFrom(meal.scheduledAt),
+    scheduledLabel: scheduledLabelFrom(meal.scheduledAt, timeZone),
     mealPayload: meal.mealJson ?? undefined,
     namesExcludedFood: Boolean(
       (meal.mealJson as { namesExcludedFood?: unknown }).namesExcludedFood,
@@ -297,6 +299,7 @@ function windowsForDay(
   dateKey: string,
   dayMeals: NutritionPlanMealApi[],
   plan: NutritionPlanApi | null | undefined,
+  timeZone: PlanTimeZone,
 ): NutritionPlanWindowView[] {
   const daySummary = summaryDays(plan).find(
     (d) =>
@@ -340,11 +343,12 @@ function windowsForDay(
       slotName,
       startTime,
       scheduledLabel:
-        scheduledLabelFrom(matching?.scheduledAt) ?? scheduledLabelFrom(window.startTime),
+        scheduledLabelFrom(matching?.scheduledAt, timeZone) ??
+        scheduledLabelFrom(window.startTime, timeZone),
       targetCarbs: Math.round(targets.carbs),
       targetProtein: Math.round(targets.protein),
       targetKcal: Math.round(targets.kcal),
-      meal: matching ? mealViewFromApi(matching, dateKey) : null,
+      meal: matching ? mealViewFromApi(matching, dateKey, timeZone) : null,
     };
   });
 
@@ -361,11 +365,11 @@ function windowsForDay(
       label: humanizeWindowTypeLabel(baseWindowType(type), slotName),
       slotName,
       startTime: isoOrNull(meal.scheduledAt),
-      scheduledLabel: scheduledLabelFrom(meal.scheduledAt),
+      scheduledLabel: scheduledLabelFrom(meal.scheduledAt, timeZone),
       targetCarbs: Math.round(targets.carbs),
       targetProtein: Math.round(targets.protein),
       targetKcal: Math.round(targets.kcal),
-      meal: mealViewFromApi(meal, dateKey),
+      meal: mealViewFromApi(meal, dateKey, timeZone),
     };
   };
 
@@ -417,8 +421,9 @@ function toDayView(
   dateKey: string,
   dayMeals: NutritionPlanMealApi[],
   plan: NutritionPlanApi | null | undefined,
+  timeZone: PlanTimeZone,
 ): NutritionPlanDayView {
-  const windows = windowsForDay(dateKey, dayMeals, plan);
+  const windows = windowsForDay(dateKey, dayMeals, plan, timeZone);
   const meals = windows.map((w) => w.meal).filter((m): m is NutritionPlanMealView => Boolean(m));
 
   const daySummary = summaryDays(plan).find(
@@ -458,6 +463,7 @@ function toDayView(
 export function mapNutritionPlanDays(
   plan: NutritionPlanApi | null | undefined,
   range?: { start: string; end: string },
+  timeZone?: PlanTimeZone,
 ): NutritionPlanDayView[] {
   const apiMeals = plan?.meals ?? [];
   const byDay = new Map<string, NutritionPlanMealApi[]>();
@@ -471,7 +477,7 @@ export function mapNutritionPlanDays(
 
   if (range?.start && range?.end) {
     return dateKeysInRange(range.start, range.end).map((dateKey) =>
-      toDayView(dateKey, byDay.get(dateKey) ?? [], plan),
+      toDayView(dateKey, byDay.get(dateKey) ?? [], plan, timeZone),
     );
   }
 
@@ -479,7 +485,7 @@ export function mapNutritionPlanDays(
   // (week list empty-state parity). Empty windows need a date range to appear.
   return [...byDay.keys()]
     .sort()
-    .map((dateKey) => toDayView(dateKey, byDay.get(dateKey) ?? [], plan))
+    .map((dateKey) => toDayView(dateKey, byDay.get(dateKey) ?? [], plan, timeZone))
     .filter((day) => day.meals.length > 0);
 }
 
@@ -502,7 +508,9 @@ export function mapGroceryItems(json: unknown): GroceryItemView[] {
             .map((s) => {
               if (!s || typeof s !== 'object') return null;
               const o = s as { date?: string; title?: string };
-              return [o.date?.slice?.(0, 10), o.title].filter(Boolean).join(' · ') || null;
+              const dateKey = localDateKey(o.date);
+              const day = dateKey ? weekdayLabelForKey(dateKey) : null;
+              return [day, o.title].filter(Boolean).join(' · ') || null;
             })
             .filter((x): x is string => Boolean(x))
         : [];

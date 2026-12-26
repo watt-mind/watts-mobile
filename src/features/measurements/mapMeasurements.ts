@@ -1,5 +1,6 @@
 import type { DistanceUnits, WeightUnits } from '@/src/features/profile/types';
 import { LBS_TO_KG } from '@/src/features/profile/mapProfile';
+import { measurementRange, rangeInUnit, rangeMessage } from '@/src/lib/bodyRanges';
 import { parseDecimal } from '@/src/lib/parseDecimal';
 
 import { findMetricOption, metricCategoryFor, slugifyCustomMetric } from './catalog';
@@ -243,6 +244,22 @@ export function formatRecordedAt({
     hour: 'numeric',
     minute: '2-digit',
   });
+}
+
+/** What is allowed for the metric, when the typed value can't be right. */
+export function measurementRangeError(
+  form: MeasurementFormValues,
+  opts: { weightUnits: WeightUnits; distanceUnits: DistanceUnits },
+): string | null {
+  const metric = findMetricOption(form.metricKey);
+  const range = measurementRange(form.metricKey);
+  const value = parseMeasurementValue(form.value);
+  if (!metric || !range || value == null) return null;
+  const isMass = metric.unit === 'kg' && prefersImperialMass(opts.weightUnits);
+  const isLength = metric.unit === 'cm' && prefersImperialLength(opts.distanceUnits);
+  const limits = rangeInUnit(range, isMass ? LBS_TO_KG : isLength ? CM_PER_INCH : 1);
+  if (value >= limits.min && value <= limits.max) return null;
+  return rangeMessage(metric.label, limits, displayUnitLabel(metric.key, metric.unit, opts));
 }
 
 export function toCreatePayload(

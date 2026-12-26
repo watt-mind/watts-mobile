@@ -37,8 +37,6 @@ export type GoalGlance = {
   title: string;
   type: string;
   typeLabel: string;
-  /** Short code for list tile (e.g. PERF). */
-  typeShort: string;
   targetDateLabel: string | null;
   /** Best YYYY-MM-DD for plan end (eventDate → targetDate → first linked event). */
   planEndDateKey: string | null;
@@ -63,6 +61,8 @@ export type CreateGoalInput = {
   targetDate?: string;
   eventDate?: string;
   eventType?: string;
+  /** The athlete picked `eventType`. Without it, the server may keep the event's own race type. */
+  raceTypeChosen?: boolean;
   description?: string;
   priority?: 'LOW' | 'MEDIUM' | 'HIGH';
   metric?: string;

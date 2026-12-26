@@ -172,7 +172,7 @@ export default function UnitsLocaleScreen() {
             keyboardShouldPersistTaps="handled"
           >
             <Text className="text-sm text-text-muted">
-              {t('How distances, weight, temperature, and today’s date appear in the app.')}
+              {t('How distances, weight and temperature appear in the app.')}
             </Text>
 
             <View className="mt-6 overflow-hidden rounded-xl border border-border bg-card">
@@ -236,6 +236,11 @@ export default function UnitsLocaleScreen() {
                   {timezone === deviceTimeZone()
                     ? t('Selected: {timezone} (device)', { timezone: timezone.replace(/_/g, ' ') })
                     : t('Selected: {timezone}', { timezone: timezone.replace(/_/g, ' ') })}
+                </Text>
+                <Text className="mt-1 text-sm text-text-muted">
+                  {t(
+                    'Your plan and planned meal times follow this timezone. The current day and other times in the app follow your phone.',
+                  )}
                 </Text>
                 <Pressable
                   hitSlop={12}

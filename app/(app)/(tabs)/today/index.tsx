@@ -88,6 +88,7 @@ import {
   useGenerateTodayRecommendation,
   useTodayQuery,
 } from '@/src/features/today/useToday';
+import { greetingComma, greetingName } from '@/src/features/today/greeting';
 import { WeekGlanceStrip } from '@/src/features/today/week-glance-strip';
 import { hapticError, hapticLight, hapticSuccess } from '@/src/lib/haptics';
 import { humanizeWorkoutType } from '@/src/lib/humanizeWorkoutType';
@@ -161,14 +162,6 @@ function greetingPhraseForNow(): string {
   return t('Good evening');
 }
 
-/** First name for greeting personalization; null when we have nothing friendly. */
-function greetingFirstName(name?: string | null, email?: string | null): string | null {
-  const fromName = name?.trim().split(/\s+/)[0];
-  if (fromName) return fromName;
-  const fromEmail = email?.split('@')[0]?.trim();
-  return fromEmail || null;
-}
-
 function PlannedSummaryCard({
   planned,
   hero = false,
@@ -226,7 +219,7 @@ export default function TodayScreen() {
   const theme = useThemeColors();
 
   const { instanceUrl, user } = useAuth();
-  const greetingName = greetingFirstName(user?.name, user?.email);
+  const athleteName = greetingName(user?.name, user?.email);
   const greetingPhrase = greetingPhraseForNow();
   const queryClient = useQueryClient();
   const tabBottomPad = useTabScrollPadding();
@@ -715,10 +708,10 @@ export default function TodayScreen() {
                 testID="today-greeting-name"
                 accessibilityRole="button"
                 accessibilityLabel={
-                  greetingName
+                  athleteName
                     ? t('{greetingPhrase}, {greetingName}. Open athlete profile', {
                         greetingPhrase,
-                        greetingName,
+                        greetingName: athleteName,
                       })
                     : t('{greetingPhrase}. Open athlete profile', { greetingPhrase })
                 }
@@ -734,10 +727,10 @@ export default function TodayScreen() {
                   className="text-2xl font-semibold text-text-primary"
                 >
                   {greetingPhrase}
-                  {greetingName ? (
+                  {athleteName ? (
                     <>
-                      {', '}
-                      <Text className="text-brand">{greetingName}</Text>
+                      {greetingComma()}
+                      <Text className="text-brand">{athleteName}</Text>
                     </>
                   ) : null}
                 </Text>

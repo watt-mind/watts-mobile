@@ -48,7 +48,7 @@ export function Button({
       accessibilityRole="button"
       accessibilityLabel={label}
       accessibilityState={{ disabled: blocked, busy: loading }}
-      className={`flex-row items-center justify-center gap-2 rounded-xl py-3.5 ${
+      className={`flex-row items-center justify-center gap-2 rounded-xl px-4 py-3.5 ${
         containerByVariant[variant]
       } ${disabled && !loading ? 'opacity-50' : ''} ${loading ? 'opacity-80' : ''} ${className}`}
       onPress={() => {

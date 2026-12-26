@@ -6,10 +6,11 @@ import { SectionHeader } from '@/src/components/SectionHeader';
 
 import { AppIcon, type IconName } from '@/src/components/AppIcon';
 import { useRecentWellness } from '@/src/features/profile/useRecentWellness';
-import { recoveryItemHref } from '@/src/features/recovery/mapRecovery';
+import { recoveryItemHref, recoveryItemTitle } from '@/src/features/recovery/mapRecovery';
 import type { RecoveryContextItem } from '@/src/features/recovery/types';
 import { WellnessOverviewSheet } from '@/src/features/wellness/WellnessOverviewSheet';
 import { localDateYmd } from '@/src/lib/date';
+import { APP_HREFS } from '@/src/linking/appHrefs';
 import { useThemeColors } from '@/src/theme/useThemeColors';
 import { localizeDecimal, t, tn } from '@/src/i18n';
 import { useLargeText } from '@/src/hooks/useLargeText';
@@ -152,8 +153,8 @@ export function WellnessSection({
         <SectionHeader title={t('Wellness')} />
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel={t('Wellness history')}
-          onPress={() => router.push('/(app)/(tabs)/log?section=recovery' as Href)}
+          accessibilityLabel={t('Recovery events')}
+          onPress={() => router.push(APP_HREFS.recoveryHistory as Href)}
           hitSlop={8}
         >
           <Text className="text-xs font-semibold text-brand">{t('History')}</Text>
@@ -243,14 +244,13 @@ export function WellnessSection({
             <Pressable
               accessibilityRole="button"
               accessibilityLabel={t('View recovery context')}
-              accessibilityValue={{ text: recoveryItems!.map((item) => item.label).join(', ') }}
+              accessibilityValue={{ text: recoveryItems!.map(recoveryItemTitle).join(', ') }}
               className="active:opacity-80"
               hitSlop={8}
               onPress={() => openRecoveryEvent(recoveryItems![0])}
             >
               <Text className="text-sm text-text-body">
-                {recoveryItems![0]!.label}
-                {recoveryItems![0]!.severity != null ? ` · ${recoveryItems![0]!.severity}/10` : ''}
+                {recoveryItemTitle(recoveryItems![0]!)}
                 {recoveryItems!.length > 1
                   ? ` · ${tn(recoveryItems!.length - 1, '+{count} more', '+{count} more')}`
                   : ''}

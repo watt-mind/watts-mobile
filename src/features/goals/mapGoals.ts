@@ -1,21 +1,15 @@
+import type { IconName } from '@/src/components/AppIcon';
 import { eventLastDayKey } from '@/src/features/events/mapEvents';
 import { localDateFromYmd, localDateKey } from '@/src/lib/date';
 
 import type { GoalApi, GoalDetail, GoalGlance, GoalLinkedEvent } from './types';
-import { dateLocale, t } from '@/src/i18n';
+import { dateLocale, t, tc } from '@/src/i18n';
 
 const TYPE_LABELS: Record<string, string> = {
   BODY_COMPOSITION: t('Body composition'),
   EVENT: t('Event'),
   PERFORMANCE: t('Performance'),
   CONSISTENCY: t('Consistency'),
-};
-
-const TYPE_SHORT: Record<string, string> = {
-  BODY_COMPOSITION: 'BODY',
-  EVENT: 'RACE',
-  PERFORMANCE: 'PERF',
-  CONSISTENCY: 'CONS',
 };
 
 const STATUS_LABELS: Record<string, string> = {
@@ -26,9 +20,9 @@ const STATUS_LABELS: Record<string, string> = {
 };
 
 const PRIORITY_LABELS: Record<string, string> = {
-  HIGH: t('High'),
-  MEDIUM: t('Medium'),
-  LOW: t('Low'),
+  HIGH: tc('priority', 'High'),
+  MEDIUM: tc('priority', 'Medium'),
+  LOW: tc('priority', 'Low'),
 };
 
 export function goalTypeLabel(type: string | undefined | null): string {
@@ -36,9 +30,15 @@ export function goalTypeLabel(type: string | undefined | null): string {
   return TYPE_LABELS[type] ?? type.replace(/_/g, ' ');
 }
 
-export function goalTypeShort(type: string | undefined | null): string {
-  if (!type) return 'GOAL';
-  return TYPE_SHORT[type] ?? type.slice(0, 4).toUpperCase();
+const TYPE_ICONS: Record<string, IconName> = {
+  EVENT: 'flag',
+  BODY_COMPOSITION: 'ruler',
+  PERFORMANCE: 'gauge',
+  CONSISTENCY: 'calendar-dots',
+};
+
+export function goalTypeIcon(type: string): IconName {
+  return TYPE_ICONS[type] ?? 'flag';
 }
 
 export function goalStatusLabel(status: string | undefined | null): string | null {
@@ -122,7 +122,6 @@ export function mapGoalGlance(goal: GoalApi): GoalGlance {
     title: goal.title?.trim() || t('Untitled goal'),
     type,
     typeLabel: goalTypeLabel(type === 'GOAL' ? null : type),
-    typeShort: goalTypeShort(type === 'GOAL' ? null : type),
     targetDateLabel: asDateLabel(goal.targetDate ?? goal.eventDate ?? goal.events?.[0]?.date),
     planEndDateKey: planEnd,
     status: goal.status ?? null,

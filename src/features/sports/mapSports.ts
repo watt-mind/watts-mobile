@@ -2,7 +2,11 @@ import type { DistanceUnits } from '@/src/features/profile/types';
 import { humanizeWorkoutType } from '@/src/lib/humanizeWorkoutType';
 import { parseDecimal } from '@/src/lib/parseDecimal';
 import {
+  MAX_PACE_MPS,
+  MAX_RUN_PACE_MPS,
+  MAX_SWIM_PACE_MPS,
   mpsToPaceLabel,
+  paceRangeMessage,
   parsePaceToMps,
   paceUnitDistanceName,
   paceUnitLabel,
@@ -11,6 +15,7 @@ import {
 } from '@/src/lib/pace';
 
 import type { SportProfile, SportThresholdFormValues, SportThresholdPatch } from './types';
+import { thresholdErrors } from './thresholdRanges';
 import { t } from '@/src/i18n';
 
 function asFiniteNumber(value: unknown): number | null {
@@ -89,6 +94,35 @@ export function sportTypesSubtitle(profile: SportProfile): string | null {
   return t('Also: {extras}', { extras: extras.join(' · ') });
 }
 
+/** Families of activity types, as the server groups them (`shared/sport-family.ts`). */
+const SPORT_FAMILIES: [RegExp, string][] = [
+  [/ride|bik|cycl|mtb|gravel/i, 'Ride'],
+  [/run/i, 'Run'],
+  [/swim/i, 'Swim'],
+  [/walk/i, 'Walk'],
+  [/hik/i, 'Hike'],
+  [/row/i, 'Rowing'],
+];
+
+/** The profile that applies to an activity type, else the default one. */
+export function findSportProfile(
+  profiles: SportProfile[],
+  activityType: string | null | undefined,
+): SportProfile | null {
+  const type = activityType ?? '';
+  const family = SPORT_FAMILIES.find(([pattern]) => pattern.test(type))?.[1];
+  const listing = (name: string | undefined) =>
+    profiles.filter((profile) => !profile.isDefault && name && profile.types.includes(name));
+  const exact = listing(type);
+  const matches = exact.length > 0 ? exact : listing(family);
+  return (
+    matches.find((profile) => profile.ftp != null || profile.lthr != null) ??
+    matches[0] ??
+    profiles.find((profile) => profile.isDefault) ??
+    null
+  );
+}
+
 /** True when the profile's sport is swum (pace is conventionally per 100 m). */
 export function isSwimSportProfile(profile: Pick<SportProfile, 'types' | 'name'>): boolean {
   if (profile.types.some((type) => /swim/i.test(type))) return true;
@@ -138,37 +172,36 @@ export function showThresholdPace(profile: SportProfile): boolean {
   return profile.thresholdPace != null;
 }
 
-function parseOptionalInt(value: string): number | null | undefined {
-  if (!value.trim()) return null;
-  const n = parseDecimal(value);
-  if (n == null) return undefined;
-  return Math.round(n);
+/** The same limits as on the server (`shared/threshold-pace-plausibility.ts`). */
+function maxThresholdPaceMps({
+  types,
+  isDefault,
+}: Pick<SportProfile, 'types' | 'isDefault'>): number | undefined {
+  // A profile that also covers another sport may hold that sport's pace.
+  if (types.length > 0 && types.every((type) => /swim/i.test(type))) return MAX_SWIM_PACE_MPS;
+  if (isDefault || types.some((type) => /run/i.test(type))) return MAX_RUN_PACE_MPS;
+  // Without types, only the unit tells the sport.
+  return types.length > 0 ? MAX_PACE_MPS : undefined;
 }
 
-/** Parse a threshold pace field (mm:ss) into m/s for the API. */
-function parseOptionalPace(value: string, paceUnit: PaceUnit): number | null | undefined {
-  const trimmed = value.trim();
-  if (!trimmed) return null;
-  const mps = parsePaceToMps(trimmed, paceUnit);
-  return mps === undefined ? undefined : mps;
-}
-
-export function formHasInvalidNumbers(
+/** What is wrong with the changed fields of the form. */
+export function sportThresholdErrors(
+  profile: SportProfile,
   values: SportThresholdFormValues,
-  includePace: boolean,
   paceUnit: PaceUnit = 'per-km',
-): boolean {
-  if (values.ftp.trim() && parseOptionalInt(values.ftp) === undefined) return true;
-  if (values.lthr.trim() && parseOptionalInt(values.lthr) === undefined) return true;
-  if (values.maxHr.trim() && parseOptionalInt(values.maxHr) === undefined) return true;
+): Partial<Record<keyof SportThresholdFormValues, string>> {
+  const loaded = formFromSportProfile(profile, paceUnit);
+  const errors: ReturnType<typeof sportThresholdErrors> = thresholdErrors(values, loaded);
+  const pace = values.thresholdPace.trim();
+  const maxMps = maxThresholdPaceMps(profile);
   if (
-    includePace &&
-    values.thresholdPace.trim() &&
-    parseOptionalPace(values.thresholdPace, paceUnit) === undefined
+    pace &&
+    pace !== loaded.thresholdPace &&
+    parsePaceToMps(pace, paceUnit, maxMps) === undefined
   ) {
-    return true;
+    errors.thresholdPace = paceRangeMessage(paceUnit, maxMps);
   }
-  return false;
+  return errors;
 }
 
 /** The same typed pace in another unit; text that is no pace stays as it is. */
@@ -178,26 +211,23 @@ export function convertPaceText(value: string, from: PaceUnit, to: PaceUnit): st
 }
 
 /**
- * Send only the fields that the athlete changed: a pace is shown in whole seconds, so sending it
- * back unchanged would move the stored threshold.
+ * Only the fields that the athlete changed, without errors in them: a pace is shown in whole
+ * seconds, so sending it back unchanged would move the stored threshold.
  */
-export function toSportThresholdPatch(
+export function editedThresholds(
+  profile: SportProfile,
   values: SportThresholdFormValues,
-  includePace: boolean,
   paceUnit: PaceUnit = 'per-km',
-): SportThresholdPatch | null {
+): SportThresholdPatch {
+  const loaded = formFromSportProfile(profile, paceUnit);
   const patch: SportThresholdPatch = {};
-  const ftp = parseOptionalInt(values.ftp);
-  const lthr = parseOptionalInt(values.lthr);
-  const maxHr = parseOptionalInt(values.maxHr);
-  if (ftp === undefined || lthr === undefined || maxHr === undefined) return null;
-  patch.ftp = ftp;
-  patch.lthr = lthr;
-  patch.maxHr = maxHr;
-  if (includePace) {
-    const pace = parseOptionalPace(values.thresholdPace, paceUnit);
-    if (pace === undefined) return null;
-    patch.thresholdPace = pace;
+  for (const key of ['ftp', 'lthr', 'maxHr', 'thresholdPace'] as const) {
+    const text = values[key].trim();
+    if (text === loaded[key]) continue;
+    if (!text) patch[key] = null;
+    else if (key === 'thresholdPace') {
+      patch[key] = parsePaceToMps(text, paceUnit, maxThresholdPaceMps(profile));
+    } else patch[key] = Math.round(parseDecimal(text) ?? Number.NaN);
   }
   return patch;
 }

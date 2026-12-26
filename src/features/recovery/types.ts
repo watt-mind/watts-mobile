@@ -40,6 +40,7 @@ export type RecoveryContextItem = {
   endAt: string;
   editable: boolean;
   deletable: boolean;
+  /** Where the item came from, in the athlete's language. */
   origin: string;
   category: string | null;
   metadata?: Record<string, unknown>;

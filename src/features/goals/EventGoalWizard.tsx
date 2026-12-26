@@ -6,14 +6,17 @@ import { router, type Href } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
 import { Text, TextInput, View } from 'react-native';
 
-import { friendlyError } from '@/src/api/errors';
+import { friendlyError, refusalMessage } from '@/src/api/errors';
 import { AnimatedPressable } from '@/src/components/AnimatedPressable';
-import { AppIcon, type IconName } from '@/src/components/AppIcon';
+import { AppIcon } from '@/src/components/AppIcon';
 import { Button } from '@/src/components/Button';
 import { DateYmdField } from '@/src/components/DateYmdField';
+import { fieldBorder } from '@/src/components/FieldError';
 import { Skeleton } from '@/src/components/Skeleton';
 import { eventTypeLabel } from '@/src/features/events/mapEvents';
 import { useEventsListQuery } from '@/src/features/events/useEvents';
+import { weightUnitLabel } from '@/src/features/profile/mapProfile';
+import { useAthleteProfileQuery } from '@/src/features/profile/useProfile';
 import { thresholdPaceHelperText } from '@/src/features/sports/mapSports';
 import { localDateFromYmd, localDateYmd } from '@/src/lib/date';
 import { hapticError, hapticLight, hapticSuccess } from '@/src/lib/haptics';
@@ -24,18 +27,24 @@ import {
   applyPrimaryEventToForm,
   buildEventGoalWizardInput,
   CONSISTENCY_METRICS,
+  convertGoalValues,
   emptyEventGoalWizardForm,
   EVENT_SUBTYPES,
   GOAL_TYPE_OPTIONS,
+  goalMetricLabel,
+  goalPaceUnit,
   isPaceMetric,
   mapApiEventForWizard,
   PERFORMANCE_METRICS,
   PRIORITY_OPTIONS,
   sortEventsForGoalWizard,
+  STORED_GOAL_UNITS,
   toggleEventId,
   validateEventGoalWizardForm,
   type EventGoalWizardForm,
+  type GoalFormError,
 } from './eventGoalWizardModel';
+import { goalTypeIcon } from './mapGoals';
 import type { GoalApi, GoalType } from './types';
 import { useCreateGoalMutation } from './useGoals';
 import { dateLocale, t, tTerm, tn } from '@/src/i18n';
@@ -52,13 +61,6 @@ type Props = {
    * `null` → hide button (e.g. activation, before app shell is open).
    */
   onCreateEvent?: (() => void) | null;
-};
-
-const TYPE_ICONS: Record<GoalType, IconName> = {
-  EVENT: 'flag',
-  BODY_COMPOSITION: 'ruler',
-  PERFORMANCE: 'gauge',
-  CONSISTENCY: 'calendar-dots',
 };
 
 function Chip({
@@ -95,8 +97,18 @@ export function EventGoalWizard({ testID = 'event-goal-wizard', onCreated, onCre
   const createGoal = useCreateGoalMutation();
   const [step, setStep] = useState<Step>('type');
   const [form, setForm] = useState<EventGoalWizardForm>(() => emptyEventGoalWizardForm());
-  const [error, setError] = useState<string | null>(null);
-  useAnnounce(error);
+  const [error, setError] = useState<GoalFormError | null>(null);
+  useAnnounce(error?.message);
+  const errorAt = (field: NonNullable<GoalFormError['field']>) =>
+    error?.field === field ? error.message : null;
+
+  const { weightUnits, distanceUnits } = useAthleteProfileQuery().data ?? STORED_GOAL_UNITS;
+  const units = { weightUnits, distanceUnits };
+  const [typedUnits, setTypedUnits] = useState(units);
+  if (weightUnits !== typedUnits.weightUnits || distanceUnits !== typedUnits.distanceUnits) {
+    setTypedUnits(units);
+    setForm(convertGoalValues(form, typedUnits, units));
+  }
 
   const eventsQuery = useEventsListQuery({ enabled: form.type === 'EVENT' || step === 'events' });
   const { refetch: refetchEvents } = eventsQuery;
@@ -117,6 +129,7 @@ export function EventGoalWizard({ testID = 'event-goal-wizard', onCreated, onCre
   }, [step, refetchEvents]);
 
   const patchForm = (partial: Partial<EventGoalWizardForm>) => {
+    setError(null);
     setForm((prev) => ({ ...prev, ...partial }));
   };
 
@@ -158,37 +171,36 @@ export function EventGoalWizard({ testID = 'event-goal-wizard', onCreated, onCre
     else router.push(APP_HREFS.eventsNew as Href);
   };
 
+  const weightUnit = weightUnitLabel(weightUnits);
   const paceInput = isPaceMetric(form.metric);
 
   const onSubmit = async () => {
-    const validation = validateEventGoalWizardForm(form, { allowEventDataStub });
+    const validation = validateEventGoalWizardForm(form, {
+      allowEventDataStub,
+      today: todayKey,
+      units,
+    });
     if (validation) {
       hapticError();
-      announceIfRepeated(validation, error);
+      announceIfRepeated(validation.message, error?.message ?? null);
       setError(validation);
       return;
     }
     setError(null);
     try {
-      const goal = await createGoal.mutateAsync(buildEventGoalWizardInput(form, selectableEvents));
+      const goal = await createGoal.mutateAsync(
+        buildEventGoalWizardInput(form, selectableEvents, units),
+      );
       hapticSuccess();
       await onCreated(goal);
     } catch (err) {
       hapticError();
-      setError(friendlyError(err, t('Could not create goal')));
+      setError({ message: refusalMessage(err, t('Could not create goal')) });
     }
   };
 
   return (
     <View testID={testID} className="gap-4">
-      {error ? (
-        <View className="rounded-xl border border-danger/40 bg-tint-error p-3">
-          <Text accessibilityLiveRegion="polite" className="text-sm text-danger">
-            {error}
-          </Text>
-        </View>
-      ) : null}
-
       {step === 'type' ? (
         <>
           <Text accessibilityRole="header" className="text-base font-semibold text-text-primary">
@@ -204,7 +216,7 @@ export function EventGoalWizard({ testID = 'event-goal-wizard', onCreated, onCre
                 className="w-[48%] rounded-xl border border-border bg-card p-3"
               >
                 <View className="mb-2 h-9 w-9 items-center justify-center rounded-lg border border-border bg-card">
-                  <AppIcon name={TYPE_ICONS[opt.id]} size={18} tintColor={theme.brandOnSurface} />
+                  <AppIcon name={goalTypeIcon(opt.id)} size={18} tintColor={theme.brandOnSurface} />
                 </View>
                 <Text className="text-sm font-semibold text-text-primary">{opt.label}</Text>
                 <Text className="mt-1 text-xs leading-snug text-text-muted">{opt.description}</Text>
@@ -385,7 +397,7 @@ export function EventGoalWizard({ testID = 'event-goal-wizard', onCreated, onCre
             <TextInput
               accessibilityLabel={t('Goal title')}
               testID="goal-wizard-title"
-              className="rounded-xl border border-border-control bg-card px-4 py-3 text-base text-text-primary"
+              className={`rounded-xl border bg-card px-4 py-3 text-base text-text-primary ${fieldBorder(errorAt('title'))}`}
               placeholder={t('e.g. Sub-4 Hour Marathon or Lose 5kg')}
               placeholderTextColor={theme.textMuted}
               value={form.title}
@@ -401,6 +413,7 @@ export function EventGoalWizard({ testID = 'event-goal-wizard', onCreated, onCre
             value={form.targetDate}
             onChange={(targetDate) => patchForm({ targetDate })}
             testID="goal-wizard-target-date"
+            error={errorAt('targetDate')}
           />
 
           <View>
@@ -433,7 +446,7 @@ export function EventGoalWizard({ testID = 'event-goal-wizard', onCreated, onCre
                     testID={`goal-wizard-event-type-${sub.replace(/\W+/g, '-')}`}
                     onPress={() => {
                       hapticLight();
-                      patchForm({ eventType: sub });
+                      patchForm({ eventType: form.eventType === sub ? '' : sub });
                     }}
                   />
                 ))}
@@ -454,31 +467,31 @@ export function EventGoalWizard({ testID = 'event-goal-wizard', onCreated, onCre
             <View className="flex-row gap-3">
               <View className="flex-1">
                 <Text className="mb-2 text-sm font-medium text-text-muted">
-                  {t('Start weight (kg)')}
+                  {t('Start weight ({unit})', { unit: weightUnit })}
                 </Text>
                 <TextInput
-                  accessibilityLabel={t('Start weight (kg)')}
+                  accessibilityLabel={t('Start weight ({unit})', { unit: weightUnit })}
                   testID="goal-wizard-start-value"
-                  className="rounded-xl border border-border-control bg-card px-4 py-3 text-base text-text-primary"
+                  className={`rounded-xl border bg-card px-4 py-3 text-base text-text-primary ${fieldBorder(errorAt('startValue'))}`}
                   keyboardType="decimal-pad"
                   value={form.startValue}
                   onChangeText={(startValue) => patchForm({ startValue })}
-                  placeholder="75"
+                  placeholder={weightUnits === 'Pounds' ? '165' : '75'}
                   placeholderTextColor={theme.textMuted}
                 />
               </View>
               <View className="flex-1">
                 <Text className="mb-2 text-sm font-medium text-text-muted">
-                  {t('Target weight (kg)')}
+                  {t('Target weight ({unit})', { unit: weightUnit })}
                 </Text>
                 <TextInput
-                  accessibilityLabel={t('Target weight (kg)')}
+                  accessibilityLabel={t('Target weight ({unit})', { unit: weightUnit })}
                   testID="goal-wizard-target-value"
-                  className="rounded-xl border border-border-control bg-card px-4 py-3 text-base text-text-primary"
+                  className={`rounded-xl border bg-card px-4 py-3 text-base text-text-primary ${fieldBorder(errorAt('targetValue'))}`}
                   keyboardType="decimal-pad"
                   value={form.targetValue}
                   onChangeText={(targetValue) => patchForm({ targetValue })}
-                  placeholder="70"
+                  placeholder={weightUnits === 'Pounds' ? '155' : '70'}
                   placeholderTextColor={theme.textMuted}
                 />
               </View>
@@ -493,7 +506,7 @@ export function EventGoalWizard({ testID = 'event-goal-wizard', onCreated, onCre
                   {PERFORMANCE_METRICS.map((m) => (
                     <Chip
                       key={m}
-                      label={tTerm(m)}
+                      label={goalMetricLabel({ type: form.type, metric: m }, units) ?? m}
                       selected={form.metric === m}
                       testID={`goal-wizard-metric-${m.replace(/\W+/g, '-')}`}
                       onPress={() => {
@@ -510,7 +523,7 @@ export function EventGoalWizard({ testID = 'event-goal-wizard', onCreated, onCre
                   <TextInput
                     accessibilityLabel={t('Start')}
                     testID="goal-wizard-start-value"
-                    className="rounded-xl border border-border-control bg-card px-4 py-3 text-base text-text-primary"
+                    className={`rounded-xl border bg-card px-4 py-3 text-base text-text-primary ${fieldBorder(errorAt('startValue'))}`}
                     // The decimal pad of iOS has no colon.
                     keyboardType={paceInput ? 'numbers-and-punctuation' : 'decimal-pad'}
                     value={form.startValue}
@@ -523,7 +536,7 @@ export function EventGoalWizard({ testID = 'event-goal-wizard', onCreated, onCre
                   <TextInput
                     accessibilityLabel={t('Target')}
                     testID="goal-wizard-target-value"
-                    className="rounded-xl border border-border-control bg-card px-4 py-3 text-base text-text-primary"
+                    className={`rounded-xl border bg-card px-4 py-3 text-base text-text-primary ${fieldBorder(errorAt('targetValue'))}`}
                     // The decimal pad of iOS has no colon.
                     keyboardType={paceInput ? 'numbers-and-punctuation' : 'decimal-pad'}
                     value={form.targetValue}
@@ -533,7 +546,9 @@ export function EventGoalWizard({ testID = 'event-goal-wizard', onCreated, onCre
                 </View>
               </View>
               {paceInput ? (
-                <Text className="text-xs text-text-muted">{thresholdPaceHelperText('per-km')}</Text>
+                <Text className="text-xs text-text-muted">
+                  {thresholdPaceHelperText(goalPaceUnit(units))}
+                </Text>
               ) : null}
             </>
           ) : null}
@@ -566,7 +581,7 @@ export function EventGoalWizard({ testID = 'event-goal-wizard', onCreated, onCre
                 <TextInput
                   accessibilityLabel={t('Target per week')}
                   testID="goal-wizard-target-value"
-                  className="rounded-xl border border-border-control bg-card px-4 py-3 text-base text-text-primary"
+                  className={`rounded-xl border bg-card px-4 py-3 text-base text-text-primary ${fieldBorder(errorAt('targetValue'))}`}
                   keyboardType="decimal-pad"
                   value={form.targetValue}
                   onChangeText={(targetValue) => patchForm({ targetValue })}
@@ -596,6 +611,14 @@ export function EventGoalWizard({ testID = 'event-goal-wizard', onCreated, onCre
               onChangeText={(description) => patchForm({ description })}
             />
           </View>
+
+          {error ? (
+            <View className="rounded-xl border border-danger/40 bg-tint-error p-3">
+              <Text accessibilityLiveRegion="polite" className="text-sm text-danger">
+                {error.message}
+              </Text>
+            </View>
+          ) : null}
 
           <Button
             label={t('Create goal')}

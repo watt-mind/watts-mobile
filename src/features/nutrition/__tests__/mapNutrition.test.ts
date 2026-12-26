@@ -3,6 +3,8 @@ import { describe, expect, it } from 'vitest';
 import { localDateYmd } from '@/src/lib/date';
 import {
   formatFluid,
+  formatGoalGrams,
+  isPlainDrink,
   apiMealTypeToMealSlot,
   canExplainMetric,
   emptyNutritionDay,
@@ -287,7 +289,7 @@ describe('pickNextFuelingWindow', () => {
     expect(result?.label).toBe('Dinner');
     expect(result?.targetCarbs).toBe(72);
     expect(result?.targetProtein).toBe(38);
-    expect(formatWindowTime(result!.startTime)).toMatch(/^\d{2}:\d{2}$/);
+    expect(formatWindowTime(result!.startTime, 'Europe/Budapest')).toMatch(/^8:00\sPM$/);
   });
 
   it('falls back to a type label when slotName is absent', () => {
@@ -425,6 +427,7 @@ describe('removeItemFromDay', () => {
           fat: 5,
           mealType: 'breakfast' as const,
           loggedAt: null,
+          waterMl: 0,
         },
         {
           id: 'gone',
@@ -435,6 +438,7 @@ describe('removeItemFromDay', () => {
           fat: 10,
           mealType: 'lunch' as const,
           loggedAt: null,
+          waterMl: 0,
         },
       ],
     };
@@ -458,6 +462,7 @@ describe('removeItemFromDay', () => {
           fat: 0,
           mealType: 'snacks' as const,
           loggedAt: null,
+          waterMl: 0,
         },
       ],
     };
@@ -480,6 +485,7 @@ describe('removeItemFromDay', () => {
           fat: 0,
           mealType: 'lunch' as const,
           loggedAt: null,
+          waterMl: 0,
         },
       ],
     };
@@ -764,4 +770,43 @@ describe('formatFluid', () => {
     expect(formatFluid(1000)).toBe('1 L');
     expect(formatFluid(2750)).toBe('2.75 L');
   });
+});
+
+describe('a day that began with a glass of water', () => {
+  const water = { id: 'w1', name: 'Water', calories: 0, water_ml: 250 };
+  const day = pickTodayNutrition(
+    {
+      nutrition: [
+        {
+          id: 'n1',
+          date: '2026-07-19',
+          waterMl: 250,
+          snacks: [water],
+          caloriesGoal: null,
+          fuelingPlan: { dailyTotals: { calories: 2400, protein: 130, carbs: 300, fat: 70 } },
+        },
+      ],
+    },
+    '2026-07-19',
+  );
+
+  it('takes the targets from the plan', () => {
+    expect(day).toMatchObject({
+      caloriesGoal: 2400,
+      proteinGoal: 130,
+      carbsGoal: 300,
+      fatGoal: 70,
+    });
+  });
+
+  it('knows the volume, and takes it off with the item', () => {
+    expect(day.items[0]!.waterMl).toBe(250);
+    expect(isPlainDrink(day.items[0]!)).toBe(true);
+    expect(removeItemFromDay(day, 'w1')).toMatchObject({ waterMl: 0, isEmpty: true });
+  });
+});
+
+it('keeps the goal and its unit on one line', () => {
+  expect(formatGoalGrams(206)).toBe(' /\u00a0206\u00a0g');
+  expect(formatGoalGrams(null)).toBe('\u00a0g');
 });

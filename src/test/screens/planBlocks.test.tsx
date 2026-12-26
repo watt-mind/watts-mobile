@@ -1,5 +1,6 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { expect, it, vi } from 'vitest';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import type { ReactNode } from 'react';
+import { beforeEach, expect, it, vi } from 'vitest';
 
 const { apiFetch, showActionSheet } = vi.hoisted(() => ({
   apiFetch: vi.fn(),
@@ -14,7 +15,10 @@ vi.mock('@/src/components/AnimatedPressable', async () => {
   const { Pressable } = await import('react-native');
   return { AnimatedPressable: Pressable };
 });
-vi.mock('@/src/components/BottomSheet', () => ({ BottomSheet: Nothing }));
+vi.mock('@/src/components/BottomSheet', () => ({
+  BottomSheet: ({ visible, children }: { visible: boolean; children: ReactNode }) =>
+    visible ? children : null,
+}));
 vi.mock('@/src/components/Skeleton', () => ({ ListSkeleton: Nothing }));
 
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -29,8 +33,12 @@ const plan = {
   ],
 };
 
+beforeEach(() => {
+  apiFetch.mockReset().mockImplementation(async () => new Response(JSON.stringify({ plan })));
+  showActionSheet.mockReset();
+});
+
 it('numbers the blocks from 1, as the server does', async () => {
-  apiFetch.mockImplementation(async () => new Response(JSON.stringify({ plan })));
   render(
     <QueryClientProvider client={new QueryClient()}>
       <PlanBlocksScreen />
@@ -61,6 +69,46 @@ it('numbers the blocks from 1, as the server does', async () => {
   await waitFor(() => expect(add().getAttribute('aria-disabled')).not.toBe('true'));
   fireEvent.click(add());
   // Without an order the server adds the block at the end.
-  await waitFor(() => expect(body('POST')).toMatchObject({ name: 'Taper' }));
+  await waitFor(() =>
+    expect(body('POST')).toMatchObject({ name: 'Taper', primaryFocus: 'THRESHOLD' }),
+  );
   expect(body('POST')).not.toHaveProperty('order');
+});
+
+it('renames a block without touching its training focus', async () => {
+  render(
+    <QueryClientProvider client={new QueryClient()}>
+      <PlanBlocksScreen />
+    </QueryClientProvider>,
+  );
+  fireEvent.click(await screen.findByText('First phase'));
+  const options = showActionSheet.mock.calls[0]![0].options as {
+    label: string;
+    onPress?: () => void;
+  }[];
+  act(() => options.find((option) => option.label === 'Rename')!.onPress!());
+  fireEvent.change(screen.getByDisplayValue('First phase'), { target: { value: 'Winter' } });
+  fireEvent.click(screen.getByText('Save'));
+  await waitFor(() => {
+    const call = apiFetch.mock.calls.find(([, init]) => init?.method === 'PATCH');
+    expect(call && JSON.parse(call[1].body)).toEqual({ name: 'Winter' });
+  });
+});
+
+it('shows the allowed length of a block instead of changing it', async () => {
+  render(
+    <QueryClientProvider client={new QueryClient()}>
+      <PlanBlocksScreen />
+    </QueryClientProvider>,
+  );
+  await screen.findByText('First phase');
+  fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'Long' } });
+  const add = () => screen.getByRole('button', { name: 'Add block' });
+  for (const weeks of ['20', '0']) {
+    fireEvent.change(screen.getByLabelText('Duration weeks'), { target: { value: weeks } });
+    expect(screen.getByText('Enter a whole number from 1 to 12.')).toBeTruthy();
+    expect(add().getAttribute('aria-disabled')).toBe('true');
+  }
+  fireEvent.change(screen.getByLabelText('Duration weeks'), { target: { value: '12' } });
+  await waitFor(() => expect(add().getAttribute('aria-disabled')).not.toBe('true'));
 });

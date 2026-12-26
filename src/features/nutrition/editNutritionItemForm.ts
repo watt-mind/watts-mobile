@@ -10,8 +10,9 @@
  */
 
 import { parseDecimal } from '@/src/lib/parseDecimal';
-import { t } from '@/src/i18n';
+import { dateLocale, t } from '@/src/i18n';
 
+import { itemDisplayName } from './mapNutrition';
 import type { NutritionLoggedItem } from './types';
 
 export type EditNutritionItemFormValues = {
@@ -20,6 +21,8 @@ export type EditNutritionItemFormValues = {
   protein: string;
   carbs: string;
   fat: string;
+  /** Only for a drink without energy, whose volume can be edited. */
+  waterMl?: string;
 };
 
 export type ParsedEditNutritionItem = {
@@ -28,6 +31,7 @@ export type ParsedEditNutritionItem = {
   protein: number;
   carbs: number;
   fat: number;
+  waterMl?: number;
 };
 
 export type EditNutritionItemParseResult =
@@ -39,6 +43,25 @@ export const EDIT_ITEM_INVALID_NUMBER = t(
 );
 export const EDIT_ITEM_NEGATIVE = t('Calories and macros cannot be negative.');
 
+const MAX_MEAL_KCAL = 10_000;
+const MAX_MEAL_MACRO_G = 2_000;
+
+export const MEAL_LIMIT_ERROR = t(
+  'That is too much for one item: at most {kcal} kcal and {grams} g of each macro.',
+  {
+    kcal: MAX_MEAL_KCAL.toLocaleString(dateLocale()),
+    grams: MAX_MEAL_MACRO_G.toLocaleString(dateLocale()),
+  },
+);
+
+/** Only catches slips such as a missing decimal point. */
+export function exceedsMealLimits(calories: number, macros: number[]): boolean {
+  return calories > MAX_MEAL_KCAL || macros.some((grams) => grams > MAX_MEAL_MACRO_G);
+}
+
+/** The most that the server takes as one drink. */
+const MAX_DRINK_ML = 5_000;
+
 /**
  * A cleared field means zero for this sheet (every field is prefilled from the
  * logged item, so blanking one is a deliberate "no macros here").
@@ -49,8 +72,10 @@ function parseMacroField(value: string): number | null {
   return parseDecimal(value);
 }
 
+/** Values of `initial`, the form as it was opened, are not held against the limits. */
 export function parseEditNutritionItemForm(
   values: EditNutritionItemFormValues,
+  initial?: EditNutritionItemFormValues,
 ): EditNutritionItemParseResult {
   const name = values.name.trim();
   if (!name) return { ok: false, error: EDIT_ITEM_NAME_REQUIRED };
@@ -63,14 +88,30 @@ export function parseEditNutritionItemForm(
   if (calories == null || protein == null || carbs == null || fat == null) {
     return { ok: false, error: EDIT_ITEM_INVALID_NUMBER };
   }
-  if (calories < 0 || protein < 0 || carbs < 0 || fat < 0) {
+  const edited = (key: 'calories' | 'protein' | 'carbs' | 'fat', value: number) =>
+    values[key] === initial?.[key] ? 0 : value;
+  const editedCalories = edited('calories', calories);
+  const editedMacros = [edited('protein', protein), edited('carbs', carbs), edited('fat', fat)];
+  if (Math.min(editedCalories, ...editedMacros) < 0) {
     return { ok: false, error: EDIT_ITEM_NEGATIVE };
   }
+  if (exceedsMealLimits(editedCalories, editedMacros)) {
+    return { ok: false, error: MEAL_LIMIT_ERROR };
+  }
 
-  return {
-    ok: true,
-    value: { name, calories: Math.round(calories), protein, carbs, fat },
-  };
+  const value = { name, calories: Math.round(calories), protein, carbs, fat };
+  if (values.waterMl === undefined) return { ok: true, value };
+  const waterMl = Math.round(parseDecimal(values.waterMl) ?? 0);
+  if (values.waterMl !== initial?.waterMl && (waterMl < 1 || waterMl > MAX_DRINK_ML)) {
+    return {
+      ok: false,
+      error: t('Enter an amount from {min} to {max} ml.', {
+        min: 1,
+        max: MAX_DRINK_ML.toLocaleString(dateLocale()),
+      }),
+    };
+  }
+  return { ok: true, value: { ...value, waterMl } };
 }
 
 /**
@@ -82,19 +123,32 @@ export function toSavedItemValues(
   edited: ParsedEditNutritionItem,
 ): ParsedEditNutritionItem {
   const { stored } = item;
-  if (!stored) return edited;
+  // The sheet shows a translated name, which is not a new one.
+  const isRenamed = edited.name !== item.name && edited.name !== itemDisplayName(item).trim();
+  if (!stored) return isRenamed ? edited : { ...edited, name: item.name };
   const keep = (key: 'calories' | 'protein' | 'carbs' | 'fat') => {
     const value = stored[key];
     return edited[key] === item[key] && typeof value === 'number' ? value : edited[key];
   };
   return {
-    name:
-      edited.name === item.name && typeof stored.name === 'string' && stored.name.trim()
+    name: isRenamed
+      ? edited.name
+      : typeof stored.name === 'string' && stored.name.trim()
         ? stored.name
-        : edited.name,
+        : item.name,
     calories: keep('calories'),
     protein: keep('protein'),
     carbs: keep('carbs'),
     fat: keep('fat'),
   };
+}
+
+/** The volume of an edited drink, with the amount where that names the same volume. */
+export function toSavedVolume(
+  item: Pick<NutritionLoggedItem, 'amount' | 'unit'>,
+  waterMl: number | undefined,
+): { water_ml?: number; amount?: number } {
+  if (waterMl === undefined) return {};
+  const isMillilitres = item.amount != null && item.unit?.toLowerCase() === 'ml';
+  return isMillilitres ? { water_ml: waterMl, amount: waterMl } : { water_ml: waterMl };
 }

@@ -165,10 +165,19 @@ export function calculateLoadTrend(
   return Math.round(((current - mean) / Math.abs(mean)) * 100);
 }
 
+/** Change of form in points: it moves around zero, where a share says nothing. */
+function calculateFormChange(current: number, history: number[]): number | null {
+  if (history.length === 0) return null;
+  return Math.round(current - history.reduce((a, b) => a + b, 0) / history.length);
+}
+
 /** Prior ~7 days: series tip excluded via slice(-8, -1), matching web AthleteProfileCard. */
 export function mapPmcTrends(payload: PmcPayload): {
+  /** Percent. */
   ctl: number | null;
+  /** Percent. */
   atl: number | null;
+  /** Points. */
   tsb: number | null;
 } {
   const prior = payload.data.slice(-8, -1);
@@ -181,7 +190,7 @@ export function mapPmcTrends(payload: PmcPayload): {
       payload.summary.currentATL,
       prior.map((p) => p.atl),
     ),
-    tsb: calculateLoadTrend(
+    tsb: calculateFormChange(
       payload.summary.currentTSB,
       prior.map((p) => p.tsb),
     ),

@@ -7,6 +7,9 @@ import {
 import { distanceUnitLabel } from '@/src/features/profile/mapProfile';
 import type { DistanceUnits } from '@/src/features/profile/types';
 
+import { humanizeWorkoutType } from '@/src/lib/humanizeWorkoutType';
+
+import { monthlyMetricLabel } from './monthlyProgressPreference';
 import type {
   MonthlyComparisonPayload,
   MonthlyDayMetrics,
@@ -14,7 +17,7 @@ import type {
   MonthlyProgressSummary,
   MonthlyViewMode,
 } from './types';
-import { dateLocale, t, tTerm } from '@/src/i18n';
+import { dateLocale, localizeDecimal, t, tTerm } from '@/src/i18n';
 
 function asRecord(value: unknown): Record<string, unknown> | null {
   if (!value || typeof value !== 'object') return null;
@@ -86,10 +89,9 @@ export function metricUnitLabel(
       return distanceUnitLabel(distanceUnits);
     case 'elevation':
       return elevationUnitLabel(distanceUnits);
-    case 'count':
-      return '';
     default:
-      return 'pts';
+      // The name of the metric says it: TSS and the number of workouts.
+      return '';
   }
 }
 
@@ -173,7 +175,7 @@ export function mapMonthlyChartSeries(
     }
   }
 
-  const seriesUnit = metricUnitLabel(metric, distanceUnits) || metric.toUpperCase();
+  const seriesUnit = metricUnitLabel(metric, distanceUnits) || monthlyMetricLabel(metric);
   const all: StreamSeries[] = [
     {
       key: 'current',
@@ -196,10 +198,7 @@ export function mapMonthlyChartSeries(
 }
 
 export function formatSportLabel(sport: string): string {
-  return sport
-    .replace(/([A-Z])/g, ' $1')
-    .trim()
-    .replace(/^([a-z])/, (m) => m.toUpperCase());
+  return humanizeWorkoutType(sport) ?? sport;
 }
 
 export function dashboardWebPath(): string {
@@ -210,5 +209,5 @@ export function formatDeltaPercent(percentDiff: number): string {
   const abs = Math.abs(percentDiff);
   const rounded = abs >= 10 ? Math.round(abs) : Math.round(abs * 10) / 10;
   const sign = percentDiff > 0 ? '+' : percentDiff < 0 ? '−' : '';
-  return `${sign}${rounded}%`;
+  return `${sign}${localizeDecimal(rounded)}%`;
 }

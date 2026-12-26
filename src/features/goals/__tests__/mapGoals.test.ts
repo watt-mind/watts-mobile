@@ -31,7 +31,6 @@ describe('mapGoals', () => {
     expect(glance.id).toBe('g1');
     expect(glance.title).toBe('Raise FTP');
     expect(glance.typeLabel).toBe('Performance');
-    expect(glance.typeShort).toBe('PERF');
     expect(glance.statusLabel).toBe('Active');
     expect(glance.priorityLabel).toBe('High');
     expect(glance.targetDateLabel).toBeTruthy();

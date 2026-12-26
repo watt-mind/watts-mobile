@@ -10,8 +10,17 @@ import { Button } from '@/src/components/Button';
 import { hapticError, hapticLight, hapticSuccess } from '@/src/lib/haptics';
 import { useThemeColors } from '@/src/theme/useThemeColors';
 
-import { parseEditNutritionItemForm, toSavedItemValues } from './editNutritionItemForm';
-import { apiMealTypeToMealSlot, mealSlotToApiMealType } from './mapNutrition';
+import {
+  parseEditNutritionItemForm,
+  toSavedItemValues,
+  toSavedVolume,
+} from './editNutritionItemForm';
+import {
+  apiMealTypeToMealSlot,
+  isPlainDrink,
+  itemDisplayName,
+  mealSlotToApiMealType,
+} from './mapNutrition';
 import type { ApiMealType, MealSlot, NutritionLoggedItem } from './types';
 import { MEAL_OPTIONS } from './types';
 import { usePatchNutritionItem } from './useNutrition';
@@ -73,18 +82,31 @@ function EditForm({
 }) {
   const patchItem = usePatchNutritionItem();
 
-  const [name, setName] = useState(item.name);
-  const [calories, setCalories] = useState(String(item.calories));
-  const [protein, setProtein] = useState(String(item.protein));
-  const [carbs, setCarbs] = useState(String(item.carbs));
-  const [fat, setFat] = useState(String(item.fat));
+  const isDrink = isPlainDrink(item);
+  const [opened] = useState({
+    name: itemDisplayName(item),
+    calories: String(item.calories),
+    protein: String(item.protein),
+    carbs: String(item.carbs),
+    fat: String(item.fat),
+    waterMl: String(item.waterMl),
+  });
+  const [name, setName] = useState(opened.name);
+  const [calories, setCalories] = useState(opened.calories);
+  const [protein, setProtein] = useState(opened.protein);
+  const [carbs, setCarbs] = useState(opened.carbs);
+  const [fat, setFat] = useState(opened.fat);
+  const [waterMl, setWaterMl] = useState(opened.waterMl);
   const [meal, setMeal] = useState<MealSlot>(apiMealTypeToMealSlot(item.mealType));
   const [error, setError] = useState<string | null>(null);
   useAnnounce(error);
 
   const onSave = async () => {
     if (!item.id) return;
-    const parsed = parseEditNutritionItemForm({ name, calories, protein, carbs, fat });
+    const parsed = parseEditNutritionItemForm(
+      { name, calories, protein, carbs, fat, ...(isDrink ? { waterMl } : {}) },
+      opened,
+    );
     if (!parsed.ok) {
       hapticError();
       announceIfRepeated(parsed.error, error);
@@ -106,6 +128,7 @@ function EditForm({
             ...toSavedItemValues(item, parsed.value),
             ...(item.amount != null ? { amount: item.amount } : {}),
             ...(item.unit ? { unit: item.unit } : {}),
+            ...toSavedVolume(item, parsed.value.waterMl),
             ...(item.loggedAt ? { logged_at: item.loggedAt } : {}),
           },
           ...(item.stored ? { original: item.stored, originalMealType: item.mealType } : {}),
@@ -163,6 +186,15 @@ function EditForm({
         placeholder={t('Meal or food name')}
         testID="nutrition-edit-name"
       />
+      {isDrink ? (
+        <Field
+          label={t('Amount (ml)')}
+          value={waterMl}
+          onChangeText={setWaterMl}
+          keyboardType="decimal-pad"
+          testID="nutrition-edit-water"
+        />
+      ) : null}
       <View className="flex-row gap-2">
         <View className="flex-1">
           <Field

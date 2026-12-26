@@ -61,7 +61,7 @@ it('keeps an earlier day that was picked', async () => {
   show();
   fireEvent.click(screen.getByLabelText('Previous day'));
   await act(() => vi.advanceTimersByTimeAsync(2 * 60_000));
-  expect(screen.getAllByText('2026-12-23').length).toBeGreaterThan(0);
+  expect(screen.getAllByText(/Dec 23/).length).toBeGreaterThan(0);
 });
 
 it('takes day notes once the saved ones have arrived, and keeps what is typed', async () => {

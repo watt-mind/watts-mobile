@@ -56,10 +56,18 @@ export function localizeDecimal(value: string | number): string {
   return DECIMAL_COMMA.has(locale) && /^[-+−]?\d+\.\d+$/.test(text) ? text.replace('.', ',') : text;
 }
 
+/**
+ * Only numbers get the decimal sign of the language. A text is shown as it is: it is a name, or
+ * a number that is formatted already, where "10.000" is ten thousand.
+ */
+function paramText(value: string | number | null | undefined): string {
+  return typeof value === 'number' ? localizeDecimal(value) : (value ?? '');
+}
+
 function fill(message: string, params?: MessageParams): string {
   if (!params) return message;
   return message.replace(/\{(\w+)\}/g, (placeholder, name: string) =>
-    name in params ? localizeDecimal(params[name] ?? '') : placeholder,
+    name in params ? paramText(params[name]) : placeholder,
   );
 }
 

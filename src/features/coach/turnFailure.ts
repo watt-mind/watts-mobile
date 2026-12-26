@@ -44,7 +44,7 @@ export function describeTurnFailure(metadata: ChatMessageMetadata): TurnFailure 
   if (metadata.turnFailureCode === CHAT_QUOTA_FAILURE_CODE || /quota exceeded/i.test(reason)) {
     return {
       message: null,
-      quota: parseQuotaError({ status: 429, message: reason }, 'COACH_CHAT'),
+      quota: parseQuotaError({ status: 429, body: metadata.turnFailureQuota }, 'COACH_CHAT'),
     };
   }
   return {

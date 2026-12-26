@@ -22,6 +22,7 @@ Rules:
 
 - Pass literal texts, so that the check finds them. Write whole sentences: don't join translated pieces.
 - Never translate a value that the app stores, compares or sends to the server. Translate where it is shown.
+- Pass a number to `t()` as a number, which gets the decimal sign of the language. A text is shown as it is, so format a number before with `localizeDecimal(value.toFixed(1))` or `toLocaleString(dateLocale())`.
 - Add the text to all nine files in `src/i18n/locales/`. A plural has the forms `one`, `few`, `many` and `other`, as far as the language needs them.
 - Use the words and the form of address of the web app: `docs/04-guides/translation-terms.md` in the coach repo.
 

@@ -7,6 +7,7 @@ import { fuelStateLabel } from '@/src/features/nutrition/mapNutrition';
 import { useTodayNutritionQuery } from '@/src/features/nutrition/useNutrition';
 import { isNutritionTrackingEnabled } from '@/src/features/profile/mapProfile';
 import { useAthleteProfileQuery } from '@/src/features/profile/useProfile';
+import { recoveryItemTitle } from '@/src/features/recovery/mapRecovery';
 import type { RecoveryContextItem } from '@/src/features/recovery/types';
 import {
   formatDriverRowText,
@@ -185,7 +186,7 @@ export function RecommendationDetailSheet({
                       >
                         <View className="flex-row flex-wrap items-center gap-2">
                           <Text className="text-sm font-medium text-text-primary">
-                            {item.label}
+                            {recoveryItemTitle(item)}
                           </Text>
                           <View
                             className={`rounded-full border px-2 py-0.5 ${sourceBadgeClass(item.sourceType)}`}
