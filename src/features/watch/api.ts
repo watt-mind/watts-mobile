@@ -9,10 +9,7 @@ export async function fetchWatchWorkouts(start: string, end: string): Promise<Wa
   const response = await apiFetch(`/api/workouts/planned/watch?${params.toString()}`);
   if (!response.ok) {
     throw new ApiError(
-      await readErrorMessage(
-        response,
-        `Failed to load workouts for the watch (${response.status})`,
-      ),
+      `Failed to load workouts for the watch (${response.status})`,
       response.status,
     );
   }
