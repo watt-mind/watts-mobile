@@ -350,6 +350,7 @@
   "Coach Watts could not finish sign-in — please try again": "A Coach Watts nem tudta lezárni a bejelentkezést – próbáld újra",
   "Coach Watts could not verify this account — sign in again": "A Coach Watts nem tudta ellenőrizni ezt a fiókot – jelentkezz be újra",
   "Coach Watts has asked for access, but no Health data can be read. Either this device has no data yet, or read access was declined. iOS shows the consent sheet only once, so asking again does nothing.\n\nOpen Apple Health below and check Profile → Apps → Coach Watts. If Coach Watts is not listed there, delete and reinstall the app — that resets Apple Health access and brings the consent sheet back.": "A Coach Watts hozzáférést kért, de egyetlen egészségadat sem olvasható. Vagy még nincs adat ezen az eszközön, vagy elutasítottad az olvasási hozzáférést. Az iOS csak egyszer jeleníti meg a hozzájárulási lapot, ezért az újbóli kérés hatástalan.\n\nNyisd meg lent az Apple Health appot, és ellenőrizd a Profil → Appok → Coach Watts oldalt. Ha a Coach Watts nem szerepel a listában, töröld és telepítsd újra az appot – ez alaphelyzetbe állítja az Apple Health-hozzáférést, és újra megjelenik a hozzájárulási lap.",
+  "Coach Watts isn’t allowed to add workouts. You can change this in Settings.": "A Coach Watts nem adhat hozzá edzéseket. Ezt a Beállításokban módosíthatod.",
   "Coach Watts needs the camera to scan food package barcodes. You can also search for the food by name.": "A Coach Wattsnak kamera kell az élelmiszer-csomagolások vonalkódjának beolvasásához. Név szerint is rákereshetsz az ételre.",
   "Coach Watts processes training and health-related data to personalize recommendations. Please review and accept to continue.": "A Coach Watts edzés- és egészségügyi adatokat kezel, hogy személyre szabott ajánlásokat adjon. A folytatáshoz olvasd el és fogadd el.",
   "Coach Watts provides general fitness guidance, not medical advice. Consult a healthcare provider for medical concerns.": "A Coach Watts általános edzési útmutatást ad, nem orvosi tanácsot. Egészségügyi panasz esetén fordulj orvoshoz.",
@@ -466,6 +467,7 @@
   "Could not update health sync": "Nem sikerült frissíteni az egészségadat-szinkront",
   "Could not update this item": "Nem sikerült frissíteni a tételt",
   "Could not update workout sync": "Nem sikerült frissíteni az edzésszinkront",
+  "Could not update your watch. It will try again.": "Nem sikerült frissíteni az órádat. Később újra megpróbáljuk.",
   "Couldn't complete {label}. Try again in chat or use Log.": "Nem sikerült végrehajtani: {label}. Próbáld újra a csevegésben, vagy használd a Naplót.",
   "Couldn’t analyze readiness": "Nem sikerült elemezni a készenlétet",
   "Couldn’t check generation status. Try again shortly.": "Nem sikerült ellenőrizni a generálás állapotát. Próbáld újra kicsit később.",
@@ -1265,6 +1267,7 @@
   "No nutrition logged in this window.": "Ebben az időszakban nincs rögzített étkezés.",
   "No on-device metrics for that day": "Arra a napra nincs mutató az eszközön",
   "No planned workout": "Nincs tervezett edzés",
+  "No planned workouts in the next 7 days.": "Nincs tervezett edzés a következő 7 napban.",
   "No plans are available for this app build yet. Pull down to refresh, or contact support if this keeps happening.": "Ehhez az appverzióhoz még nincs elérhető csomag. Húzd le a frissítéshez, vagy ha ez ismétlődik, fordulj az ügyfélszolgálathoz.",
   "No Pork": "Sertéshús nélkül",
   "No Processed Foods": "Feldolgozott ételek nélkül",
@@ -1459,6 +1462,8 @@
   "Planned session updated.": "Tervezett edzés frissítve.",
   "Planned sessions will show on Today once the plan finishes materializing.": "A tervezett edzések a Ma képernyőn jelennek meg, amint elkészül a terv.",
   "Planned workout": "Tervezett edzés",
+  "Planned workouts of the next 7 days in the Workout app": "A következő 7 nap tervezett edzései az Edzés appban",
+  "Planned workouts on Apple Watch": "Tervezett edzések az Apple Watchon",
   "Plans couldn’t be loaded": "Nem sikerült betölteni a csomagokat",
   "Please try again.": "Próbáld újra.",
   "Polarized": "Polarizált",
@@ -2357,6 +2362,10 @@
   "{count} without intervals": {
     "one": "{count} edzés intervallumok nélkül",
     "other": "{count} edzés intervallumok nélkül"
+  },
+  "{count} workouts are on your watch.": {
+    "one": "{count} edzés van az órádon.",
+    "other": "{count} edzés van az órádon."
   },
   "{count} years": {
     "one": "{count} év",

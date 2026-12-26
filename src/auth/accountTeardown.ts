@@ -33,6 +33,10 @@ const LOCAL_STEPS: Step[] = [
       (await import('@/src/features/health/clearOnSignOut')).clearHealthSyncOnSignOut(),
   },
   {
+    label: 'workouts on Apple Watch',
+    run: async () => (await import('@/src/features/watch/watchSync')).disableWatchWorkouts(),
+  },
+  {
     label: 'connect-later choice',
     run: async () => (await import('@/src/features/activation/connectLater')).clearConnectLater(),
   },

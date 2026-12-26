@@ -76,6 +76,7 @@ const ICONS = [
   'trash',
   'trophy',
   'warning',
+  'watch',
   'wrench',
   'x',
   'x-circle',

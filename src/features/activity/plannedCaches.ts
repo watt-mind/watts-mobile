@@ -7,6 +7,7 @@ import {
   type ActivityRecommendationApi,
   type TodayViewModel,
 } from '@/src/features/today/types';
+import { syncWatchWorkouts } from '@/src/features/watch/watchSync';
 import { localDateKey } from '@/src/lib/date';
 import { confirmSave, refreshQueries } from '@/src/query/refreshQueries';
 
@@ -53,6 +54,7 @@ export async function invalidatePlannedWorkoutCaches(
   ];
   // Not awaited: nobody waits for the fuel targets to finish editing a workout.
   void refreshQueries(queryClient, ['nutrition']);
+  void syncWatchWorkouts();
   await confirmSave(queryClient, keys, showSaved);
 }
 

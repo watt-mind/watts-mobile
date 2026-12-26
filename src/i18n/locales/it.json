@@ -350,6 +350,7 @@
   "Coach Watts could not finish sign-in — please try again": "Coach Watts non ha potuto terminare l’accesso: riprova",
   "Coach Watts could not verify this account — sign in again": "Coach Watts non ha potuto verificare questo account: accedi di nuovo",
   "Coach Watts has asked for access, but no Health data can be read. Either this device has no data yet, or read access was declined. iOS shows the consent sheet only once, so asking again does nothing.\n\nOpen Apple Health below and check Profile → Apps → Coach Watts. If Coach Watts is not listed there, delete and reinstall the app — that resets Apple Health access and brings the consent sheet back.": "Coach Watts ha richiesto l’accesso, ma non è possibile leggere alcun dato di Salute. O il dispositivo non ha ancora dati, o l’accesso in lettura è stato negato. iOS mostra la richiesta di consenso una sola volta, quindi chiederlo di nuovo non ha effetto.\n\nApri Apple Health qui sotto e controlla Profilo → App → Coach Watts. Se Coach Watts non è in elenco, elimina e reinstalla l’app: così l’accesso ad Apple Health viene azzerato e la richiesta di consenso ricompare.",
+  "Coach Watts isn’t allowed to add workouts. You can change this in Settings.": "Coach Watts non può aggiungere allenamenti. Puoi modificarlo in Impostazioni.",
   "Coach Watts needs the camera to scan food package barcodes. You can also search for the food by name.": "Coach Watts ha bisogno della fotocamera per scansionare i codici a barre degli alimenti. Puoi anche cercare l’alimento per nome.",
   "Coach Watts processes training and health-related data to personalize recommendations. Please review and accept to continue.": "Coach Watts elabora i dati di allenamento e sulla salute per personalizzare i consigli. Leggi e accetta per continuare.",
   "Coach Watts provides general fitness guidance, not medical advice. Consult a healthcare provider for medical concerns.": "Coach Watts fornisce indicazioni generali sul fitness, non consigli medici. Per problemi di salute consulta un medico.",
@@ -466,6 +467,7 @@
   "Could not update health sync": "Impossibile aggiornare Health Sync",
   "Could not update this item": "Impossibile aggiornare questo elemento",
   "Could not update workout sync": "Impossibile aggiornare la sync allenamenti",
+  "Could not update your watch. It will try again.": "Impossibile aggiornare l’orologio. Verrà fatto un altro tentativo.",
   "Couldn't complete {label}. Try again in chat or use Log.": "Operazione non completata: {label}. Riprova in chat o usa il Diario.",
   "Couldn’t analyze readiness": "Impossibile analizzare la prontezza",
   "Couldn’t check generation status. Try again shortly.": "Impossibile controllare lo stato della generazione. Riprova tra poco.",
@@ -1265,6 +1267,7 @@
   "No nutrition logged in this window.": "Nessun dato di nutrizione in questo periodo.",
   "No on-device metrics for that day": "Nessun dato sul dispositivo per quel giorno",
   "No planned workout": "Nessun allenamento pianificato",
+  "No planned workouts in the next 7 days.": "Nessun allenamento pianificato nei prossimi 7 giorni.",
   "No plans are available for this app build yet. Pull down to refresh, or contact support if this keeps happening.": "Ancora nessun piano disponibile per questa versione dell’app. Trascina verso il basso per aggiornare o contatta l’assistenza se succede ancora.",
   "No Pork": "Senza maiale",
   "No Processed Foods": "Senza cibi processati",
@@ -1459,6 +1462,8 @@
   "Planned session updated.": "Sessione pianificata aggiornata.",
   "Planned sessions will show on Today once the plan finishes materializing.": "Le sessioni pianificate compariranno in Oggi appena il piano sarà pronto.",
   "Planned workout": "Allenamento pianificato",
+  "Planned workouts of the next 7 days in the Workout app": "Allenamenti pianificati dei prossimi 7 giorni nell’app Allenamento",
+  "Planned workouts on Apple Watch": "Allenamenti pianificati su Apple Watch",
   "Plans couldn’t be loaded": "Impossibile caricare i piani",
   "Please try again.": "Riprova.",
   "Polarized": "Polarizzata",
@@ -2357,6 +2362,11 @@
   "{count} without intervals": {
     "one": "{count} senza intervalli",
     "other": "{count} senza intervalli"
+  },
+  "{count} workouts are on your watch.": {
+    "one": "{count} allenamento è sul tuo orologio.",
+    "many": "{count} allenamenti sono sul tuo orologio.",
+    "other": "{count} allenamenti sono sul tuo orologio."
   },
   "{count} years": {
     "one": "{count} anno",

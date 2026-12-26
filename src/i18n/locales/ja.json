@@ -349,6 +349,7 @@
   "Coach Watts could not finish sign-in — please try again": "Coach Wattsがサインインを最後まで処理できませんでした。もう一度お試しください",
   "Coach Watts could not verify this account — sign in again": "Coach Wattsがこのアカウントを確認できませんでした。もう一度サインインしてください",
   "Coach Watts has asked for access, but no Health data can be read. Either this device has no data yet, or read access was declined. iOS shows the consent sheet only once, so asking again does nothing.\n\nOpen Apple Health below and check Profile → Apps → Coach Watts. If Coach Watts is not listed there, delete and reinstall the app — that resets Apple Health access and brings the consent sheet back.": "Coach Wattsはアクセスを要求しましたが、ヘルスデータを読み取れません。このデバイスにまだデータがないか、読み取りが拒否されています。iOSの同意画面は一度しか表示されないため、もう一度要求しても何も起こりません。\n\n下の「Apple Healthを開く」から「プロフィール → アプリ → Coach Watts」を確認してください。一覧にCoach Wattsがない場合は、アプリを削除して再インストールしてください。Apple Healthのアクセス設定がリセットされ、同意画面が再び表示されます。",
+  "Coach Watts isn’t allowed to add workouts. You can change this in Settings.": "Coach Wattsにはワークアウトを追加する権限がありません。「設定」で変更できます。",
   "Coach Watts needs the camera to scan food package barcodes. You can also search for the food by name.": "食品パッケージのバーコードを読み取るには、Coach Wattsがカメラを使う必要があります。食品名で検索することもできます。",
   "Coach Watts processes training and health-related data to personalize recommendations. Please review and accept to continue.": "Coach Wattsは、おすすめを一人ひとりに合わせるためにトレーニングと健康に関するデータを処理します。内容を確認し、同意のうえ続行してください。",
   "Coach Watts provides general fitness guidance, not medical advice. Consult a healthcare provider for medical concerns.": "Coach Wattsは一般的なフィットネスの助言を提供するもので、医学的な助言ではありません。健康上の不安は医療の専門家に相談してください。",
@@ -465,6 +466,7 @@
   "Could not update health sync": "ヘルス同期を更新できませんでした",
   "Could not update this item": "この項目を更新できませんでした",
   "Could not update workout sync": "ワークアウト同期を更新できませんでした",
+  "Could not update your watch. It will try again.": "ウォッチを更新できませんでした。後でもう一度試します。",
   "Couldn't complete {label}. Try again in chat or use Log.": "「{label}」を完了できませんでした。チャットでもう一度試すか、「記録」を使ってください。",
   "Couldn’t analyze readiness": "レディネスを分析できませんでした",
   "Couldn’t check generation status. Try again shortly.": "生成状況を確認できませんでした。しばらくしてからもう一度お試しください。",
@@ -1258,6 +1260,7 @@
   "No nutrition logged in this window.": "この期間の栄養記録はありません。",
   "No on-device metrics for that day": "その日の端末内の指標がありません",
   "No planned workout": "予定なし",
+  "No planned workouts in the next 7 days.": "今後7日間に予定されているワークアウトはありません。",
   "No plans are available for this app build yet. Pull down to refresh, or contact support if this keeps happening.": "このアプリのビルドで利用できるプランはまだありません。下に引いて更新するか、繰り返し起こる場合はサポートにお問い合わせください。",
   "No Pork": "豚肉なし",
   "No Processed Foods": "加工食品なし",
@@ -1451,6 +1454,8 @@
   "Planned session updated.": "予定セッションを更新しました。",
   "Planned sessions will show on Today once the plan finishes materializing.": "プランの作成が完了すると、予定セッションが「今日」に表示されます。",
   "Planned workout": "予定ワークアウト",
+  "Planned workouts of the next 7 days in the Workout app": "今後7日間の予定ワークアウトを「ワークアウト」アプリに表示します",
+  "Planned workouts on Apple Watch": "Apple Watchの予定ワークアウト",
   "Plans couldn’t be loaded": "プランを読み込めませんでした",
   "Please try again.": "もう一度お試しください。",
   "Polarized": "ポラライズド",
@@ -2327,6 +2332,9 @@
   },
   "{count} without intervals": {
     "other": "インターバルなし{count}件"
+  },
+  "{count} workouts are on your watch.": {
+    "other": "{count}件のワークアウトがウォッチにあります。"
   },
   "{count} years": {
     "other": "{count}年"

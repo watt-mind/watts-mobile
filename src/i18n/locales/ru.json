@@ -352,6 +352,7 @@
   "Coach Watts could not finish sign-in — please try again": "Coach Watts не удалось завершить вход — попробуйте ещё раз",
   "Coach Watts could not verify this account — sign in again": "Coach Watts не удалось проверить этот аккаунт — войдите снова",
   "Coach Watts has asked for access, but no Health data can be read. Either this device has no data yet, or read access was declined. iOS shows the consent sheet only once, so asking again does nothing.\n\nOpen Apple Health below and check Profile → Apps → Coach Watts. If Coach Watts is not listed there, delete and reinstall the app — that resets Apple Health access and brings the consent sheet back.": "Coach Watts запросил доступ, но данные Здоровья прочитать не удаётся. Либо на этом устройстве ещё нет данных, либо в доступе на чтение отказано. iOS показывает окно согласия только один раз, поэтому повторный запрос ничего не даст.\n\nОткройте Apple Health ниже и проверьте «Профиль → Приложения → Coach Watts». Если Coach Watts там нет, удалите и переустановите приложение — это сбросит доступ к Apple Health и вернёт окно согласия.",
+  "Coach Watts isn’t allowed to add workouts. You can change this in Settings.": "Coach Watts не может добавлять тренировки. Это можно изменить в Настройках.",
   "Coach Watts needs the camera to scan food package barcodes. You can also search for the food by name.": "Coach Watts нужна камера, чтобы сканировать штрихкоды на упаковках еды. Продукт можно найти и по названию.",
   "Coach Watts processes training and health-related data to personalize recommendations. Please review and accept to continue.": "Coach Watts обрабатывает данные о тренировках и здоровье, чтобы персонализировать рекомендации. Ознакомьтесь и примите, чтобы продолжить.",
   "Coach Watts provides general fitness guidance, not medical advice. Consult a healthcare provider for medical concerns.": "Coach Watts даёт общие рекомендации по фитнесу, а не медицинские советы. По вопросам здоровья обращайтесь к врачу.",
@@ -468,6 +469,7 @@
   "Could not update health sync": "Не удалось изменить синхронизацию здоровья",
   "Could not update this item": "Не удалось обновить запись",
   "Could not update workout sync": "Не удалось изменить синхронизацию тренировок",
+  "Could not update your watch. It will try again.": "Не удалось обновить часы. Мы попробуем ещё раз.",
   "Couldn't complete {label}. Try again in chat or use Log.": "Не удалось выполнить: {label}. Попробуйте ещё раз в чате или через «Дневник».",
   "Couldn’t analyze readiness": "Не удалось оценить готовность",
   "Couldn’t check generation status. Try again shortly.": "Не удалось проверить статус генерации. Повторите чуть позже.",
@@ -1279,6 +1281,7 @@
   "No nutrition logged in this window.": "За этот период питание не записано.",
   "No on-device metrics for that day": "Нет данных на устройстве за этот день",
   "No planned workout": "Нет тренировки по плану",
+  "No planned workouts in the next 7 days.": "На ближайшие 7 дней тренировок не запланировано.",
   "No plans are available for this app build yet. Pull down to refresh, or contact support if this keeps happening.": "Для этой сборки приложения пока нет тарифов. Потяните вниз, чтобы обновить, или напишите в поддержку, если это повторяется.",
   "No Pork": "Без свинины",
   "No Processed Foods": "Без переработанных продуктов",
@@ -1475,6 +1478,8 @@
   "Planned session updated.": "Запланированная тренировка обновлена.",
   "Planned sessions will show on Today once the plan finishes materializing.": "Запланированные тренировки появятся на экране «Сегодня», когда план будет полностью сформирован.",
   "Planned workout": "Запланированная тренировка",
+  "Planned workouts of the next 7 days in the Workout app": "Запланированные тренировки на 7 дней в приложении «Тренировка»",
+  "Planned workouts on Apple Watch": "Запланированные тренировки на Apple Watch",
   "Plans couldn’t be loaded": "Не удалось загрузить тарифы",
   "Please try again.": "Попробуйте ещё раз.",
   "Polarized": "Поляризованная",
@@ -2417,6 +2422,12 @@
     "few": "{count} без интервалов",
     "many": "{count} без интервалов",
     "other": "{count} без интервалов"
+  },
+  "{count} workouts are on your watch.": {
+    "one": "{count} тренировка на ваших часах.",
+    "few": "{count} тренировки на ваших часах.",
+    "many": "{count} тренировок на ваших часах.",
+    "other": "{count} тренировки на ваших часах."
   },
   "{count} years": {
     "one": "{count} год",

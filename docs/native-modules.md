@@ -12,6 +12,12 @@ Rebuild after any of:
 
 JS-only dependency bumps do **not** need a native rebuild.
 
+## Our own modules
+
+`modules/` holds the native code of this repo; autolinking finds it without an entry in `package.json`.
+
+- **`modules/watch-workouts`** (iOS 17+): puts planned workouts into the Workout app on Apple Watch with WorkoutKit. The JS side is `src/features/watch/`. The simulator can compile it, but only a real iPhone with a paired watch shows the workouts.
+
 ## Commands
 
 ```bash

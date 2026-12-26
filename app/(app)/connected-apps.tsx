@@ -14,6 +14,7 @@ import { CONNECTED_APPS_WEB_PATH } from '@/src/features/integrations/providers';
 import { useIntegrationStatus } from '@/src/features/integrations/useIntegrationStatus';
 import type { CuratedProviderRow, ProviderRowState } from '@/src/features/integrations/types';
 import { getHealthAuthStatus } from '@/src/features/log/healthAuth';
+import { AppleWatchCard } from '@/src/features/watch/AppleWatchCard';
 import { APP_HREFS } from '@/src/linking/appHrefs';
 import { useThemeColors } from '@/src/theme/useThemeColors';
 import { dateLocale, t } from '@/src/i18n';
@@ -171,6 +172,7 @@ export default function ConnectedAppsLiteScreen() {
               <AppIcon name="caret-right" size={14} tintColor={theme.textMuted} />
             </View>
           </Pressable>
+          <AppleWatchCard />
 
           <View className="mt-8 flex-row items-center justify-between">
             <Text
