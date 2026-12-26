@@ -29,7 +29,7 @@ import {
 import { useAthleteProfileQuery } from '@/src/features/profile/useProfile';
 import { gradientColor, gradientColors } from '@/src/theme/gradientScale';
 import { useThemeColors } from '@/src/theme/useThemeColors';
-import { t, tTerm, tn } from '@/src/i18n';
+import { localizeDecimal, t, tTerm, tn } from '@/src/i18n';
 
 const TERRAIN_HEIGHT = 132;
 const TERRAIN_PAD = { left: 32, right: 12, top: 23, bottom: 18 } as const;
@@ -82,7 +82,7 @@ function accessibleClimbSummary(
     spokenDistanceKm(climb.lengthM / 1_000, units.distanceUnits),
     t('{elevationM} gained', { elevationM: spokenElevationM(climb.gainM, units.distanceUnits) }),
     t('{averageGradePct} percent average grade', {
-      averageGradePct: climb.averageGradePct.toFixed(1),
+      averageGradePct: localizeDecimal(climb.averageGradePct.toFixed(1)),
     }),
     accessibleDuration(climb.durationSec),
     t('{vam} VAM', { vam: Math.round(climb.vam) }),
@@ -100,7 +100,9 @@ function accessibleClimbSummary(
       t('starts at {distanceKm}', {
         distanceKm: spokenDistanceKm(climb.startKm, units.distanceUnits),
       }),
-      t('{maxGradePct} percent maximum grade', { maxGradePct: climb.maxGradePct.toFixed(1) }),
+      t('{maxGradePct} percent maximum grade', {
+        maxGradePct: localizeDecimal(climb.maxGradePct.toFixed(1)),
+      }),
       climb.averageHeartrate == null
         ? null
         : t('{averageHeartrate} beats per minute average', {
@@ -428,7 +430,7 @@ function ClimbLedger({
               <View className="mt-1 flex-row justify-between gap-3">
                 <Text className="text-xs text-text-body" style={TABULAR_NUMBERS}>
                   {t('{averageGradePct}% · {duration} · {vam} VAM', {
-                    averageGradePct: climb.averageGradePct.toFixed(1),
+                    averageGradePct: localizeDecimal(climb.averageGradePct.toFixed(1)),
                     duration: formatDuration(climb.durationSec),
                     vam: Math.round(climb.vam),
                   })}
@@ -443,7 +445,7 @@ function ClimbLedger({
                     t('Starts at {distance}', {
                       distance: formatClimbDistanceKm(climb.startKm, units.distanceUnits),
                     }),
-                    t('max {percent}%', { percent: climb.maxGradePct.toFixed(1) }),
+                    t('max {percent}%', { percent: localizeDecimal(climb.maxGradePct.toFixed(1)) }),
                     metric(climb.averageHeartrate, 'bpm'),
                     climb.averageTempC == null
                       ? null

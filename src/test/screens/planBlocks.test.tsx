@@ -94,3 +94,21 @@ it('renames a block without touching its training focus', async () => {
     expect(call && JSON.parse(call[1].body)).toEqual({ name: 'Winter' });
   });
 });
+
+it('shows the allowed length of a block instead of changing it', async () => {
+  render(
+    <QueryClientProvider client={new QueryClient()}>
+      <PlanBlocksScreen />
+    </QueryClientProvider>,
+  );
+  await screen.findByText('First phase');
+  fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'Long' } });
+  const add = () => screen.getByRole('button', { name: 'Add block' });
+  for (const weeks of ['20', '0']) {
+    fireEvent.change(screen.getByLabelText('Duration weeks'), { target: { value: weeks } });
+    expect(screen.getByText('Enter a whole number from 1 to 12.')).toBeTruthy();
+    expect(add().getAttribute('aria-disabled')).toBe('true');
+  }
+  fireEvent.change(screen.getByLabelText('Duration weeks'), { target: { value: '12' } });
+  await waitFor(() => expect(add().getAttribute('aria-disabled')).not.toBe('true'));
+});

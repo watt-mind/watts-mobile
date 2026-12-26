@@ -18,6 +18,8 @@ import {
   shortBlockLabel,
   timelineBlockLabels,
   upcomingLocalDateKeys,
+  parseBlockWeeks,
+  seasonBarLayout,
 } from '../formatPlanCopy';
 
 describe('humanizePlanStrategy', () => {
@@ -118,5 +120,21 @@ describe('the season bar', () => {
     const blocks = [{ durationWeeks: 4 }, { durationWeeks: 4 }, { durationWeeks: 2 }];
     expect(positionInBlocks(blocks, 20)).toEqual({ index: 0, fraction: 0.5 });
     expect(positionInBlocks(blocks, 90)).toEqual({ index: 2, fraction: 0.5 });
+  });
+});
+
+describe('parseBlockWeeks', () => {
+  it('takes 1 to 12 weeks and changes nothing else into them', () => {
+    expect(parseBlockWeeks('12')).toBe(12);
+    for (const text of ['0', '13', '20', '2.5', '', 'x']) expect(parseBlockWeeks(text)).toBeNull();
+  });
+});
+
+describe('seasonBarLayout', () => {
+  it('keeps every phase of a long plan in view, and scrolls only when they can not fit', () => {
+    expect(seasonBarLayout([60, 60], 270, 1)).toBe('names');
+    expect(seasonBarLayout(Array(9).fill(60), 270, 1)).toBe('compact');
+    expect(seasonBarLayout(Array(16).fill(60), 270, 1)).toBe('scroll');
+    expect(seasonBarLayout(Array(9).fill(60), 270, 2)).toBe('scroll');
   });
 });

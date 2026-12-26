@@ -2,6 +2,8 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { expect, it, vi } from 'vitest';
 
+import { activateLocale } from '@/src/i18n';
+
 const save = vi.hoisted(() => vi.fn());
 
 vi.mock('@/src/auth/AuthContext', () => ({ useAuth: () => ({ instanceUrl: '' }) }));
@@ -119,4 +121,39 @@ it('makes a target adjustment negative without a minus key', async () => {
   fireEvent.click(screen.getByText('Save nutrition settings'));
   await waitFor(() => expect(save).toHaveBeenCalledOnce());
   expect(save.mock.calls[0]?.[0]).toMatchObject({ targetAdjustmentPercent: -12 });
+});
+
+it('names the BMR range at the field', () => {
+  show();
+  type('BMR', '6000');
+  expect(screen.getByText('Enter a number from 500 to 5000.')).toBeTruthy();
+});
+
+it('shows Hungarian meal names and decimal commas, and stores the names as they were', async () => {
+  save
+    .mockReset()
+    .mockImplementation(async (payload: object) =>
+      mapNutritionSettingsResponse({ settings: payload }),
+    );
+  activateLocale('hu', 'hu-HU');
+  try {
+    const mealPattern = [{ name: 'Breakfast', time: '07:00' }];
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <NutritionSettingsForm
+          initial={mapNutritionSettingsResponse({ settings: { mealPattern, sweatRate: 0.7 } })}
+        />
+      </QueryClientProvider>,
+    );
+    expect(screen.queryByDisplayValue('Breakfast')).toBeNull();
+    const sweat = screen.getByLabelText<HTMLInputElement>('Izzadási ráta');
+    expect(sweat.value).toBe('0,7');
+    fireEvent.change(sweat, { target: { value: '0,9' } });
+    expect(sweat.value).toBe('0,9');
+    fireEvent.click(screen.getByRole('button', { name: 'Táplálkozási beállítások mentése' }));
+    await waitFor(() => expect(save).toHaveBeenCalledOnce());
+    expect(save.mock.calls[0]?.[0]).toMatchObject({ sweatRate: 0.9, mealPattern });
+  } finally {
+    activateLocale('en', 'en-US');
+  }
 });

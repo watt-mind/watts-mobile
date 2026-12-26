@@ -15,7 +15,12 @@ import {
   toSavedItemValues,
   toSavedVolume,
 } from './editNutritionItemForm';
-import { apiMealTypeToMealSlot, isPlainDrink, mealSlotToApiMealType } from './mapNutrition';
+import {
+  apiMealTypeToMealSlot,
+  isPlainDrink,
+  itemDisplayName,
+  mealSlotToApiMealType,
+} from './mapNutrition';
 import type { ApiMealType, MealSlot, NutritionLoggedItem } from './types';
 import { MEAL_OPTIONS } from './types';
 import { usePatchNutritionItem } from './useNutrition';
@@ -79,7 +84,7 @@ function EditForm({
 
   const isDrink = isPlainDrink(item);
   const [opened] = useState({
-    name: item.name,
+    name: itemDisplayName(item),
     calories: String(item.calories),
     protein: String(item.protein),
     carbs: String(item.carbs),

@@ -5,6 +5,7 @@ import { useState } from 'react';
 import { ScrollView, Text, useWindowDimensions, View } from 'react-native';
 
 import { AnimatedPressable } from '@/src/components/AnimatedPressable';
+import { AppIcon } from '@/src/components/AppIcon';
 import { hapticLight } from '@/src/lib/haptics';
 import { blockTypeColor } from '@/src/theme/colors';
 import { useThemeColors } from '@/src/theme/useThemeColors';
@@ -13,8 +14,10 @@ import {
   formatVolumeHours,
   humanizeBlockType,
   humanizeFocus,
+  PHASE_COMPACT_WIDTH,
   phaseMinWidth,
   positionInBlocks,
+  seasonBarLayout,
   timelineBlockLabels,
 } from './formatPlanCopy';
 import type { PlanBlockShell, PlanWeekShell } from './types';
@@ -39,16 +42,17 @@ export function SeasonTimeline({
   todayPercent,
   onSelectBlock,
 }: TimelineProps) {
-  const { fontScale, isLarge } = useLargeText();
+  const { fontScale } = useLargeText();
+  const theme = useThemeColors();
   const { width: windowWidth } = useWindowDimensions();
   const [measuredWidth, setMeasuredWidth] = useState<number | null>(null);
+  const [atEnd, setAtEnd] = useState(false);
   const barWidth = measuredWidth ?? windowWidth - SCREEN_MARGINS;
   if (blocks.length === 0) return null;
 
   const totalWeeks = blocks.reduce((sum, b) => sum + Math.max(1, b.durationWeeks), 0);
-  const isDense = blocks.length > 6 || totalWeeks > 24;
   // Only label “Today” when the needle is actually drawable inside the season.
-  const showToday = todayPercent != null && todayPercent > 0 && todayPercent < 100 && !isDense;
+  const showToday = todayPercent != null && todayPercent > 0 && todayPercent < 100;
   const today = showToday ? positionInBlocks(blocks, todayPercent) : null;
   const names = timelineBlockLabels(blocks);
   const segments = blocks.map((block, index) => {
@@ -60,8 +64,12 @@ export function SeasonTimeline({
       today: today?.index === index ? today.fraction : null,
     };
   });
-  const labelsWidth = segments.reduce((sum, segment) => sum + segment.minWidth, 0);
-  const scrolls = isLarge || isDense || labelsWidth > barWidth;
+  const layout = seasonBarLayout(
+    segments.map((segment) => segment.minWidth),
+    barWidth,
+    fontScale,
+  );
+  const selected = segments.find((segment) => segment.block.id === selectedBlockId);
 
   return (
     <View
@@ -86,10 +94,14 @@ export function SeasonTimeline({
         onLayout={(event) => setMeasuredWidth(event.nativeEvent.layout.width - 2)}
         className="relative overflow-hidden rounded-xl border border-border bg-card"
       >
-        {scrolls ? (
+        {layout === 'scroll' ? (
           <ScrollView
             horizontal
-            showsHorizontalScrollIndicator={false}
+            persistentScrollbar
+            scrollEventThrottle={32}
+            onScroll={({ nativeEvent: { contentOffset, contentSize, layoutMeasurement } }) =>
+              setAtEnd(contentOffset.x + layoutMeasurement.width >= contentSize.width - 8)
+            }
             contentContainerClassName="flex-row"
           >
             {segments.map((segment) => (
@@ -104,17 +116,39 @@ export function SeasonTimeline({
           </ScrollView>
         ) : (
           <View className="min-h-12 flex-row">
-            {segments.map((segment) => (
-              <PhaseSegment
-                key={segment.block.id}
-                {...segment}
-                selected={segment.block.id === selectedBlockId}
-                onPress={() => onSelectBlock(segment.block.id)}
-              />
-            ))}
+            {segments.map((segment) => {
+              const weeks = Math.max(1, segment.block.durationWeeks);
+              const isCompact = layout === 'compact';
+              return (
+                <PhaseSegment
+                  key={segment.block.id}
+                  {...segment}
+                  selected={segment.block.id === selectedBlockId}
+                  compact={isCompact}
+                  showLabel={!isCompact || (barWidth * weeks) / totalWeeks >= segment.minWidth}
+                  minWidth={isCompact ? PHASE_COMPACT_WIDTH * fontScale : segment.minWidth}
+                  onPress={() => onSelectBlock(segment.block.id)}
+                />
+              );
+            })}
           </View>
         )}
+        {/* The scroll bar of iOS shows only while scrolling. */}
+        {layout === 'scroll' && !atEnd ? (
+          <View
+            pointerEvents="none"
+            testID="plan-season-more"
+            className="absolute bottom-0 right-0 top-0 justify-center border-l border-border bg-card px-1"
+          >
+            <AppIcon name="caret-right" size={14} tintColor={theme.textPrimary} />
+          </View>
+        ) : null}
       </View>
+      {layout === 'compact' && selected ? (
+        <Text className="text-xs text-text-muted">
+          {`${selected.label} · ${tn(Math.max(1, selected.block.durationWeeks), '{count} week', '{count} weeks')}`}
+        </Text>
+      ) : null}
     </View>
   );
 }
@@ -126,6 +160,8 @@ function PhaseSegment({
   minWidth,
   today,
   width,
+  compact = false,
+  showLabel = true,
   onPress,
 }: {
   block: PlanBlockShell;
@@ -136,6 +172,9 @@ function PhaseSegment({
   today: number | null;
   /** Fixed in the scrolling bar; otherwise in proportion to the weeks. */
   width?: number;
+  /** Narrow, without side room, and with the name only where it fits. */
+  compact?: boolean;
+  showLabel?: boolean;
   onPress: () => void;
 }) {
   const accent = blockTypeColor(useThemeColors(), block.type);
@@ -153,18 +192,22 @@ function PhaseSegment({
         onPress();
       }}
       style={width != null ? { width, minHeight: 48 } : { flex: weeks, minWidth }}
-      className={`justify-between border-r border-border/60 px-2 py-1.5 ${
+      className={`justify-between border-r border-border/60 py-1.5 ${compact ? 'px-0.5' : 'px-2'} ${
         selected ? 'bg-brand/10' : ''
       }`}
     >
       <View>
-        <Text
-          className={`text-xs font-semibold ${selected ? 'text-text-primary' : 'text-text-muted'}`}
-          numberOfLines={1}
-        >
-          {label}
+        {showLabel ? (
+          <Text
+            className={`text-xs font-semibold ${selected ? 'text-text-primary' : 'text-text-muted'}`}
+            numberOfLines={1}
+          >
+            {label}
+          </Text>
+        ) : null}
+        <Text className="text-xs text-text-muted" numberOfLines={1}>
+          {t('{weeks}w', { weeks })}
         </Text>
-        <Text className="text-xs text-text-muted">{t('{weeks}w', { weeks })}</Text>
       </View>
       <View
         className="mt-1 rounded-full"

@@ -3,7 +3,7 @@ import { Text, View } from 'react-native';
 import type { ZoneBar } from '../chartTypes';
 import { zoneColor, type ThemeColors } from '@/src/theme/colors';
 import { useThemeColors } from '@/src/theme/useThemeColors';
-import { t } from '@/src/i18n';
+import { localizeDecimal, t } from '@/src/i18n';
 
 type BarItem = {
   key: string;
@@ -55,7 +55,7 @@ export function zoneBarsToItems(bars: ZoneBar[], theme: ThemeColors): BarItem[] 
     label: b.label,
     detail: b.detail,
     valueLabel: t('{minutes} min', {
-      minutes: b.minutes < 10 ? b.minutes.toFixed(1) : Math.round(b.minutes),
+      minutes: b.minutes < 10 ? localizeDecimal(b.minutes.toFixed(1)) : Math.round(b.minutes),
     }),
     fraction: b.fraction,
     color: zoneColor(theme, index),

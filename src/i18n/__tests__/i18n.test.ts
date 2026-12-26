@@ -81,3 +81,13 @@ describe('languages of the phone', () => {
     expect(normalizeLocale(tag)).toBe(expected);
   });
 });
+
+describe('numbers in texts', () => {
+  it('leaves an already formatted number as it is', () => {
+    activateLocale('de', 'de-DE');
+    const max = (value: string | number) => t('Enter a value of at most {max}.', { max: value });
+    expect(max((5000).toLocaleString('de-DE'))).toContain('5.000');
+    expect(max((5000).toLocaleString('de-DE'))).not.toContain('5,000');
+    expect(max(7.5)).toContain('7,5');
+  });
+});

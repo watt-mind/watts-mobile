@@ -1,10 +1,15 @@
 import { describe, expect, it } from 'vitest';
 
+import { activateLocale } from '@/src/i18n';
+
 import {
   computeTargetCalories,
   computeTdee,
   defaultAdjustmentForGoal,
   hydrationPresetVolumes,
+  mealDisplayName,
+  parseSettingsNumber,
+  SETTINGS_RANGES,
   mapNutritionSettingsResponse,
   normalizeQuickAddVolumes,
   quickAddVolumesError,
@@ -153,5 +158,24 @@ describe('toNutritionSettingsPayload / helpers', () => {
   it('hydrationPresetVolumes uses settings or fallback', () => {
     expect(hydrationPresetVolumes(null)).toEqual([250, 500, 750]);
     expect(hydrationPresetVolumes([400, 800, 1200])).toEqual([400, 800, 1200]);
+  });
+});
+
+describe('what the settings form accepts and shows', () => {
+  it('checks the ranges of the server', () => {
+    expect(parseSettingsNumber('5000', SETTINGS_RANGES.bmr)).toBe(5000);
+    expect(parseSettingsNumber('1650,5', SETTINGS_RANGES.bmr)).toBe(1650.5);
+    expect(parseSettingsNumber('5001', SETTINGS_RANGES.bmr)).toBeNull();
+    expect(parseSettingsNumber('499', SETTINGS_RANGES.bmr)).toBeNull();
+    expect(parseSettingsNumber('70,5', SETTINGS_RANGES.metabolicFloor)).toBeNull();
+  });
+
+  it('translates the default meal names only', () => {
+    activateLocale('hu', 'hu-HU');
+    expect(mealDisplayName('Breakfast')).not.toBe('Breakfast');
+    expect(mealDisplayName('Water')).toBe('Water');
+    expect(mealDisplayName('Second breakfast')).toBe('Second breakfast');
+    activateLocale('en', 'en-US');
+    expect(mealDisplayName('Breakfast')).toBe('Breakfast');
   });
 });

@@ -352,3 +352,15 @@ describe('a pace goal', () => {
     expect(validateEventGoalWizardForm(pace('4:75'))?.message).toMatch(/mm:ss/);
   });
 });
+
+it('asks for the weekly target of a consistency goal', () => {
+  const form = {
+    ...emptyEventGoalWizardForm('CONSISTENCY'),
+    title: 'Ride more',
+    targetDate: '2026-12-01',
+  };
+  expect(validateEventGoalWizardForm(form)).toEqual({
+    field: 'targetValue',
+    message: 'Enter a target per week.',
+  });
+});

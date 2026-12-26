@@ -11,14 +11,15 @@ import { BottomSheet } from '@/src/components/BottomSheet';
 import { Button } from '@/src/components/Button';
 import { ListSkeleton } from '@/src/components/Skeleton';
 import {
+  BLOCK_WEEKS,
   defaultFocusOf,
   humanizeBlockType,
   humanizeFocus,
+  parseBlockWeeks,
 } from '@/src/features/plans/formatPlanCopy';
 import { useActivePlanQuery, useBlockMutations } from '@/src/features/plans/usePlans';
 import { hapticError, hapticLight, hapticSuccess } from '@/src/lib/haptics';
 import { APP_HREFS } from '@/src/linking/appHrefs';
-import { parseDecimal } from '@/src/lib/parseDecimal';
 import { useThemeColors } from '@/src/theme/useThemeColors';
 import { t, tn, tTerm } from '@/src/i18n';
 
@@ -45,6 +46,7 @@ export default function PlanBlocksScreen() {
   const [renameValue, setRenameValue] = useState('');
 
   const blocks = shell?.blocks ?? [];
+  const durationWeeks = parseBlockWeeks(weeks);
 
   const run = async (fn: () => Promise<unknown>) => {
     setError(null);
@@ -112,17 +114,21 @@ export default function PlanBlocksScreen() {
             },
           ]
         : []),
-      {
-        label: t('+1 week'),
-        onPress: () =>
-          void run(() =>
-            patch.mutateAsync({
-              planId: shell.id,
-              blockId: b.id,
-              input: { durationWeeks: b.durationWeeks + 1 },
-            }),
-          ),
-      },
+      ...(b.durationWeeks < BLOCK_WEEKS.max
+        ? [
+            {
+              label: t('+1 week'),
+              onPress: () =>
+                void run(() =>
+                  patch.mutateAsync({
+                    planId: shell.id,
+                    blockId: b.id,
+                    input: { durationWeeks: b.durationWeeks + 1 },
+                  }),
+                ),
+            },
+          ]
+        : []),
       ...(b.durationWeeks > 1
         ? [
             {
@@ -272,15 +278,19 @@ export default function PlanBlocksScreen() {
                 value={weeks}
                 onChangeText={setWeeks}
               />
+              <Text
+                accessibilityLiveRegion="polite"
+                className={`-mt-1.5 mb-3 text-xs ${durationWeeks == null ? 'text-danger' : 'text-text-muted'}`}
+                testID="plan-block-weeks-range"
+              >
+                {t('Enter a whole number from {min} to {max}.', BLOCK_WEEKS)}
+              </Text>
               <Button
                 label={t('Add block')}
                 loading={busy}
-                disabled={busy || !name.trim()}
+                disabled={busy || !name.trim() || durationWeeks == null}
                 onPress={() => {
-                  const durationWeeks = Math.max(
-                    1,
-                    Math.min(12, Math.round(parseDecimal(weeks) ?? 1)),
-                  );
+                  if (durationWeeks == null) return;
                   void run(async () => {
                     await create.mutateAsync({
                       planId: shell.id,

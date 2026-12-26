@@ -1,3 +1,4 @@
+import { parseDecimal } from '@/src/lib/parseDecimal';
 import { dateLocale, t, tTerm, tc } from '@/src/i18n';
 
 function titleCaseWords(value: string): string {
@@ -135,6 +136,32 @@ export function timelineBlockLabels(blocks: { id: string; name: string }[]): Map
 export function phaseMinWidth(label: string): number {
   const text = [...label].reduce((sum, char) => sum + (char > '\u2e7f' ? 12.5 : 7.2), 0);
   return Math.max(48, Math.ceil(text) + 18);
+}
+
+/** The length of a block that the server accepts. */
+export const BLOCK_WEEKS = { min: 1, max: 12 };
+
+/** The typed length of a block, or null when it is not a whole number in range. */
+export function parseBlockWeeks(text: string): number | null {
+  const weeks = parseDecimal(text);
+  if (weeks == null || !Number.isInteger(weeks)) return null;
+  return weeks >= BLOCK_WEEKS.min && weeks <= BLOCK_WEEKS.max ? weeks : null;
+}
+
+/** Width of a phase of the season bar that shows only its weeks, at normal text size. */
+export const PHASE_COMPACT_WIDTH = 26;
+
+/**
+ * How the season bar fits: with a name in every phase, or with all phases in view and names where
+ * there is room, or wider than the screen.
+ */
+export function seasonBarLayout(
+  labelWidths: number[],
+  barWidth: number,
+  fontScale: number,
+): 'names' | 'compact' | 'scroll' {
+  if (labelWidths.reduce((sum, width) => sum + width, 0) <= barWidth) return 'names';
+  return labelWidths.length * PHASE_COMPACT_WIDTH * fontScale <= barWidth ? 'compact' : 'scroll';
 }
 
 /** The block at `percent` of the season, and how much of that block lies before it. */

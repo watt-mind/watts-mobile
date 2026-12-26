@@ -102,6 +102,13 @@ export function isPlainDrink(
   return item.waterMl > 0 && !item.calories && !item.carbs && !item.protein && !item.fat;
 }
 
+/** The name to show: the server names quickly added water "Water". */
+export function itemDisplayName(
+  item: Pick<NutritionLoggedItem, 'name' | 'waterMl' | 'calories' | 'carbs' | 'protein' | 'fat'>,
+): string {
+  return isPlainDrink(item) ? tTerm(item.name) : item.name;
+}
+
 /** Flatten breakfast/lunch/dinner/snacks arrays from a nutrition day row. */
 export function mapNutritionLoggedItems(row: Record<string, unknown>): NutritionLoggedItem[] {
   const items: NutritionLoggedItem[] = [];

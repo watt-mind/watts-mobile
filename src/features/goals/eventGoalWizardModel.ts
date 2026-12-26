@@ -403,6 +403,9 @@ export function validateEventGoalWizardForm(
     return { field: 'targetDate', message: t('Enter a target date for this goal.') };
   }
   if (form.type === 'EVENT') return null;
+  if (form.type === 'CONSISTENCY' && !form.targetValue.trim()) {
+    return { field: 'targetValue', message: t('Enter a target per week.') };
+  }
   for (const field of ['startValue', 'targetValue'] as const) {
     const message = goalValueError(form, field, units);
     if (message) return { field, message };

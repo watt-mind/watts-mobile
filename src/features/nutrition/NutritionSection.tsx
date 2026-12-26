@@ -27,6 +27,7 @@ import {
   formatMacroGrams,
   goalProgressPct,
   isPlainDrink,
+  itemDisplayName,
   nutritionWebPath,
   quickLogHasContent,
   quickLogValidationError,
@@ -401,7 +402,7 @@ export function NutritionSection({ entriesMode = 'full' }: NutritionSectionProps
     if (!item.id) return;
     Alert.alert(
       t('Delete this item?'),
-      t('"{name}" will be removed from this day\'s log.', { name: item.name }),
+      t('"{name}" will be removed from this day\'s log.', { name: itemDisplayName(item) }),
       [
         { text: t('Cancel'), style: 'cancel' },
         {
@@ -435,7 +436,7 @@ export function NutritionSection({ entriesMode = 'full' }: NutritionSectionProps
     if (!item.id) return;
     hapticLight();
     showActionSheet({
-      title: item.name,
+      title: itemDisplayName(item),
       options: [
         {
           label: t('Edit'),
@@ -654,7 +655,7 @@ export function NutritionSection({ entriesMode = 'full' }: NutritionSectionProps
           {allItems.length === 0 ? (
             <View className="mt-3 rounded-xl border border-border bg-card px-4 py-4">
               <Text className="text-sm text-text-muted" testID="nutrition-entries-empty">
-                {t('No meals logged yet.')}
+                {isToday ? t('No meals logged yet.') : t('No meals logged on this day.')}
               </Text>
             </View>
           ) : (
@@ -663,7 +664,7 @@ export function NutritionSection({ entriesMode = 'full' }: NutritionSectionProps
                 const key = item.id ?? `${item.mealType}-${index}-${item.name}`;
                 const canAct = Boolean(item.id);
                 const isDrink = isPlainDrink(item);
-                const name = isDrink ? tTerm(item.name) : item.name;
+                const name = itemDisplayName(item);
                 const total = isDrink
                   ? formatFluid(item.waterMl)
                   : t('{calories} kcal', { calories: item.calories });

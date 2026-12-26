@@ -249,7 +249,7 @@ function buildMacroRows(
       items.push({
         label: t('Athlete Weight'),
         description: t('Your current weight used for scale-based calculation.'),
-        value: t('{kg} kg', { kg: weightKg!.toFixed(1) }),
+        value: t('{kg} kg', { kg: localizeDecimal(weightKg!.toFixed(1)) }),
       });
     }
   } else if (label === 'Fat' && (settings?.baseFatPerKg != null || hasWeight)) {
@@ -264,7 +264,7 @@ function buildMacroRows(
       items.push({
         label: t('Athlete Weight'),
         description: t('Your current weight used for scale-based calculation.'),
-        value: t('{kg} kg', { kg: weightKg!.toFixed(1) }),
+        value: t('{kg} kg', { kg: localizeDecimal(weightKg!.toFixed(1)) }),
       });
     }
   }

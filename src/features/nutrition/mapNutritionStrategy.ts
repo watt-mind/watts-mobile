@@ -1,7 +1,7 @@
 import { localDateYmd } from '@/src/lib/date';
 
 import { fuelStateLabel } from './mapNutrition';
-import { t } from '@/src/i18n';
+import { localizeDecimal, t } from '@/src/i18n';
 
 export type FuelStateCode = 1 | 2 | 3;
 
@@ -281,7 +281,7 @@ export function mapActiveFuelFeed(payload: unknown): ActiveFuelFeedView {
 }
 
 export function formatHydrationDebtLiters(ml: number): string {
-  return t('{ml}L', { ml: (Math.max(0, ml) / 1000).toFixed(1) });
+  return t('{ml}L', { ml: localizeDecimal((Math.max(0, ml) / 1000).toFixed(1)) });
 }
 
 export function hydrationStatusLabel(status: HydrationRingStatus): string {

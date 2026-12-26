@@ -257,12 +257,16 @@ export function PlanNutritionSegment() {
               {!hasMeals ? (
                 <View className="gap-3" testID="plan-nutrition-empty">
                   <Text className="text-sm text-text-muted">
-                    {t(
-                      'No meals selected this week yet. Generate a draft to fill fueling windows from your catalog.',
-                    )}
+                    {plan
+                      ? t(
+                          'There is a draft for this week, but no matching meals were found for it.',
+                        )
+                      : t(
+                          'No meals selected this week yet. Generate a draft to fill fueling windows from your catalog.',
+                        )}
                   </Text>
                   <Button
-                    label={t('Generate draft')}
+                    label={plan ? t('Regenerate draft') : t('Generate draft')}
                     onPress={generateDraft}
                     loading={Boolean(busy)}
                     disabled={Boolean(busy)}

@@ -1,4 +1,6 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
+
+import { activateLocale } from '@/src/i18n';
 
 import {
   EDIT_ITEM_INVALID_NUMBER,
@@ -6,8 +8,10 @@ import {
   EDIT_ITEM_NEGATIVE,
   MEAL_LIMIT_ERROR,
   parseEditNutritionItemForm,
+  toSavedItemValues,
   toSavedVolume,
 } from '../editNutritionItemForm';
+import { itemDisplayName } from '../mapNutrition';
 
 const base = { name: 'Greek yogurt', calories: '120', protein: '20', carbs: '8', fat: '3' };
 
@@ -125,5 +129,34 @@ describe('a drink', () => {
     expect(toSavedVolume({ amount: 250, unit: 'ml' }, 330)).toEqual({ water_ml: 330, amount: 330 });
     expect(toSavedVolume({ amount: 1, unit: 'glass' }, 330)).toEqual({ water_ml: 330 });
     expect(toSavedVolume({ amount: 1, unit: 'glass' }, undefined)).toEqual({});
+  });
+});
+
+describe('a water entry in another language', () => {
+  afterEach(() => activateLocale('en', 'en-US'));
+
+  const water = {
+    id: 'w1',
+    mealType: 'snacks' as const,
+    name: 'Water',
+    calories: 0,
+    protein: 0,
+    carbs: 0,
+    fat: 0,
+    waterMl: 250,
+    loggedAt: null,
+    stored: { name: 'Water' },
+  };
+  const saved = { name: '', calories: 0, protein: 0, carbs: 0, fat: 0 };
+
+  it('keeps the stored name unless the athlete renames it', () => {
+    activateLocale('de', 'de-DE');
+    const shown = itemDisplayName(water);
+    expect(shown).toBe('Wasser');
+    expect(toSavedItemValues(water, { ...saved, name: shown }).name).toBe('Water');
+    expect(toSavedItemValues({ ...water, stored: undefined }, { ...saved, name: shown }).name).toBe(
+      'Water',
+    );
+    expect(toSavedItemValues(water, { ...saved, name: 'Sprudel' }).name).toBe('Sprudel');
   });
 });

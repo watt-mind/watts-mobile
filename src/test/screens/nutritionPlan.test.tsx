@@ -141,3 +141,12 @@ it('writes grocery quantities as numbers of the language', async () => {
   await act(() => vi.advanceTimersByTimeAsync(10));
   expect(screen.getByText('0,3 · kg')).toBeTruthy();
 });
+
+it('says that a draft without meals exists', async () => {
+  api.fetchNutritionPlan.mockResolvedValue({ id: 'np1', meals: [] });
+  await showWeek();
+  expect(
+    screen.getByText('There is a draft for this week, but no matching meals were found for it.'),
+  ).toBeTruthy();
+  expect(screen.getByRole('button', { name: 'Regenerate draft' })).toBeTruthy();
+});

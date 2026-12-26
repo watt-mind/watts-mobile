@@ -164,7 +164,7 @@ export function zoneIndexFromBandName(name: string, fallbackIndex: number): numb
 export function formatIntensityFactor(value: unknown): string | null {
   if (typeof value !== 'number' || !Number.isFinite(value)) return null;
   if (value < 0.1 || value > 2) return null;
-  return t('IF {value}', { value: value.toFixed(2) });
+  return t('IF {value}', { value: localizeDecimal(value.toFixed(2)) });
 }
 
 export type DistanceDisplayUnits = 'Kilometers' | 'Miles';
@@ -181,10 +181,10 @@ export function formatDistanceMeters(
   if (typeof meters !== 'number' || !Number.isFinite(meters) || meters <= 0) return null;
   if (units === 'Miles') {
     const miles = meters / METERS_PER_MILE;
-    if (miles >= 0.1) return t('{miles} mi', { miles: miles.toFixed(1) });
+    if (miles >= 0.1) return t('{miles} mi', { miles: localizeDecimal(miles.toFixed(1)) });
     return t('{feet} ft', { feet: Math.round(meters * FEET_PER_METER) });
   }
-  if (meters >= 1000) return t('{km} km', { km: (meters / 1000).toFixed(1) });
+  if (meters >= 1000) return t('{km} km', { km: localizeDecimal((meters / 1000).toFixed(1)) });
   return t('{meters} m', { meters: Math.round(meters) });
 }
 
@@ -287,7 +287,7 @@ export function formatTemperatureC(celsius: number, units: TemperatureDisplayUni
 
 /** Screen-reader form: "18.5 degrees Celsius" / "65.3 degrees Fahrenheit". */
 export function spokenTemperatureC(celsius: number, units: TemperatureDisplayUnits): string {
-  const degrees = celsiusToDisplayTemperature(celsius, units).toFixed(1);
+  const degrees = localizeDecimal(celsiusToDisplayTemperature(celsius, units).toFixed(1));
   return units === 'Fahrenheit'
     ? t('{degrees} degrees Fahrenheit', { degrees })
     : t('{degrees} degrees Celsius', { degrees });
@@ -295,7 +295,7 @@ export function spokenTemperatureC(celsius: number, units: TemperatureDisplayUni
 
 /** Screen-reader form: "3.2 kilometres" / "2.0 miles". */
 export function spokenDistanceKm(km: number, units: DistanceDisplayUnits): string {
-  const value = kmToDisplayDistance(km, units).toFixed(1);
+  const value = localizeDecimal(kmToDisplayDistance(km, units).toFixed(1));
   return units === 'Miles' ? t('{value} miles', { value }) : t('{value} kilometres', { value });
 }
 
@@ -521,7 +521,7 @@ function mapExercisePrescription(exercise: WorkoutExerciseApi): string | null {
   const rpes = sets.map((s) => s.rpe).filter((r): r is number => typeof r === 'number' && r > 0);
   if (rpes.length > 0) {
     const avg = rpes.reduce((a, b) => a + b, 0) / rpes.length;
-    bits.push(t('RPE {avg}', { avg: avg.toFixed(1) }));
+    bits.push(t('RPE {avg}', { avg: localizeDecimal(avg.toFixed(1)) }));
   }
   return bits.join(' · ');
 }
@@ -1196,7 +1196,7 @@ function intensityFromPace(
   ].filter((mps): mps is number => typeof mps === 'number' && mps > 0);
   if (speeds.length > 0) return speedRangeLabel(speeds, paceUnit);
   const relative = /%|^(threshold_)?pace$/i.test(units ?? '');
-  const label = rangeLabel(pace, relative ? toPercent : (n) => n, (value) =>
+  const label = rangeLabel(pace, relative ? toPercent : (n) => localizeDecimal(n), (value) =>
     t('Pace {value}', { value: relative ? `${value}%` : value }),
   );
   const shares = [pace.value ?? min, pace.value ?? max].filter((n) => n != null && n > 0);

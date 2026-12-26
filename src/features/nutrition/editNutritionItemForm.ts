@@ -12,6 +12,7 @@
 import { parseDecimal } from '@/src/lib/parseDecimal';
 import { dateLocale, t } from '@/src/i18n';
 
+import { itemDisplayName } from './mapNutrition';
 import type { NutritionLoggedItem } from './types';
 
 export type EditNutritionItemFormValues = {
@@ -122,16 +123,19 @@ export function toSavedItemValues(
   edited: ParsedEditNutritionItem,
 ): ParsedEditNutritionItem {
   const { stored } = item;
-  if (!stored) return edited;
+  // The sheet shows a translated name, which is not a new one.
+  const isRenamed = edited.name !== item.name && edited.name !== itemDisplayName(item).trim();
+  if (!stored) return isRenamed ? edited : { ...edited, name: item.name };
   const keep = (key: 'calories' | 'protein' | 'carbs' | 'fat') => {
     const value = stored[key];
     return edited[key] === item[key] && typeof value === 'number' ? value : edited[key];
   };
   return {
-    name:
-      edited.name === item.name && typeof stored.name === 'string' && stored.name.trim()
+    name: isRenamed
+      ? edited.name
+      : typeof stored.name === 'string' && stored.name.trim()
         ? stored.name
-        : edited.name,
+        : item.name,
     calories: keep('calories'),
     protein: keep('protein'),
     carbs: keep('carbs'),
