@@ -76,13 +76,14 @@ export function mpsToPaceLabel(mps: number, suffix = '', unit: PaceUnit = 'per-k
 
 /** The paces that the server takes for a threshold, in m/s. Faster or slower ones are slips. */
 const MIN_PACE_MPS = 0.3;
-const MAX_SWIM_PACE_MPS = 3;
+export const MAX_SWIM_PACE_MPS = 3;
 export const MAX_RUN_PACE_MPS = 7;
 /** Rowing or cycling can be much faster than running. */
-const MAX_PACE_MPS = 15;
+export const MAX_PACE_MPS = 15;
 
-function fastestPace(unit: PaceUnit, maxMps: number): number {
-  return unit === 'per-100m' ? Math.min(maxMps, MAX_SWIM_PACE_MPS) : maxMps;
+/** For a pace of which only the unit is known. */
+function fastestPace(unit: PaceUnit): number {
+  return unit === 'per-100m' ? MAX_SWIM_PACE_MPS : MAX_PACE_MPS;
 }
 
 /**
@@ -93,22 +94,25 @@ function fastestPace(unit: PaceUnit, maxMps: number): number {
 export function parsePaceToMps(
   value: string,
   unit: PaceUnit = 'per-km',
-  maxMps = MAX_PACE_MPS,
+  maxMps = fastestPace(unit),
 ): number | undefined {
-  const match = value.trim().match(/^(\d{1,3}):([0-5]?\d)$|^(\d{1,2})([0-5]\d)?$/);
+  const match = value
+    .normalize('NFKC')
+    .trim()
+    .match(/^(\d{1,3}):([0-5]?\d)$|^(\d{1,2})([0-5]\d)?$/);
   if (!match) return undefined;
   const seconds = Number(match[1] ?? match[3]) * 60 + Number(match[2] ?? match[4] ?? 0);
   const mps = PACE_UNIT_METERS[unit] / seconds;
-  return mps >= MIN_PACE_MPS && mps <= fastestPace(unit, maxMps) ? mps : undefined;
+  return mps >= MIN_PACE_MPS && mps <= maxMps ? mps : undefined;
 }
 
 /** Says which paces `parsePaceToMps` takes. */
-export function paceRangeMessage(unit: PaceUnit, maxMps = MAX_PACE_MPS): string {
+export function paceRangeMessage(unit: PaceUnit, maxMps = fastestPace(unit)): string {
   const label = (seconds: number) =>
     `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
   return t('Enter a pace as mm:ss per {distance}, from {fastest} to {slowest}.', {
     distance: paceUnitDistanceName(unit),
-    fastest: label(Math.ceil(PACE_UNIT_METERS[unit] / fastestPace(unit, maxMps))),
+    fastest: label(Math.ceil(PACE_UNIT_METERS[unit] / maxMps)),
     slowest: label(Math.floor(PACE_UNIT_METERS[unit] / MIN_PACE_MPS)),
   });
 }

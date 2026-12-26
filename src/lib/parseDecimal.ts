@@ -21,6 +21,7 @@
  *  - `"1 234,5"` / NBSP / thin space → 1234.5 (space grouping stripped)
  *  - `",5"` → 0.5, `"5,"` → 5 (leading/trailing separator tolerated — a partially
  *    typed value should not read as invalid mid-keystroke)
+ *  - `"２７．５"` → 27.5 (full-width input of Japanese and Chinese keyboards)
  *  - `""`, `"   "`, `"abc"`, `"1,2,3.4"`, `"1e5"`, `"NaN"`, `"Infinity"` → null
  */
 
@@ -36,7 +37,7 @@ const DECIMAL_RE = /^[+-]?(?:\d+(?:\.\d*)?|\.\d+)$/;
  */
 export function parseDecimal(input: string | null | undefined): number | null {
   if (input == null) return null;
-  const compact = input.replace(GROUPING_SPACES, '');
+  const compact = input.normalize('NFKC').replace(GROUPING_SPACES, '');
   if (!compact) return null;
 
   const commas = countOf(compact, ',');

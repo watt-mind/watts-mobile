@@ -97,11 +97,9 @@ export function EventGoalWizard({ testID = 'event-goal-wizard', onCreated, onCre
   const createGoal = useCreateGoalMutation();
   const [step, setStep] = useState<Step>('type');
   const [form, setForm] = useState<EventGoalWizardForm>(() => emptyEventGoalWizardForm());
-  const [error, setError] = useState<{ field?: GoalFormError['field']; message: string } | null>(
-    null,
-  );
+  const [error, setError] = useState<GoalFormError | null>(null);
   useAnnounce(error?.message);
-  const errorAt = (field: GoalFormError['field']) =>
+  const errorAt = (field: NonNullable<GoalFormError['field']>) =>
     error?.field === field ? error.message : null;
 
   const { weightUnits, distanceUnits } = useAthleteProfileQuery().data ?? STORED_GOAL_UNITS;
@@ -415,6 +413,7 @@ export function EventGoalWizard({ testID = 'event-goal-wizard', onCreated, onCre
             value={form.targetDate}
             onChange={(targetDate) => patchForm({ targetDate })}
             testID="goal-wizard-target-date"
+            error={errorAt('targetDate')}
           />
 
           <View>

@@ -61,6 +61,8 @@ export type CreateGoalInput = {
   targetDate?: string;
   eventDate?: string;
   eventType?: string;
+  /** The athlete picked `eventType`. Without it, the server may keep the event's own race type. */
+  raceTypeChosen?: boolean;
   description?: string;
   priority?: 'LOW' | 'MEDIUM' | 'HIGH';
   metric?: string;

@@ -30,6 +30,8 @@ type Props = {
   maximumDate?: Date;
   testID?: string;
   disabled?: boolean;
+  /** What is wrong with the date. Marks the field; the form shows the text. */
+  error?: string | null;
 };
 
 function ymdToLocalDate(ymd: string): Date | null {
@@ -56,6 +58,7 @@ export function DateYmdField({
   maximumDate,
   testID,
   disabled = false,
+  error,
 }: Props) {
   const theme = useThemeColors();
   const scheme = useColorScheme();
@@ -104,9 +107,9 @@ export function DateYmdField({
         hitSlop={8}
         disabled={disabled}
         onPress={openPicker}
-        className={`mt-2 rounded-xl border border-border-strong bg-card px-4 py-3 ${
-          disabled ? 'opacity-50' : ''
-        }`}
+        className={`mt-2 rounded-xl border bg-card px-4 py-3 ${
+          error ? 'border-danger' : 'border-border-strong'
+        } ${disabled ? 'opacity-50' : ''}`}
       >
         <Text className="text-base font-medium text-text-primary">{formatYmdLabel(value)}</Text>
         {isValidCalendarYmd(value) ? null : (

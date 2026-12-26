@@ -2,7 +2,9 @@ import type { DistanceUnits } from '@/src/features/profile/types';
 import { humanizeWorkoutType } from '@/src/lib/humanizeWorkoutType';
 import { parseDecimal } from '@/src/lib/parseDecimal';
 import {
+  MAX_PACE_MPS,
   MAX_RUN_PACE_MPS,
+  MAX_SWIM_PACE_MPS,
   mpsToPaceLabel,
   paceRangeMessage,
   parsePaceToMps,
@@ -170,11 +172,16 @@ export function showThresholdPace(profile: SportProfile): boolean {
   return profile.thresholdPace != null;
 }
 
-function maxThresholdPaceMps(
-  profile: Pick<SportProfile, 'types' | 'isDefault'>,
-): number | undefined {
-  const isRun = profile.isDefault || profile.types.some((type) => /run/i.test(type));
-  return isRun ? MAX_RUN_PACE_MPS : undefined;
+/** The same limits as on the server (`shared/threshold-pace-plausibility.ts`). */
+function maxThresholdPaceMps({
+  types,
+  isDefault,
+}: Pick<SportProfile, 'types' | 'isDefault'>): number | undefined {
+  // A profile that also covers another sport may hold that sport's pace.
+  if (types.length > 0 && types.every((type) => /swim/i.test(type))) return MAX_SWIM_PACE_MPS;
+  if (isDefault || types.some((type) => /run/i.test(type))) return MAX_RUN_PACE_MPS;
+  // Without types, only the unit tells the sport.
+  return types.length > 0 ? MAX_PACE_MPS : undefined;
 }
 
 /** What is wrong with the changed fields of the form. */
@@ -218,8 +225,9 @@ export function editedThresholds(
     const text = values[key].trim();
     if (text === loaded[key]) continue;
     if (!text) patch[key] = null;
-    else if (key === 'thresholdPace') patch[key] = parsePaceToMps(text, paceUnit);
-    else patch[key] = Math.round(parseDecimal(text) ?? Number.NaN);
+    else if (key === 'thresholdPace') {
+      patch[key] = parsePaceToMps(text, paceUnit, maxThresholdPaceMps(profile));
+    } else patch[key] = Math.round(parseDecimal(text) ?? Number.NaN);
   }
   return patch;
 }

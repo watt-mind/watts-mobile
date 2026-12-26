@@ -6,7 +6,7 @@ import { router, Stack, type Href } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { ScrollView, Text, TextInput, View } from 'react-native';
 
-import { refusalMessage } from '@/src/api/errors';
+import { isReachabilityError, refusalMessage } from '@/src/api/errors';
 import { AnimatedPressable } from '@/src/components/AnimatedPressable';
 import { Button } from '@/src/components/Button';
 import { DateYmdField } from '@/src/components/DateYmdField';
@@ -41,8 +41,8 @@ export default function NewEventScreen() {
   const [location, setLocation] = useState('');
   const [description, setDescription] = useState('');
   const [startTime, setStartTime] = useState('');
-  const [error, setError] = useState<string | null>(null);
-  useAnnounce(error);
+  const [error, setError] = useState<{ message: string; canRetry: boolean } | null>(null);
+  useAnnounce(error?.message);
   const [fieldErrors, setFieldErrors] = useState<EventFormErrors>({});
   const clearFieldError = (field: keyof EventFormErrors) =>
     setFieldErrors((prev) => ({ ...prev, [field]: undefined }));
@@ -69,7 +69,11 @@ export default function NewEventScreen() {
       router.replace(APP_HREFS.eventDetail(created.id) as Href);
     } catch (err) {
       hapticError();
-      setError(refusalMessage(err, t('Could not create event')));
+      setError({
+        message: refusalMessage(err, t('Could not create event')),
+        // The same entries would be refused again.
+        canRetry: isReachabilityError(err),
+      });
     }
   };
 
@@ -113,6 +117,7 @@ export default function NewEventScreen() {
                   setDate(ymd);
                 }}
                 testID="event-create-date"
+                error={fieldErrors.date}
               />
               <FieldError message={fieldErrors.date} />
             </View>
@@ -229,21 +234,23 @@ export default function NewEventScreen() {
             {error ? (
               <View className="mt-4 rounded-xl border border-danger/40 bg-tint-error p-3">
                 <Text accessibilityLiveRegion="polite" className="text-sm text-danger">
-                  {error}
+                  {error.message}
                 </Text>
-                <AnimatedPressable
-                  hitSlop={8}
-                  onPress={() => {
-                    hapticLight();
-                    void onSubmit();
-                  }}
-                  accessibilityRole="button"
-                  accessibilityLabel={t('Retry')}
-                  className="mt-2 self-start"
-                  testID="event-create-retry"
-                >
-                  <Text className="text-sm font-semibold text-brand">{t('Retry')}</Text>
-                </AnimatedPressable>
+                {error.canRetry ? (
+                  <AnimatedPressable
+                    hitSlop={8}
+                    onPress={() => {
+                      hapticLight();
+                      void onSubmit();
+                    }}
+                    accessibilityRole="button"
+                    accessibilityLabel={t('Retry')}
+                    className="mt-2 self-start"
+                    testID="event-create-retry"
+                  >
+                    <Text className="text-sm font-semibold text-brand">{t('Retry')}</Text>
+                  </AnimatedPressable>
+                ) : null}
               </View>
             ) : null}
 

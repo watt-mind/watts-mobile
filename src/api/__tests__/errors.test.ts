@@ -1,12 +1,14 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
 
 import { InstanceTransportError } from '@/src/config/instanceTransport';
+import { activateLocale, t } from '@/src/i18n';
 
 import {
   ApiError,
   friendlyError,
   isAuthTokenInvalidationError,
   isReachabilityError,
+  refusalMessage,
 } from '../errors';
 
 describe('friendlyError', () => {
@@ -156,5 +158,27 @@ describe('messages written for the user', () => {
   it('falls back when such a message is empty', () => {
     const error = new InstanceTransportError('insecure-public', ' ');
     expect(friendlyError(error, 'Could not connect')).toBe('Could not connect');
+  });
+});
+
+describe('refusalMessage', () => {
+  afterEach(() => activateLocale('en', 'en-US'));
+  const unknown = new ApiError('A week has only 168 hours.', 400);
+
+  it('shows what the server says is wrong', () => {
+    expect(refusalMessage(unknown, 'Could not save')).toBe('A week has only 168 hours.');
+    expect(refusalMessage(new ApiError('Bad Request', 400), 'Could not save')).toBe(
+      'Could not save',
+    );
+  });
+
+  it('shows no English sentence in another language', () => {
+    activateLocale('de', 'de-DE');
+    expect(refusalMessage(unknown, 'Nicht gespeichert')).toBe('Nicht gespeichert');
+    const known = 'The deadline must not be in the past.';
+    expect(refusalMessage(new ApiError(known, 400), 'Nicht gespeichert')).toBe(
+      t('The deadline must not be in the past.'),
+    );
+    expect(t('The deadline must not be in the past.')).not.toBe(known);
   });
 });

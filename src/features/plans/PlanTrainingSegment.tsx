@@ -348,10 +348,22 @@ export function PlanTrainingSegment({
     (tssTarget == null && (tss.trim() !== '' || weekMeta?.tssTarget != null));
 
   // A stored target above the limit doesn't stop the athlete from changing the rest.
-  const weekTargetsTooHigh =
-    ((volumeTarget ?? 0) > MAX_WEEK_MINUTES &&
-      volumeMins !== String(weekMeta?.volumeTargetMinutes)) ||
-    ((tssTarget ?? 0) > MAX_WEEK_TSS && tss !== String(weekMeta?.tssTarget));
+  const volumeEdited = volumeMins !== String(weekMeta?.volumeTargetMinutes ?? '');
+  const tssEdited = tss !== String(weekMeta?.tssTarget ?? '');
+  const volumeTooHigh = (volumeTarget ?? 0) > MAX_WEEK_MINUTES;
+  const tssTooHigh = (tssTarget ?? 0) > MAX_WEEK_TSS;
+  const weekTargetsTooHigh = (volumeEdited && volumeTooHigh) || (tssEdited && tssTooHigh);
+
+  /** Both when one changed: the server rescales a TSS target that is missing next to a volume. */
+  const changedWeekTargets = () => {
+    if (!volumeEdited && !tssEdited) return {};
+    return {
+      ...(volumeTarget != null && !volumeTooHigh
+        ? { volumeTargetMinutes: Math.round(volumeTarget) }
+        : {}),
+      ...(tssTarget != null && !tssTooHigh ? { tssTarget: Math.round(tssTarget) } : {}),
+    };
+  };
 
   const openWeekTune = () => {
     if (!weekMeta) return;
@@ -1023,8 +1035,7 @@ export function PlanTrainingSegment({
                   ...(focusLabel.trim() !== (humanizeFocus(weekMeta.focusLabel) ?? '')
                     ? { focusLabel: focusLabel.trim() }
                     : {}),
-                  volumeTargetMinutes: volumeTarget != null ? Math.round(volumeTarget) : undefined,
-                  tssTarget: tssTarget != null ? Math.round(tssTarget) : undefined,
+                  ...changedWeekTargets(),
                   isRecovery,
                 },
               });

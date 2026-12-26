@@ -94,6 +94,14 @@ describe('limits', () => {
     expect(parseEditNutritionItemForm({ ...base, calories: '12000' })).toEqual(error);
     expect(parseEditNutritionItemForm({ ...base, carbs: '2001' })).toEqual(error);
   });
+
+  it('lets an item that was stored with too much be renamed, but not raised', () => {
+    const opened = { ...base, calories: '12000', carbs: '2500' };
+    const renamed = parseEditNutritionItemForm({ ...opened, name: 'Yogurt' }, opened);
+    expect(renamed).toMatchObject({ ok: true, value: { name: 'Yogurt', calories: 12000 } });
+    const raised = parseEditNutritionItemForm({ ...opened, calories: '13000' }, opened);
+    expect(raised).toEqual({ ok: false, error: MEAL_LIMIT_ERROR });
+  });
 });
 
 describe('a drink', () => {
@@ -106,6 +114,11 @@ describe('a drink', () => {
 
   it.each(['', '0', '5001'])('refuses "%s" ml', (waterMl) => {
     expect(parseEditNutritionItemForm({ ...water, waterMl }).ok).toBe(false);
+  });
+
+  it('can be renamed with a stored volume above the limit', () => {
+    const opened = { ...water, waterMl: '6000' };
+    expect(parseEditNutritionItemForm({ ...opened, name: 'Tea' }, opened).ok).toBe(true);
   });
 
   it('changes the amount only where that is the volume', () => {

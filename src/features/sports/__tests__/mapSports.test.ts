@@ -150,6 +150,20 @@ describe('sportThresholdErrors', () => {
     const rowing = { ...run, types: ['Rowing'] };
     expect(sportThresholdErrors(rowing, { ...form, thresholdPace: '2:10' })).toEqual({});
   });
+
+  it('takes the fastest sport of a profile, also when its pace is per 100 m', () => {
+    // 4:10 per km.
+    const values = { ...form, thresholdPace: '0:25' };
+    const both = { ...run, types: ['Run', 'Swim'] };
+    expect(sportThresholdErrors(both, values, 'per-100m')).toEqual({});
+    expect(editedThresholds(both, values, 'per-100m').thresholdPace).toBeCloseTo(4, 6);
+    const swims = [{ types: ['Swim', 'OpenWaterSwim'] }, { types: [], name: 'Swim' }];
+    for (const swim of swims) {
+      expect(sportThresholdErrors({ ...run, ...swim }, values, 'per-100m')).toHaveProperty(
+        'thresholdPace',
+      );
+    }
+  });
 });
 
 describe('formFromSportProfile threshold pace display', () => {

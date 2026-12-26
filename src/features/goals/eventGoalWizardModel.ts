@@ -350,7 +350,8 @@ export type EventGoalWizardValidateOptions = {
 };
 
 export type GoalFormError = {
-  field: 'title' | 'targetDate' | 'startValue' | 'targetValue';
+  /** Missing when the mistake is not in a field of the form. */
+  field?: 'title' | 'targetDate' | 'startValue' | 'targetValue';
   message: string;
 };
 
@@ -388,10 +389,7 @@ export function validateEventGoalWizardForm(
     return { field: 'title', message: t('Enter a goal title (at least 2 characters).') };
   }
   if (form.type === 'EVENT' && form.eventIds.length === 0 && !options.allowEventDataStub) {
-    return {
-      field: 'title',
-      message: t('Select at least one upcoming event for an event goal.'),
-    };
+    return { message: t('Select at least one upcoming event for an event goal.') };
   }
   const targetDate = form.targetDate.trim();
   if (targetDate) {
@@ -460,6 +458,7 @@ export function buildEventGoalWizardInput(
     if (form.eventIds.length > 0) {
       input.eventIds = [...form.eventIds];
       input.eventId = form.eventIds[form.eventIds.length - 1];
+      if (form.eventType && form.eventType !== primary?.subType) input.raceTypeChosen = true;
       if (primary?.dateKey) {
         input.eventDate = ymdToGoalDateIso(primary.dateKey);
       }

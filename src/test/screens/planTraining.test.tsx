@@ -181,6 +181,35 @@ describe('the training plan', () => {
     );
   });
 
+  it.each([
+    ['Focus', 'Sweet spot', { focusLabel: 'Sweet spot' }],
+    ['Volume (minutes)', '400', { volumeTargetMinutes: 400 }],
+  ])('saves a changed %s next to a stored target above the limit', async (label, value, sent) => {
+    sessions = () => json([]);
+    const tooHigh = { ...thisWeek, volumeTargetMinutes: 300, tssTarget: 20_000 };
+    renderPlan({ ...shell, weeks: [tooHigh], currentWeek: tooHigh });
+    fireEvent.click(screen.getByText('Tune this week'));
+    fireEvent.change(screen.getByLabelText(label), { target: { value } });
+    fireEvent.click(screen.getByText('Save'));
+    await waitFor(() =>
+      expect(calls('PATCH')).toEqual([['/api/plans/weeks/w2', { ...sent, isRecovery: false }]]),
+    );
+  });
+
+  it('sends the TSS target along with a changed volume', async () => {
+    sessions = () => json([]);
+    const tuned = { ...thisWeek, volumeTargetMinutes: 300, tssTarget: 250 };
+    renderPlan({ ...shell, weeks: [tuned], currentWeek: tuned });
+    fireEvent.click(screen.getByText('Tune this week'));
+    fireEvent.change(screen.getByLabelText('Volume (minutes)'), { target: { value: '400' } });
+    fireEvent.click(screen.getByText('Save'));
+    await waitFor(() =>
+      expect(calls('PATCH')).toEqual([
+        ['/api/plans/weeks/w2', { volumeTargetMinutes: 400, tssTarget: 250, isRecovery: false }],
+      ]),
+    );
+  });
+
   it('offers a retry, not an empty week, when the sessions do not load', async () => {
     sessions = () => json({}, 503);
     renderPlan();

@@ -71,8 +71,10 @@ function parseMacroField(value: string): number | null {
   return parseDecimal(value);
 }
 
+/** Values of `initial`, the form as it was opened, are not held against the limits. */
 export function parseEditNutritionItemForm(
   values: EditNutritionItemFormValues,
+  initial?: EditNutritionItemFormValues,
 ): EditNutritionItemParseResult {
   const name = values.name.trim();
   if (!name) return { ok: false, error: EDIT_ITEM_NAME_REQUIRED };
@@ -85,18 +87,21 @@ export function parseEditNutritionItemForm(
   if (calories == null || protein == null || carbs == null || fat == null) {
     return { ok: false, error: EDIT_ITEM_INVALID_NUMBER };
   }
-  if (calories < 0 || protein < 0 || carbs < 0 || fat < 0) {
+  const edited = (key: 'calories' | 'protein' | 'carbs' | 'fat', value: number) =>
+    values[key] === initial?.[key] ? 0 : value;
+  const editedCalories = edited('calories', calories);
+  const editedMacros = [edited('protein', protein), edited('carbs', carbs), edited('fat', fat)];
+  if (Math.min(editedCalories, ...editedMacros) < 0) {
     return { ok: false, error: EDIT_ITEM_NEGATIVE };
   }
-
-  if (exceedsMealLimits(calories, [protein, carbs, fat])) {
+  if (exceedsMealLimits(editedCalories, editedMacros)) {
     return { ok: false, error: MEAL_LIMIT_ERROR };
   }
 
   const value = { name, calories: Math.round(calories), protein, carbs, fat };
   if (values.waterMl === undefined) return { ok: true, value };
   const waterMl = Math.round(parseDecimal(values.waterMl) ?? 0);
-  if (waterMl < 1 || waterMl > MAX_DRINK_ML) {
+  if (values.waterMl !== initial?.waterMl && (waterMl < 1 || waterMl > MAX_DRINK_ML)) {
     return {
       ok: false,
       error: t('Enter an amount from {min} to {max} ml.', {

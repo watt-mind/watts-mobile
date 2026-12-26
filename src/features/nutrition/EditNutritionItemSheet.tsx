@@ -77,27 +77,31 @@ function EditForm({
 }) {
   const patchItem = usePatchNutritionItem();
 
-  const [name, setName] = useState(item.name);
-  const [calories, setCalories] = useState(String(item.calories));
-  const [protein, setProtein] = useState(String(item.protein));
-  const [carbs, setCarbs] = useState(String(item.carbs));
-  const [fat, setFat] = useState(String(item.fat));
   const isDrink = isPlainDrink(item);
-  const [waterMl, setWaterMl] = useState(String(item.waterMl));
+  const [opened] = useState({
+    name: item.name,
+    calories: String(item.calories),
+    protein: String(item.protein),
+    carbs: String(item.carbs),
+    fat: String(item.fat),
+    waterMl: String(item.waterMl),
+  });
+  const [name, setName] = useState(opened.name);
+  const [calories, setCalories] = useState(opened.calories);
+  const [protein, setProtein] = useState(opened.protein);
+  const [carbs, setCarbs] = useState(opened.carbs);
+  const [fat, setFat] = useState(opened.fat);
+  const [waterMl, setWaterMl] = useState(opened.waterMl);
   const [meal, setMeal] = useState<MealSlot>(apiMealTypeToMealSlot(item.mealType));
   const [error, setError] = useState<string | null>(null);
   useAnnounce(error);
 
   const onSave = async () => {
     if (!item.id) return;
-    const parsed = parseEditNutritionItemForm({
-      name,
-      calories,
-      protein,
-      carbs,
-      fat,
-      ...(isDrink ? { waterMl } : {}),
-    });
+    const parsed = parseEditNutritionItemForm(
+      { name, calories, protein, carbs, fat, ...(isDrink ? { waterMl } : {}) },
+      opened,
+    );
     if (!parsed.ok) {
       hapticError();
       announceIfRepeated(parsed.error, error);

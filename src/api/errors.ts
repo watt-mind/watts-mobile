@@ -1,4 +1,4 @@
-import { t } from '@/src/i18n';
+import { currentLocale, t, tTerm } from '@/src/i18n';
 
 /**
  * HTTP failure with status/body preserved for callers and Sentry.
@@ -115,11 +115,18 @@ export function friendlyError(err: unknown, fallback: string): string {
   return fallback;
 }
 
-/** `friendlyError`, except that a refusal in which the server says what is wrong is shown as is. */
+/**
+ * `friendlyError`, except that a refusal in which the server says what is wrong shows that. The
+ * server writes English, so in another language only a sentence that the app can translate.
+ */
 export function refusalMessage(err: unknown, fallback: string): string {
   const reason = err instanceof Error ? err.message.trim() : '';
   const isRefusal = [400, 409, 422].includes(httpStatus(err) ?? 0);
-  return isRefusal && /\s.*[.!?]$/.test(reason) ? reason : friendlyError(err, fallback);
+  if (isRefusal && /\s.*[.!?]$/.test(reason)) {
+    const translated = tTerm(reason);
+    if (currentLocale() === 'en' || translated !== reason) return translated;
+  }
+  return friendlyError(err, fallback);
 }
 
 /**

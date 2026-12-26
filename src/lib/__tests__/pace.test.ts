@@ -48,6 +48,7 @@ describe('parsePaceToMps — explicit units (CW-483)', () => {
 
   it('reads digits without the colon as minutes and seconds', () => {
     expect(parsePaceToMps('530', 'per-km')).toBe(parsePaceToMps('5:30', 'per-km'));
+    expect(parsePaceToMps('５：３０', 'per-km')).toBe(parsePaceToMps('5:30', 'per-km'));
     expect(parsePaceToMps('1005', 'per-km')).toBe(parsePaceToMps('10:05', 'per-km'));
     expect(parsePaceToMps('145', 'per-100m')).toBe(parsePaceToMps('1:45', 'per-100m'));
     expect(parsePaceToMps('575', 'per-km')).toBeUndefined();
@@ -61,6 +62,7 @@ describe('parsePaceToMps — explicit units (CW-483)', () => {
     expect(parsePaceToMps('2:22', 'per-km', 7)).toBeUndefined();
     expect(parsePaceToMps('2:23', 'per-km', 7)).toBeDefined();
     expect(parsePaceToMps('55:33', 'per-km', 7)).toBeDefined();
+    expect(parsePaceToMps('0:25', 'per-100m', 7)).toBeCloseTo(4, 6);
     expect(paceRangeMessage('per-km', 7)).toBe('Enter a pace as mm:ss per km, from 2:23 to 55:33.');
     expect(paceRangeMessage('per-100m')).toBe(
       'Enter a pace as mm:ss per 100 m, from 0:34 to 5:33.',

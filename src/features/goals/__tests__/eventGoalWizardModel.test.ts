@@ -238,6 +238,32 @@ describe('a race type', () => {
     expect(buildEventGoalWizardInput(form).eventData?.subType).toBeUndefined();
     expect(buildEventGoalWizardInput({ ...form, eventType: 'Gravel' }).eventType).toBe('Gravel');
   });
+
+  it('is marked as chosen when it differs from that of the event', () => {
+    const events = [
+      { id: 'e1', title: 'My race', dateKey: '2027-05-01', subType: 'Gravel' },
+      { id: 'e2', title: 'Club race', dateKey: '2027-05-01' },
+    ];
+    const prefilled = applyPrimaryEventToForm(form, events, ['e1']);
+    expect(prefilled.eventType).toBe('Gravel');
+    expect(buildEventGoalWizardInput(prefilled, events)).not.toHaveProperty('raceTypeChosen');
+
+    const picked = { ...prefilled, eventType: 'Marathon' };
+    expect(buildEventGoalWizardInput(picked, events)).toMatchObject({
+      eventType: 'Marathon',
+      raceTypeChosen: true,
+    });
+    const untyped = { ...picked, eventIds: ['e2'] };
+    expect(buildEventGoalWizardInput(untyped, events).raceTypeChosen).toBe(true);
+    const cleared = { ...prefilled, eventType: '' };
+    expect(buildEventGoalWizardInput(cleared, events)).not.toHaveProperty('raceTypeChosen');
+  });
+
+  it('belongs to an event, and no field is to blame when that is missing', () => {
+    expect(validateEventGoalWizardForm(form)).toEqual({
+      message: 'Select at least one upcoming event for an event goal.',
+    });
+  });
 });
 
 describe('a weight goal in pounds', () => {

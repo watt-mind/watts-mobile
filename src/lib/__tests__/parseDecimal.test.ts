@@ -87,6 +87,12 @@ describe('parseDecimal — rejection', () => {
     expect(parseDecimal('NaN')).toBeNull();
   });
 
+  it('reads full-width digits and separators', () => {
+    expect(parseDecimal('２７．５')).toBe(27.5);
+    expect(parseDecimal('２７，５')).toBe(27.5);
+    expect(parseDecimal('１２０')).toBe(120);
+  });
+
   it('does not partially parse like parseFloat', () => {
     // parseFloat('0,5') === 0 — the bug behind zeroed portions.
     expect(parseDecimal('0,5')).toBe(0.5);

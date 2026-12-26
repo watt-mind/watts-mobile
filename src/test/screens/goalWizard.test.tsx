@@ -7,7 +7,9 @@ const { create, router } = vi.hoisted(() => ({
 }));
 vi.mock('expo-router', () => ({ router }));
 vi.mock('@/src/components/Skeleton', () => ({ Skeleton: () => null }));
-vi.mock('@/src/components/DateYmdField', () => ({ DateYmdField: () => null }));
+vi.mock('@/src/components/DateYmdField', () => ({
+  DateYmdField: ({ error }: { error?: string | null }) => <div data-testid="deadline">{error}</div>,
+}));
 vi.mock('@/src/features/events/useEvents', () => ({
   useEventsListQuery: () => ({
     data: [{ id: 'e1', title: 'Club race', date: '2027-05-01T00:00:00.000Z', type: 'RACE' }],
@@ -63,6 +65,15 @@ it('says next to the button what is missing, and sends no race type that was tak
   press('goal-wizard-submit');
   await waitFor(() => expect(create).toHaveBeenCalledOnce());
   expect(create.mock.calls[0]![0]).not.toHaveProperty('eventType');
+});
+
+it('marks the deadline when that is missing', () => {
+  render(<EventGoalWizard onCreated={vi.fn()} />);
+  fireEvent.click(screen.getByText('Body Composition'));
+  fireEvent.change(screen.getByTestId('goal-wizard-title'), { target: { value: 'Lose 5 kg' } });
+  expect(screen.getByTestId('deadline').textContent).toBe('');
+  press('goal-wizard-submit');
+  expect(screen.getByTestId('deadline').textContent).toBe('Enter a target date for this goal.');
 });
 
 it('asks for a weight in the unit of the athlete', () => {
