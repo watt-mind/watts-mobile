@@ -350,6 +350,7 @@
   "Coach Watts could not finish sign-in — please try again": "Coach Watts kon het aanmelden niet afronden: probeer het opnieuw",
   "Coach Watts could not verify this account — sign in again": "Coach Watts kon dit account niet verifiëren: meld je opnieuw aan",
   "Coach Watts has asked for access, but no Health data can be read. Either this device has no data yet, or read access was declined. iOS shows the consent sheet only once, so asking again does nothing.\n\nOpen Apple Health below and check Profile → Apps → Coach Watts. If Coach Watts is not listed there, delete and reinstall the app — that resets Apple Health access and brings the consent sheet back.": "Coach Watts heeft om toegang gevraagd, maar er kunnen geen gezondheidsgegevens worden gelezen. Dit apparaat heeft nog geen gegevens, of leestoegang is geweigerd. iOS toont het toestemmingsscherm maar één keer, dus opnieuw vragen doet niets.\n\nOpen hieronder Apple Health en kijk bij Profiel → Apps → Coach Watts. Staat Coach Watts daar niet, verwijder de app en installeer hem opnieuw: dat reset de toegang tot Apple Health en het toestemmingsscherm verschijnt weer.",
+  "Coach Watts isn’t allowed to add workouts. You can change this in Settings.": "Coach Watts mag geen trainingen toevoegen. Je kunt dit wijzigen in Instellingen.",
   "Coach Watts needs the camera to scan food package barcodes. You can also search for the food by name.": "Coach Watts heeft de camera nodig om barcodes op verpakkingen te scannen. Je kunt het product ook op naam zoeken.",
   "Coach Watts processes training and health-related data to personalize recommendations. Please review and accept to continue.": "Coach Watts verwerkt trainings- en gezondheidsgegevens om aanbevelingen te personaliseren. Lees en accepteer om door te gaan.",
   "Coach Watts provides general fitness guidance, not medical advice. Consult a healthcare provider for medical concerns.": "Coach Watts geeft algemeen fitnessadvies, geen medisch advies. Raadpleeg bij medische zorgen een zorgverlener.",
@@ -466,6 +467,7 @@
   "Could not update health sync": "Gezondheidssynchronisatie bijwerken mislukt",
   "Could not update this item": "Dit item bijwerken mislukt",
   "Could not update workout sync": "Trainingssynchronisatie bijwerken mislukt",
+  "Could not update your watch. It will try again.": "Je horloge kon niet worden bijgewerkt. Het wordt opnieuw geprobeerd.",
   "Couldn't complete {label}. Try again in chat or use Log.": "Niet voltooid: {label}. Probeer het opnieuw in de chat of gebruik Log.",
   "Couldn’t analyze readiness": "Paraatheid analyseren mislukt",
   "Couldn’t check generation status. Try again shortly.": "Status van het genereren controleren mislukt. Probeer het zo opnieuw.",
@@ -1265,6 +1267,7 @@
   "No nutrition logged in this window.": "Geen voeding gelogd in deze periode.",
   "No on-device metrics for that day": "Geen gegevens op het apparaat voor die dag",
   "No planned workout": "Geen geplande training",
+  "No planned workouts in the next 7 days.": "Geen geplande trainingen in de komende 7 dagen.",
   "No plans are available for this app build yet. Pull down to refresh, or contact support if this keeps happening.": "Er zijn nog geen abonnementen voor deze versie van de app. Trek omlaag om te vernieuwen, of neem contact op met support als dit blijft gebeuren.",
   "No Pork": "Geen varkensvlees",
   "No Processed Foods": "Geen bewerkte voeding",
@@ -1459,6 +1462,8 @@
   "Planned session updated.": "Geplande sessie bijgewerkt.",
   "Planned sessions will show on Today once the plan finishes materializing.": "Geplande sessies verschijnen op Vandaag zodra het plan klaar is.",
   "Planned workout": "Geplande training",
+  "Planned workouts of the next 7 days in the Workout app": "Geplande trainingen van de komende 7 dagen in de Work-out-app",
+  "Planned workouts on Apple Watch": "Geplande trainingen op Apple Watch",
   "Plans couldn’t be loaded": "Abonnementen laden mislukt",
   "Please try again.": "Probeer het opnieuw.",
   "Polarized": "Gepolariseerd",
@@ -2357,6 +2362,10 @@
   "{count} without intervals": {
     "one": "{count} zonder intervallen",
     "other": "{count} zonder intervallen"
+  },
+  "{count} workouts are on your watch.": {
+    "one": "{count} training staat op je horloge.",
+    "other": "{count} trainingen staan op je horloge."
   },
   "{count} years": {
     "one": "{count} jaar",

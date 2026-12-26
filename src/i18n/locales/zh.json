@@ -349,6 +349,7 @@
   "Coach Watts could not finish sign-in — please try again": "Coach Watts 未能完成登录流程，请重试",
   "Coach Watts could not verify this account — sign in again": "Coach Watts 无法验证此账户，请重新登录",
   "Coach Watts has asked for access, but no Health data can be read. Either this device has no data yet, or read access was declined. iOS shows the consent sheet only once, so asking again does nothing.\n\nOpen Apple Health below and check Profile → Apps → Coach Watts. If Coach Watts is not listed there, delete and reinstall the app — that resets Apple Health access and brings the consent sheet back.": "Coach Watts 已请求访问权限，但读不到任何健康数据。可能是本设备还没有数据，或读取权限被拒绝。iOS 只显示一次授权页面，再次请求不会有任何反应。\n\n请在下方打开 Apple Health，查看“个人资料 → App → Coach Watts”。如果列表中没有 Coach Watts，请删除并重新安装应用，这会重置 Apple Health 访问权限，授权页面会重新出现。",
+  "Coach Watts isn’t allowed to add workouts. You can change this in Settings.": "Coach Watts 没有添加训练的权限。你可以在“设置”中更改。",
   "Coach Watts needs the camera to scan food package barcodes. You can also search for the food by name.": "Coach Watts 需要使用相机扫描食品包装条形码。你也可以按名称搜索食物。",
   "Coach Watts processes training and health-related data to personalize recommendations. Please review and accept to continue.": "Coach Watts 会处理训练和健康相关数据，为你提供个性化建议。请阅读并同意后继续。",
   "Coach Watts provides general fitness guidance, not medical advice. Consult a healthcare provider for medical concerns.": "Coach Watts 提供一般性运动健身指导，而非医疗建议。如有健康问题，请咨询医疗专业人员。",
@@ -465,6 +466,7 @@
   "Could not update health sync": "无法更新健康同步",
   "Could not update this item": "无法更新此项",
   "Could not update workout sync": "无法更新训练同步",
+  "Could not update your watch. It will try again.": "无法更新你的手表，稍后会重试。",
   "Couldn't complete {label}. Try again in chat or use Log.": "无法完成{label}。请在聊天中重试，或使用“记录”。",
   "Couldn’t analyze readiness": "无法分析准备度",
   "Couldn’t check generation status. Try again shortly.": "无法查询生成状态。请稍后重试。",
@@ -1258,6 +1260,7 @@
   "No nutrition logged in this window.": "此时段没有营养记录。",
   "No on-device metrics for that day": "当天没有设备端指标",
   "No planned workout": "没有计划训练",
+  "No planned workouts in the next 7 days.": "未来 7 天没有计划训练。",
   "No plans are available for this app build yet. Pull down to refresh, or contact support if this keeps happening.": "此应用版本暂无可用套餐。下拉刷新；如果一直如此，请联系支持。",
   "No Pork": "不含猪肉",
   "No Processed Foods": "不含加工食品",
@@ -1451,6 +1454,8 @@
   "Planned session updated.": "计划训练已更新。",
   "Planned sessions will show on Today once the plan finishes materializing.": "计划生成完成后，安排好的训练会显示在“今天”页面。",
   "Planned workout": "计划训练",
+  "Planned workouts of the next 7 days in the Workout app": "在“体能训练”App 中显示未来 7 天的计划训练",
+  "Planned workouts on Apple Watch": "Apple Watch 上的计划训练",
   "Plans couldn’t be loaded": "套餐加载失败",
   "Please try again.": "请重试。",
   "Polarized": "极化",
@@ -2327,6 +2332,9 @@
   },
   "{count} without intervals": {
     "other": "{count} 次训练缺少间歇"
+  },
+  "{count} workouts are on your watch.": {
+    "other": "你的手表上有 {count} 项训练。"
   },
   "{count} years": {
     "other": "{count} 年"

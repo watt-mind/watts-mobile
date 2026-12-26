@@ -1,5 +1,9 @@
 import { QueryClient } from '@tanstack/react-query';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
+
+vi.mock('@/src/features/watch/watchSync', () => ({ syncWatchWorkouts: vi.fn(async () => {}) }));
+
+import { syncWatchWorkouts } from '@/src/features/watch/watchSync';
 
 import {
   ACTIVE_PLAN_QUERY_KEY,
@@ -33,5 +37,11 @@ describe('invalidatePlannedWorkoutCaches', () => {
 
   it('refreshes every planned workout without an id', async () => {
     expect(await staleAfter()).toEqual([...shared, ...own('p1'), ...own('p2')]);
+  });
+
+  it('updates the workouts on Apple Watch', async () => {
+    vi.mocked(syncWatchWorkouts).mockClear();
+    await staleAfter('p1');
+    expect(syncWatchWorkouts).toHaveBeenCalledOnce();
   });
 });

@@ -22,6 +22,11 @@ const PUSH_REMOVAL_LIMIT_MS = 45_000;
 type Step = { label: string; run: () => Promise<unknown> };
 
 const LOCAL_STEPS: Step[] = [
+  // First, because others see the watch, and no later start of the app cleans it up.
+  {
+    label: 'workouts on Apple Watch',
+    run: async () => (await import('@/src/features/watch/watchSync')).disableWatchWorkouts(),
+  },
   {
     label: 'offline check-ins',
     run: async () =>

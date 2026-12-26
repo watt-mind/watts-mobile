@@ -7,6 +7,7 @@ import { AiConsentGate } from '@/src/features/ai-consent/AiConsentGate';
 import { PushNotificationsBootstrap } from '@/src/features/notifications/PushNotificationsBootstrap';
 import { HealthSyncRunner } from '@/src/features/health/HealthSyncRunner';
 import { OfflineWellnessFlush } from '@/src/features/log/OfflineWellnessFlush';
+import { WatchSyncRunner } from '@/src/features/watch/WatchSyncRunner';
 import { PendingReturnPathCleanup } from '@/src/linking/PendingReturnPathCleanup';
 import { ScanMealQuickActionBridge } from '@/src/linking/ScanMealQuickActionBridge';
 import { useThemeColors } from '@/src/theme/useThemeColors';
@@ -49,6 +50,7 @@ export default function AppLayout() {
         <PushNotificationsBootstrap />
         <OfflineWellnessFlush />
         <HealthSyncRunner />
+        <WatchSyncRunner />
         <ScanMealQuickActionBridge />
         <PendingReturnPathCleanup />
         <Stack
