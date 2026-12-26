@@ -2,7 +2,7 @@
   "expo": {
     "name": "Coach Watts",
     "slug": "coach-watts-app",
-    "version": "0.1.1",
+    "version": "0.1.2",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "coachwatts",
@@ -10,7 +10,7 @@
     "ios": {
       "supportsTablet": false,
       "bundleIdentifier": "com.coachwatts.app",
-      "buildNumber": "8",
+      "buildNumber": "9",
       "icon": "./assets/images/icon.png",
       "associatedDomains": ["applinks:coachwatts.com"],
       "infoPlist": {
@@ -37,7 +37,7 @@
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
       },
       "package": "com.coachwatts.app",
-      "versionCode": 8,
+      "versionCode": 9,
       "permissions": [
         "android.permission.health.READ_SLEEP",
         "android.permission.health.READ_WEIGHT",
