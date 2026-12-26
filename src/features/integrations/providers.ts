@@ -14,7 +14,6 @@ export const CURATED_PROVIDERS: readonly CuratedProviderDef[] = [
   { key: 'intervals', label: 'Intervals.icu' },
   { key: 'polar', label: 'Polar' },
   { key: 'wahoo', label: 'Wahoo' },
-  { key: 'fitbit', label: 'Fitbit' },
   { key: 'withings', label: 'Withings' },
 ] as const;
 
