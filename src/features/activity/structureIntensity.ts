@@ -17,8 +17,14 @@ export type ChartTargetRefs = {
 };
 
 export type ZoneProfileSnapshot = {
-  power?: { ranges?: { min?: number; max?: number; name?: string }[] };
-  heartRate?: { ranges?: { min?: number; max?: number; name?: string }[] };
+  power?: {
+    ranges?: { min?: number; max?: number; name?: string }[];
+    thresholdWatts?: number;
+  };
+  heartRate?: {
+    ranges?: { min?: number; max?: number; name?: string }[];
+    thresholdBpm?: number;
+  };
   pace?: {
     ranges?: { min?: number; max?: number; name?: string }[];
     thresholdMps?: number;
@@ -55,13 +61,27 @@ export function refsFromAthlete(profile: {
   ftp?: number | null;
   lthr?: number | null;
   maxHr?: number | null;
+  thresholdPace?: number | null;
 }): ChartTargetRefs {
   return {
     ftp: typeof profile.ftp === 'number' && profile.ftp > 0 ? profile.ftp : 0,
     lthr: typeof profile.lthr === 'number' && profile.lthr > 0 ? profile.lthr : 0,
     maxHr: typeof profile.maxHr === 'number' && profile.maxHr > 0 ? profile.maxHr : 0,
-    thresholdPace: 0,
+    thresholdPace:
+      typeof profile.thresholdPace === 'number' && profile.thresholdPace > 0
+        ? profile.thresholdPace
+        : 0,
   };
+}
+
+/** The thresholds that a workout was planned with, as far as the server kept them. */
+export function refsFromSnapshot(structuredWorkout: unknown): ChartTargetRefs {
+  const snapshot = extractSnapshot(structuredWorkout);
+  return refsFromAthlete({
+    ftp: snapshot?.power?.thresholdWatts,
+    lthr: snapshot?.heartRate?.thresholdBpm,
+    thresholdPace: snapshot?.pace?.thresholdMps,
+  });
 }
 
 function isUnresolvedTarget(target: unknown): boolean {

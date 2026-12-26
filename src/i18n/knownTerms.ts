@@ -94,6 +94,9 @@ const COACH_TOOLS = [
   'Delete Wellness Event',
 ];
 
+/** Names that the server gives the phases of a new plan. */
+const PLAN_PHASES = ['Base Phase', 'Build Phase', 'Peak & Taper'];
+
 /** Training load status and its explanation, from the server's `getFormStatus`. */
 const FORM_STATUSES = [
   'No Fitness',
@@ -117,9 +120,13 @@ export const KNOWN_TERMS: string[] = [
   ...SPORTS,
   ...MEALS,
   ...COACH_TOOLS,
+  ...PLAN_PHASES,
   ...FORM_STATUSES,
   ...AI_PERSONAS,
   ...PERFORMANCE_METRICS,
+  // Pace goals for athletes who use miles.
+  '5k Pace (min/mi)',
+  '10k Pace (min/mi)',
   ...CONSISTENCY_METRICS,
   ...EVENT_SUBTYPES,
 ];

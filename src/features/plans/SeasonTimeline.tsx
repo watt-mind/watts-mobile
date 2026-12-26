@@ -1,20 +1,28 @@
 /* Hallmark · genre: modern-minimal · design-system: docs/DESIGN.md · designed-as-app
  * pre-emit critique: P5 H4 E4 S4 R5 V4 — type strip only; Season eyebrow; Today legend
  */
-import type { DimensionValue } from 'react-native';
-import { ScrollView, Text, View } from 'react-native';
+import { useState } from 'react';
+import { ScrollView, Text, useWindowDimensions, View } from 'react-native';
 
 import { AnimatedPressable } from '@/src/components/AnimatedPressable';
 import { hapticLight } from '@/src/lib/haptics';
 import { blockTypeColor } from '@/src/theme/colors';
 import { useThemeColors } from '@/src/theme/useThemeColors';
 
-import { formatVolumeHours, humanizeBlockType, timelineBlockLabels } from './formatPlanCopy';
+import {
+  formatVolumeHours,
+  humanizeBlockType,
+  humanizeFocus,
+  phaseMinWidth,
+  positionInBlocks,
+  timelineBlockLabels,
+} from './formatPlanCopy';
 import type { PlanBlockShell, PlanWeekShell } from './types';
 import { t, tn, tTerm } from '@/src/i18n';
 import { useLargeText } from '@/src/hooks/useLargeText';
 
-const MIN_PHASE_WIDTH = 48;
+/** Padding of the plan screen on both sides, and the border of the bar. */
+const SCREEN_MARGINS = 50;
 
 type TimelineProps = {
   blocks: PlanBlockShell[];
@@ -32,24 +40,28 @@ export function SeasonTimeline({
   onSelectBlock,
 }: TimelineProps) {
   const { fontScale, isLarge } = useLargeText();
+  const { width: windowWidth } = useWindowDimensions();
+  const [measuredWidth, setMeasuredWidth] = useState<number | null>(null);
+  const barWidth = measuredWidth ?? windowWidth - SCREEN_MARGINS;
   if (blocks.length === 0) return null;
 
   const totalWeeks = blocks.reduce((sum, b) => sum + Math.max(1, b.durationWeeks), 0);
-  const minPhaseWidth = MIN_PHASE_WIDTH * fontScale;
   const isDense = blocks.length > 6 || totalWeeks > 24;
-  const scrolls = isLarge || isDense;
   // Only label “Today” when the needle is actually drawable inside the season.
   const showToday = todayPercent != null && todayPercent > 0 && todayPercent < 100 && !isDense;
-  const labels = timelineBlockLabels(blocks);
-  const widths = blocks.map((b) => Math.max(minPhaseWidth, Math.max(1, b.durationWeeks) * 36));
-  const needle = (left: DimensionValue) => (
-    <View
-      pointerEvents="none"
-      className="absolute bottom-0 top-0 w-0.5 bg-recovery"
-      style={{ left }}
-      accessibilityElementsHidden
-    />
-  );
+  const today = showToday ? positionInBlocks(blocks, todayPercent) : null;
+  const names = timelineBlockLabels(blocks);
+  const segments = blocks.map((block, index) => {
+    const label = tTerm(names.get(block.id) ?? block.name);
+    return {
+      block,
+      label,
+      minWidth: phaseMinWidth(label) * fontScale,
+      today: today?.index === index ? today.fraction : null,
+    };
+  });
+  const labelsWidth = segments.reduce((sum, segment) => sum + segment.minWidth, 0);
+  const scrolls = isLarge || isDense || labelsWidth > barWidth;
 
   return (
     <View
@@ -70,72 +82,59 @@ export function SeasonTimeline({
         </Text>
       </View>
 
-      <View className="relative overflow-hidden rounded-xl border border-border bg-card">
+      <View
+        onLayout={(event) => setMeasuredWidth(event.nativeEvent.layout.width - 2)}
+        className="relative overflow-hidden rounded-xl border border-border bg-card"
+      >
         {scrolls ? (
           <ScrollView
             horizontal
             showsHorizontalScrollIndicator={false}
             contentContainerClassName="flex-row"
           >
-            {blocks.map((block, index) => (
+            {segments.map((segment) => (
               <PhaseSegment
-                key={block.id}
-                block={block}
-                label={tTerm(labels.get(block.id) ?? block.name)}
-                selected={block.id === selectedBlockId}
-                width={widths[index]}
-                onPress={() => onSelectBlock(block.id)}
+                key={segment.block.id}
+                {...segment}
+                selected={segment.block.id === selectedBlockId}
+                width={Math.max(segment.minWidth, Math.max(1, segment.block.durationWeeks) * 36)}
+                onPress={() => onSelectBlock(segment.block.id)}
               />
             ))}
-            {showToday ? needle(todayOffset(blocks, widths, todayPercent)) : null}
           </ScrollView>
         ) : (
           <View className="min-h-12 flex-row">
-            {blocks.map((block) => (
+            {segments.map((segment) => (
               <PhaseSegment
-                key={block.id}
-                block={block}
-                label={tTerm(labels.get(block.id) ?? block.name)}
-                selected={block.id === selectedBlockId}
-                flex={Math.max(1, block.durationWeeks)}
-                onPress={() => onSelectBlock(block.id)}
+                key={segment.block.id}
+                {...segment}
+                selected={segment.block.id === selectedBlockId}
+                onPress={() => onSelectBlock(segment.block.id)}
               />
             ))}
           </View>
         )}
-
-        {showToday && !scrolls ? needle(`${todayPercent}%`) : null}
       </View>
     </View>
   );
-}
-
-/** Where today falls in the scrolling bar, whose segments are not all in proportion to their weeks. */
-function todayOffset(blocks: PlanBlockShell[], widths: number[], todayPercent: number): number {
-  const weeks = blocks.map((b) => Math.max(1, b.durationWeeks));
-  let left = (todayPercent / 100) * weeks.reduce((sum, w) => sum + w, 0);
-  let offset = 0;
-  for (const [index, week] of weeks.entries()) {
-    const width = widths[index] ?? 0;
-    if (left <= week) return offset + (left / week) * width;
-    left -= week;
-    offset += width;
-  }
-  return offset;
 }
 
 function PhaseSegment({
   block,
   label,
   selected,
-  flex,
+  minWidth,
+  today,
   width,
   onPress,
 }: {
   block: PlanBlockShell;
   label: string;
   selected: boolean;
-  flex?: number;
+  minWidth: number;
+  /** How much of the phase is over (0–1), when today is in it. */
+  today: number | null;
+  /** Fixed in the scrolling bar; otherwise in proportion to the weeks. */
   width?: number;
   onPress: () => void;
 }) {
@@ -153,10 +152,7 @@ function PhaseSegment({
         hapticLight();
         onPress();
       }}
-      style={{
-        ...(flex != null ? { flex, minWidth: MIN_PHASE_WIDTH } : {}),
-        ...(width != null ? { width, minHeight: 48 } : {}),
-      }}
+      style={width != null ? { width, minHeight: 48 } : { flex: weeks, minWidth }}
       className={`justify-between border-r border-border/60 px-2 py-1.5 ${
         selected ? 'bg-brand/10' : ''
       }`}
@@ -178,6 +174,14 @@ function PhaseSegment({
           height: selected ? 4 : 3,
         }}
       />
+      {today != null ? (
+        <View
+          pointerEvents="none"
+          className="absolute bottom-0 top-0 w-0.5 bg-recovery"
+          style={{ left: `${today * 100}%` }}
+          accessibilityElementsHidden
+        />
+      ) : null}
     </AnimatedPressable>
   );
 }
@@ -191,12 +195,12 @@ type WeekStatsProps = {
 export function WeekTargetStats({ week, block }: WeekStatsProps) {
   if (!week) return null;
 
-  const focus = week.focusLabel?.trim() || block?.primaryFocus?.trim() || null;
+  const focus = humanizeFocus(week.focusLabel) ?? humanizeFocus(block?.primaryFocus);
   const volume = formatVolumeHours(week.volumeTargetMinutes);
   const tss =
     week.tssTarget != null ? t('TSS {tssTarget}', { tssTarget: Math.round(week.tssTarget) }) : null;
   const typeLabel = week.isRecovery ? t('Recovery') : t('Training');
-  const parts = [focus && tTerm(focus), volume, tss, typeLabel].filter(Boolean);
+  const parts = [focus, volume, tss, typeLabel].filter(Boolean);
 
   if (parts.length === 0) return null;
 

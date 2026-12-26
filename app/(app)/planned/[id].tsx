@@ -22,8 +22,10 @@ import {
   mapZoneSummary,
   plannedWorkoutWebPath,
   refsFromAthlete,
+  refsFromSnapshot,
   zoneIndexFromBandName,
   stepIntensity,
+  withCurrentZones,
 } from '@/src/features/activity/mapActivity';
 import {
   useCompletePlannedWorkout,
@@ -37,7 +39,8 @@ import { PlanSessionEditorSheet } from '@/src/features/plans/PlanSessionEditorSh
 import { useDeletePlannedWorkoutMutation } from '@/src/features/plans/usePlans';
 import { isNutritionTrackingEnabled } from '@/src/features/profile/mapProfile';
 import { useAthleteProfileQuery } from '@/src/features/profile/useProfile';
-import { paceUnitForSport } from '@/src/features/sports/mapSports';
+import { findSportProfile, paceUnitForSport } from '@/src/features/sports/mapSports';
+import { useSportProfilesQuery } from '@/src/features/sports/useSports';
 import { useOfflineCached } from '@/src/hooks/useOfflineCached';
 import { humanizeWorkoutType } from '@/src/lib/humanizeWorkoutType';
 import { APP_HREFS } from '@/src/linking/appHrefs';
@@ -99,14 +102,27 @@ export default function PlannedWorkoutDetailScreen() {
 
   const busy = completeMutation.isPending || skipMutation.isPending || deleteMutation.isPending;
 
+  const { data: sportProfiles } = useSportProfilesQuery();
+  const sport = useMemo(
+    () => findSportProfile(sportProfiles ?? [], data?.type),
+    [sportProfiles, data?.type],
+  );
+  const { ftp, lthr, maxHr } = profileQuery.data ?? {};
   const athleteRefs = useMemo(
     () =>
       refsFromAthlete({
-        ftp: profileQuery.data?.ftp,
-        lthr: profileQuery.data?.lthr,
-        maxHr: profileQuery.data?.maxHr,
+        ftp: sport?.ftp ?? ftp,
+        lthr: sport?.lthr ?? lthr,
+        maxHr: sport?.maxHr ?? maxHr,
+        thresholdPace: sport?.thresholdPace,
       }),
-    [profileQuery.data?.ftp, profileQuery.data?.lthr, profileQuery.data?.maxHr],
+    [sport, ftp, lthr, maxHr],
+  );
+  // What is still to be done follows the thresholds and zones of today; what is over keeps its own.
+  const isOver = data ? !data.complianceActionable : false;
+  const structureSource = useMemo(
+    () => (isOver ? data?.structureSource : withCurrentZones(data?.structureSource, sport?.raw)),
+    [data?.structureSource, isOver, sport],
   );
 
   const distanceUnits = profileQuery.data?.distanceUnits;
@@ -117,20 +133,21 @@ export default function PlannedWorkoutDetailScreen() {
 
   const chartBlocks = useMemo(() => {
     if (!data || data.structureIsStrength) return [];
-    if (data.structureSource) {
-      return buildStructureChartBlocks(data.structureSource, athleteRefs);
+    if (structureSource) {
+      return buildStructureChartBlocks(structureSource, athleteRefs);
     }
     return data.structureChartBlocks;
-  }, [data, athleteRefs]);
+  }, [data, structureSource, athleteRefs]);
 
   const structureSteps = useMemo(() => {
     if (!data) return [];
-    if (data.structureIsStrength || !data.structureSource) return data.structureSteps;
-    return mapPlannedStructure(data.structureSource, athleteRefs, paceUnit).steps;
-  }, [data, athleteRefs, paceUnit]);
+    if (data.structureIsStrength || !structureSource) return data.structureSteps;
+    const labelRefs = isOver ? refsFromSnapshot(structureSource) : athleteRefs;
+    return mapPlannedStructure(structureSource, athleteRefs, paceUnit, labelRefs).steps;
+  }, [data, structureSource, isOver, athleteRefs, paceUnit]);
   const zoneSummary = useMemo(
-    () => (data?.structureSource ? mapZoneSummary(data.structureSource, paceUnit) : null),
-    [data, paceUnit],
+    () => (structureSource ? mapZoneSummary(structureSource, paceUnit) : null),
+    [structureSource, paceUnit],
   );
 
   const onComplete = () => {

@@ -6,7 +6,7 @@ import { CRITICAL_TIME_ZONES, withTimeZone } from '@/src/test/timezone';
 import {
   buildCreateEventInput,
   defaultEventDateYmd,
-  validateEventCreateForm,
+  eventFormErrors,
   type EventCreateFormValues,
 } from '../buildCreateEvent';
 
@@ -25,10 +25,18 @@ function base(overrides: Partial<EventCreateFormValues> = {}): EventCreateFormVa
 
 describe('buildCreateEvent', () => {
   it('validates title and date', () => {
-    expect(validateEventCreateForm(base({ title: '  ' }))).toMatch(/title/i);
-    expect(validateEventCreateForm(base({ date: 'bad' }))).toMatch(/YYYY-MM-DD/);
-    expect(validateEventCreateForm(base({ date: '2026-02-31' }))).toMatch(/valid date/i);
-    expect(validateEventCreateForm(base())).toBeNull();
+    expect(eventFormErrors(base({ title: '  ' }))).toEqual({ title: 'Enter an event title.' });
+    expect(eventFormErrors(base({ date: 'bad' })).date).toMatch(/YYYY-MM-DD/);
+    expect(eventFormErrors(base({ date: '2026-02-31' })).date).toMatch(/valid date/i);
+    expect(eventFormErrors(base())).toEqual({});
+  });
+
+  it('sends a start time as HH:MM and refuses other text', () => {
+    expect(buildCreateEventInput(base({ startTime: '7:30 PM' })).startTime).toBe('19:30');
+    expect(eventFormErrors(base({ startTime: '' }))).toEqual({});
+    expect(eventFormErrors(base({ startTime: 'at noon' }))).toEqual({
+      startTime: 'Enter a time such as 7:30 or 19:30.',
+    });
   });
 
   it('defaults to a local calendar YMD', () => {

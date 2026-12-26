@@ -4,12 +4,17 @@ import { Themes } from '@/src/theme/colors';
 
 import {
   blockTypeAccent,
+  defaultFocusOf,
   formatDayChipLabel,
+  formatFullDayLabel,
   formatVolumeHours,
   formatWeekRangeLabel,
   humanizeBlockType,
+  humanizeFocus,
   humanizeMealStatus,
   humanizePlanStrategy,
+  phaseMinWidth,
+  positionInBlocks,
   shortBlockLabel,
   timelineBlockLabels,
   upcomingLocalDateKeys,
@@ -84,5 +89,34 @@ describe('timelineBlockLabels', () => {
     expect(labels.get('a')).toBe('Base 1');
     expect(labels.get('b')).toBe('Base 2');
     expect(labels.get('c')).toBe('Build');
+  });
+});
+
+describe('humanizeFocus', () => {
+  it('names the keys of the server and leaves other text alone', () => {
+    expect(humanizeFocus('SWEET_SPOT')).toBe('Sweet spot');
+    expect(humanizeFocus('HILL_WORK')).toBe('Hill Work');
+    expect(humanizeFocus('My own focus')).toBe('My own focus');
+    expect(humanizeFocus(' ')).toBeNull();
+    expect(humanizeFocus(defaultFocusOf('PEAK'))).toBe('Race specific');
+  });
+});
+
+describe('formatFullDayLabel', () => {
+  it('has the month and the year', () => {
+    expect(formatFullDayLabel('2026-12-26')).toBe('Sat, Dec 26, 2026');
+  });
+});
+
+describe('the season bar', () => {
+  it('gives a phase room for its label', () => {
+    expect(phaseMinWidth('Base')).toBe(48);
+    expect(phaseMinWidth('ピーク期')).toBeGreaterThanOrEqual(4 * 12 + 18);
+  });
+
+  it('finds the phase of today', () => {
+    const blocks = [{ durationWeeks: 4 }, { durationWeeks: 4 }, { durationWeeks: 2 }];
+    expect(positionInBlocks(blocks, 20)).toEqual({ index: 0, fraction: 0.5 });
+    expect(positionInBlocks(blocks, 90)).toEqual({ index: 2, fraction: 0.5 });
   });
 });

@@ -154,6 +154,33 @@ describe('the training plan', () => {
     );
   });
 
+  it('keeps an untouched focus and refuses targets that no week can hold', async () => {
+    sessions = () => json([]);
+    const tuned = {
+      ...thisWeek,
+      focusLabel: 'SWEET_SPOT',
+      volumeTargetMinutes: 300,
+      tssTarget: 250,
+    };
+    renderPlan({ ...shell, weeks: [tuned], currentWeek: tuned });
+    fireEvent.click(screen.getByText('Tune this week'));
+    expect(screen.getByLabelText<HTMLInputElement>('Focus').value).toBe('Sweet spot');
+
+    const target = screen.getByLabelText('TSS target');
+    fireEvent.change(target, { target: { value: '999999' } });
+    fireEvent.click(screen.getByText('Save'));
+    expect(screen.getByText(/at most 10080 minutes and 10000 TSS/)).toBeTruthy();
+    expect(calls('PATCH')).toEqual([]);
+
+    fireEvent.change(target, { target: { value: '300' } });
+    fireEvent.click(screen.getByText('Save'));
+    await waitFor(() =>
+      expect(calls('PATCH')).toEqual([
+        ['/api/plans/weeks/w2', { volumeTargetMinutes: 300, tssTarget: 300, isRecovery: false }],
+      ]),
+    );
+  });
+
   it('offers a retry, not an empty week, when the sessions do not load', async () => {
     sessions = () => json({}, 503);
     renderPlan();

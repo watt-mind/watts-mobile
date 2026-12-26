@@ -299,3 +299,27 @@ describe('buildSessionEditorPatch', () => {
     });
   });
 });
+
+describe('impossible sessions', () => {
+  const form = { ...emptySessionEditorForm('2026-12-28'), title: 'Long ride' };
+
+  it('says what is possible', () => {
+    expect(validateSessionEditorForm({ ...form, durationMinutes: '100000', tss: '99999' })).toEqual(
+      {
+        ok: false,
+        fieldErrors: {
+          durationMinutes: 'Enter a value of at most 1440.',
+          tss: 'Enter a value of at most 2000.',
+        },
+      },
+    );
+    expect(validateSessionEditorForm({ ...form, durationMinutes: '1440', tss: '1500' }).ok).toBe(
+      true,
+    );
+  });
+
+  it('leaves a stored value alone', () => {
+    const initial = { ...form, tss: '99999' };
+    expect(validateSessionEditorForm({ ...initial, title: 'Ride' }, { initial }).ok).toBe(true);
+  });
+});

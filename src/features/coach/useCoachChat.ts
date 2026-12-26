@@ -877,6 +877,7 @@ export function useCoachChat(options: UseCoachChatOptions = {}): UseCoachChatRes
           status?: string;
           failureReason?: string | null;
           quotaExceeded?: boolean;
+          quota?: Record<string, unknown> | null;
           message?: StoredChatMessage;
         };
 
@@ -935,7 +936,11 @@ export function useCoachChat(options: UseCoachChatOptions = {}): UseCoachChatRes
 
         if (data.type === 'chat_turn_status' && data.turnId) {
           if (data.status && isTerminalTurnStatus(data.status)) {
-            const failure = { reason: data.failureReason, quotaExceeded: data.quotaExceeded };
+            const failure = {
+              reason: data.failureReason,
+              quotaExceeded: data.quotaExceeded,
+              quota: data.quota,
+            };
             const next = applyTurnStatus(messagesRef.current, data.turnId, data.status, failure);
             messagesRef.current = next;
             setMessagesRef.current(next);

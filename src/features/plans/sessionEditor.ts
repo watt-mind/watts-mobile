@@ -164,11 +164,16 @@ function normalizeSessionEditorForm(form: SessionEditorForm): {
   };
 }
 
+/** The server takes a day at most, and any TSS. A day of racing has about 1,200. */
+const MAX_SESSION_MINUTES = 24 * 60;
+const MAX_SESSION_TSS = 2000;
+
+/** Values of `initial`, the form as it was opened, are not held against the limits. */
 export function validateSessionEditorForm(
   form: SessionEditorForm,
-  options: { requireType?: boolean } = {},
+  options: { requireType?: boolean; initial?: SessionEditorForm } = {},
 ): SessionEditorValidation {
-  const { requireType = true } = options;
+  const { requireType = true, initial } = options;
   const fieldErrors: Partial<Record<SessionEditorField, string>> = {};
   const title = form.title.trim();
   if (!title) fieldErrors.title = t('Title is required');
@@ -178,13 +183,24 @@ export function validateSessionEditorForm(
   const durationSec = normalizeDurationSec(form.durationMinutes);
   if (durationSec == null) {
     fieldErrors.durationMinutes = t('Duration (minutes) is required');
+  } else if (
+    durationSec > MAX_SESSION_MINUTES * 60 &&
+    form.durationMinutes !== initial?.durationMinutes
+  ) {
+    fieldErrors.durationMinutes = t('Enter a value of at most {max}.', {
+      max: MAX_SESSION_MINUTES,
+    });
   }
 
   // Blank TSS is legal; text that is present but unparseable is not.
   let tss: number | null = null;
   if (form.tss.trim()) {
     tss = normalizeTss(form.tss);
-    if (tss == null) fieldErrors.tss = t('TSS must be a number');
+    if (tss == null) {
+      fieldErrors.tss = t('TSS must be a number');
+    } else if (tss > MAX_SESSION_TSS && form.tss !== initial?.tss) {
+      fieldErrors.tss = t('Enter a value of at most {max}.', { max: MAX_SESSION_TSS });
+    }
   }
 
   // The `durationSec == null` arm is implied by the field error above; it is spelled out so

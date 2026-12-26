@@ -72,6 +72,8 @@ export type WorkoutSummaryApi = WorkoutListItemApi & {
   averageWatts?: number | null;
   normalizedPower?: number | null;
   averageHr?: number | null;
+  /** Metres per second. */
+  averageSpeed?: number | null;
   elevationGain?: number | null;
   /** Intensity factor on the workout row (not `intensityFactor`). */
   intensity?: number | null;

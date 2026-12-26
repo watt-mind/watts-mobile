@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
+import { activateLocale } from '@/src/i18n';
 import {
   countdownLabel,
   daysUntilLocal,
@@ -124,7 +125,7 @@ describe('mapEvents', () => {
       distanceKm: 180.2,
       elevationM: 1200,
       locationLabel: 'Nice, France',
-      startTime: '07:00',
+      startTime: '7:00 AM',
       description: 'A-race.',
       countdownLabel: '13 days',
     });
@@ -167,6 +168,24 @@ describe('an event over several days', () => {
   it('shows both ends of the range', () => {
     expect(mapEventDetail(event, new Date(2026, 6, 19))?.dateLabel).toMatch(/17.* – .*20/);
   });
+});
+
+it('translates both parts of the type and shows an old free start time as it is', () => {
+  activateLocale('it', 'it-IT');
+  try {
+    const detail = mapEventDetail({
+      id: '1',
+      title: 'A',
+      type: 'Ride',
+      subType: 'Road Race',
+      startTime: 'mattina',
+    });
+    expect(detail?.typeLine).toBe('Bici / Gara su strada');
+    expect(detail?.startTime).toBe('mattina');
+    expect(mapEventDetail({ id: '1', title: 'A', startTime: '19:30' })?.startTime).toBe('19:30');
+  } finally {
+    activateLocale('en');
+  }
 });
 
 it('names a race that the app saved', () => {

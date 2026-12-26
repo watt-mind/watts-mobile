@@ -128,3 +128,17 @@ it('counts as saved although the connection drops right after it', async () => {
     onlineManager.setOnline(true);
   }
 });
+
+it('says at the field what is possible and sends nothing', () => {
+  render(
+    <QueryClientProvider client={clientWithCache()}>
+      <SportProfileEditorScreen />
+    </QueryClientProvider>,
+  );
+  fireEvent.change(field('LTHR (bpm)'), { target: { value: '190' } });
+  fireEvent.click(screen.getByText('Save thresholds'));
+  expect(screen.getByText("LTHR can't be higher than max HR.")).toBeTruthy();
+  fireEvent.change(field('LTHR (bpm)'), { target: { value: '170' } });
+  expect(screen.queryByText("LTHR can't be higher than max HR.")).toBeNull();
+  expect(sent).toEqual([]);
+});

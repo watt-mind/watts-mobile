@@ -9,7 +9,10 @@ import {
   toggleEventId,
   validateEventGoalWizardForm,
   ymdToGoalDateIso,
+  convertGoalValues,
   formatGoalValue,
+  goalMetricLabel,
+  STORED_GOAL_UNITS,
 } from '../eventGoalWizardModel';
 
 describe('eventGoalWizard', () => {
@@ -17,7 +20,7 @@ describe('eventGoalWizard', () => {
     const form = emptyEventGoalWizardForm('EVENT');
     form.title = 'A race';
     form.targetDate = '2026-10-15';
-    expect(validateEventGoalWizardForm(form)).toMatch(/event/i);
+    expect(validateEventGoalWizardForm(form)?.message).toMatch(/event/i);
     expect(validateEventGoalWizardForm(form, { allowEventDataStub: true })).toBeNull();
     form.eventIds = ['e1'];
     expect(validateEventGoalWizardForm(form)).toBeNull();
@@ -144,13 +147,14 @@ describe('eventGoalWizard', () => {
     });
 
     it('still rejects genuinely unparseable values with the existing messages', () => {
-      expect(validateEventGoalWizardForm(bodyCompForm('78', 'abc'))).toBe(
-        'Target value must be a number.',
-      );
-      expect(validateEventGoalWizardForm(bodyCompForm('abc', '72'))).toBe(
+      expect(validateEventGoalWizardForm(bodyCompForm('78', 'abc'))).toEqual({
+        field: 'targetValue',
+        message: 'Target value must be a number.',
+      });
+      expect(validateEventGoalWizardForm(bodyCompForm('abc', '72'))?.message).toBe(
         'Start value must be a number.',
       );
-      expect(validateEventGoalWizardForm(bodyCompForm('1,2,3', '72'))).toBe(
+      expect(validateEventGoalWizardForm(bodyCompForm('1,2,3', '72'))?.message).toBe(
         'Start value must be a number.',
       );
     });
@@ -204,7 +208,7 @@ describe('changing the selected events', () => {
       title: 'B',
       targetDate: '2026-10-01',
       description: '',
-      eventType: 'Road Race',
+      eventType: '',
     });
   });
 
@@ -220,7 +224,86 @@ describe('changing the selected events', () => {
   });
 });
 
+const MILES_AND_POUNDS = { weightUnits: 'Pounds', distanceUnits: 'Miles' } as const;
+
+describe('a race type', () => {
+  const form = { ...emptyEventGoalWizardForm('EVENT'), title: 'My race', targetDate: '2027-05-01' };
+
+  it('is sent only when the athlete picked one', () => {
+    const input = buildEventGoalWizardInput({ ...form, eventIds: ['e1'] }, [
+      { id: 'e1', title: 'My race', dateKey: '2027-05-01' },
+    ]);
+    expect(input).not.toHaveProperty('eventType');
+    expect(input.aiContext).not.toMatch(/Race Type/);
+    expect(buildEventGoalWizardInput(form).eventData?.subType).toBeUndefined();
+    expect(buildEventGoalWizardInput({ ...form, eventType: 'Gravel' }).eventType).toBe('Gravel');
+  });
+});
+
+describe('a weight goal in pounds', () => {
+  const form = {
+    ...emptyEventGoalWizardForm('BODY_COMPOSITION'),
+    title: 'Race weight',
+    targetDate: '2026-12-01',
+    startValue: '140',
+    targetValue: '133',
+  };
+  const units = MILES_AND_POUNDS;
+
+  it('is stored in kilograms and shown in pounds', () => {
+    const input = buildEventGoalWizardInput(form, [], units);
+    expect(input.startValue).toBeCloseTo(63.503, 3);
+    expect(input.targetValue).toBeCloseTo(60.328, 3);
+    expect(formatGoalValue(input.targetValue!, input, units)).toBe('133 lbs');
+    expect(formatGoalValue(60, { type: 'PERFORMANCE', metric: 'weight' }, STORED_GOAL_UNITS)).toBe(
+      '60 kg',
+    );
+    expect(goalMetricLabel(input, units)).toBe('Weight');
+  });
+
+  it('says which weights are possible in pounds', () => {
+    expect(validateEventGoalWizardForm(form, { units })).toBeNull();
+    expect(validateEventGoalWizardForm({ ...form, targetValue: '1330' }, { units })).toEqual({
+      field: 'targetValue',
+      message: 'Weight: enter a value from 44.1 to 771.6 lbs.',
+    });
+  });
+
+  it('keeps what was typed before the units were known', () => {
+    const typed = { ...form, startValue: '', targetValue: '60' };
+    expect(convertGoalValues(typed, STORED_GOAL_UNITS, units)).toMatchObject({
+      startValue: '',
+      targetValue: '132.3',
+    });
+  });
+});
+
+it('refuses a deadline in the past and more than fits in a week', () => {
+  const form = {
+    ...emptyEventGoalWizardForm('CONSISTENCY'),
+    title: 'Ride more',
+    targetDate: '2026-12-01',
+    targetValue: '200',
+  };
+  expect(validateEventGoalWizardForm(form, { today: '2026-12-02' })?.field).toBe('targetDate');
+  expect(validateEventGoalWizardForm(form)?.message).toBe('Enter a value of at most 168.');
+  expect(validateEventGoalWizardForm({ ...form, targetValue: '0' })?.message).toBe(
+    'Enter a value above zero.',
+  );
+});
+
 describe('a pace goal', () => {
+  const paceGoal = { type: 'PERFORMANCE', metric: '5k Pace (min/km)' };
+
+  it('is typed and shown per mile for athletes who use miles', () => {
+    const input = buildEventGoalWizardInput(pace('8:03'), [], MILES_AND_POUNDS);
+    expect(input.metric).toBe('5k Pace (min/km)');
+    expect(input.targetValue).toBeCloseTo(5.002, 3);
+    expect(formatGoalValue(input.targetValue!, input, MILES_AND_POUNDS)).toBe('8:03/mi');
+    expect(goalMetricLabel(input, MILES_AND_POUNDS)).toBe('5k Pace (min/mi)');
+    expect(goalMetricLabel(input, STORED_GOAL_UNITS)).toBe('5k Pace (min/km)');
+  });
+
   const pace = (targetValue: string) => ({
     ...emptyEventGoalWizardForm('PERFORMANCE'),
     title: 'Faster',
@@ -232,12 +315,14 @@ describe('a pace goal', () => {
   it('is typed and shown in minutes and seconds', () => {
     expect(validateEventGoalWizardForm(pace('4:30'))).toBeNull();
     expect(buildEventGoalWizardInput(pace('4:30')).targetValue).toBe(4.5);
-    expect(formatGoalValue(4.5, '5k Pace (min/km)')).toBe('4:30');
-    expect(formatGoalValue(4.5, 'Hours')).toBe('4.5');
+    expect(formatGoalValue(4.5, paceGoal, STORED_GOAL_UNITS)).toBe('4:30/km');
+    expect(formatGoalValue(4.5, { type: 'CONSISTENCY', metric: 'Hours' }, STORED_GOAL_UNITS)).toBe(
+      '4.5',
+    );
   });
 
   it('is refused when it is no pace', () => {
-    expect(validateEventGoalWizardForm(pace('4.30'))).toMatch(/mm:ss/);
-    expect(validateEventGoalWizardForm(pace('4:75'))).toMatch(/mm:ss/);
+    expect(validateEventGoalWizardForm(pace('4.30'))?.message).toMatch(/mm:ss/);
+    expect(validateEventGoalWizardForm(pace('4:75'))?.message).toMatch(/mm:ss/);
   });
 });

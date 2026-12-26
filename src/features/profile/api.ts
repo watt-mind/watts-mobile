@@ -46,8 +46,9 @@ export async function patchAthleteMetrics(patch: AthleteMetricsPatch): Promise<A
     body: JSON.stringify(patch),
   });
   if (!response.ok) {
-    throw new Error(
+    throw new ApiError(
       await readErrorMessage(response, `Failed to save profile (${response.status})`),
+      response.status,
     );
   }
   const json = await response.json();

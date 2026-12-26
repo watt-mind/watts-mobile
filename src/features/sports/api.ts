@@ -44,8 +44,9 @@ export async function patchSportProfileThresholds(
     body: JSON.stringify({ sportSettings }),
   });
   if (!response.ok) {
-    throw new Error(
+    throw new ApiError(
       await readErrorMessage(response, `Failed to save sport profile (${response.status})`),
+      response.status,
     );
   }
   const json = await response.json();

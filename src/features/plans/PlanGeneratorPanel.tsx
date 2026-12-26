@@ -37,7 +37,7 @@ import {
   saveAvailability,
   type AvailabilityDay,
 } from './api';
-import { formatDayChipLabel, humanizeBlockType } from './formatPlanCopy';
+import { formatFullDayLabel, humanizeBlockType } from './formatPlanCopy';
 import {
   clampDurationWeeks,
   clampVolumeHours,
@@ -73,6 +73,8 @@ import { t } from '@/src/i18n';
 import { humanizeWorkoutType } from '@/src/lib/humanizeWorkoutType';
 
 const DAY_LABELS = [t('Sun'), t('Mon'), t('Tue'), t('Wed'), t('Thu'), t('Fri'), t('Sat')];
+/** The weeks of the plan start on Monday. */
+const WEEK_ORDER = [1, 2, 3, 4, 5, 6, 0];
 const SPORTS = [
   { id: 'Ride', label: t('Ride') },
   { id: 'Run', label: t('Run') },
@@ -957,7 +959,8 @@ export function PlanGeneratorPanel({
               />
             ) : (
               <View className="flex-row flex-wrap gap-2">
-                {DAY_LABELS.map((label, index) => {
+                {WEEK_ORDER.map((index) => {
+                  const label = DAY_LABELS[index];
                   const selected = days.includes(index);
                   return (
                     <AnimatedPressable
@@ -1164,7 +1167,7 @@ export function PlanGeneratorPanel({
               })}
             </View>
             <Text className="mb-1 text-xs text-text-muted">
-              {t('Starts {dayChipLabel}', { dayChipLabel: formatDayChipLabel(startYmd) })}
+              {t('Starts {dayChipLabel}', { dayChipLabel: formatFullDayLabel(startYmd) })}
             </Text>
 
             <Text className="mb-2 mt-3 text-sm font-medium text-text-muted">{t('End')}</Text>
@@ -1249,7 +1252,7 @@ export function PlanGeneratorPanel({
             ) : null}
             {endYmd && endReady ? (
               <Text className="text-xs text-text-muted">
-                {t('Ends {date}', { date: formatDayChipLabel(endYmd) })}
+                {t('Ends {date}', { date: formatFullDayLabel(endYmd) })}
                 {selectedGoal ? ` · ${selectedGoal.title}` : ''}
               </Text>
             ) : (
@@ -1520,7 +1523,7 @@ export function PlanGeneratorPanel({
                   <Text className="mt-0.5 text-xs text-text-muted">
                     {[
                       humanizeWorkoutType(w.type),
-                      dateKey ? formatDayChipLabel(dateKey) : null,
+                      dateKey ? formatFullDayLabel(dateKey) : null,
                       w.duration != null ? t('{duration} min', { duration: w.duration }) : null,
                     ]
                       .filter(Boolean)

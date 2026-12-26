@@ -6,12 +6,13 @@ import { Stack, router, type Href } from 'expo-router';
 import { useState } from 'react';
 import { Alert, ScrollView, Text, TextInput, View } from 'react-native';
 
-import { friendlyError } from '@/src/api/errors';
+import { friendlyError, refusalMessage } from '@/src/api/errors';
 import { isAuthCancellation } from '@/src/auth/authErrors';
 import { useAuth } from '@/src/auth/AuthContext';
 import { AnimatedPressable } from '@/src/components/AnimatedPressable';
 import { AppIcon, type IconName } from '@/src/components/AppIcon';
 import { Button } from '@/src/components/Button';
+import { announceRepeatedErrors, FieldError, fieldBorder } from '@/src/components/FieldError';
 import { Skeleton, SkeletonScreen } from '@/src/components/Skeleton';
 import { openInstanceWeb } from '@/src/features/account/openInstanceWeb';
 import { convertWeightText } from '@/src/features/log/mapLogForm';
@@ -23,7 +24,7 @@ import {
   editedMetrics,
   emptyAthleteForm,
   formFromAthleteProfile,
-  formHasInvalidNumbers,
+  metricErrors,
   patchHasFields,
   profileSettingsWebPath,
   toAthleteMetricsPatch,
@@ -64,6 +65,7 @@ export default function AthleteMetricsScreen() {
   }
   const loaded = data ? formFromAthleteProfile(data) : emptyAthleteForm();
   const values = { ...loaded, ...draft.edits };
+  const [errors, setErrors] = useState<Partial<AthleteMetricsFormValues>>({});
   const [formError, setFormError] = useState<string | null>(null);
   useAnnounce(formError);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
@@ -76,6 +78,7 @@ export default function AthleteMetricsScreen() {
   ) => {
     setFormError(null);
     setSuccessMessage(null);
+    setErrors((prev) => ({ ...prev, [key]: undefined }));
     setDraft((prev) => ({ ...prev, edits: { ...prev.edits, [key]: value } }));
   };
 
@@ -92,9 +95,11 @@ export default function AthleteMetricsScreen() {
     setFormError(null);
     setSuccessMessage(null);
 
-    if (formHasInvalidNumbers(values)) {
+    const found = metricErrors(values, loaded, data.weightUnits);
+    announceRepeatedErrors(found, errors);
+    setErrors(found);
+    if (Object.keys(found).length > 0) {
       hapticError();
-      setFormError(t('Enter valid numbers for each metric you want to update.'));
       return;
     }
 
@@ -126,7 +131,7 @@ export default function AthleteMetricsScreen() {
       }
     } catch (err) {
       hapticError();
-      setFormError(friendlyError(err, t('Failed to save metrics')));
+      setFormError(refusalMessage(err, t('Failed to save metrics')));
     }
   };
 
@@ -227,6 +232,7 @@ export default function AthleteMetricsScreen() {
                   <Field
                     label={t('Weight ({unit})', { unit })}
                     value={values.weight}
+                    error={errors.weight}
                     onChangeText={(text) => patch('weight', text)}
                     keyboardType="decimal-pad"
                     editable={!pending}
@@ -234,6 +240,7 @@ export default function AthleteMetricsScreen() {
                   <Field
                     label={t('FTP (W)')}
                     value={values.ftp}
+                    error={errors.ftp}
                     onChangeText={(text) => patch('ftp', text)}
                     keyboardType="number-pad"
                     editable={!pending}
@@ -241,6 +248,7 @@ export default function AthleteMetricsScreen() {
                   <Field
                     label={t('Max HR (bpm)')}
                     value={values.maxHr}
+                    error={errors.maxHr}
                     onChangeText={(text) => patch('maxHr', text)}
                     keyboardType="number-pad"
                     editable={!pending}
@@ -248,6 +256,7 @@ export default function AthleteMetricsScreen() {
                   <Field
                     label={t('LTHR (bpm)')}
                     value={values.lthr}
+                    error={errors.lthr}
                     onChangeText={(text) => patch('lthr', text)}
                     keyboardType="number-pad"
                     editable={!pending}
@@ -374,12 +383,14 @@ function AthleteScreenSkeleton() {
 function Field({
   label,
   value,
+  error,
   onChangeText,
   keyboardType,
   editable,
 }: {
   label: string;
   value: string;
+  error?: string;
   onChangeText: (text: string) => void;
   keyboardType: 'decimal-pad' | 'number-pad';
   editable: boolean;
@@ -390,13 +401,14 @@ function Field({
       <Text className="text-xs uppercase tracking-wide text-text-muted">{label}</Text>
       <TextInput
         accessibilityLabel={label}
-        className="mt-2 rounded-xl border border-border-control bg-card px-4 py-3 text-base text-text-primary"
+        className={`mt-2 rounded-xl border bg-card px-4 py-3 text-base text-text-primary ${fieldBorder(error)}`}
         value={value}
         onChangeText={onChangeText}
         keyboardType={keyboardType}
         editable={editable}
         placeholderTextColor={theme.textMuted}
       />
+      <FieldError message={error} />
     </View>
   );
 }

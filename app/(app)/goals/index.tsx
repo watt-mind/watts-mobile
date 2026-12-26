@@ -1,5 +1,5 @@
 /* Hallmark · genre: modern-minimal · macrostructure: Workbench · design-system: docs/DESIGN.md · designed-as-app
- * Goals hub — type-code list fingerprint (Events keep date tile).
+ * Goals hub — type-icon list fingerprint (Events keep date tile).
  */
 import { useState } from 'react';
 import { router, Stack, type Href } from 'expo-router';
@@ -12,7 +12,7 @@ import { AppIcon } from '@/src/components/AppIcon';
 import { OfflineBanner } from '@/src/components/OfflineBanner';
 import { ListSkeleton } from '@/src/components/Skeleton';
 import { openInstanceWeb } from '@/src/features/account/openInstanceWeb';
-import { goalsWebPath } from '@/src/features/goals/mapGoals';
+import { goalsWebPath, goalTypeIcon } from '@/src/features/goals/mapGoals';
 import type { GoalGlance } from '@/src/features/goals/types';
 import { useGoalsQuery } from '@/src/features/goals/useGoals';
 import { useOfflineCached } from '@/src/hooks/useOfflineCached';
@@ -165,9 +165,7 @@ function GoalListRow({ goal }: { goal: GoalGlance }) {
       }}
     >
       <View className="min-h-11 w-11 items-center justify-center rounded-lg border border-border bg-surface">
-        <Text className="text-[11px] font-bold uppercase leading-none text-brand">
-          {goal.typeShort}
-        </Text>
+        <AppIcon name={goalTypeIcon(goal.type)} size={20} tintColor={theme.brandOnSurface} />
       </View>
       <View className="min-w-0 flex-1">
         <Text className="text-base font-medium text-text-primary" numberOfLines={lineLimit(2)}>

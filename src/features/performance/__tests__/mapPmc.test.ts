@@ -113,7 +113,8 @@ describe('calculateLoadTrend / mapPmcTrends', () => {
     const trends = mapPmcTrends(payload);
     expect(trends.ctl).toBe(-50);
     expect(trends.atl).toBe(-62);
-    expect(trends.tsb).toBe(50);
+    // In points, not in percent.
+    expect(trends.tsb).toBe(1);
   });
 
   it('omits trends when history empty', () => {

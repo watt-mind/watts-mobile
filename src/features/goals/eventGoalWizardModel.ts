@@ -1,13 +1,28 @@
 import { eventLastDayKey } from '@/src/features/events/mapEvents';
-import { isValidCalendarYmd } from '@/src/features/log/mapLogForm';
+import { convertWeightText, isValidCalendarYmd } from '@/src/features/log/mapLogForm';
 import { localDateKey } from '@/src/lib/date';
-import { thresholdPaceHelperText } from '@/src/features/sports/mapSports';
-import { mpsToPaceLabel, PACE_UNIT_METERS, parsePaceToMps } from '@/src/lib/pace';
+import {
+  displayWeightToKg,
+  kgToDisplayWeight,
+  weightError,
+  weightUnitLabel,
+} from '@/src/features/profile/mapProfile';
+import type { AthleteProfile } from '@/src/features/profile/types';
+import { convertPaceText } from '@/src/features/sports/mapSports';
+import {
+  MAX_RUN_PACE_MPS,
+  mpsToPaceLabel,
+  PACE_UNIT_METERS,
+  paceRangeMessage,
+  paceUnitSuffix,
+  parsePaceToMps,
+  type PaceUnit,
+} from '@/src/lib/pace';
 import { parseDecimal } from '@/src/lib/parseDecimal';
 import { ymdToWireDate } from '@/src/lib/wireDate';
 
 import type { CreateGoalInput, GoalType } from './types';
-import { localizeDecimal, t } from '@/src/i18n';
+import { localizeDecimal, t, tc, tTerm } from '@/src/i18n';
 
 export type GoalPriority = 'LOW' | 'MEDIUM' | 'HIGH';
 
@@ -23,7 +38,7 @@ export type EventGoalWizardForm = {
   targetValue: string;
   /** EVENT: selected calendar event ids (primary = last). */
   eventIds: string[];
-  /** EVENT race subtype for aiContext (web eventSubTypes). */
+  /** EVENT race subtype (web eventSubTypes). Empty until the athlete or an event names one. */
   eventType: string;
 };
 
@@ -87,9 +102,9 @@ export const EVENT_SUBTYPES = [
 ] as const;
 
 export const PRIORITY_OPTIONS: { id: GoalPriority; label: string }[] = [
-  { id: 'HIGH', label: t('High') },
-  { id: 'MEDIUM', label: t('Medium') },
-  { id: 'LOW', label: t('Low') },
+  { id: 'HIGH', label: tc('priority', 'High') },
+  { id: 'MEDIUM', label: tc('priority', 'Medium') },
+  { id: 'LOW', label: tc('priority', 'Low') },
 ];
 
 /**
@@ -105,21 +120,87 @@ function parseOptionalNumber(value: string): number | undefined {
   return n == null ? undefined : n;
 }
 
+/** The units that the athlete reads and types. Goals are stored in kg and in minutes per km. */
+export type GoalUnits = Pick<AthleteProfile, 'weightUnits' | 'distanceUnits'>;
+export const STORED_GOAL_UNITS: GoalUnits = {
+  weightUnits: 'Kilograms',
+  distanceUnits: 'Kilometers',
+};
+
+type MeasuredGoal = { type: string; metric?: string | null };
+
+/** Metric names as the web app and the coach write them (`goal-current-value.ts` in the coach repo). */
+const WEIGHT_METRIC = /^((body[ _]?)?weight|body[ _]?mass)([ _]?\(?kg\)?)?$/i;
+
+function isWeightGoal({ type, metric }: MeasuredGoal): boolean {
+  const name = metric?.trim();
+  if (!name || /^kg$/i.test(name)) return type === 'BODY_COMPOSITION';
+  return WEIGHT_METRIC.test(name);
+}
+
 export function isPaceMetric(metric: string | null | undefined): boolean {
   return metric?.endsWith('(min/km)') ?? false;
 }
 
-/** A pace goal is stored in minutes per km (4.5) and shown as 4:30. */
-export function formatGoalValue(value: number, metric: string | null | undefined): string {
-  return isPaceMetric(metric) && value > 0
-    ? mpsToPaceLabel(PACE_UNIT_METERS['per-km'] / (value * 60))
-    : localizeDecimal(value);
+export function goalPaceUnit(units: GoalUnits): PaceUnit {
+  return units.distanceUnits === 'Miles' ? 'per-mile' : 'per-km';
 }
 
-function parseGoalValue(value: string, metric: string): number | undefined {
-  if (!isPaceMetric(metric)) return parseOptionalNumber(value);
-  const mps = parsePaceToMps(value, 'per-km');
-  return mps && Number((PACE_UNIT_METERS['per-km'] / (mps * 60)).toFixed(4));
+/** Pace goals keep their name with "(min/km)", which the web app knows them by. */
+export function goalMetricLabel(goal: MeasuredGoal, units: GoalUnits): string | null {
+  if (isWeightGoal(goal)) return t('Weight');
+  if (!goal.metric) return null;
+  return tTerm(
+    units.distanceUnits === 'Miles' ? goal.metric.replace('(min/km)', '(min/mi)') : goal.metric,
+  );
+}
+
+export function formatGoalValue(value: number, goal: MeasuredGoal, units: GoalUnits): string {
+  if (isPaceMetric(goal.metric) && value > 0) {
+    const unit = goalPaceUnit(units);
+    return mpsToPaceLabel(PACE_UNIT_METERS['per-km'] / (value * 60), paceUnitSuffix(unit), unit);
+  }
+  if (isWeightGoal(goal)) {
+    const weight = kgToDisplayWeight(value, units.weightUnits) ?? value;
+    return `${localizeDecimal(weight)} ${weightUnitLabel(units.weightUnits)}`;
+  }
+  return localizeDecimal(value);
+}
+
+function parseGoalValue(
+  value: string,
+  { type, metric }: Pick<EventGoalWizardForm, 'type' | 'metric'>,
+  units: GoalUnits,
+): number | undefined {
+  if (isPaceMetric(metric)) {
+    const mps = parsePaceToMps(value, goalPaceUnit(units), MAX_RUN_PACE_MPS);
+    return mps && Number((PACE_UNIT_METERS['per-km'] / (mps * 60)).toFixed(4));
+  }
+  const number = parseOptionalNumber(value);
+  return number !== undefined && type === 'BODY_COMPOSITION'
+    ? displayWeightToKg(number, units.weightUnits)
+    : number;
+}
+
+/** The typed values restated, for when the units of the athlete arrive after them. */
+export function convertGoalValues(
+  form: EventGoalWizardForm,
+  from: GoalUnits,
+  to: GoalUnits,
+): EventGoalWizardForm {
+  const convert = (text: string) => {
+    if (form.type === 'BODY_COMPOSITION') {
+      return convertWeightText(text, from.weightUnits, to.weightUnits);
+    }
+    return isPaceMetric(form.metric)
+      ? convertPaceText(text, goalPaceUnit(from), goalPaceUnit(to))
+      : text;
+  };
+  return {
+    ...form,
+    startValue: convert(form.startValue),
+    targetValue: convert(form.targetValue),
+  };
 }
 
 export function emptyEventGoalWizardForm(type: GoalType = 'EVENT'): EventGoalWizardForm {
@@ -133,7 +214,7 @@ export function emptyEventGoalWizardForm(type: GoalType = 'EVENT'): EventGoalWiz
     startValue: '',
     targetValue: '',
     eventIds: [],
-    eventType: 'Road Race',
+    eventType: '',
   };
 }
 
@@ -243,7 +324,9 @@ export function applyPrimaryEventToForm(
   const next: EventGoalWizardForm = { ...form, eventIds };
   for (const field of EVENT_FIELDS) {
     const isTyped = form[field] !== before[field];
-    const isKept = isTyped && (samePrimary || field === 'description' || !after[field]);
+    const isKept =
+      isTyped &&
+      (samePrimary || field === 'description' || (field !== 'eventType' && !after[field]));
     if (!isKept) next[field] = after[field];
   }
   return next;
@@ -261,37 +344,70 @@ export type EventGoalWizardValidateOptions = {
    * are selected.
    */
   allowEventDataStub?: boolean;
+  /** YYYY-MM-DD. A new goal can't have been due before. */
+  today?: string;
+  units?: GoalUnits;
 };
+
+export type GoalFormError = {
+  field: 'title' | 'targetDate' | 'startValue' | 'targetValue';
+  message: string;
+};
+
+/** What fits in a week, as the server checks it. */
+const WEEKLY_LIMITS: Record<string, number> = { Hours: 168, Workouts: 50, TSS: 10_000 };
+
+function goalValueError(
+  form: EventGoalWizardForm,
+  field: 'startValue' | 'targetValue',
+  units: GoalUnits,
+): string | null {
+  const text = form[field];
+  if (!text.trim()) return null;
+  const value = parseGoalValue(text, form, units);
+  if (isPaceMetric(form.metric)) {
+    return value === undefined ? paceRangeMessage(goalPaceUnit(units), MAX_RUN_PACE_MPS) : null;
+  }
+  if (value === undefined) {
+    return field === 'targetValue'
+      ? t('Target value must be a number.')
+      : t('Start value must be a number.');
+  }
+  if (form.type === 'BODY_COMPOSITION') return weightError(text, units.weightUnits);
+  if (value < 0 || (value === 0 && field === 'targetValue')) return t('Enter a value above zero.');
+  const max = form.type === 'CONSISTENCY' ? WEEKLY_LIMITS[form.metric] : undefined;
+  return max && value > max ? t('Enter a value of at most {max}.', { max }) : null;
+}
 
 export function validateEventGoalWizardForm(
   form: EventGoalWizardForm,
   options: EventGoalWizardValidateOptions = {},
-): string | null {
+): GoalFormError | null {
+  const { today, units = STORED_GOAL_UNITS } = options;
   if (form.title.trim().length < 2) {
-    return t('Enter a goal title (at least 2 characters).');
+    return { field: 'title', message: t('Enter a goal title (at least 2 characters).') };
   }
   if (form.type === 'EVENT' && form.eventIds.length === 0 && !options.allowEventDataStub) {
-    return t('Select at least one upcoming event for an event goal.');
+    return {
+      field: 'title',
+      message: t('Select at least one upcoming event for an event goal.'),
+    };
   }
-  if (form.targetDate.trim()) {
-    if (!isValidCalendarYmd(form.targetDate.trim())) {
-      return t('Enter a valid target date as YYYY-MM-DD.');
+  const targetDate = form.targetDate.trim();
+  if (targetDate) {
+    if (!isValidCalendarYmd(targetDate)) {
+      return { field: 'targetDate', message: t('Enter a valid target date as YYYY-MM-DD.') };
     }
-  } else if (form.type !== 'EVENT' || (form.type === 'EVENT' && form.eventIds.length === 0)) {
-    return t('Enter a target date for this goal.');
+    if (today && targetDate < today) {
+      return { field: 'targetDate', message: t('The deadline must not be in the past.') };
+    }
+  } else if (form.type !== 'EVENT' || form.eventIds.length === 0) {
+    return { field: 'targetDate', message: t('Enter a target date for this goal.') };
   }
-  if (
-    form.type === 'PERFORMANCE' ||
-    form.type === 'BODY_COMPOSITION' ||
-    form.type === 'CONSISTENCY'
-  ) {
-    const isPace = isPaceMetric(form.metric);
-    if (form.targetValue.trim() && parseGoalValue(form.targetValue, form.metric) === undefined) {
-      return isPace ? thresholdPaceHelperText('per-km') : t('Target value must be a number.');
-    }
-    if (form.startValue.trim() && parseGoalValue(form.startValue, form.metric) === undefined) {
-      return isPace ? thresholdPaceHelperText('per-km') : t('Start value must be a number.');
-    }
+  if (form.type === 'EVENT') return null;
+  for (const field of ['startValue', 'targetValue'] as const) {
+    const message = goalValueError(form, field, units);
+    if (message) return { field, message };
   }
   return null;
 }
@@ -299,7 +415,8 @@ export function validateEventGoalWizardForm(
 function buildAiContext(form: EventGoalWizardForm, primary?: SelectableEvent | null): string {
   const parts = [`Type: ${form.type}.`, `Goal: ${form.title.trim()}.`, 'Phase Preference: BASE.'];
   if (form.type === 'EVENT') {
-    parts.push(`Race Type: ${form.eventType}.`);
+    const raceType = form.eventType || primary?.subType;
+    if (raceType) parts.push(`Race Type: ${raceType}.`);
     if (primary?.distance != null) parts.push(`Distance: ${primary.distance}km.`);
     if (primary?.elevation != null) parts.push(`Elevation: ${primary.elevation}m.`);
     if (primary?.terrain) parts.push(`Terrain: ${primary.terrain}.`);
@@ -314,6 +431,7 @@ function buildAiContext(form: EventGoalWizardForm, primary?: SelectableEvent | n
 export function buildEventGoalWizardInput(
   form: EventGoalWizardForm,
   events: SelectableEvent[] = [],
+  units: GoalUnits = STORED_GOAL_UNITS,
 ): CreateGoalInput {
   const title = form.title.trim();
   const primary =
@@ -338,7 +456,7 @@ export function buildEventGoalWizardInput(
   }
 
   if (form.type === 'EVENT') {
-    input.eventType = form.eventType;
+    if (form.eventType) input.eventType = form.eventType;
     if (form.eventIds.length > 0) {
       input.eventIds = [...form.eventIds];
       input.eventId = form.eventIds[form.eventIds.length - 1];
@@ -366,8 +484,8 @@ export function buildEventGoalWizardInput(
     return input;
   }
 
-  const startValue = parseGoalValue(form.startValue, form.metric);
-  const targetValue = parseGoalValue(form.targetValue, form.metric);
+  const startValue = parseGoalValue(form.startValue, form, units);
+  const targetValue = parseGoalValue(form.targetValue, form, units);
 
   if (form.type === 'BODY_COMPOSITION') {
     input.metric = 'weight_kg';

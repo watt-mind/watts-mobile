@@ -1,22 +1,25 @@
 /* Hallmark · genre: modern-minimal · macrostructure: Workbench · design-system: docs/DESIGN.md · designed-as-app
  * Events lite create — title + date + lite optionals.
  */
-import { announceIfRepeated, useAnnounce } from '@/src/hooks/useAnnounce';
+import { useAnnounce } from '@/src/hooks/useAnnounce';
 import { router, Stack, type Href } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { ScrollView, Text, TextInput, View } from 'react-native';
 
-import { friendlyError } from '@/src/api/errors';
+import { refusalMessage } from '@/src/api/errors';
 import { AnimatedPressable } from '@/src/components/AnimatedPressable';
 import { Button } from '@/src/components/Button';
 import { DateYmdField } from '@/src/components/DateYmdField';
+import { announceRepeatedErrors, FieldError, fieldBorder } from '@/src/components/FieldError';
 import {
   buildCreateEventInput,
   defaultEventDateYmd,
   EVENT_PRIORITY_OPTIONS,
   EVENT_TYPE_OPTIONS,
-  validateEventCreateForm,
+  eventFormErrors,
+  type EventFormErrors,
 } from '@/src/features/events/buildCreateEvent';
+import { formatClockTime } from '@/src/features/events/mapEvents';
 import type { EventPriority } from '@/src/features/events/types';
 import { useCreateEventMutation } from '@/src/features/events/useEvents';
 import { useKeyboardOverlap } from '@/src/hooks/useKeyboardOverlap';
@@ -40,6 +43,9 @@ export default function NewEventScreen() {
   const [startTime, setStartTime] = useState('');
   const [error, setError] = useState<string | null>(null);
   useAnnounce(error);
+  const [fieldErrors, setFieldErrors] = useState<EventFormErrors>({});
+  const clearFieldError = (field: keyof EventFormErrors) =>
+    setFieldErrors((prev) => ({ ...prev, [field]: undefined }));
 
   const values = useMemo(
     () => ({ title, date, type, priority, location, description, startTime }),
@@ -47,21 +53,23 @@ export default function NewEventScreen() {
   );
 
   const onSubmit = async () => {
-    const validation = validateEventCreateForm(values);
-    if (validation) {
+    setError(null);
+    const found = eventFormErrors(values);
+    announceRepeatedErrors(found, fieldErrors);
+    setFieldErrors(found);
+    if (Object.keys(found).length > 0) {
       hapticError();
-      announceIfRepeated(validation, error);
-      setError(validation);
+      // The title and the date are at the top, out of sight of the button.
+      if (found.title || found.date) scrollRef.current?.scrollTo({ y: 0, animated: true });
       return;
     }
-    setError(null);
     try {
       const created = await createEvent.mutateAsync(buildCreateEventInput(values));
       hapticSuccess();
       router.replace(APP_HREFS.eventDetail(created.id) as Href);
     } catch (err) {
       hapticError();
-      setError(friendlyError(err, t('Could not create event')));
+      setError(refusalMessage(err, t('Could not create event')));
     }
   };
 
@@ -85,20 +93,28 @@ export default function NewEventScreen() {
             <TextInput
               accessibilityLabel={t('Title')}
               testID="event-create-title"
-              className="mt-2 rounded-xl border border-border-control bg-card px-4 py-3 text-base text-text-primary"
+              className={`mt-2 rounded-xl border bg-card px-4 py-3 text-base text-text-primary ${fieldBorder(fieldErrors.title)}`}
               placeholder={t('e.g. Autumn gran fondo')}
               placeholderTextColor={theme.textMuted}
               value={title}
-              onChangeText={setTitle}
+              onChangeText={(text) => {
+                clearFieldError('title');
+                setTitle(text);
+              }}
             />
+            <FieldError message={fieldErrors.title} />
 
             <View className="mt-4">
               <DateYmdField
                 label={t('Date')}
                 value={date}
-                onChange={setDate}
+                onChange={(ymd) => {
+                  clearFieldError('date');
+                  setDate(ymd);
+                }}
                 testID="event-create-date"
               />
+              <FieldError message={fieldErrors.date} />
             </View>
 
             <Text className="mt-4 text-sm font-medium text-text-muted">{t('Type')}</Text>
@@ -182,13 +198,17 @@ export default function NewEventScreen() {
             <TextInput
               accessibilityLabel={t('Start time (optional)')}
               testID="event-create-start-time"
-              className="mt-2 rounded-xl border border-border-control bg-card px-4 py-3 text-base text-text-primary"
-              placeholder="09:00"
+              className={`mt-2 rounded-xl border bg-card px-4 py-3 text-base text-text-primary ${fieldBorder(fieldErrors.startTime)}`}
+              placeholder={formatClockTime('09:00')}
               placeholderTextColor={theme.textMuted}
               value={startTime}
-              onChangeText={setStartTime}
+              onChangeText={(text) => {
+                clearFieldError('startTime');
+                setStartTime(text);
+              }}
               autoCapitalize="none"
             />
+            <FieldError message={fieldErrors.startTime} />
 
             <Text className="mt-4 text-sm font-medium text-text-muted">
               {t('Notes (optional)')}

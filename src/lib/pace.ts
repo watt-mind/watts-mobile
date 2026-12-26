@@ -74,17 +74,41 @@ export function mpsToPaceLabel(mps: number, suffix = '', unit: PaceUnit = 'per-k
   return `${safeMins}:${String(safeSecs).padStart(2, '0')}${suffix}`;
 }
 
+/** The paces that the server takes for a threshold, in m/s. Faster or slower ones are slips. */
+const MIN_PACE_MPS = 0.3;
+const MAX_SWIM_PACE_MPS = 3;
+export const MAX_RUN_PACE_MPS = 7;
+/** Rowing or cycling can be much faster than running. */
+const MAX_PACE_MPS = 15;
+
+function fastestPace(unit: PaceUnit, maxMps: number): number {
+  return unit === 'per-100m' ? Math.min(maxMps, MAX_SWIM_PACE_MPS) : maxMps;
+}
+
 /**
  * Parse a pace string back to m/s for the given unit. Accepts `mm:ss` (e.g.
- * "5:15") or whole minutes (e.g. "5"). "4.30" is refused: it can mean 4:30 as
- * well as 4:18. Returns undefined when the input isn't a valid positive pace.
+ * "5:15"), the same without the colon ("515") or whole minutes (e.g. "5"). "4.30" is refused:
+ * it can mean 4:30 as well as 4:18. Returns undefined when the input isn't a possible pace.
  */
-export function parsePaceToMps(value: string, unit: PaceUnit = 'per-km'): number | undefined {
-  const match = value.trim().match(/^(\d+)(?::([0-5]?\d))?$/);
+export function parsePaceToMps(
+  value: string,
+  unit: PaceUnit = 'per-km',
+  maxMps = MAX_PACE_MPS,
+): number | undefined {
+  const match = value.trim().match(/^(\d{1,3}):([0-5]?\d)$|^(\d{1,2})([0-5]\d)?$/);
   if (!match) return undefined;
-  const totalMinutes = Number(match[1]) + Number(match[2] ?? 0) / 60;
+  const seconds = Number(match[1] ?? match[3]) * 60 + Number(match[2] ?? match[4] ?? 0);
+  const mps = PACE_UNIT_METERS[unit] / seconds;
+  return mps >= MIN_PACE_MPS && mps <= fastestPace(unit, maxMps) ? mps : undefined;
+}
 
-  if (totalMinutes <= 0) return undefined;
-  const mps = PACE_UNIT_METERS[unit] / (totalMinutes * 60);
-  return Number.isFinite(mps) && mps > 0 ? mps : undefined;
+/** Says which paces `parsePaceToMps` takes. */
+export function paceRangeMessage(unit: PaceUnit, maxMps = MAX_PACE_MPS): string {
+  const label = (seconds: number) =>
+    `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
+  return t('Enter a pace as mm:ss per {distance}, from {fastest} to {slowest}.', {
+    distance: paceUnitDistanceName(unit),
+    fastest: label(Math.ceil(PACE_UNIT_METERS[unit] / fastestPace(unit, maxMps))),
+    slowest: label(Math.floor(PACE_UNIT_METERS[unit] / MIN_PACE_MPS)),
+  });
 }

@@ -7,7 +7,7 @@ import { router, type Href } from 'expo-router';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Alert, Pressable, Text, TextInput, View } from 'react-native';
 
-import { ApiError, friendlyError } from '@/src/api/errors';
+import { ApiError, friendlyError, refusalMessage } from '@/src/api/errors';
 import { showActionSheet } from '@/src/components/ActionSheet';
 import { AnimatedPressable } from '@/src/components/AnimatedPressable';
 import { AppIcon } from '@/src/components/AppIcon';
@@ -37,7 +37,13 @@ import { APP_HREFS } from '@/src/linking/appHrefs';
 import { useThemeColors } from '@/src/theme/useThemeColors';
 import { localDateKey } from '@/src/lib/date';
 
-import { formatDayChipLabel, formatWeekRangeLabel, humanizePlanStrategy } from './formatPlanCopy';
+import {
+  defaultFocusOf,
+  formatDayChipLabel,
+  formatWeekRangeLabel,
+  humanizeFocus,
+  humanizePlanStrategy,
+} from './formatPlanCopy';
 import {
   filterPlannedToWeek,
   findCurrentWeekIndex,
@@ -65,6 +71,10 @@ import {
 } from './usePlans';
 import { t, tn } from '@/src/i18n';
 import { useLargeText } from '@/src/hooks/useLargeText';
+
+/** What the server takes for the targets of a week. */
+const MAX_WEEK_MINUTES = 7 * 24 * 60;
+const MAX_WEEK_TSS = 10_000;
 
 type SessionEditorContext =
   | {
@@ -337,11 +347,17 @@ export function PlanTrainingSegment({
     (volumeTarget == null && (volumeMins.trim() !== '' || weekMeta?.volumeTargetMinutes != null)) ||
     (tssTarget == null && (tss.trim() !== '' || weekMeta?.tssTarget != null));
 
+  // A stored target above the limit doesn't stop the athlete from changing the rest.
+  const weekTargetsTooHigh =
+    ((volumeTarget ?? 0) > MAX_WEEK_MINUTES &&
+      volumeMins !== String(weekMeta?.volumeTargetMinutes)) ||
+    ((tssTarget ?? 0) > MAX_WEEK_TSS && tss !== String(weekMeta?.tssTarget));
+
   const openWeekTune = () => {
     if (!weekMeta) return;
     setVolumeMins(weekMeta.volumeTargetMinutes != null ? String(weekMeta.volumeTargetMinutes) : '');
     setTss(weekMeta.tssTarget != null ? String(weekMeta.tssTarget) : '');
-    setFocusLabel(weekMeta.focusLabel ?? '');
+    setFocusLabel(humanizeFocus(weekMeta.focusLabel) ?? '');
     setIsRecovery(weekMeta.isRecovery);
     setWeekTuneOpen(true);
   };
@@ -369,7 +385,7 @@ export function PlanTrainingSegment({
         void invalidatePlannedWorkoutCaches(queryClient);
       }
       hapticError();
-      setActionError(friendlyError(err, t('Something went wrong')));
+      setActionError(refusalMessage(err, t('Something went wrong')));
     } finally {
       if (busyAbortRef.current === controller) {
         busyAbortRef.current = null;
@@ -545,7 +561,7 @@ export function PlanTrainingSegment({
                   id: b.id,
                   name: b.name,
                   type: b.type,
-                  primaryFocus: b.primaryFocus ?? b.name,
+                  primaryFocus: b.primaryFocus ?? defaultFocusOf(b.type),
                   durationWeeks: b.durationWeeks,
                   order: b.order,
                   recoveryWeekIndex: b.recoveryWeekIndex,
@@ -986,17 +1002,27 @@ export function PlanTrainingSegment({
           <Text accessibilityRole="alert" className="mb-3 text-sm text-danger">
             {t('Enter valid numbers for volume and TSS.')}
           </Text>
+        ) : weekTargetsTooHigh ? (
+          <Text accessibilityRole="alert" className="mb-3 text-sm text-danger">
+            {t('A week can have at most {minutes} minutes and {tss} TSS.', {
+              minutes: MAX_WEEK_MINUTES,
+              tss: MAX_WEEK_TSS,
+            })}
+          </Text>
         ) : null}
         <Button
           label={t('Save')}
-          disabled={Boolean(busyMsg) || weekTargetsInvalid}
+          disabled={Boolean(busyMsg) || weekTargetsInvalid || weekTargetsTooHigh}
           onPress={() => {
             if (!weekMeta) return;
             void runBusy(t('Saving week'), async () => {
               await patchWeek.mutateAsync({
                 weekId: weekMeta.id,
                 input: {
-                  focusLabel: focusLabel.trim(),
+                  // Shown translated, so sending it back unchanged would overwrite the server's key.
+                  ...(focusLabel.trim() !== (humanizeFocus(weekMeta.focusLabel) ?? '')
+                    ? { focusLabel: focusLabel.trim() }
+                    : {}),
                   volumeTargetMinutes: volumeTarget != null ? Math.round(volumeTarget) : undefined,
                   tssTarget: tssTarget != null ? Math.round(tssTarget) : undefined,
                   isRecovery,

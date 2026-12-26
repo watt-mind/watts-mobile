@@ -13,24 +13,30 @@ import { HeroStatTiles, type HeroStat } from '@/src/components/HeroStatTiles';
 import { OfflineBanner } from '@/src/components/OfflineBanner';
 import { DetailSkeleton } from '@/src/components/Skeleton';
 import { openInstanceWeb } from '@/src/features/account/openInstanceWeb';
+import { formatClimbElevationM, formatStepDistance } from '@/src/features/activity/mapActivity';
 import { eventWebPath } from '@/src/features/events/mapEvents';
 import type { EventDetail } from '@/src/features/events/types';
 import { useEventDetailQuery } from '@/src/features/events/useEvents';
 import { normalizeWebsiteUrl } from '@/src/features/events/websiteUrl';
 import { goalStatusLabel } from '@/src/features/goals/mapGoals';
+import type { DistanceUnits } from '@/src/features/profile/types';
+import { useAthleteProfileQuery } from '@/src/features/profile/useProfile';
 import { useOfflineCached } from '@/src/hooks/useOfflineCached';
 import { hapticLight } from '@/src/lib/haptics';
 import { APP_HREFS } from '@/src/linking/appHrefs';
 import { useThemeColors } from '@/src/theme/useThemeColors';
 import { t } from '@/src/i18n';
 
-function detailStats(data: EventDetail): HeroStat[] {
+function detailStats(data: EventDetail, units: DistanceUnits): HeroStat[] {
   const stats: HeroStat[] = [];
   if (data.distanceKm != null) {
-    stats.push({ label: t('Distance'), value: `${data.distanceKm} km` });
+    stats.push({
+      label: t('Distance'),
+      value: formatStepDistance(data.distanceKm * 1000, units) ?? '',
+    });
   }
   if (data.elevationM != null) {
-    stats.push({ label: t('Elevation'), value: `${data.elevationM} m` });
+    stats.push({ label: t('Elevation'), value: formatClimbElevationM(data.elevationM, units) });
   }
   if (data.locationLabel) {
     stats.push({ label: t('Location'), value: data.locationLabel });
@@ -43,6 +49,7 @@ export default function EventDetailScreen() {
   const theme = useThemeColors();
   const { instanceUrl } = useAuth();
   const { data, isLoading, isError, error, refetch, dataUpdatedAt } = useEventDetailQuery(id);
+  const distanceUnits = useAthleteProfileQuery().data?.distanceUnits ?? 'Kilometers';
   const { showCachedOffline, lastUpdatedLabel } = useOfflineCached({
     data,
     isError,
@@ -114,7 +121,7 @@ export default function EventDetailScreen() {
             ) : null}
           </View>
 
-          <HeroStatTiles stats={detailStats(data)} />
+          <HeroStatTiles stats={detailStats(data, distanceUnits)} />
 
           {data.startTime ? (
             <View className="mt-6">

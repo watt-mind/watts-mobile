@@ -32,12 +32,14 @@ import {
   mapPlannedDetail,
   mapPlannedListItem,
   mapPlannedStructure,
+  mapSyncLabel,
   mapWorkoutListItem,
   mapWorkoutStatus,
   mapWorkoutSummary,
   mapWorkoutSummaryMetrics,
   mapZoneSummary,
   stepIntensity,
+  withCurrentZones,
   zoneIndexFromBandName,
 } from '../mapActivity';
 
@@ -455,6 +457,21 @@ describe('mapWorkoutSummaryMetrics', () => {
       { key: 'elevation', label: 'Elevation', value: '412 m' },
       { key: 'intensity', label: 'Intensity', value: 'IF 0.79' },
     ]);
+  });
+
+  it('shows the average pace of a run, a walk and a swim in their units', () => {
+    const pace = (raw: object, units?: 'Kilometers' | 'Miles') =>
+      mapWorkoutSummaryMetrics({ id: 'w', ...raw }, units).find(({ key }) => key === 'avgPace')
+        ?.value;
+    const run = { type: 'Run', distanceMeters: 10000, durationSec: 3000 };
+    expect(pace(run)).toBe('5:00/km');
+    expect(pace(run, 'Miles')).toBe('8:03/mi');
+    expect(pace({ ...run, averageSpeed: 4 })).toBe('4:10/km');
+    expect(pace({ type: 'Swim', distanceMeters: 2000, durationSec: 2400 }, 'Miles')).toBe(
+      '2:00/100m',
+    );
+    expect(pace({ ...run, type: 'Ride' })).toBeUndefined();
+    expect(pace({ type: 'Walk', durationSec: 3000 })).toBeUndefined();
   });
 
   it('returns empty array when no metrics present', () => {
@@ -1021,6 +1038,69 @@ describe('step targets', () => {
     const pace = { rangeMps: { min: 1000 / 300, max: 4 } };
     expect(label({ pace })).toBe('4:10–5:00/km');
     expect(label({ pace }, 'per-mile')).toBe('6:42–8:03/mi');
+  });
+});
+
+describe('step targets with the thresholds of the athlete', () => {
+  const refs = { ftp: 250, lthr: 165, maxHr: 185, thresholdPace: 1000 / 270 };
+  const label = (step: object) =>
+    mapPlannedStructure({ steps: [step] }, refs).steps[0]?.intensityLabel;
+
+  it('says what a share comes to', () => {
+    expect(label({ power: { value: 0.8, units: '%ftp' } })).toBe('80% FTP (200 W)');
+    expect(label({ power: { range: { start: 80, end: 90 }, units: '%' } })).toBe(
+      '80%–90% FTP (200–225 W)',
+    );
+    expect(label({ heartRate: { range: { start: 0.8, end: 0.9 }, units: 'LTHR' } })).toBe(
+      '80–90% LTHR (132–149 bpm)',
+    );
+    expect(label({ heartRate: { value: 0.75, units: 'HR' } })).toBe('75% max HR (139 bpm)');
+    expect(label({ pace: { value: 0.9, units: '%pace' } })).toBe('Pace 90% (5:00/km)');
+    expect(label({ power: { value: 210, units: 'w' } })).toBe('210 W');
+  });
+
+  it('still colours the step by its zone', () => {
+    expect(stepIntensity({ intensityLabel: '110% FTP (275 W)' }).zoneIndex).toBe(4);
+  });
+
+  it('can leave the label without them, for a workout that is over', () => {
+    const step = { power: { value: 0.8, units: '%ftp' } };
+    const none = { ftp: 0, lthr: 0, maxHr: 0, thresholdPace: 0 };
+    expect(mapPlannedStructure({ steps: [step] }, refs, 'per-km', none).steps[0]).toMatchObject({
+      intensityLabel: '80% FTP',
+    });
+  });
+});
+
+describe('withCurrentZones', () => {
+  it('takes the zones of today for the channels that the workout has', () => {
+    const planned = {
+      steps: [],
+      zoneProfileSnapshot: {
+        power: { ranges: [{ name: 'Z1', min: 0, max: 100 }] },
+        pace: { ranges: [{ name: 'Z1', min: 1, max: 2 }] },
+      },
+    };
+    const zones = {
+      powerZones: [{ name: 'Z1', min: 0, max: 140 }],
+      hrZones: [{ name: 'Z1', min: 0, max: 130 }],
+    };
+    expect(mapZoneSummary(withCurrentZones(planned, zones))).toMatchObject({
+      channelLabel: 'Power',
+      bands: [{ rangeLabel: '0 W–140 W' }],
+    });
+    expect(withCurrentZones(planned, zones)).toMatchObject({
+      zoneProfileSnapshot: { heartRate: undefined, pace: planned.zoneProfileSnapshot.pace },
+    });
+    expect(withCurrentZones(planned, { powerZones: [] })).toMatchObject(planned);
+    expect(withCurrentZones(null, zones)).toBeNull();
+  });
+});
+
+describe('mapSyncLabel', () => {
+  it('says nothing about a workout that stays in the app', () => {
+    expect(mapSyncLabel('LOCAL_ONLY')).toBeNull();
+    expect(mapSyncLabel('PENDING')).toBe('Awaiting sync to device');
   });
 });
 
