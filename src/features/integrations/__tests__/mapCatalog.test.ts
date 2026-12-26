@@ -10,7 +10,7 @@ import type { IntegrationsStatusResponse } from '../types';
 describe('mapCuratedProviderRows', () => {
   it('lists all curated providers as not connected when API is empty', () => {
     const rows = mapCuratedProviderRows({ integrations: [] });
-    expect(rows).toHaveLength(9);
+    expect(rows).toHaveLength(8);
     expect(rows.every((r) => r.state === 'not_connected')).toBe(true);
     expect(rows.map((r) => r.key)).toContain('garmin');
     expect(rows.map((r) => r.key)).toContain('intervals');
