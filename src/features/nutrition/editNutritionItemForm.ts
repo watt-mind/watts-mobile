@@ -10,7 +10,7 @@
  */
 
 import { parseDecimal } from '@/src/lib/parseDecimal';
-import { t } from '@/src/i18n';
+import { dateLocale, t } from '@/src/i18n';
 
 import type { NutritionLoggedItem } from './types';
 
@@ -20,6 +20,8 @@ export type EditNutritionItemFormValues = {
   protein: string;
   carbs: string;
   fat: string;
+  /** Only for a drink without energy, whose volume can be edited. */
+  waterMl?: string;
 };
 
 export type ParsedEditNutritionItem = {
@@ -28,6 +30,7 @@ export type ParsedEditNutritionItem = {
   protein: number;
   carbs: number;
   fat: number;
+  waterMl?: number;
 };
 
 export type EditNutritionItemParseResult =
@@ -38,6 +41,25 @@ export const EDIT_ITEM_INVALID_NUMBER = t(
   'Enter valid numbers for calories and macros (e.g. 27.5 or 27,5).',
 );
 export const EDIT_ITEM_NEGATIVE = t('Calories and macros cannot be negative.');
+
+const MAX_MEAL_KCAL = 10_000;
+const MAX_MEAL_MACRO_G = 2_000;
+
+export const MEAL_LIMIT_ERROR = t(
+  'That is too much for one item: at most {kcal} kcal and {grams} g of each macro.',
+  {
+    kcal: MAX_MEAL_KCAL.toLocaleString(dateLocale()),
+    grams: MAX_MEAL_MACRO_G.toLocaleString(dateLocale()),
+  },
+);
+
+/** Only catches slips such as a missing decimal point. */
+export function exceedsMealLimits(calories: number, macros: number[]): boolean {
+  return calories > MAX_MEAL_KCAL || macros.some((grams) => grams > MAX_MEAL_MACRO_G);
+}
+
+/** The most that the server takes as one drink. */
+const MAX_DRINK_ML = 5_000;
 
 /**
  * A cleared field means zero for this sheet (every field is prefilled from the
@@ -67,10 +89,23 @@ export function parseEditNutritionItemForm(
     return { ok: false, error: EDIT_ITEM_NEGATIVE };
   }
 
-  return {
-    ok: true,
-    value: { name, calories: Math.round(calories), protein, carbs, fat },
-  };
+  if (exceedsMealLimits(calories, [protein, carbs, fat])) {
+    return { ok: false, error: MEAL_LIMIT_ERROR };
+  }
+
+  const value = { name, calories: Math.round(calories), protein, carbs, fat };
+  if (values.waterMl === undefined) return { ok: true, value };
+  const waterMl = Math.round(parseDecimal(values.waterMl) ?? 0);
+  if (waterMl < 1 || waterMl > MAX_DRINK_ML) {
+    return {
+      ok: false,
+      error: t('Enter an amount from {min} to {max} ml.', {
+        min: 1,
+        max: MAX_DRINK_ML.toLocaleString(dateLocale()),
+      }),
+    };
+  }
+  return { ok: true, value: { ...value, waterMl } };
 }
 
 /**
@@ -97,4 +132,14 @@ export function toSavedItemValues(
     carbs: keep('carbs'),
     fat: keep('fat'),
   };
+}
+
+/** The volume of an edited drink, with the amount where that names the same volume. */
+export function toSavedVolume(
+  item: Pick<NutritionLoggedItem, 'amount' | 'unit'>,
+  waterMl: number | undefined,
+): { water_ml?: number; amount?: number } {
+  if (waterMl === undefined) return {};
+  const isMillilitres = item.amount != null && item.unit?.toLowerCase() === 'ml';
+  return isMillilitres ? { water_ml: waterMl, amount: waterMl } : { water_ml: waterMl };
 }

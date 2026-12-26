@@ -14,8 +14,12 @@ import type { JourneyEventPayload, RecoveryContextItem } from './types';
 /** Shared cache for GET /api/recovery-context (unfiltered window). */
 export const RECOVERY_CONTEXT_KEY = ['recovery-context', 7] as const;
 
-export function useRecoveryContextQuery(days = 7) {
+/** How far back the list of events goes. */
+export const RECOVERY_HISTORY_DAYS = 90;
+
+export function useRecoveryContextQuery(days = 7, { enabled = true } = {}) {
   return useQuery({
+    enabled,
     queryKey: ['recovery-context', days] as const,
     queryFn: () => fetchRecoveryContext(days),
   });

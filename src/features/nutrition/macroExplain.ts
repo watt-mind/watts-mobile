@@ -316,7 +316,7 @@ function buildMacroRows(
     items.push({
       label: t('Final Target Intensity'),
       description: t('Resulting grams per kilogram at your current target.'),
-      value: `${(target / safeWeight).toFixed(2)} g/kg`,
+      value: `${localizeDecimal((target / safeWeight).toFixed(2))} g/kg`,
     });
   }
 

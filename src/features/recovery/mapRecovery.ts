@@ -1,11 +1,13 @@
 import type { Href } from 'expo-router';
 
-import { localDateYmd } from '@/src/lib/date';
+import { parseClockTime } from '@/src/lib/clockTime';
+import { localDateYmd, shiftYmd } from '@/src/lib/date';
 import { APP_HREFS } from '@/src/linking/appHrefs';
 
 import {
   DESCRIPTION_MAX,
   findOptionForCategoryType,
+  JOURNEY_EVENT_OPTIONS,
   optionById,
   severityPresetFromValue,
   severityValueFromPreset,
@@ -30,10 +32,10 @@ export function toLocalDateTimeValue(date: Date): string {
   return `${y}-${m}-${d}T${h}:${min}`;
 }
 
-const LOCAL_DATETIME_RE = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})$/;
+const LOCAL_DATETIME_RE = /^(\d{4})-(\d{2})-(\d{2})T(.*)$/;
 
 /**
- * Strictly parses a `YYYY-MM-DDTHH:mm` local datetime string.
+ * Parses a local datetime: `YYYY-MM-DD`, a `T` and the time as the athlete typed it.
  *
  * Returns `null` on malformed input or a calendar-invalid date (e.g.
  * `2026-02-30T10:00`, `2026-13-01T00:00`) instead of silently falling back to
@@ -43,7 +45,10 @@ const LOCAL_DATETIME_RE = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})$/;
 export function fromLocalDateTimeValue(value: string): Date | null {
   const match = LOCAL_DATETIME_RE.exec(value.trim());
   if (!match) return null;
-  const [, yStr, mStr, dStr, hStr, minStr] = match;
+  const [, yStr, mStr, dStr, timeText] = match;
+  const time = parseClockTime(timeText!);
+  if (!time) return null;
+  const [hStr, minStr] = time.split(':');
   const year = Number(yStr);
   const month = Number(mStr);
   const day = Number(dStr);
@@ -61,6 +66,25 @@ export function fromLocalDateTimeValue(value: string): Date | null {
 
 export function isLocalTimestampValid(value: string): boolean {
   return fromLocalDateTimeValue(value) !== null;
+}
+
+/** The two parts of `localTimestamp`, which have a field each. */
+export function splitLocalTimestamp(value: string): { date: string; time: string } {
+  const [date = '', ...time] = value.split('T');
+  return { date, time: time.join('T') };
+}
+
+/** What is wrong with the date and time of the form, or null. */
+export function eventTimeError(
+  values: Pick<RecoveryEventFormValues, 'localTimestamp' | 'original'>,
+  now = new Date(),
+): string | null {
+  const { localTimestamp, original } = values;
+  if (original && localTimestamp === original.localTimestamp) return null;
+  const at = fromLocalDateTimeValue(localTimestamp);
+  if (!at) return t('Enter a time such as 7:30 or 19:30.');
+  if (at > now) return t('The event can’t be in the future.');
+  return null;
 }
 
 function setLocalTime(base: Date, hour: number, minute: number): Date {
@@ -116,14 +140,67 @@ export function recoveryItemOption(item: RecoveryContextItem): JourneyEventOptio
   return findOptionForCategoryType(item.category, eventType);
 }
 
-/** The server sends this text for an event without a description. */
-const EMPTY_DESCRIPTION = 'Logged manually';
+/** English texts that servers send in place of a missing description. */
+const DEFAULT_DESCRIPTIONS = ['Logged manually', 'Submitted via daily check-in'];
+
+const ORIGIN_LABELS: Record<string, string> = {
+  imported_calendar: t('Imported from Intervals calendar'),
+  imported_wellness: t('Imported from Intervals wellness'),
+  manual: t('Logged manually'),
+  daily_checkin: t('Coach check-in'),
+};
+
+/** Older servers send only the English text. */
+const ORIGIN_KEYS: Record<string, string> = {
+  'Imported from Intervals calendar': 'imported_calendar',
+  'Imported from Intervals wellness': 'imported_wellness',
+  'Logged manually': 'manual',
+  'Submitted via daily check-in': 'daily_checkin',
+};
+
+function itemOrigin({ origin, originKey }: Record<string, unknown>): string {
+  const text = typeof origin === 'string' ? origin : '';
+  return ORIGIN_LABELS[String(originKey ?? ORIGIN_KEYS[text])] ?? text;
+}
+
+function ownDescription(raw: Record<string, unknown>): string | null {
+  if (typeof raw.description !== 'string' || raw.hasDefaultDescription === true) return null;
+  return DEFAULT_DESCRIPTIONS.includes(raw.description) ? null : raw.description;
+}
+
+/** The answers and the note of a coach check-in; null when the athlete gave neither. */
+function checkinDescription(raw: Record<string, unknown>): string | null {
+  if (!Array.isArray(raw.rawAnswerSummary)) return ownDescription(raw);
+  const answers = raw.rawAnswerSummary
+    .filter((question) => question?.answer)
+    .map(({ text, answer }) => {
+      const label = answer === 'YES' ? t('YES') : answer === 'NO' ? t('NO') : answer;
+      return `${text}: ${label}`;
+    });
+  const notes = typeof raw.userNotes === 'string' ? raw.userNotes.trim() : '';
+  return [...answers.slice(0, 2), notes].filter(Boolean).join(' · ') || null;
+}
+
+/** The name in the athlete's language, without the severity that the server appends. */
+function itemLabel(raw: Record<string, unknown>): string {
+  if (raw.kind === 'daily_checkin') return t('Coach check-in');
+  const label = typeof raw.label === 'string' ? raw.label : t('Recovery context');
+  if (raw.kind !== 'journey_event') return label;
+  const eventType = (raw.metadata as { eventType?: unknown } | null | undefined)?.eventType;
+  const isKnown = JOURNEY_EVENT_OPTIONS.some((option) => option.category === raw.category);
+  return isKnown
+    ? findOptionForCategoryType(
+        raw.category as string,
+        typeof eventType === 'string' ? eventType : undefined,
+      ).title
+    : label.replace(/ \d+\/10$/, '');
+}
 
 export function formFromRecoveryItem(item: RecoveryContextItem): RecoveryEventFormValues {
   const option = recoveryItemOption(item);
   const severityPreset = severityPresetFromValue(item.severity);
   const localTimestamp = toLocalDateTimeValue(new Date(item.startAt));
-  const description = item.description === EMPTY_DESCRIPTION ? '' : (item.description ?? '');
+  const description = ownDescription(item) ?? '';
   const eventType = item.metadata?.eventType;
   return {
     optionId: option.id,
@@ -194,14 +271,14 @@ function savedJourneyItem(id: string, payload: JourneyEventPayload): RecoveryCon
     sourceRecordId: id,
     kind: 'journey_event',
     sourceType: 'manual_event',
-    label: `${option.title} ${payload.severity}/10`,
-    description: payload.description || EMPTY_DESCRIPTION,
+    label: option.title,
+    description: payload.description || null,
     severity: payload.severity,
     startAt: payload.timestamp,
     endAt: payload.timestamp,
     editable: true,
     deletable: true,
-    origin: EMPTY_DESCRIPTION,
+    origin: ORIGIN_LABELS.manual!,
     category: payload.category,
     metadata: { eventType: payload.eventType },
   };
@@ -243,19 +320,23 @@ export function parseRecoveryContextItem(raw: unknown): RecoveryContextItem | nu
     return null;
   }
 
+  const description = kind === 'daily_checkin' ? checkinDescription(r) : ownDescription(r);
+  // Opening the coach check-in creates one. Until something is answered, nothing was submitted.
+  if (kind === 'daily_checkin' && !description) return null;
+
   return {
     id: r.id,
     sourceRecordId: r.sourceRecordId,
     kind,
     sourceType,
-    label: typeof r.label === 'string' ? r.label : t('Recovery context'),
-    description: typeof r.description === 'string' ? r.description : null,
+    label: itemLabel(r),
+    description,
     severity: typeof r.severity === 'number' ? r.severity : null,
     startAt: r.startAt,
     endAt: r.endAt,
     editable: Boolean(r.editable),
     deletable: Boolean(r.deletable),
-    origin: typeof r.origin === 'string' ? r.origin : '',
+    origin: itemOrigin(r),
     category: typeof r.category === 'string' ? r.category : null,
     metadata:
       r.metadata && typeof r.metadata === 'object'
@@ -299,6 +380,34 @@ export function filterActiveToday(
   });
 }
 
+/** Events for the list that opens them. Coach check-ins only open for the current day. */
+export function recoveryHistory(items: RecoveryContextItem[]): RecoveryContextItem[] {
+  return items
+    .filter((item) => item.kind !== 'daily_checkin')
+    .sort((a, b) => Date.parse(b.startAt) - Date.parse(a.startAt));
+}
+
+/** The label with the severity, as it reads in lists. */
+export function recoveryItemTitle(item: Pick<RecoveryContextItem, 'label' | 'severity'>): string {
+  return item.severity != null ? `${item.label} · ${item.severity}/10` : item.label;
+}
+
+/** When it was: a day and time for an event, the days for an imported period. */
+export function formatRecoveryPeriod(
+  item: Pick<RecoveryContextItem, 'kind' | 'startAt' | 'endAt'>,
+  today = localDateYmd(),
+): string {
+  if (item.kind === 'journey_event') return formatRecoveryDate(item.startAt, today);
+  const day = (iso: string) =>
+    new Date(iso).toLocaleDateString(dateLocale(), {
+      month: 'short',
+      day: 'numeric',
+      timeZone: 'UTC',
+    });
+  const isOneDay = item.startAt.slice(0, 10) === item.endAt.slice(0, 10);
+  return isOneDay ? day(item.startAt) : `${day(item.startAt)} – ${day(item.endAt)}`;
+}
+
 export function eventTypeBadgeLabel(eventType: string): string {
   if (eventType === 'RECOVERY_NOTE') return t('Recovery note');
   if (eventType === 'WELLNESS_CHECK') return t('Wellness check');
@@ -315,11 +424,10 @@ export function formatRecoveryDate(startAt: string, today = localDateYmd()): str
     return t('Today at {time}', { time });
   }
 
-  const yesterdayDate = new Date();
-  yesterdayDate.setDate(yesterdayDate.getDate() - 1);
-  if (eventDate === localDateYmd(yesterdayDate)) {
+  if (eventDate === shiftYmd(today, -1)) {
     return t('Yesterday at {time}', { time });
   }
 
-  return d.toLocaleDateString(dateLocale(), { month: 'short', day: 'numeric' });
+  const day = d.toLocaleDateString(dateLocale(), { month: 'short', day: 'numeric' });
+  return `${day} · ${time}`;
 }

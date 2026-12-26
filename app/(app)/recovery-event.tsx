@@ -1,6 +1,6 @@
 /* Hallmark · genre: modern-minimal · design-system: docs/DESIGN.md · designed-as-app */
 import { useReduceMotion } from '@/src/hooks/useReduceMotion';
-import { useAnnounce } from '@/src/hooks/useAnnounce';
+import { announceIfRepeated, useAnnounce } from '@/src/hooks/useAnnounce';
 import { Stack, router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
@@ -18,15 +18,17 @@ import Animated, { FadeInDown } from 'react-native-reanimated';
 
 import { friendlyError } from '@/src/api/errors';
 import { Button } from '@/src/components/Button';
+import { DateYmdField } from '@/src/components/DateYmdField';
 import { Spinner } from '@/src/components/Spinner';
 import { AppIcon, type IconName } from '@/src/components/AppIcon';
 import {
   applyTimePreset,
   emptyRecoveryEventForm,
+  eventTimeError,
   eventTypeBadgeLabel,
   formFromRecoveryItem,
   isDescriptionValid,
-  isLocalTimestampValid,
+  splitLocalTimestamp,
   toJourneyPayload,
 } from '@/src/features/recovery/mapRecovery';
 import {
@@ -36,6 +38,7 @@ import {
   optionById,
 } from '@/src/features/recovery/taxonomy';
 import {
+  RECOVERY_HISTORY_DAYS,
   useCreateJourneyEvent,
   useDeleteJourneyEvent,
   useRecoveryContextQuery,
@@ -48,7 +51,9 @@ import type {
   TimePresetId,
 } from '@/src/features/recovery/types';
 import { useKeyboardOverlap } from '@/src/hooks/useKeyboardOverlap';
-import { hapticLight } from '@/src/lib/haptics';
+import { useLocalToday } from '@/src/hooks/useLocalToday';
+import { localDateFromYmd } from '@/src/lib/date';
+import { hapticError, hapticLight } from '@/src/lib/haptics';
 import { useThemeColors } from '@/src/theme/useThemeColors';
 import { t } from '@/src/i18n';
 
@@ -133,7 +138,12 @@ export default function RecoveryEventScreen() {
     if (isOpen.current) router.back();
   };
 
-  const { data: recoveryItems, isLoading } = useRecoveryContextQuery();
+  const recent = useRecoveryContextQuery();
+  const isRecent = recent.data?.some((item) => item.sourceRecordId === sourceRecordId) ?? false;
+  // The list of events also opens older ones.
+  const history = useRecoveryContextQuery(RECOVERY_HISTORY_DAYS, { enabled: isEdit && !isRecent });
+  const recoveryItems = isRecent ? recent.data : history.data;
+  const isLoading = recent.isLoading || history.isLoading;
   const createMutation = useCreateJourneyEvent();
   const updateMutation = useUpdateJourneyEvent();
   const deleteMutation = useDeleteJourneyEvent();
@@ -184,10 +194,8 @@ export default function RecoveryEventScreen() {
 
   const selectedOption = optionById(values.optionId);
   const pending = createMutation.isPending || updateMutation.isPending || deleteMutation.isPending;
-  const canSave =
-    isDescriptionValid(values.description) &&
-    isLocalTimestampValid(values.localTimestamp) &&
-    !pending;
+  const today = useLocalToday();
+  const { date: eventDate, time: eventTime } = splitLocalTimestamp(values.localTimestamp);
 
   const patch = <K extends keyof RecoveryEventFormValues>(
     key: K,
@@ -212,6 +220,11 @@ export default function RecoveryEventScreen() {
     setBrowsingOptions(true);
   };
 
+  const setEventTime = (date: string, time: string) => {
+    setError(null);
+    setValues((prev) => ({ ...prev, timePreset: 'custom', localTimestamp: `${date}T${time}` }));
+  };
+
   const onSelectTimePreset = (preset: TimePresetId) => {
     setError(null);
     setValues((prev) => ({
@@ -222,12 +235,13 @@ export default function RecoveryEventScreen() {
   };
 
   const onSave = async () => {
-    if (!isDescriptionValid(values.description)) {
-      setError(t('Notes must be {max} characters or fewer.', { max: DESCRIPTION_MAX }));
-      return;
-    }
-    if (!isLocalTimestampValid(values.localTimestamp)) {
-      setError(t('Enter a valid date and time (YYYY-MM-DDTHH:mm).'));
+    const problem = isDescriptionValid(values.description)
+      ? eventTimeError(values)
+      : t('Notes must be {max} characters or fewer.', { max: DESCRIPTION_MAX });
+    if (problem) {
+      hapticError();
+      announceIfRepeated(problem, error);
+      setError(problem);
       return;
     }
     setError(null);
@@ -321,7 +335,7 @@ export default function RecoveryEventScreen() {
     <>
       <Stack.Screen
         options={{
-          title: isEdit ? t('Edit recovery event') : t('Log recovery event'),
+          title: t('Recovery event'),
           headerShown: true,
         }}
       />
@@ -476,16 +490,24 @@ export default function RecoveryEventScreen() {
                   );
                 })}
               </View>
+              <View className="mt-3">
+                <DateYmdField
+                  testID="recovery-event-date"
+                  label={t('Date')}
+                  value={eventDate}
+                  maximumDate={localDateFromYmd(today)}
+                  onChange={(date) => setEventTime(date, eventTime)}
+                />
+              </View>
+              <Text className="mt-1 text-sm font-medium text-text-muted">{t('Time')}</Text>
               <TextInput
-                accessibilityLabel={t('When did this happen?')}
-                className="mt-3 rounded-xl border border-border-control bg-card px-4 py-3 text-base text-text-primary"
+                testID="recovery-event-time"
+                accessibilityLabel={t('Time')}
+                className="mt-2 rounded-xl border border-border-control bg-card px-4 py-3 text-base text-text-primary"
                 placeholderTextColor={theme.textMuted}
-                placeholder="YYYY-MM-DDTHH:mm"
-                value={values.localTimestamp}
-                onChangeText={(text) => {
-                  setError(null);
-                  setValues((prev) => ({ ...prev, timePreset: 'custom', localTimestamp: text }));
-                }}
+                placeholder="19:30"
+                value={eventTime}
+                onChangeText={(time) => setEventTime(eventDate, time)}
                 autoCapitalize="none"
                 autoCorrect={false}
               />
@@ -521,7 +543,7 @@ export default function RecoveryEventScreen() {
                 label={isEdit ? t('Save changes') : t('Log event')}
                 onPress={() => void onSave()}
                 loading={createMutation.isPending || updateMutation.isPending}
-                disabled={!canSave}
+                disabled={pending}
               />
 
               {isEdit && existing?.deletable ? (

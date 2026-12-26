@@ -1,5 +1,5 @@
 /* Hallmark · genre: modern-minimal · design-system: docs/DESIGN.md · designed-as-app */
-import { useAnnounce } from '@/src/hooks/useAnnounce';
+import { announceIfRepeated, useAnnounce } from '@/src/hooks/useAnnounce';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Modal, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 
@@ -17,6 +17,7 @@ import {
   displayUnitLabel,
   emptyMeasurementForm,
   measurementFormHasContent,
+  measurementRangeError,
   prefersImperialMass,
   selectMetric,
   toCreatePayload,
@@ -97,6 +98,13 @@ export function MeasurementSheet({ visible, onClose }: MeasurementSheetProps) {
     if (!measurementFormHasContent(form)) {
       hapticError();
       setError(t('Enter a value before saving.'));
+      return;
+    }
+    const rangeError = measurementRangeError(form, draftUnits);
+    if (rangeError) {
+      hapticError();
+      announceIfRepeated(rangeError, error);
+      setError(rangeError);
       return;
     }
     const payload = toCreatePayload(form, draftUnits);

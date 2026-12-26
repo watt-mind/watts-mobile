@@ -110,7 +110,11 @@ const FORM_STATUSES = [
   'Severe fatigue; rest needed immediately',
 ];
 
+/** The name that the server gives to quickly added water. */
+const DRINKS = ['Water'];
+
 export const KNOWN_TERMS: string[] = [
+  ...DRINKS,
   ...MACROS,
   ...INTENSITIES,
   ...MONTHS,

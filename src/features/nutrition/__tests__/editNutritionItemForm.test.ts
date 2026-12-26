@@ -4,7 +4,9 @@ import {
   EDIT_ITEM_INVALID_NUMBER,
   EDIT_ITEM_NAME_REQUIRED,
   EDIT_ITEM_NEGATIVE,
+  MEAL_LIMIT_ERROR,
   parseEditNutritionItemForm,
+  toSavedVolume,
 } from '../editNutritionItemForm';
 
 const base = { name: 'Greek yogurt', calories: '120', protein: '20', carbs: '8', fat: '3' };
@@ -83,5 +85,32 @@ describe('parseEditNutritionItemForm (CW-484)', () => {
     const result = parseEditNutritionItemForm({ ...base, calories: '120,6' });
     expect(result.ok).toBe(true);
     if (result.ok) expect(result.value.calories).toBe(121);
+  });
+});
+
+describe('limits', () => {
+  it('refuses amounts that no meal has', () => {
+    const error = { ok: false, error: MEAL_LIMIT_ERROR };
+    expect(parseEditNutritionItemForm({ ...base, calories: '12000' })).toEqual(error);
+    expect(parseEditNutritionItemForm({ ...base, carbs: '2001' })).toEqual(error);
+  });
+});
+
+describe('a drink', () => {
+  const water = { name: 'Water', calories: '0', protein: '0', carbs: '0', fat: '0' };
+
+  it('reads the volume', () => {
+    const result = parseEditNutritionItemForm({ ...water, waterMl: '330' });
+    expect(result).toMatchObject({ ok: true, value: { waterMl: 330 } });
+  });
+
+  it.each(['', '0', '5001'])('refuses "%s" ml', (waterMl) => {
+    expect(parseEditNutritionItemForm({ ...water, waterMl }).ok).toBe(false);
+  });
+
+  it('changes the amount only where that is the volume', () => {
+    expect(toSavedVolume({ amount: 250, unit: 'ml' }, 330)).toEqual({ water_ml: 330, amount: 330 });
+    expect(toSavedVolume({ amount: 1, unit: 'glass' }, 330)).toEqual({ water_ml: 330 });
+    expect(toSavedVolume({ amount: 1, unit: 'glass' }, undefined)).toEqual({});
   });
 });

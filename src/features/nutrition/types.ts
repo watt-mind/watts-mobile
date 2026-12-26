@@ -58,6 +58,8 @@ export type NutritionLoggedItem = {
   mealType: ApiMealType;
   amount?: number;
   unit?: string;
+  /** The volume of a drink; 0 for food. */
+  waterMl: number;
   loggedAt: string | null;
   /** The item as the server has it: the values above are rounded, and it holds more fields. */
   stored?: Record<string, unknown>;

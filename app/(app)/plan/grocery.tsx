@@ -72,7 +72,7 @@ export default function PlanGroceryScreen() {
             <View className="gap-3" testID="plan-grocery-empty">
               <Text className="text-sm text-text-muted">
                 {t(
-                  'No grocery items yet. Generate a meal plan on the Nutrition tab, then come back.',
+                  'No grocery items yet. Create a meal plan in the Plan tab under Nutrition, then come back.',
                 )}
               </Text>
               <Button

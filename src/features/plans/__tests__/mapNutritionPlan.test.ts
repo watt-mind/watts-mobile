@@ -392,3 +392,21 @@ describe('slots named in another script', () => {
     expect(matchesMealToWindow(meal, breakfast, [breakfast, lunch])).toBe(false);
   });
 });
+
+it('shows meal times in the timezone of the plan', () => {
+  const plan = {
+    id: 'np1',
+    meals: [
+      {
+        id: 'm1',
+        date: '2026-07-22',
+        windowType: 'DAILY_BASE',
+        status: 'PLANNED',
+        scheduledAt: '2026-07-22T10:00:00.000Z',
+        mealJson: { title: 'Lunch' },
+      },
+    ],
+  };
+  const [day] = mapNutritionPlanDays(plan, undefined, 'Europe/Budapest');
+  expect(day!.meals[0]!.scheduledLabel).toMatch(/^12:00\sPM$/);
+});

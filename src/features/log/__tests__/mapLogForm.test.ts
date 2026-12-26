@@ -7,6 +7,7 @@ import {
   formHasContent,
   formFromWellness,
   logFormInvalidFields,
+  logFormRangeError,
   pickTodayWellness,
   toWellnessPayload,
   addLocalMonthsYmd,
@@ -172,5 +173,21 @@ describe('addLocalMonthsYmd', () => {
     expect(addLocalMonthsYmd(3, new Date(2026, 10, 30))).toBe('2027-02-28');
     expect(addLocalMonthsYmd(1, new Date(2026, 0, 31))).toBe('2026-02-28');
     expect(addLocalMonthsYmd(2, new Date(2026, 11, 25))).toBe('2027-02-25');
+  });
+});
+
+describe('logFormRangeError', () => {
+  const check = (values: { sleepHours?: string; weight?: string }, units = 'Kilograms' as const) =>
+    logFormRangeError({ ...emptyLogForm(), ...values }, units);
+
+  it('takes what can be true', () => {
+    expect(check({})).toBeNull();
+    expect(check({ sleepHours: '7,5', weight: '72.4' })).toBeNull();
+  });
+
+  it('explains the limits', () => {
+    expect(check({ sleepHours: '75' })).toBe('Sleep: enter a value from 0 to 24 hours.');
+    expect(check({ sleepHours: '-1' })).toContain('Sleep');
+    expect(check({ weight: '7' })).toBe('Weight: enter a value from 20 to 350 kg.');
   });
 });

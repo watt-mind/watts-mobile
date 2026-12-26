@@ -51,6 +51,7 @@ export const APP_HREFS = {
   healthWorkouts: '/(app)/health-workouts',
   dailyCheckin: '/(app)/daily-checkin',
   recoveryEvent: '/(app)/recovery-event',
+  recoveryHistory: '/(app)/recovery-history',
   recoveryEventEdit: (id: string) => `/(app)/recovery-event?id=${encodeURIComponent(id)}` as const,
 } as const;
 

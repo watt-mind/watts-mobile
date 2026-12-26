@@ -1,5 +1,17 @@
-import { displayWeightToKg, kgToDisplayWeight } from '@/src/features/profile/mapProfile';
+import {
+  displayWeightToKg,
+  kgToDisplayWeight,
+  LBS_TO_KG,
+  weightUnitLabel,
+} from '@/src/features/profile/mapProfile';
 import type { WeightUnits } from '@/src/features/profile/types';
+import { t } from '@/src/i18n';
+import {
+  rangeInUnit,
+  rangeMessage,
+  SLEEP_HOURS_RANGE,
+  WEIGHT_KG_RANGE,
+} from '@/src/lib/bodyRanges';
 import { localDateYmd } from '@/src/lib/date';
 import { parseDecimal } from '@/src/lib/parseDecimal';
 
@@ -35,10 +47,8 @@ function parseOptionalNumber(value: string): number | undefined {
 }
 
 /**
- * Same non-negative floor the wellness stepper UI applies (see SleepDurationInput.tsx,
- * fixed under CW-136). Free-text entry bypasses the stepper's Math.max(0, ...) clamp, so
- * this mirrors it here to stop a manually typed negative value (e.g. "-3" sleep hours)
- * from being submitted as-is.
+ * A last guard, as on the wellness stepper (CW-136). `logFormRangeError` refuses a typed
+ * negative value before it gets here.
  */
 function parseNonNegativeNumber(value: string): number | undefined {
   const n = parseOptionalNumber(value);
@@ -59,12 +69,13 @@ function parseNonNegativeNumber(value: string): number | undefined {
  * the very same string.
  *
  * Text that cannot be parsed at all still falls back to a 0 base; the result is
- * clamped at 0 and rounded to one decimal, exactly as before.
+ * kept within a day and rounded to one decimal, exactly as before.
  */
 export function stepSleepHours(current: string, delta: number): string {
   const parsed = parseDecimal(current);
   const base = parsed == null ? 0 : Math.max(0, parsed);
-  return String(Math.max(0, Math.round((base + delta) * 10) / 10));
+  const { min, max } = SLEEP_HOURS_RANGE;
+  return String(Math.min(max, Math.max(min, Math.round((base + delta) * 10) / 10)));
 }
 
 function asSubjective(value: unknown): number | null {
@@ -87,6 +98,25 @@ export function logFormInvalidFields(values: LogFormValues): ('sleepHours' | 'we
     invalid.push('weight');
   }
   return invalid;
+}
+
+/**
+ * What is allowed, when a number can't be right. Pass only the edited fields, so that an odd
+ * value saved earlier does not stop the athlete from saving the rest.
+ */
+export function logFormRangeError(values: LogFormValues, weightUnits: WeightUnits): string | null {
+  const isOutside = (text: string, { min, max }: { min: number; max: number }) => {
+    const value = parseOptionalNumber(text);
+    return value != null && (value < min || value > max);
+  };
+  if (isOutside(values.sleepHours, SLEEP_HOURS_RANGE)) {
+    return rangeMessage(t('Sleep'), SLEEP_HOURS_RANGE, t('hours'));
+  }
+  const weightRange = rangeInUnit(WEIGHT_KG_RANGE, weightUnits === 'Pounds' ? LBS_TO_KG : 1);
+  if (isOutside(values.weight, weightRange)) {
+    return rangeMessage(t('Weight'), weightRange, weightUnitLabel(weightUnits));
+  }
+  return null;
 }
 
 export function formHasContent(values: LogFormValues): boolean {

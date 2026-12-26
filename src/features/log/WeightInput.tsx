@@ -2,9 +2,10 @@ import { useState } from 'react';
 import { Pressable, Text, TextInput, View } from 'react-native';
 
 import { AppIcon } from '@/src/components/AppIcon';
+import { weightUnitLabel } from '@/src/features/profile/mapProfile';
 import { hapticLight } from '@/src/lib/haptics';
 import { useThemeColors } from '@/src/theme/useThemeColors';
-import { t } from '@/src/i18n';
+import { localizeDecimal, t } from '@/src/i18n';
 
 interface WeightInputProps {
   value: string;
@@ -55,7 +56,8 @@ export function WeightInput({
           <View className="flex-row items-center gap-2">
             <AppIcon name="ruler" size={16} tintColor={theme.brandOnSurface} />
             <Text className="text-base font-bold text-text-primary">
-              {value} <Text className="text-xs font-normal text-text-muted">{unitLabel}</Text>
+              {localizeDecimal(value)}{' '}
+              <Text className="text-xs font-normal text-text-muted">{unitLabel}</Text>
             </Text>
           </View>
           {isAutoSynced ? (
@@ -69,7 +71,9 @@ export function WeightInput({
           accessibilityLabel={t('Weight ({unit})', { unit: unitLabel })}
           className="mt-3 rounded-xl border border-border-control bg-surface px-4 py-3 text-base font-semibold text-text-primary"
           placeholderTextColor={theme.textMuted}
-          placeholder={`e.g. 75 ${unitLabel}`}
+          placeholder={t('e.g. {example}', {
+            example: `${unitLabel === weightUnitLabel('Pounds') ? 165 : 75} ${unitLabel}`,
+          })}
           value={value}
           onChangeText={onChangeText}
           keyboardType="decimal-pad"

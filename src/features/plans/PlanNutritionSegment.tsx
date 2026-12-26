@@ -101,7 +101,11 @@ export function PlanNutritionSegment() {
   useAnnounce(error);
 
   const plan = planQuery.data as NutritionPlanApi | null | undefined;
-  const days = useMemo(() => mapNutritionPlanDays(plan ?? null, range), [plan, range]);
+  const timeZone = profile.data?.timezone;
+  const days = useMemo(
+    () => mapNutritionPlanDays(plan ?? null, range, timeZone),
+    [plan, range, timeZone],
+  );
   const hasMeals = weekHasSelectedMeals(days);
   const selectedDay = useMemo(
     () => (selectedDateKey ? (days.find((d) => d.dateKey === selectedDateKey) ?? null) : null),

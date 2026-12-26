@@ -13,6 +13,7 @@ import { localDateYmd } from '@/src/lib/date';
 import {
   canExplainMetric,
   formatFluid,
+  formatGoalGrams,
   formatMacroGrams,
   fuelStateLabel,
   goalProgressPct,
@@ -87,9 +88,7 @@ function MacroColumn({
       </View>
       <Text className="mt-1 text-sm font-bold text-text-primary">
         {formatMacroGrams(value)}
-        <Text className="text-xs font-normal text-text-muted">
-          {goal != null ? ` / ${t('{grams} g', { grams: formatMacroGrams(goal) })}` : ` ${t('g')}`}
-        </Text>
+        <Text className="text-xs font-normal text-text-muted">{formatGoalGrams(goal)}</Text>
       </Text>
       <GoalBar pct={pct} color={color} />
     </Container>
