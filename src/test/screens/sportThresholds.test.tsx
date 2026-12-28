@@ -142,3 +142,18 @@ it('says at the field what is possible and sends nothing', () => {
   expect(screen.queryByText("LTHR can't be higher than max HR.")).toBeNull();
   expect(sent).toEqual([]);
 });
+
+it('lets a runner re-enter a cleared pace', async () => {
+  const client = createAppQueryClient();
+  onServer = { ...run, thresholdPace: 4 };
+  render(
+    <QueryClientProvider client={client}>
+      <SportProfileEditorScreen />
+    </QueryClientProvider>,
+  );
+  fireEvent.change(await screen.findByLabelText(/Threshold pace/), { target: { value: '' } });
+  fireEvent.click(screen.getByText('Save thresholds'));
+  await screen.findByText('Thresholds saved.');
+  expect(sent[0]?.thresholdPace).toBeNull();
+  expect(field('Threshold pace (min/km)').value).toBe('');
+});
