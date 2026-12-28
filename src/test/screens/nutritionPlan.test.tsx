@@ -4,6 +4,7 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 
 const api = vi.hoisted(() => ({
   fetchNutritionPlan: vi.fn(),
+  regenerateDayFuelingPlan: vi.fn(),
   fetchNutritionGrocery: vi.fn(),
   generateNutritionPlanDraft: vi.fn(async () => ({})),
   requestMealRecommendationOptions: vi.fn(),
@@ -135,11 +136,13 @@ it('moves on to the new week on Monday', async () => {
 it('writes grocery quantities as numbers of the language', async () => {
   activateLocale('de', 'de-DE');
   api.fetchNutritionGrocery.mockResolvedValue({
-    items: [{ ingredient: 'Reis', quantity: 0.1 + 0.2, unit: 'kg' }],
+    items: [
+      { ingredient: 'Reis', quantity: 0.1 + 0.2, writtenQuantities: ['eine Handvoll'], unit: 'kg' },
+    ],
   });
   show(<PlanGroceryScreen />);
   await act(() => vi.advanceTimersByTimeAsync(10));
-  expect(screen.getByText('0,3 · kg')).toBeTruthy();
+  expect(screen.getByText('0,3 + eine Handvoll · kg')).toBeTruthy();
 });
 
 it('says that a draft without meals exists', async () => {
@@ -149,4 +152,19 @@ it('says that a draft without meals exists', async () => {
     screen.getByText('There is a draft for this week, but no matching meals were found for it.'),
   ).toBeTruthy();
   expect(screen.getByRole('button', { name: 'Regenerate draft' })).toBeTruthy();
+});
+
+it('explains why a locked day did not change', async () => {
+  api.fetchNutritionPlan.mockResolvedValue({
+    id: 'np1',
+    meals: [
+      { id: 'm1', date: '2026-12-22', windowType: 'DAILY_BASE:lunch', mealJson: { title: 'Rice' } },
+    ],
+  });
+  api.regenerateDayFuelingPlan.mockResolvedValue({ skipped: true });
+  await showWeek();
+  fireEvent.click(screen.getByLabelText(/Dec 22/));
+  fireEvent.click(screen.getByText('Regenerate day fueling'));
+  await act(() => vi.advanceTimersByTimeAsync(50));
+  expect(screen.getByText(/existing fueling plan was kept/)).toBeTruthy();
 });

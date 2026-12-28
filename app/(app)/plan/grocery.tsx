@@ -86,7 +86,12 @@ export default function PlanGroceryScreen() {
                 <Text className="text-base font-medium text-text-primary">{item.ingredient}</Text>
                 <Text className="mt-1 text-sm text-text-muted">
                   {[
-                    item.quantity != null ? formatQuantity(item.quantity) : null,
+                    [
+                      ...(item.quantity || !item.writtenQuantities.length
+                        ? [formatQuantity(item.quantity ?? 0)]
+                        : []),
+                      ...item.writtenQuantities,
+                    ].join(' + '),
                     item.unit,
                     item.category,
                   ]

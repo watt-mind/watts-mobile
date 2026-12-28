@@ -402,6 +402,11 @@ export function PlanNutritionSegment() {
             >
               {selectedDay?.weekdayLabel}
             </Text>
+            {regenDay.variables === selectedDateKey && regenDay.data?.skipped ? (
+              <Text accessibilityLiveRegion="polite" className="mb-2 text-sm text-text-primary">
+                {t('The plan for this day is locked. Your existing fueling plan was kept.')}
+              </Text>
+            ) : null}
             <Button
               label={t('Regenerate day fueling')}
               variant="secondary"

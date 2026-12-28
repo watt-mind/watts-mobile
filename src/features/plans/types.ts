@@ -281,6 +281,7 @@ export type MealRecommendationOption = {
 export type GroceryItemView = {
   ingredient: string;
   quantity: number | null;
+  writtenQuantities: string[];
   unit: string | null;
   category: string | null;
   sourceLabels: string[];

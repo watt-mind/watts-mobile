@@ -2567,5 +2567,6 @@
   "✨ Suggest AI meal": "✨ KI-Mahlzeit vorschlagen",
   "A week off sets TSS to zero and removes generated sessions.": "Eine freie Woche setzt den TSS auf null und entfernt automatisch erstellte Einheiten.",
   "The questions changed. Review your answers and submit again.": "Die Fragen haben sich geändert. Prüfe deine Antworten und sende sie erneut.",
-  "Settings saved. Fueling plans could not be updated.": "Einstellungen gespeichert. Verpflegungspläne konnten nicht aktualisiert werden."
+  "Settings saved. Fueling plans could not be updated.": "Einstellungen gespeichert. Verpflegungspläne konnten nicht aktualisiert werden.",
+  "The plan for this day is locked. Your existing fueling plan was kept.": "Der Plan für diesen Tag ist gesperrt. Dein bisheriger Verpflegungsplan bleibt erhalten."
 }
