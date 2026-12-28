@@ -2419,8 +2419,8 @@
     "other": "{count} sin intervalos"
   },
   "{count} workouts are on your watch.": {
-    "many": "{count} entrenamientos están en tu reloj.",
     "one": "{count} entrenamiento está en tu reloj.",
+    "many": "{count} entrenamientos están en tu reloj.",
     "other": "{count} entrenamientos están en tu reloj."
   },
   "{count} years": {

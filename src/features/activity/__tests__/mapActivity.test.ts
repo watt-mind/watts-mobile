@@ -1215,3 +1215,21 @@ it('uses a resolvable alternative and scales a max HR ramp against LTHR', () => 
   expect(detail.structureSteps[0]?.intensityLabel).toBe('60–80% max HR (120–160 bpm)');
   expect(detail.structureChartBlocks[0]?.ramp).toEqual({ start: 0.75, end: 1 });
 });
+
+it('draws the share of a threshold in lists, which know no thresholds', () => {
+  const steps = [
+    {
+      durationSeconds: 60,
+      primaryTarget: 'power',
+      power: { value: 0.9, units: '%' },
+      heartRate: { value: 150, units: 'bpm' },
+    },
+    {
+      durationSeconds: 60,
+      heartRate: { value: 0.85, units: 'LTHR' },
+      pace: { value: 5, units: '/km' },
+    },
+  ];
+  const item = mapPlannedListItem({ id: 'p', type: 'Run', structuredWorkout: { steps } });
+  expect(item.structureChartBlocks?.map((b) => b.intensity)).toEqual([0.9, 0.85]);
+});

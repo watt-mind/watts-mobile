@@ -42,7 +42,15 @@ function readTarget(raw: unknown, heart: boolean, type: unknown) {
 export function isMaxHeartRateUnit(unit: string) {
   return /^%?\s*hr$|max/i.test(unit);
 }
-export function primaryStep(step: Step, refs?: ChartTargetRefs): Step {
+/**
+ * The step with only the target that counts: the one the plan names, else the first of the sport
+ * that `isUsable`. Without that check, a target is usable when its threshold is known.
+ */
+export function primaryStep(
+  step: Step,
+  refs?: ChartTargetRefs,
+  isUsable?: (candidate: Step) => boolean,
+): Step {
   const primary = String(step.primaryTarget || '')
     .trim()
     .toLowerCase();
@@ -59,9 +67,19 @@ export function primaryStep(step: Step, refs?: ChartTargetRefs): Step {
     (k) =>
       order.includes(k) && targets[k] && !targets[k]?.unresolved && targets[k]?.kind !== 'freeform',
   );
+  const only = (key: string): Step => ({
+    ...step,
+    power: undefined,
+    heartRate: undefined,
+    hr: undefined,
+    pace: undefined,
+    rpe: undefined,
+    [key]: targets[key],
+  });
   // Keep the relative cue if it is the only one, but prefer a usable alternative.
   const key =
     ranked.find((k) => {
+      if (isUsable) return isUsable(only(k));
       const units = targets[k]?.units ?? '';
       if (!refs || /zone/i.test(units)) return true;
       if (k === 'power' && /%|ftp|percent/i.test(units)) return refs.ftp > 0;
@@ -72,17 +90,7 @@ export function primaryStep(step: Step, refs?: ChartTargetRefs): Step {
       if (k === 'pace' && /%|^(threshold_)?pace$/i.test(units)) return refs.thresholdPace > 0;
       return true;
     }) ?? ranked[0];
-  return key
-    ? {
-        ...step,
-        power: undefined,
-        heartRate: undefined,
-        hr: undefined,
-        pace: undefined,
-        rpe: undefined,
-        [key]: targets[key],
-      }
-    : step;
+  return key ? only(key) : step;
 }
 
 export const cycling = (type: string) =>

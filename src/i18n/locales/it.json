@@ -2419,8 +2419,8 @@
     "other": "{count} senza intervalli"
   },
   "{count} workouts are on your watch.": {
-    "many": "{count} allenamenti sono sul tuo orologio.",
     "one": "{count} allenamento è sul tuo orologio.",
+    "many": "{count} allenamenti sono sul tuo orologio.",
     "other": "{count} allenamenti sono sul tuo orologio."
   },
   "{count} years": {

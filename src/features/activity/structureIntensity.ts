@@ -261,6 +261,21 @@ function stepType(step: Record<string, unknown>): string {
 }
 
 /**
+ * The target that the label shows. If that one can't be drawn, as watts without an FTP, any that
+ * can: a share of a threshold needs no threshold.
+ */
+function chartStep(
+  step: Record<string, unknown>,
+  refs: ChartTargetRefs,
+  snapshot?: ZoneProfileSnapshot,
+) {
+  const isDrawable = (candidate: Record<string, unknown>) =>
+    resolveStepChartIntensity(candidate, pickMetric(candidate), refs, snapshot) > 0;
+  const labelled = primaryStep(step, refs);
+  return isDrawable(labelled) ? labelled : primaryStep(step, refs, isDrawable);
+}
+
+/**
  * Chart intensity with rest/generic fallbacks (web MiniWorkoutChart getStepIntensity).
  * Returns null only when we should paint neutral (no target and not rest/typed fallback).
  */
@@ -269,7 +284,7 @@ export function resolveChartStepIntensity(
   refs: ChartTargetRefs,
   snapshot?: ZoneProfileSnapshot,
 ): number | null {
-  step = primaryStep(step, refs);
+  step = chartStep(step, refs, snapshot);
   const metric = pickMetric(step);
   const resolved = resolveStepChartIntensity(step, metric, refs, snapshot);
   if (resolved > 0) return resolved;
@@ -506,7 +521,7 @@ export function buildStructureChartBlocks(
   const blocks: StructureChartBlock[] = [];
 
   for (let i = 0; i < flat.length; i++) {
-    const step = primaryStep(flat[i]!, refs);
+    const step = chartStep(flat[i]!, refs, snapshot);
     const durationSec = stepDurationSec(step);
     if (durationSec == null) continue;
 

@@ -9,9 +9,9 @@
   "+3 mo": "+3 мес",
   "+6 mo": "+6 мес",
   "+{count} more": {
+    "one": "ещё {count}",
     "few": "ещё {count}",
     "many": "ещё {count}",
-    "one": "ещё {count}",
     "other": "ещё {count}"
   },
   "+{kcal} kcal": "+{kcal} ккал",
@@ -957,33 +957,33 @@
   "Improve FTP, VO2 Max, or pace.": "Улучшить FTP, VO2 Max или темп.",
   "Improving": "Растёт",
   "in about {count} days": {
+    "one": "примерно через {count} день",
     "few": "примерно через {count} дня",
     "many": "примерно через {count} дней",
-    "one": "примерно через {count} день",
     "other": "примерно через {count} дня"
   },
   "in about {count} hours": {
+    "one": "примерно через {count} час",
     "few": "примерно через {count} часа",
     "many": "примерно через {count} часов",
-    "one": "примерно через {count} час",
     "other": "примерно через {count} часа"
   },
   "in about {count} minutes": {
+    "one": "примерно через {count} минуту",
     "few": "примерно через {count} минуты",
     "many": "примерно через {count} минут",
-    "one": "примерно через {count} минуту",
     "other": "примерно через {count} минуты"
   },
   "in the last {count} days": {
+    "one": "за последний {count} день",
     "few": "за последние {count} дня",
     "many": "за последние {count} дней",
-    "one": "за последний {count} день",
     "other": "за последние {count} дня"
   },
   "in this {count}-hour window": {
+    "one": "в {count}-часовом окне",
     "few": "в {count}-часовом окне",
     "many": "в {count}-часовом окне",
-    "one": "в {count}-часовом окне",
     "other": "в {count}-часовом окне"
   },
   "in under a minute": "меньше чем через минуту",
@@ -1064,9 +1064,9 @@
   "Linked events": "Связанные события",
   "Linked goals": "Связанные цели",
   "Linked: {count} events": {
+    "one": "Привязано: {count} событие",
     "few": "Привязано: {count} события",
     "many": "Привязано: {count} событий",
-    "one": "Привязано: {count} событие",
     "other": "Привязано: {count} события"
   },
   "Listen to your body and adjust training intensity based on how you feel throughout your session.": "Слушайте своё тело и корректируйте интенсивность по ощущениям во время тренировки.",
@@ -1475,9 +1475,9 @@
   "Performance max": "Интенсивный: макс.",
   "Performance min": "Интенсивный: мин.",
   "Period {count} days": {
+    "one": "Период: {count} день",
     "few": "Период: {count} дня",
     "many": "Период: {count} дней",
-    "one": "Период: {count} день",
     "other": "Период: {count} дня"
   },
   "Permissions Info": "О разрешениях",
@@ -1807,9 +1807,9 @@
   "Show this QR at the gym or share the link. Friends create a Coach Watts account from your invite.": "Покажите этот QR-код в зале или поделитесь ссылкой. Друзья создадут аккаунт Coach Watts по вашему приглашению.",
   "Show {count} more": "Показать ещё {count}",
   "Show {count} more items": {
+    "one": "Показать ещё {count} запись",
     "few": "Показать ещё {count} записи",
     "many": "Показать ещё {count} записей",
-    "one": "Показать ещё {count} запись",
     "other": "Показать ещё {count} записи"
   },
   "Showing a past plan week — browse weeks or start a new plan when you’re ready.": "Показана прошедшая неделя плана — листайте недели или начните новый план, когда будете готовы.",
@@ -1980,9 +1980,9 @@
   "Terms of Service": "Условия использования",
   "Terrain": "Рельеф",
   "Terrain profile from {start} to {end} with {count} climbs": {
+    "one": "Профиль рельефа от {start} до {end}: {count} подъём",
     "few": "Профиль рельефа от {start} до {end}: {count} подъёма",
     "many": "Профиль рельефа от {start} до {end}: {count} подъёмов",
-    "one": "Профиль рельефа от {start} до {end}: {count} подъём",
     "other": "Профиль рельефа от {start} до {end}: {count} подъёма"
   },
   "Thanks for telling us": "Спасибо, что сообщили",
@@ -2358,136 +2358,136 @@
   "{carbs}g C": "{carbs} г У",
   "{carbs}g carbs": "{carbs} г углеводов",
   "{count} connected": {
+    "one": "Подключено: {count}",
     "few": "Подключено: {count}",
     "many": "Подключено: {count}",
-    "one": "Подключено: {count}",
     "other": "Подключено: {count}"
   },
   "{count} days": {
+    "one": "{count} день",
     "few": "{count} дня",
     "many": "{count} дней",
-    "one": "{count} день",
     "other": "{count} дня"
   },
   "{count} days ago": {
+    "one": "{count} день назад",
     "few": "{count} дня назад",
     "many": "{count} дней назад",
-    "one": "{count} день назад",
     "other": "{count} дня назад"
   },
   "{count} friends joined so far": {
+    "one": "Уже присоединился {count} друг",
     "few": "Уже присоединились {count} друга",
     "many": "Уже присоединились {count} друзей",
-    "one": "Уже присоединился {count} друг",
     "other": "Уже присоединились {count} друга"
   },
   "{count} friends joined via your link": {
+    "one": "{count} друг присоединился по вашей ссылке",
     "few": "{count} друга присоединились по вашей ссылке",
     "many": "{count} друзей присоединились по вашей ссылке",
-    "one": "{count} друг присоединился по вашей ссылке",
     "other": "{count} друга присоединились по вашей ссылке"
   },
   "{count} hours": {
+    "one": "{count} час",
     "few": "{count} часа",
     "many": "{count} часов",
-    "one": "{count} час",
     "other": "{count} часа"
   },
   "{count} intervals": {
+    "one": "{count} интервал",
     "few": "{count} интервала",
     "many": "{count} интервалов",
-    "one": "{count} интервал",
     "other": "{count} интервала"
   },
   "{count} left": {
+    "one": "Осталось: {count}",
     "few": "Осталось: {count}",
     "many": "Осталось: {count}",
-    "one": "Осталось: {count}",
     "other": "Осталось: {count}"
   },
   "{count} minutes": {
+    "one": "{count} минута",
     "few": "{count} минуты",
     "many": "{count} минут",
-    "one": "{count} минута",
     "other": "{count} минуты"
   },
   "{count} months": {
+    "one": "{count} месяц",
     "few": "{count} месяца",
     "many": "{count} месяцев",
-    "one": "{count} месяц",
     "other": "{count} месяца"
   },
   "{count} recovery events": {
+    "one": "{count} событие восстановления",
     "few": "{count} события восстановления",
     "many": "{count} событий восстановления",
-    "one": "{count} событие восстановления",
     "other": "{count} события восстановления"
   },
   "{count} reps": {
+    "one": "{count} повторение",
     "few": "{count} повторения",
     "many": "{count} повторений",
-    "one": "{count} повторение",
     "other": "{count} повторения"
   },
   "{count} seconds": {
+    "one": "{count} секунда",
     "few": "{count} секунды",
     "many": "{count} секунд",
-    "one": "{count} секунда",
     "other": "{count} секунды"
   },
   "{count} sets": {
+    "one": "{count} подход",
     "few": "{count} подхода",
     "many": "{count} подходов",
-    "one": "{count} подход",
     "other": "{count} подхода"
   },
   "{count} smaller climbs omitted": {
+    "one": "Не показан {count} небольшой подъём",
     "few": "Не показаны {count} небольших подъёма",
     "many": "Не показаны {count} небольших подъёмов",
-    "one": "Не показан {count} небольшой подъём",
     "other": "Не показано {count} небольшого подъёма"
   },
   "{count} structured steps": {
+    "one": "{count} структурированный шаг",
     "few": "{count} структурированных шага",
     "many": "{count} структурированных шагов",
-    "one": "{count} структурированный шаг",
     "other": "{count} структурированного шага"
   },
   "{count} total": "Всего: {count}",
   "{count} unread": {
+    "one": "{count} непрочитанное",
     "few": "{count} непрочитанных",
     "many": "{count} непрочитанных",
-    "one": "{count} непрочитанное",
     "other": "{count} непрочитанного"
   },
   "{count} weeks": {
+    "one": "{count} неделя",
     "few": "{count} недели",
     "many": "{count} недель",
-    "one": "{count} неделя",
     "other": "{count} недели"
   },
   "{count} windows · no meals locked": {
+    "one": "{count} окно · блюда не закреплены",
     "few": "{count} окна · блюда не закреплены",
     "many": "{count} окон · блюда не закреплены",
-    "one": "{count} окно · блюда не закреплены",
     "other": "{count} окна · блюда не закреплены"
   },
   "{count} without intervals": {
+    "one": "{count} без интервалов",
     "few": "{count} без интервалов",
     "many": "{count} без интервалов",
-    "one": "{count} без интервалов",
     "other": "{count} без интервалов"
   },
   "{count} workouts are on your watch.": {
+    "one": "{count} тренировка на ваших часах.",
     "few": "{count} тренировки на ваших часах.",
     "many": "{count} тренировок на ваших часах.",
-    "one": "{count} тренировка на ваших часах.",
     "other": "{count} тренировки на ваших часах."
   },
   "{count} years": {
+    "one": "{count} год",
     "few": "{count} года",
     "many": "{count} лет",
-    "one": "{count} год",
     "other": "{count} года"
   },
   "{count}d ago": "{count} дн. назад",

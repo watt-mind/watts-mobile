@@ -97,13 +97,13 @@ export function EventGoalWizard({ testID = 'event-goal-wizard', onCreated, onCre
   const createGoal = useCreateGoalMutation();
   const [step, setStep] = useState<Step>('type');
   const [form, setForm] = useState<EventGoalWizardForm>(() => emptyEventGoalWizardForm());
-  const revision = useRef(0);
-  useEffect(
-    () => () => {
-      revision.current++;
-    },
-    [form, step],
-  );
+  const isOpen = useRef(true);
+  useEffect(() => {
+    isOpen.current = true;
+    return () => {
+      isOpen.current = false;
+    };
+  }, []);
   const [error, setError] = useState<GoalFormError | null>(null);
   useAnnounce(error?.message);
   const errorAt = (field: NonNullable<GoalFormError['field']>) =>
@@ -195,11 +195,10 @@ export function EventGoalWizard({ testID = 'event-goal-wizard', onCreated, onCre
     }
     setError(null);
     try {
-      const saving = revision.current;
       const goal = await createGoal.mutateAsync(
         buildEventGoalWizardInput(form, selectableEvents, units),
       );
-      if (saving !== revision.current) return;
+      if (!isOpen.current) return;
       hapticSuccess();
       await onCreated(goal);
     } catch (err) {

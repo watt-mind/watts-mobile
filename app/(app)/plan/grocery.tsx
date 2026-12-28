@@ -87,9 +87,8 @@ export default function PlanGroceryScreen() {
                 <Text className="mt-1 text-sm text-text-muted">
                   {[
                     [
-                      ...(item.quantity || !item.writtenQuantities.length
-                        ? [formatQuantity(item.quantity ?? 0)]
-                        : []),
+                      // Zero means that the amounts are written as words.
+                      ...(item.quantity ? [formatQuantity(item.quantity)] : []),
                       ...item.writtenQuantities,
                     ].join(' + '),
                     item.unit,

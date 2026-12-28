@@ -8,6 +8,8 @@ import {
   Image,
   Keyboard,
   Modal,
+  type NativeScrollEvent,
+  type NativeSyntheticEvent,
   Platform,
   Pressable,
   ScrollView,
@@ -426,6 +428,16 @@ export function CoachChat({
     followEnd.current = true;
     dragging.current = false;
   }, [chat.roomId]);
+  useEffect(() => {
+    // Whoever sends wants to see the message and its answer.
+    if (chat.sending) followEnd.current = true;
+  }, [chat.sending]);
+  const trackScroll = ({
+    nativeEvent: { contentOffset, contentSize, layoutMeasurement },
+  }: NativeSyntheticEvent<NativeScrollEvent>) => {
+    followEnd.current = contentSize.height - layoutMeasurement.height - contentOffset.y < 48;
+    if (contentOffset.y < 80 && !followEnd.current) void chat.loadOlder();
+  };
   const { failedDiscussion } = chat;
   const listMessages = useTypingFloor(chat.displayMessages, chat.roomId);
   const dictation = useCoachDictation({
@@ -755,12 +767,14 @@ export function CoachChat({
             followEnd.current = false;
             if (nativeEvent.contentOffset.y < 80) void chat.loadOlder();
           }}
-          onScroll={({ nativeEvent: { contentOffset, contentSize, layoutMeasurement } }) => {
-            if (!dragging.current) return;
-            followEnd.current =
-              contentSize.height - layoutMeasurement.height - contentOffset.y < 48;
-            if (contentOffset.y < 80 && !followEnd.current) void chat.loadOlder();
+          onScroll={(event) => {
+            if (dragging.current) trackScroll(event);
           }}
+          onScrollEndDrag={(event) => {
+            dragging.current = false;
+            trackScroll(event);
+          }}
+          onMomentumScrollEnd={trackScroll}
           scrollEventThrottle={100}
           onContentSizeChange={() => {
             if (followEnd.current) listRef.current?.scrollToEnd({ animated: true });
