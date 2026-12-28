@@ -37,6 +37,7 @@ export type PlanInitializeResult = {
   planId: string;
   plan?: {
     id: string;
+    weeklyVolumeMinutes?: number | null;
     status?: string | null;
     createdAt?: string | null;
     startDate?: string | null;

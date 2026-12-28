@@ -2419,8 +2419,8 @@
     "other": "{count} senza intervalli"
   },
   "{count} workouts are on your watch.": {
-    "one": "{count} allenamento è sul tuo orologio.",
     "many": "{count} allenamenti sono sul tuo orologio.",
+    "one": "{count} allenamento è sul tuo orologio.",
     "other": "{count} allenamenti sono sul tuo orologio."
   },
   "{count} years": {
@@ -2565,5 +2565,6 @@
   "✓ Added {fluid} to today's total": "✓ Quantità aggiunta al totale di oggi: {fluid}",
   "✓ Goal Reached": "✓ Obiettivo raggiunto",
   "✓ Measurement Saved": "✓ Misura salvata",
-  "✨ Suggest AI meal": "✨ Suggerisci pasto con IA"
+  "✨ Suggest AI meal": "✨ Suggerisci pasto con IA",
+  "A week off sets TSS to zero and removes generated sessions.": "Una settimana di riposo azzera il TSS ed elimina le sessioni generate."
 }

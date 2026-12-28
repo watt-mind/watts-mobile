@@ -2564,5 +2564,6 @@
   "✓ Added {fluid} to today's total": "✓ {fluid} toegevoegd aan het totaal van vandaag",
   "✓ Goal Reached": "✓ Doel bereikt",
   "✓ Measurement Saved": "✓ Meting opgeslagen",
-  "✨ Suggest AI meal": "✨ AI-maaltijd voorstellen"
+  "✨ Suggest AI meal": "✨ AI-maaltijd voorstellen",
+  "A week off sets TSS to zero and removes generated sessions.": "Een vrije week zet de TSS op nul en verwijdert gegenereerde trainingen."
 }

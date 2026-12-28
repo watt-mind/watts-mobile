@@ -2532,5 +2532,6 @@
   "✓ Added {fluid} to today's total": "✓ 已将 {fluid} 计入今日总量",
   "✓ Goal Reached": "✓ 目标达成",
   "✓ Measurement Saved": "✓ 测量已保存",
-  "✨ Suggest AI meal": "✨ AI 推荐餐食"
+  "✨ Suggest AI meal": "✨ AI 推荐餐食",
+  "A week off sets TSS to zero and removes generated sessions.": "休息周会将 TSS 归零并移除自动生成的训练。"
 }

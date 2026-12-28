@@ -355,7 +355,9 @@ export function PlanTrainingSegment({
   const weekTargetsTooHigh = (volumeEdited && volumeTooHigh) || (tssEdited && tssTooHigh);
 
   /** Both when one changed: the server rescales a TSS target that is missing next to a volume. */
+  const weekOff = volumeEdited && volumeTarget != null && Math.round(volumeTarget) === 0;
   const changedWeekTargets = () => {
+    if (weekOff) return { volumeTargetMinutes: 0, tssTarget: 0 };
     if (!volumeEdited && !tssEdited) return {};
     return {
       ...(volumeTarget != null && !volumeTooHigh
@@ -1010,6 +1012,11 @@ export function PlanTrainingSegment({
           </View>
           <Text className="text-sm text-text-primary">{t('Recovery week')}</Text>
         </AnimatedPressable>
+        {weekOff ? (
+          <Text accessibilityRole="alert" className="mb-3 text-sm text-text-primary">
+            {t('A week off sets TSS to zero and removes generated sessions.')}
+          </Text>
+        ) : null}
         {weekTargetsInvalid ? (
           <Text accessibilityRole="alert" className="mb-3 text-sm text-danger">
             {t('Enter valid numbers for volume and TSS.')}

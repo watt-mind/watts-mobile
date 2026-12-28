@@ -2564,5 +2564,6 @@
   "✓ Added {fluid} to today's total": "✓ {fluid} zur Tagesmenge hinzugefügt",
   "✓ Goal Reached": "✓ Ziel erreicht",
   "✓ Measurement Saved": "✓ Messung gespeichert",
-  "✨ Suggest AI meal": "✨ KI-Mahlzeit vorschlagen"
+  "✨ Suggest AI meal": "✨ KI-Mahlzeit vorschlagen",
+  "A week off sets TSS to zero and removes generated sessions.": "Eine freie Woche setzt den TSS auf null und entfernt automatisch erstellte Einheiten."
 }

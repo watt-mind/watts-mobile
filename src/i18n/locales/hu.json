@@ -2564,5 +2564,6 @@
   "✓ Added {fluid} to today's total": "✓ {fluid} hozzáadva a mai összeghez",
   "✓ Goal Reached": "✓ Cél teljesítve",
   "✓ Measurement Saved": "✓ Mérés mentve",
-  "✨ Suggest AI meal": "✨ AI-ételjavaslat"
+  "✨ Suggest AI meal": "✨ AI-ételjavaslat",
+  "A week off sets TSS to zero and removes generated sessions.": "A pihenőhét nullázza a TSS-t, és törli a generált edzéseket."
 }

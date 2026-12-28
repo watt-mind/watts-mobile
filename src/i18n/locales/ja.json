@@ -2532,5 +2532,6 @@
   "✓ Added {fluid} to today's total": "✓ 今日の合計に{fluid}を追加しました",
   "✓ Goal Reached": "✓ 目標達成",
   "✓ Measurement Saved": "✓ 測定値を保存しました",
-  "✨ Suggest AI meal": "✨ AIに食事を提案してもらう"
+  "✨ Suggest AI meal": "✨ AIに食事を提案してもらう",
+  "A week off sets TSS to zero and removes generated sessions.": "休養週にするとTSSがゼロになり、自動生成されたセッションが削除されます。"
 }

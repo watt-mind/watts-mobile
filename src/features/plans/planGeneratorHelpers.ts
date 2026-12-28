@@ -113,9 +113,11 @@ export function defaultSelectedGoalId(
 export function settingsOfDraft(plan: PlanInitializeResult['plan']) {
   const blocks = plan?.blocks ?? [];
   const weeks = blocks.flatMap((block) => block.weeks ?? []);
-  // The server keeps the volume only in the weeks: loading weeks have all of it, others a part.
+  // Older servers only returned the capped weeks.
   const loading = weeks.filter((week) => !week.isRecovery);
-  const minutes = Math.max(0, ...loading.map((week) => week.volumeTargetMinutes ?? 0));
+  const minutes =
+    plan?.weeklyVolumeMinutes ??
+    Math.max(0, ...loading.map((week) => week.volumeTargetMinutes ?? 0));
   const sports = Array.isArray(plan?.activityTypes)
     ? plan.activityTypes.filter((sport): sport is string => typeof sport === 'string')
     : [];
