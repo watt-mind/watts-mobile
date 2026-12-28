@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 import { SectionHeader } from '@/src/components/SectionHeader';
 
 import {
@@ -26,6 +26,7 @@ export function WeekGlanceStrip() {
     workouts: workoutsQuery.data,
     planned: plannedQuery.data,
     workoutsPending: workoutsQuery.isPending,
+    plannedFailed: plannedQuery.isError,
   });
 
   if (state.status === 'loading') {
@@ -40,6 +41,22 @@ export function WeekGlanceStrip() {
     );
   }
 
+  if (state.status === 'error')
+    return (
+      <View className="mt-8">
+        <SectionHeader title={t('This week')} />
+        <Text className="text-sm text-text-muted">{t('Could not load workouts')}</Text>
+        <Pressable
+          accessibilityRole="button"
+          onPress={() => {
+            void workoutsQuery.refetch();
+            void plannedQuery.refetch();
+          }}
+        >
+          <Text className="py-2 text-brand">{t('Retry')}</Text>
+        </Pressable>
+      </View>
+    );
   const glance = state.glance;
   const dayNames = shortWeekdayNames(glance.days.map((day) => day.weekday));
 

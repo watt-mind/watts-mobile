@@ -777,7 +777,9 @@ function loadLabel(tss: number | null, trainingLoad: number | null): string | nu
 }
 
 export function mapWorkoutListItem(raw: WorkoutListItemApi): ActivityListItem {
-  const tss = typeof raw.tss === 'number' ? raw.tss : null;
+  // Unflagged older rows treat a zero as entered. Only imported placeholders fall through.
+  const tss =
+    typeof raw.tss === 'number' && !(raw.tss === 0 && raw.tssEdited === false) ? raw.tss : null;
   const trainingLoad = typeof raw.trainingLoad === 'number' ? raw.trainingLoad : null;
   return {
     id: raw.id,
@@ -1011,17 +1013,17 @@ export function mapWorkoutSummary(
   };
 }
 
-type Completion = Pick<PlannedListItemApi, 'completed' | 'completionStatus'>;
+type Completion = Pick<PlannedListItemApi, 'completed' | 'completionStatus' | 'isDoneElsewhere'>;
 
 function completionStatusOf(raw: Completion): string | null {
-  const status = raw.completionStatus?.trim().toUpperCase();
-  return status || (raw.completed ? 'COMPLETED' : null);
+  if (raw.completed || raw.isDoneElsewhere) return 'COMPLETED';
+  return raw.completionStatus?.trim().toUpperCase() || null;
 }
 
 /** Done or skipped: nothing is left to train or to change. */
 export function isPlannedSettled(raw: Completion): boolean {
   const status = completionStatusOf(raw);
-  return raw.completed === true || status === 'COMPLETED' || status === 'SKIPPED';
+  return status === 'COMPLETED' || status === 'SKIPPED';
 }
 
 export function mapPlannedListItem(
@@ -1040,6 +1042,7 @@ export function mapPlannedListItem(
     id: raw.id,
     title: raw.title?.trim() || t('Planned workout'),
     ...(raw.category != null ? { category: raw.category } : {}),
+    ...(raw.isDoneElsewhere != null ? { isDoneElsewhere: raw.isDoneElsewhere } : {}),
     date: raw.date ? String(raw.date) : null,
     type: raw.type ?? null,
     durationSec: typeof raw.durationSec === 'number' ? raw.durationSec : null,

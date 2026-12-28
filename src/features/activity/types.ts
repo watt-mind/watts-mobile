@@ -7,6 +7,7 @@ export type WorkoutAnalysisStatus =
 
 /** Raw workout row from `GET /api/workouts`. */
 export type WorkoutListItemApi = {
+  tssEdited?: boolean;
   id: string;
   title?: string | null;
   date?: string | Date | null;
@@ -29,6 +30,7 @@ export type WorkoutListItemApi = {
 /** Raw planned row from `GET /api/planned-workouts`. */
 export type PlannedListItemApi = {
   category?: string | null;
+  isDoneElsewhere?: boolean;
   id: string;
   title?: string | null;
   date?: string | Date | null;
@@ -256,6 +258,7 @@ export type ActivitySummary = ActivityListItem & {
 
 export type PlannedListItem = {
   category?: string | null;
+  isDoneElsewhere?: boolean;
   id: string;
   title: string;
   date: string | null;
