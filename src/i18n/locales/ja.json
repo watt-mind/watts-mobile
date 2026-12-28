@@ -2533,5 +2533,6 @@
   "✓ Goal Reached": "✓ 目標達成",
   "✓ Measurement Saved": "✓ 測定値を保存しました",
   "✨ Suggest AI meal": "✨ AIに食事を提案してもらう",
-  "A week off sets TSS to zero and removes generated sessions.": "休養週にするとTSSがゼロになり、自動生成されたセッションが削除されます。"
+  "A week off sets TSS to zero and removes generated sessions.": "休養週にするとTSSがゼロになり、自動生成されたセッションが削除されます。",
+  "The questions changed. Review your answers and submit again.": "質問が変更されました。回答を確認して再送信してください。"
 }

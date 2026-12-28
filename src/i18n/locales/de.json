@@ -2565,5 +2565,6 @@
   "✓ Goal Reached": "✓ Ziel erreicht",
   "✓ Measurement Saved": "✓ Messung gespeichert",
   "✨ Suggest AI meal": "✨ KI-Mahlzeit vorschlagen",
-  "A week off sets TSS to zero and removes generated sessions.": "Eine freie Woche setzt den TSS auf null und entfernt automatisch erstellte Einheiten."
+  "A week off sets TSS to zero and removes generated sessions.": "Eine freie Woche setzt den TSS auf null und entfernt automatisch erstellte Einheiten.",
+  "The questions changed. Review your answers and submit again.": "Die Fragen haben sich geändert. Prüfe deine Antworten und sende sie erneut."
 }

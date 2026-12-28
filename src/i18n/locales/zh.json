@@ -2533,5 +2533,6 @@
   "✓ Goal Reached": "✓ 目标达成",
   "✓ Measurement Saved": "✓ 测量已保存",
   "✨ Suggest AI meal": "✨ AI 推荐餐食",
-  "A week off sets TSS to zero and removes generated sessions.": "休息周会将 TSS 归零并移除自动生成的训练。"
+  "A week off sets TSS to zero and removes generated sessions.": "休息周会将 TSS 归零并移除自动生成的训练。",
+  "The questions changed. Review your answers and submit again.": "问题已更改。请检查答案并重新提交。"
 }

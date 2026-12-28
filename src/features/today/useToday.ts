@@ -1,3 +1,4 @@
+import { httpStatus } from '@/src/api/errors';
 import { useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
 
 import { fetchPlannedWorkoutDetail } from '@/src/features/activity/api';
@@ -79,6 +80,9 @@ export function useAcceptRecommendation(onStructureFailed: (plannedId: string) =
   const queryClient = useQueryClient();
 
   return useMutation({
+    onError: (error) => {
+      if (httpStatus(error) === 409) void refreshQueries(queryClient, TODAY_QUERY_KEY);
+    },
     mutationFn: async (id: string) => {
       const { structureGeneration, structureJobId, plannedWorkoutId } =
         await acceptRecommendation(id);

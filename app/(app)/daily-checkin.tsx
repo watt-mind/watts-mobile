@@ -1,10 +1,12 @@
+import { useQueryClient } from '@tanstack/react-query';
+import type { DailyCheckin } from '@/src/features/log/dailyCheckinApi';
 /* Hallmark · genre: modern-minimal · design-system: docs/DESIGN.md · designed-as-app */
 import { useAnnounce } from '@/src/hooks/useAnnounce';
 import { router, type Href } from 'expo-router';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Keyboard, Platform, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 
-import { friendlyError } from '@/src/api/errors';
+import { ApiError, friendlyError } from '@/src/api/errors';
 import { QuotaLimitCard } from '@/src/features/subscriptions/QuotaLimitCard';
 import { parseQuotaError } from '@/src/features/subscriptions/quota';
 import { useAuth } from '@/src/auth/AuthContext';
@@ -13,6 +15,7 @@ import { DetailSkeleton, Skeleton } from '@/src/components/Skeleton';
 import { openInstanceWeb } from '@/src/features/account/openInstanceWeb';
 import { isDailyCheckinCompleted } from '@/src/features/log/isDailyCheckinCompleted';
 import {
+  DAILY_CHECKIN_QUERY_KEY,
   useDailyCheckinQuery,
   useGenerateDailyCheckin,
   useSubmitDailyCheckin,
@@ -36,6 +39,7 @@ type CheckinDraft = {
 };
 
 export default function DailyCheckinScreen() {
+  const client = useQueryClient();
   const theme = useThemeColors();
   const { instanceUrl } = useAuth();
   const todayQuery = useTodayQuery();
@@ -138,10 +142,12 @@ export default function DailyCheckinScreen() {
 
   const onSubmit = async () => {
     if (!checkin?.id) return;
+    const questionTexts = Object.fromEntries(checkin.questions.map((q) => [q.id, q.text]));
     setActionError(null);
     try {
       await submitMutation.mutateAsync({
         checkinId: checkin.id,
+        questionTexts,
         answers,
         // An empty note clears the saved one; only an untouched note is left out.
         userNotes: draft.notes?.trim(),
@@ -154,6 +160,28 @@ export default function DailyCheckinScreen() {
     } catch (err) {
       if (!isOpen.current) return;
       hapticError();
+      if (err instanceof ApiError && err.status === 409) {
+        const data = (err.body as { data?: Pick<DailyCheckin, 'questions' | 'status'> } | null)
+          ?.data;
+        if (data && Array.isArray(data.questions)) {
+          const kept: CheckinDraft['answers'] = {};
+          for (const q of data.questions) {
+            const value = latestDraft.current.answers[q.id] ?? answers[q.id];
+            if (value && questionTexts[q.id] === q.text) kept[q.id] = value;
+          }
+          if (latestDraft.current.checkinId !== checkin.id) return;
+          setStoredDraft({ ...latestDraft.current, answers: kept });
+          client.setQueriesData<DailyCheckin | null>(
+            { queryKey: DAILY_CHECKIN_QUERY_KEY },
+            (old) =>
+              old?.id === checkin.id
+                ? { ...old, questions: data.questions, status: data.status ?? old.status }
+                : old,
+          );
+        } else void refetch();
+        setActionError(t('The questions changed. Review your answers and submit again.'));
+        return;
+      }
       setActionError(friendlyError(err, t('Failed to submit check-in')));
     }
   };
