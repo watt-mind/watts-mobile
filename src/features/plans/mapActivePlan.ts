@@ -126,12 +126,12 @@ export function initialWeekIndex(
 
 export function mapActivePlanShell(
   plan: ActivePlanApi | null | undefined,
-  options: { hasUsableData?: boolean } = {},
+  options: { hasUsableData?: boolean; todayKey?: string } = {},
 ): ActivePlanShell | null {
   if (!plan?.id) return null;
   const blocks = (plan.blocks ?? []).map((b, i) => mapPlanBlock(b, i));
   const weeks = flattenPlanWeeks(plan.blocks ?? []);
-  const currentWeek = selectCurrentWeek(plan.blocks ?? []);
+  const currentWeek = selectCurrentWeek(plan.blocks ?? [], options.todayKey);
   const currentBlock =
     blocks.find((b) => b.id === plan.currentBlockId) ??
     blocks.find((b) => b.id === currentWeek?.blockId) ??

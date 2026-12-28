@@ -10,6 +10,8 @@ import {
   invalidatePlannedWorkoutCaches,
   PLAN_WEEK_SESSIONS_QUERY_KEY,
 } from '@/src/features/activity/plannedCaches';
+import { useAthleteProfileQuery } from '@/src/features/profile/useProfile';
+import { useLocalToday } from '@/src/hooks/useLocalToday';
 import { t } from '@/src/i18n';
 import { localDateFromYmd } from '@/src/lib/date';
 
@@ -177,12 +179,13 @@ export function usePlanWeekSessionsQuery(
 }
 
 export function useActivePlanQuery(options: { hasUsableData?: boolean } = {}) {
+  const todayKey = useLocalToday(useAthleteProfileQuery().data?.timezone);
   return useQuery({
     queryKey: ACTIVE_PLAN_QUERY_KEY,
     queryFn: fetchActivePlan,
     select: (data) => ({
       raw: data,
-      shell: mapActivePlanShell(data.plan, { hasUsableData: options.hasUsableData }),
+      shell: mapActivePlanShell(data.plan, { hasUsableData: options.hasUsableData, todayKey }),
     }),
   });
 }
