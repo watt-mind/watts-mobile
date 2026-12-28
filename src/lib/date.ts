@@ -67,10 +67,63 @@ export function localDateKey(input: string | Date | null | undefined): string | 
  * recorded one is an instant: started at 00:00:00Z it belongs to the evening before west of
  * Greenwich. Only a bare `YYYY-MM-DD` stays a calendar day here.
  */
-export function instantDateKey(input: string | Date | null | undefined): string | null {
-  if (typeof input !== 'string') return localDateKey(input);
-  const trimmed = input.trim();
-  return localDateKey(trimmed.length > 10 ? new Date(trimmed) : trimmed);
+export function instantDateKey(
+  input: string | Date | null | undefined,
+  timeZone?: string | null,
+): string | null {
+  if (input == null) return null;
+  if (typeof input === 'string' && input.trim().length <= 10) return localDateKey(input.trim());
+  const date = typeof input === 'string' ? new Date(input.trim()) : input;
+  if (!Number.isFinite(date.getTime())) return null;
+  const formatter = dayFormatter(timeZone);
+  return formatter ? dayInZone(date, formatter) : localDateKey(date);
+}
+
+let cachedDay: { zone: string; formatter: Intl.DateTimeFormat } | undefined;
+function dayFormatter(timeZone?: string | null) {
+  if (!timeZone) return null;
+  try {
+    if (cachedDay?.zone === timeZone) return cachedDay.formatter;
+    const formatter = new Intl.DateTimeFormat('en-US', {
+      timeZone,
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+    });
+    cachedDay = { zone: timeZone, formatter };
+    return formatter;
+  } catch {
+    return null;
+  }
+}
+function dayInZone(date: Date, formatter: Intl.DateTimeFormat) {
+  const parts = formatter.formatToParts(date);
+  return ['year', 'month', 'day'].map((key) => parts.find((p) => p.type === key)?.value).join('-');
+}
+
+// Find the first instant of the calendar day, including days whose clocks skip midnight.
+export function recordingRange(start: Date, end: Date, timeZone?: string | null) {
+  const formatter = dayFormatter(timeZone);
+  if (!formatter) {
+    const last = new Date(end);
+    last.setHours(23, 59, 59, 999);
+    return { first: start, last };
+  }
+  function boundary(day: string, zone: Intl.DateTimeFormat) {
+    const midnightUtc = Date.parse(day + 'T00:00:00Z');
+    let lo = midnightUtc - 86400000,
+      hi = midnightUtc + 86400000;
+    while (hi - lo > 1) {
+      const mid = Math.floor((lo + hi) / 2);
+      if (dayInZone(new Date(mid), zone) < day) lo = mid;
+      else hi = mid;
+    }
+    return hi;
+  }
+  return {
+    first: new Date(boundary(localDateYmd(start), formatter)),
+    last: new Date(boundary(shiftYmd(localDateYmd(end), 1), formatter) - 1),
+  };
 }
 
 /**

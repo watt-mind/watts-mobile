@@ -68,8 +68,9 @@ function durationQuality(
 function pairQuality(
   activity: ActivityListItem,
   planned: PlannedListItem,
+  timeZone?: string | null,
 ): 'done' | 'modified' | null {
-  const aKey = instantDateKey(activity.date);
+  const aKey = instantDateKey(activity.date, timeZone);
   const pKey = localDateKey(planned.date);
   if (!aKey || !pKey || aKey !== pKey) return null;
   if (normalizeType(activity.type) !== normalizeType(planned.type)) return null;
@@ -93,6 +94,7 @@ export function buildComplianceIndex(
   activities: ActivityListItem[] | undefined,
   planned: PlannedListItem[] | undefined,
   now = new Date(),
+  timeZone?: string | null,
 ): ComplianceIndex {
   const forActivity = new Map<string, ComplianceMark>();
   const forPlanned = new Map<string, ComplianceMark>();
@@ -125,7 +127,7 @@ export function buildComplianceIndex(
       for (const activity of openActs) {
         if (forActivity.has(activity.id)) continue;
         const match = candidates.find(
-          (p) => !forPlanned.has(p.id) && pairQuality(activity, p) === quality,
+          (p) => !forPlanned.has(p.id) && pairQuality(activity, p, timeZone) === quality,
         );
         if (!match) continue;
         forActivity.set(activity.id, quality);
@@ -134,7 +136,7 @@ export function buildComplianceIndex(
     }
   }
 
-  const todayKey = localDateKey(now)!;
+  const todayKey = instantDateKey(now, timeZone)!;
   for (const p of plans) {
     if (forPlanned.has(p.id)) continue;
     if (p.completionStatus === 'COMPLETED') {

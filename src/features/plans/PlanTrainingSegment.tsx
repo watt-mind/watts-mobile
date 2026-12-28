@@ -35,6 +35,7 @@ import { hapticError, hapticLight, hapticSuccess } from '@/src/lib/haptics';
 import { parseNonNegativeDecimal } from '@/src/lib/parseDecimal';
 import { APP_HREFS } from '@/src/linking/appHrefs';
 import { useThemeColors } from '@/src/theme/useThemeColors';
+import { useLocalToday } from '@/src/hooks/useLocalToday';
 import { localDateKey } from '@/src/lib/date';
 
 import {
@@ -122,8 +123,7 @@ function needsStructure(item: PlannedListItem): boolean {
   );
 }
 
-function weekContainsTodaySafe(weekMeta: PlanWeekShell | null | undefined): boolean {
-  const today = localDateKey(new Date()) ?? '';
+function weekContainsTodaySafe(weekMeta: PlanWeekShell | null | undefined, today: string): boolean {
   if (!weekMeta?.startDateKey || !today) return false;
   return today >= weekMeta.startDateKey && today <= (weekMeta.endDateKey ?? weekMeta.startDateKey);
 }
@@ -140,20 +140,25 @@ export function PlanTrainingSegment({
   const weeks = shell?.weeks ?? [];
   // Declared before the render-time shell reset below, which needs it to resolve
   // the current-week index (CW-285 fallback).
-  const todayKey = localDateKey(new Date()) ?? '';
+  const profile = useAthleteProfileQuery();
+  const timeZone = profile.data?.timezone;
+  const todayKey = useLocalToday(timeZone);
   const [weekIndex, setWeekIndex] = useState(() => initialWeekIndex(shell, todayKey));
   const [shellCursor, setShellCursor] = useState<{
     id: string | undefined;
     currentWeekId: string | undefined;
     weekCount: number;
+    todayKey: string;
   }>(() => ({
     id: shell?.id,
     currentWeekId: shell?.currentWeek?.id,
     weekCount: shell?.weeks.length ?? 0,
+    todayKey,
   }));
 
   // Reset week browser when the active plan shell changes (render-time derived state).
   if (
+    todayKey !== shellCursor.todayKey ||
     shell?.id !== shellCursor.id ||
     shell?.currentWeek?.id !== shellCursor.currentWeekId ||
     (shell?.weeks.length ?? 0) !== shellCursor.weekCount
@@ -162,6 +167,7 @@ export function PlanTrainingSegment({
       id: shell?.id,
       currentWeekId: shell?.currentWeek?.id,
       weekCount: shell?.weeks.length ?? 0,
+      todayKey,
     });
     if (shell) setWeekIndex(initialWeekIndex(shell, todayKey));
   }
@@ -179,7 +185,7 @@ export function PlanTrainingSegment({
   const genWeekStructures = useGenerateWeekStructuresMutation();
   const genWeek = useGenerateAiWeekMutation();
   const genBlock = useGenerateBlockMutation();
-  const profile = useAthleteProfileQuery();
+
   const trackingOn = isNutritionTrackingEnabled(profile.data);
   const nutritionRange = useMemo(
     () => ({
@@ -197,9 +203,9 @@ export function PlanTrainingSegment({
   const weekActivitiesQuery = useActivityGlanceWorkoutsQuery(
     weekActivityRange?.start ?? new Date(0),
     weekActivityRange?.end ?? new Date(0),
-    { enabled: Boolean(weekActivityRange) },
+    { enabled: Boolean(weekActivityRange), timeZone },
   );
-  const weekContainsToday = weekContainsTodaySafe(weekMeta);
+  const weekContainsToday = weekContainsTodaySafe(weekMeta, todayKey);
   const nutritionQuery = useNutritionPlanQuery(nutritionRange.start, nutritionRange.end, {
     enabled: trackingOn && Boolean(nutritionRange.start) && weekContainsToday,
   });
@@ -234,10 +240,11 @@ export function PlanTrainingSegment({
     return filterPlannedToWeek(items, weekMeta);
   }, [weekSessionsQuery.data, weekMeta]);
 
-  const compliance = useMemo(
-    () =>
-      buildComplianceIndex(weekActivityRange ? weekActivitiesQuery.data : undefined, weekSessions),
-    [weekActivityRange, weekActivitiesQuery.data, weekSessions],
+  const compliance = buildComplianceIndex(
+    weekActivityRange ? weekActivitiesQuery.data : undefined,
+    weekSessions,
+    new Date(),
+    timeZone,
   );
 
   const needsStructureIds = useMemo(

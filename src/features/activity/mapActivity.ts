@@ -713,8 +713,11 @@ export function formatActivityDate(date: string | Date | null | undefined): stri
 }
 
 /** The day of a completed activity, whose date is an instant and not a calendar day. */
-export function formatCompletedDate(date: string | Date | null | undefined): string | null {
-  return formatActivityDate(instantDateKey(date) ?? date);
+export function formatCompletedDate(
+  date: string | Date | null | undefined,
+  timeZone?: string | null,
+): string | null {
+  return formatActivityDate(instantDateKey(date, timeZone) ?? date);
 }
 
 /** After this long without an update, the server lets the athlete start the analysis again. */

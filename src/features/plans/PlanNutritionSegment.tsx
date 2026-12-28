@@ -83,7 +83,7 @@ export function PlanNutritionSegment() {
   const trackingOn = isNutritionTrackingEnabled(profile.data);
   const [submode, setSubmode] = useState<NutritionSubmode>('strategy');
   const [weekOffset, setWeekOffset] = useState(0);
-  const today = useLocalToday();
+  const today = useLocalToday(profile.data?.timezone);
   const range = useMemo(
     () => weekRangeFromOffset(weekOffset, localDateFromYmd(today)),
     [weekOffset, today],

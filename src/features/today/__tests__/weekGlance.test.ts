@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import { mapWorkoutListItem, mapPlannedListItem } from '@/src/features/activity/mapActivity';
 import type { ActivityListItem, PlannedListItem } from '@/src/features/activity/types';
-import { localDateKey, weekRangeContaining } from '@/src/lib/date';
+import { localDateKey, weekRangeContaining, recordingRange } from '@/src/lib/date';
 import {
   computeWeekGlance,
   resolveWeekGlanceStripState,
@@ -278,4 +278,18 @@ it('counts manual completion once and excludes skipped runs, notes and rest from
       now,
     ),
   ).toMatchObject({ doneDurationSec: 7200, doneTss: 100, plannedTss: 225 });
+});
+
+it('includes the start of the athlete week across a timezone change', () => {
+  const now = new Date('2026-03-29T23:40Z');
+  const row = activity({ date: '2026-03-29T23:30Z' });
+  expect(computeWeekGlance([row], [], now, 'Europe/Berlin').days[0]).toMatchObject({
+    dateKey: '2026-03-30',
+    hasDone: true,
+  });
+  expect(computeWeekGlance([row], [], now, 'UTC').days[6]?.hasDone).toBe(true);
+  const sunday = new Date(2026, 2, 29);
+  const { first, last } = recordingRange(sunday, sunday, 'Europe/Berlin');
+  expect(first.toISOString()).toBe('2026-03-28T23:00:00.000Z');
+  expect(last.toISOString()).toBe('2026-03-29T21:59:59.999Z');
 });

@@ -80,8 +80,9 @@ export function computeWeekGlance(
   recent: ActivityListItem[] | undefined,
   planned: PlannedListItem[] | undefined,
   now = new Date(),
+  timeZone?: string | null,
 ): WeekGlance {
-  const { keys } = weekRangeContaining(now);
+  const { keys } = weekRangeContaining(localDateFromYmd(instantDateKey(now, timeZone)!));
   const keySet = new Set(keys);
 
   let doneDurationSec = 0;
@@ -93,7 +94,7 @@ export function computeWeekGlance(
   const doneDays = new Set<string>();
 
   for (const item of recent ?? []) {
-    const key = instantDateKey(item.date);
+    const key = instantDateKey(item.date, timeZone);
     if (!key || !keySet.has(key)) continue;
     const dur =
       item.durationSec != null && Number.isFinite(item.durationSec) ? item.durationSec : 0;
@@ -107,7 +108,7 @@ export function computeWeekGlance(
   }
 
   const linked = new Set(recent?.map((item) => item.plannedWorkoutId));
-  const { forPlanned } = buildComplianceIndex(recent, planned, now);
+  const { forPlanned } = buildComplianceIndex(recent, planned, now, timeZone);
   let plannedTss = 0;
   for (const item of planned ?? []) {
     if (
@@ -193,12 +194,18 @@ export function resolveWeekGlanceStripState(input: {
   workoutsPending: boolean;
   plannedFailed?: boolean;
   now?: Date;
+  timeZone?: string | null;
 }): WeekGlanceStripState {
   if (input.workouts == null)
     return input.workoutsPending ? { status: 'loading' } : { status: 'error' };
   if (input.plannedFailed && input.planned == null) return { status: 'error' };
   return {
     status: 'ready',
-    glance: computeWeekGlance(input.workouts, input.planned, input.now ?? new Date()),
+    glance: computeWeekGlance(
+      input.workouts,
+      input.planned,
+      input.now ?? new Date(),
+      input.timeZone,
+    ),
   };
 }

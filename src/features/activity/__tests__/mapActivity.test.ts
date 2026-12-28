@@ -1263,3 +1263,9 @@ it('keeps strength ranges in their recorded units', () => {
       ?.prescription,
   ).toContain('40–50 kg · 135 lb');
 });
+
+it('labels completed activities by the same day as the athlete calendar', () => {
+  expect(formatCompletedDate('2026-03-29T23:30:00Z', 'Europe/Berlin')).toBe(
+    formatActivityDate('2026-03-30'),
+  );
+});

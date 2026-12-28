@@ -127,6 +127,7 @@ export function computeActivityGlance(
   planned: PlannedListItem[] | undefined,
   now = new Date(),
   pageOffset = 0,
+  timeZone?: string | null,
 ): ActivityGlance {
   const { startKey, endKey, weekStarts, pageOffset: offset } = activityGlanceRange(now, pageOffset);
   const todayKey = localDateKey(startOfLocalDay(now))!;
@@ -135,7 +136,7 @@ export function computeActivityGlance(
   const plannedByDay = new Map<string, string[]>();
 
   for (const item of recent ?? []) {
-    const key = instantDateKey(item.date);
+    const key = instantDateKey(item.date, timeZone);
     if (!key || key < startKey || key > endKey) continue;
     const list = activitiesByDay.get(key) ?? [];
     list.push(item.id);

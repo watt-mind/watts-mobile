@@ -1,9 +1,10 @@
 import { router, type Href } from 'expo-router';
-import { useMemo } from 'react';
+
 import { Pressable, Text, View } from 'react-native';
 import { SectionHeader } from '@/src/components/SectionHeader';
 
 import { formatCompletedDate, formatDuration } from '@/src/features/activity/mapActivity';
+import { useAthleteProfileQuery } from '@/src/features/profile/useProfile';
 import { buildComplianceIndex, type ComplianceMark } from '@/src/features/activity/compliance';
 import { ComplianceMarkView } from '@/src/features/activity/ComplianceMark';
 import { SportIcon } from '@/src/components/SportIcon';
@@ -20,7 +21,8 @@ export function RecentlyTeaser() {
   const { data, isError } = useRecentActivityQuery();
   const planned = useRecentPlannedQuery();
 
-  const compliance = useMemo(() => buildComplianceIndex(data, planned.data), [data, planned.data]);
+  const timeZone = useAthleteProfileQuery().data?.timezone;
+  const compliance = buildComplianceIndex(data, planned.data, new Date(), timeZone);
 
   if (isError) return null;
 
@@ -45,7 +47,12 @@ export function RecentlyTeaser() {
       ) : (
         <View className="mt-2">
           {rows.map((item) => (
-            <RecentRow key={item.id} item={item} mark={compliance.forActivity.get(item.id)} />
+            <RecentRow
+              key={item.id}
+              item={item}
+              timeZone={timeZone}
+              mark={compliance.forActivity.get(item.id)}
+            />
           ))}
         </View>
       )}
@@ -53,10 +60,18 @@ export function RecentlyTeaser() {
   );
 }
 
-function RecentRow({ item, mark }: { item: ActivityListItem; mark: ComplianceMark | undefined }) {
+function RecentRow({
+  item,
+  mark,
+  timeZone,
+}: {
+  item: ActivityListItem;
+  timeZone?: string | null;
+  mark: ComplianceMark | undefined;
+}) {
   const { lineLimit } = useLargeText();
   const meta = [
-    formatCompletedDate(item.date),
+    formatCompletedDate(item.date, timeZone),
     humanizeWorkoutType(item.type),
     formatDuration(item.durationSec),
   ]

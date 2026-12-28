@@ -16,13 +16,14 @@ import { t } from '@/src/i18n';
  * the Mon–Sun window), not the fixed 10-item recent list — a multi-sport athlete blows
  * through 10 sessions in ~3 days and the week would silently under-report (CW-489).
  */
-export function WeekGlanceStrip() {
-  const today = useLocalToday();
+export function WeekGlanceStrip({ timeZone }: { timeZone?: string | null }) {
+  const today = useLocalToday(timeZone);
   const range = useMemo(() => weekRangeContaining(localDateFromYmd(today)), [today]);
-  const workoutsQuery = useActivityGlanceWorkoutsQuery(range.start, range.end);
+  const workoutsQuery = useActivityGlanceWorkoutsQuery(range.start, range.end, { timeZone });
   const plannedQuery = useActivityGlancePlannedQuery(range.start, range.end);
 
   const state = resolveWeekGlanceStripState({
+    timeZone,
     workouts: workoutsQuery.data,
     planned: plannedQuery.data,
     workoutsPending: workoutsQuery.isPending,

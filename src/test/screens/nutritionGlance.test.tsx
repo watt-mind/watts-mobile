@@ -7,6 +7,7 @@ const fetchTodayNutrition = vi.hoisted(() => vi.fn());
 
 vi.mock('expo-router', () => ({ router: { push: vi.fn() } }));
 vi.mock('@/src/features/nutrition/api', () => ({
+  quickAddHydration: vi.fn(),
   fetchTodayNutrition,
   fetchNextFuelingWindow: async () => null,
 }));

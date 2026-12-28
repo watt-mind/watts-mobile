@@ -17,6 +17,7 @@ import { ScoreCell } from '@/src/components/ScoreChip';
 import { DetailSkeleton, Skeleton } from '@/src/components/Skeleton';
 import { SportIcon } from '@/src/components/SportIcon';
 import { ActivityCharts } from '@/src/features/activity/ActivityCharts';
+import { useAthleteProfileQuery } from '@/src/features/profile/useProfile';
 import { ActivityMap } from '@/src/features/activity/ActivityMap';
 import { ActivityTerrainAnalysis } from '@/src/features/activity/ActivityTerrainAnalysis';
 import {
@@ -325,6 +326,7 @@ export default function ActivitySummaryScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { instanceUrl } = useAuth();
   const { data, isLoading, isError, error, dataUpdatedAt, refetch } = useActivitySummaryQuery(id);
+  const timeZone = useAthleteProfileQuery().data?.timezone;
   const streams = useActivityStreamsQuery(id);
   const analyzeMutation = useRequestWorkoutAnalysis(id);
   const { showCachedOffline, lastUpdatedLabel } = useOfflineCached({
@@ -412,7 +414,7 @@ export default function ActivitySummaryScreen() {
             </Text>
           </View>
           <Text className="mt-2 text-sm text-text-muted">
-            {[formatCompletedDate(data.date), humanizeWorkoutType(data.type)]
+            {[formatCompletedDate(data.date, timeZone), humanizeWorkoutType(data.type)]
               .filter(Boolean)
               .join(' · ')}
           </Text>

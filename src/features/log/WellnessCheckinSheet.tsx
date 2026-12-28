@@ -49,6 +49,7 @@ const FIELD_LABELS = { sleepHours: t('Sleep'), weight: t('Weight') } as const;
 type Draft = { id: number; date: string; units: WeightUnits; opened: LogFormValues };
 
 interface WellnessCheckinSheetProps {
+  day?: string;
   visible: boolean;
   onClose: () => void;
   initialValues?: LogFormValues;
@@ -57,6 +58,7 @@ interface WellnessCheckinSheetProps {
 }
 
 export function WellnessCheckinSheet({
+  day = localDateYmd(),
   visible,
   onClose,
   initialValues,
@@ -76,7 +78,7 @@ export function WellnessCheckinSheet({
   const [values, setValues] = useState<LogFormValues>(initialValues ?? emptyLogForm());
   const [draft, setDraft] = useState<Draft>(() => ({
     id: 0,
-    date: localDateYmd(),
+    date: day,
     units: weightUnits,
     opened: initialValues ?? emptyLogForm(),
   }));
@@ -114,7 +116,7 @@ export function WellnessCheckinSheet({
     if (visible && !wasVisibleRef.current) {
       const opened = initialValues ?? emptyLogForm();
       setValues(opened);
-      setDraft({ id: openFormRef.current.id, date: localDateYmd(), units: weightUnits, opened });
+      setDraft({ id: openFormRef.current.id, date: day, units: weightUnits, opened });
       setError(null);
       setQueuedValues(null);
       setHealthBusy(false);
@@ -123,7 +125,7 @@ export function WellnessCheckinSheet({
       setWeightAutoSynced(false);
     }
     wasVisibleRef.current = visible;
-  }, [visible, initialValues, weightUnits]);
+  }, [visible, initialValues, weightUnits, day]);
 
   useEffect(() => {
     return () => {
