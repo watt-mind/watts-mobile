@@ -111,6 +111,7 @@ export type NutritionItemPayload = {
 };
 
 export type NutritionUploadPayload = {
+  requestId?: string;
   date: string;
   items: NutritionItemPayload[];
 };
