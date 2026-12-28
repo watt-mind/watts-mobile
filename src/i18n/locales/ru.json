@@ -2630,5 +2630,6 @@
   "✓ Measurement Saved": "✓ Замер сохранён",
   "✨ Suggest AI meal": "✨ Предложить блюдо от ИИ",
   "A week off sets TSS to zero and removes generated sessions.": "Неделя отдыха обнуляет TSS и удаляет сгенерированные тренировки.",
-  "The questions changed. Review your answers and submit again.": "Вопросы изменились. Проверьте ответы и отправьте их ещё раз."
+  "The questions changed. Review your answers and submit again.": "Вопросы изменились. Проверьте ответы и отправьте их ещё раз.",
+  "Settings saved. Fueling plans could not be updated.": "Настройки сохранены. Не удалось обновить планы питания."
 }

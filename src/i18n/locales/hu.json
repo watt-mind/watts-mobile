@@ -2566,5 +2566,6 @@
   "✓ Measurement Saved": "✓ Mérés mentve",
   "✨ Suggest AI meal": "✨ AI-ételjavaslat",
   "A week off sets TSS to zero and removes generated sessions.": "A pihenőhét nullázza a TSS-t, és törli a generált edzéseket.",
-  "The questions changed. Review your answers and submit again.": "A kérdések megváltoztak. Ellenőrizd a válaszaidat, és küldd el őket újra."
+  "The questions changed. Review your answers and submit again.": "A kérdések megváltoztak. Ellenőrizd a válaszaidat, és küldd el őket újra.",
+  "Settings saved. Fueling plans could not be updated.": "A beállításokat mentettük. A frissítési terveket nem sikerült aktualizálni."
 }

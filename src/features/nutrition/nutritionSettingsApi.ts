@@ -33,7 +33,9 @@ export async function fetchNutritionSettings(): Promise<NutritionSettingsState> 
   return mapNutritionSettingsResponse(json);
 }
 
-export async function saveNutritionSettings(payload: NutritionSettingsPayload): Promise<void> {
+export async function saveNutritionSettings(
+  payload: Partial<NutritionSettingsPayload>,
+): Promise<boolean> {
   const response = await apiFetch('/api/profile/nutrition', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
@@ -46,4 +48,6 @@ export async function saveNutritionSettings(payload: NutritionSettingsPayload): 
       await readErrorMessage(response, `Failed to save nutrition settings (${response.status})`),
     );
   }
+  const result = await response.json().catch(() => null);
+  return result?.recalculationFailed === true;
 }

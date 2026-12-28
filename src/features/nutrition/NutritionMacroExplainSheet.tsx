@@ -65,7 +65,7 @@ export function NutritionMacroExplainSheet({
     weightKg: weightKg ?? settings?.weightKg ?? null,
     settings: settings
       ? {
-          bmr: settings.bmr,
+          bmr: settings.bmr ?? undefined,
           activityLevel: settings.activityLevel,
           baseCaloriesMode: settings.baseCaloriesMode,
           nonExerciseBaseCalories: settings.nonExerciseBaseCalories ?? undefined,

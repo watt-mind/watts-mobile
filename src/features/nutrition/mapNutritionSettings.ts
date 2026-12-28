@@ -61,7 +61,7 @@ export function quickAddVolumesError(values: number[]): string | null {
 /** The range that the server accepts. */
 export const QUICK_ADD_VOLUME_ML = { min: 50, max: 2000, isWhole: true };
 
-export type NumberRange = { min: number; max: number; isWhole?: boolean };
+export type NumberRange = { min: number; max: number; isWhole?: boolean; positive?: boolean };
 
 /** The ranges that the server accepts (`server/api/profile/nutrition.post.ts`). */
 export const SETTINGS_RANGES = {
@@ -79,7 +79,7 @@ export const SETTINGS_RANGES = {
   baseProteinPerKg: { min: 0.5, max: 3 },
   baseFatPerKg: { min: 0.2, max: 2.5 },
   workoutWindow: { min: 0, max: 240 },
-  sweatRate: { min: 0, max: 5 },
+  sweatRate: { min: 0, max: 5, positive: true },
   sodiumTarget: { min: 0, max: 2000 },
 } satisfies Record<string, NumberRange>;
 
@@ -87,6 +87,7 @@ export const SETTINGS_RANGES = {
 export function parseSettingsNumber(text: string, range?: NumberRange): number | null {
   const n = parseDecimal(text);
   if (n == null || !range) return n;
+  if (range.positive && n === 0) return null;
   if (range.isWhole && !Number.isInteger(n)) return null;
   return n >= range.min && n <= range.max ? n : null;
 }
@@ -170,7 +171,7 @@ export function mapNutritionSettingsResponse(json: unknown): NutritionSettingsSt
 
   return {
     nutritionTrackingEnabled: Boolean(raw.nutritionTrackingEnabled),
-    bmr: asNumber(raw.bmr, d.bmr),
+    bmr: raw.bmr === null ? null : asNumber(raw.bmr, d.bmr ?? 1600),
     activityLevel: asActivityLevel(raw.activityLevel),
     baseCaloriesMode: asBaseMode(raw.baseCaloriesMode),
     nonExerciseBaseCalories:
@@ -181,7 +182,7 @@ export function mapNutritionSettingsResponse(json: unknown): NutritionSettingsSt
     ultimateCarbGoal: asNumber(raw.ultimateCarbGoal, d.ultimateCarbGoal),
     baseProteinPerKg: asNumber(raw.baseProteinPerKg, d.baseProteinPerKg),
     baseFatPerKg: asNumber(raw.baseFatPerKg, d.baseFatPerKg),
-    sweatRate: asNumber(raw.sweatRate, d.sweatRate),
+    sweatRate: raw.sweatRate === null ? null : asNumber(raw.sweatRate, d.sweatRate ?? 0.8),
     sodiumTarget: asNumber(raw.sodiumTarget, d.sodiumTarget),
     quickAddVolumes: normalizeQuickAddVolumes(raw.quickAddVolumes),
     preWorkoutWindow: asNumber(raw.preWorkoutWindow, d.preWorkoutWindow),
@@ -248,7 +249,7 @@ export function computeTdee(
     return Math.round(form.nonExerciseBaseCalories || 0);
   }
   const pal = PAL_MULTIPLIERS[form.activityLevel] || 1.2;
-  return Math.round(form.bmr * pal);
+  return Math.round((form.bmr ?? DEFAULT_NUTRITION_SETTINGS_FORM.bmr ?? 1600) * pal);
 }
 
 export function computeTargetCalories(form: NutritionSettingsForm): number {
@@ -274,4 +275,14 @@ export function settingsFormEquals(a: NutritionSettingsForm, b: NutritionSetting
   return (
     JSON.stringify(toNutritionSettingsPayload(a)) === JSON.stringify(toNutritionSettingsPayload(b))
   );
+}
+
+export function editedSettings(form: NutritionSettingsForm, baseline: NutritionSettingsForm) {
+  const before = toNutritionSettingsPayload(baseline);
+  return Object.fromEntries(
+    Object.entries(toNutritionSettingsPayload(form)).filter(
+      ([key, value]) =>
+        JSON.stringify(value) !== JSON.stringify(before[key as keyof NutritionSettingsForm]),
+    ),
+  ) as Partial<NutritionSettingsPayload>;
 }
