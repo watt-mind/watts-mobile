@@ -2568,5 +2568,6 @@
   "A week off sets TSS to zero and removes generated sessions.": "A pihenőhét nullázza a TSS-t, és törli a generált edzéseket.",
   "The questions changed. Review your answers and submit again.": "A kérdések megváltoztak. Ellenőrizd a válaszaidat, és küldd el őket újra.",
   "Settings saved. Fueling plans could not be updated.": "A beállításokat mentettük. A frissítési terveket nem sikerült aktualizálni.",
-  "The plan for this day is locked. Your existing fueling plan was kept.": "Ez a nap zárolva van. A meglévő frissítési terved megmaradt."
+  "The plan for this day is locked. Your existing fueling plan was kept.": "Ez a nap zárolva van. A meglévő frissítési terved megmaradt.",
+  "Saved": "Mentve"
 }

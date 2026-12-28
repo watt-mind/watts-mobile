@@ -3,7 +3,7 @@
  */
 import { announceIfRepeated, useAnnounce } from '@/src/hooks/useAnnounce';
 import { router, type Href } from 'expo-router';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Text, TextInput, View } from 'react-native';
 
 import { friendlyError, refusalMessage } from '@/src/api/errors';
@@ -19,6 +19,7 @@ import { weightUnitLabel } from '@/src/features/profile/mapProfile';
 import { useAthleteProfileQuery } from '@/src/features/profile/useProfile';
 import { thresholdPaceHelperText } from '@/src/features/sports/mapSports';
 import { localDateFromYmd, localDateYmd } from '@/src/lib/date';
+import { useFormSave } from '@/src/hooks/useFormSave';
 import { hapticError, hapticLight, hapticSuccess } from '@/src/lib/haptics';
 import { APP_HREFS } from '@/src/linking/appHrefs';
 import { useThemeColors } from '@/src/theme/useThemeColors';
@@ -97,13 +98,7 @@ export function EventGoalWizard({ testID = 'event-goal-wizard', onCreated, onCre
   const createGoal = useCreateGoalMutation();
   const [step, setStep] = useState<Step>('type');
   const [form, setForm] = useState<EventGoalWizardForm>(() => emptyEventGoalWizardForm());
-  const isOpen = useRef(true);
-  useEffect(() => {
-    isOpen.current = true;
-    return () => {
-      isOpen.current = false;
-    };
-  }, []);
+  const { save, message } = useFormSave();
   const [error, setError] = useState<GoalFormError | null>(null);
   useAnnounce(error?.message);
   const errorAt = (field: NonNullable<GoalFormError['field']>) =>
@@ -195,18 +190,25 @@ export function EventGoalWizard({ testID = 'event-goal-wizard', onCreated, onCre
     }
     setError(null);
     try {
-      const goal = await createGoal.mutateAsync(
-        buildEventGoalWizardInput(form, selectableEvents, units),
+      await save(
+        () => createGoal.mutateAsync(buildEventGoalWizardInput(form, selectableEvents, units)),
+        async (goal) => {
+          hapticSuccess();
+          await onCreated(goal);
+        },
       );
-      if (!isOpen.current) return;
-      hapticSuccess();
-      await onCreated(goal);
     } catch (err) {
       hapticError();
       setError({ message: refusalMessage(err, t('Could not create goal')) });
     }
   };
 
+  if (message)
+    return (
+      <Text accessibilityLiveRegion="polite" className="p-6 text-text-primary">
+        {message}
+      </Text>
+    );
   return (
     <View testID={testID} className="gap-4">
       {step === 'type' ? (

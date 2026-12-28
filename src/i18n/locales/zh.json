@@ -2536,5 +2536,6 @@
   "A week off sets TSS to zero and removes generated sessions.": "休息周会将 TSS 归零并移除自动生成的训练。",
   "The questions changed. Review your answers and submit again.": "问题已更改。请检查答案并重新提交。",
   "Settings saved. Fueling plans could not be updated.": "设置已保存。无法更新补给计划。",
-  "The plan for this day is locked. Your existing fueling plan was kept.": "当天的计划已锁定。已保留原有的补给计划。"
+  "The plan for this day is locked. Your existing fueling plan was kept.": "当天的计划已锁定。已保留原有的补给计划。",
+  "Saved": "已保存"
 }
