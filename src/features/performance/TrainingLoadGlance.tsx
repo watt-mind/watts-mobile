@@ -106,12 +106,14 @@ export function TrainingLoadGlance() {
             sublabel="CTL"
             value={String(roundLoad(summary.currentCTL))}
             trend={trends.ctl}
+            trendUnit={trends.ctlUnit}
           />
           <LoadCell
             label={t('Fatigue')}
             sublabel="ATL"
             value={String(roundLoad(summary.currentATL))}
             trend={trends.atl}
+            trendUnit={trends.atlUnit}
             lowerIsBetter
           />
           <LoadCell
