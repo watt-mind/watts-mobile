@@ -29,6 +29,33 @@ function asRecord(value: unknown): Record<string, unknown> | null {
   return value as Record<string, unknown>;
 }
 
+// Old responses can lack a normalized trend. Only the writer of readiness determines its scale.
+function readinessUnitForRow(root: Record<string, unknown>, value: number | null) {
+  if ((value ?? 0) > 10) return '%';
+  const history = Array.isArray(root.history) ? root.history : [];
+  const write = history
+    .slice()
+    .reverse()
+    .find(
+      (entry) =>
+        entry?.changes?.readiness ||
+        (entry?.changes === 'created' &&
+          (entry.changedFields == null ||
+            (Array.isArray(entry.changedFields) && entry.changedFields.includes('readiness')))),
+    );
+  const scale = root.readinessOutOf ?? write?.readinessOutOf;
+  if (scale === 10 || scale === 100) return scale === 100 ? '%' : '/10';
+  const source = write?.source;
+  if (
+    typeof source === 'string' &&
+    (['manual', 'manual_edit', 'healthkit', 'health_connect'].includes(source) ||
+      source.startsWith('oauth:'))
+  )
+    return '%';
+  if (['garmin', 'oura', 'ultrahuman'].includes(source ?? root.lastSource)) return '/10';
+  return root.readinessScale === 'HRV4TRAINING' ? '%' : '/10';
+}
+
 function dateKey(raw: unknown): string | null {
   if (typeof raw !== 'string' || !raw) return null;
   if (/^\d{4}-\d{2}-\d{2}$/.test(raw)) return raw;
@@ -194,13 +221,7 @@ export function mapWellnessOverview(
   const recoveryScore = asFiniteNumber(root.recoveryScore) ?? recoveryTrend?.value ?? null;
   const normalized = parseTrend(trendsRoot.readiness)?.value;
   const readiness = normalized ?? asFiniteNumber(root.readiness);
-  const readinessUnit =
-    normalized != null ||
-    (readiness ?? 0) > 10 ||
-    root.readinessOutOf === 100 ||
-    (root.readinessOutOf == null && root.readinessScale === 'HRV4TRAINING')
-      ? '%'
-      : '/10';
+  const readinessUnit = normalized != null ? '%' : readinessUnitForRow(root, readiness);
   const rawWeight = asFiniteNumber(root.weight);
   const weightTrend = parseTrend(trendsRoot.weight);
   const weightHistoryPrior =

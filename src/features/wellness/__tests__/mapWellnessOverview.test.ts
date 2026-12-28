@@ -204,3 +204,19 @@ it('compares HRV to prior readings within the displayed week', () => {
   const result = mapWellnessOverview({ date: '2026-03-10', hrv: 50, trends: { hrv: { history } } });
   expect(result?.metrics.find((m) => m.key === 'hrv')?.trendPercent).toBe(-17);
 });
+
+it('uses the last readiness writer if an older response has no normalized value', () => {
+  const reading = (source: string, readinessScale?: string) =>
+    mapWellnessOverview({
+      date: '2026-03-10',
+      readiness: 8,
+      readinessScale,
+      lastSource: 'garmin',
+      history: [
+        { source, changes: { readiness: { to: 8 } } },
+        { source: 'garmin', changes: { hrv: { to: 42 } } },
+      ],
+    })?.metrics.find((m) => m.key === 'readiness');
+  expect(reading('manual_edit')).toMatchObject({ value: 8, unit: '%' });
+  expect(reading('oura', 'HRV4TRAINING')).toMatchObject({ value: 8, unit: '/10' });
+});

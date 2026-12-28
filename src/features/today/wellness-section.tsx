@@ -9,19 +9,15 @@ import { useRecentWellness } from '@/src/features/profile/useRecentWellness';
 import { recoveryItemHref, recoveryItemTitle } from '@/src/features/recovery/mapRecovery';
 import type { RecoveryContextItem } from '@/src/features/recovery/types';
 import { WellnessOverviewSheet } from '@/src/features/wellness/WellnessOverviewSheet';
-import { localDateYmd } from '@/src/lib/date';
+import { useLocalToday } from '@/src/hooks/useLocalToday';
 import { APP_HREFS } from '@/src/linking/appHrefs';
 import { useThemeColors } from '@/src/theme/useThemeColors';
 import { localizeDecimal, t, tn } from '@/src/i18n';
 import { useLargeText } from '@/src/hooks/useLargeText';
 
-function staleCaption(
-  hasCurrentDayWellness: boolean,
-  latestWellnessDate: string | null,
-): string | null {
-  if (hasCurrentDayWellness || !latestWellnessDate) return null;
+function staleCaption(today: string, latestWellnessDate: string | null): string | null {
+  if (!latestWellnessDate) return null;
   const day = latestWellnessDate.slice(0, 10);
-  const today = localDateYmd();
   if (day === today) return null;
 
   const latest = new Date(`${day}T12:00:00`);
@@ -122,6 +118,7 @@ export function WellnessSection({
   onRetryRecovery,
 }: WellnessSectionProps) {
   const { profile, sleepTrend, hrvTrend, rhrTrend, isLoading } = useRecentWellness();
+  const today = useLocalToday(profile?.timezone);
   const [overviewOpen, setOverviewOpen] = useState(false);
 
   if (isLoading && !profile) {
@@ -139,17 +136,15 @@ export function WellnessSection({
   const hrvVal = profile?.recentHRV ?? null;
   const rhrVal = profile?.restingHr ?? null;
   const hasAnyMetric = sleepVal != null || hrvVal != null || rhrVal != null;
-  const caption = profile
-    ? staleCaption(profile.hasCurrentDayWellness, profile.latestWellnessDate)
-    : null;
+  const caption = profile ? staleCaption(today, profile.latestWellnessDate) : null;
   const sleepDate = profile?.recentSleepDate?.slice(0, 10);
   const sleepLabel =
     sleepDate && sleepDate !== profile?.latestWellnessDate?.slice(0, 10)
-      ? [t('Sleep'), sleepDate].join(' · ')
+      ? [t('Sleep'), staleCaption(today, sleepDate) ?? sleepDate].join(' · ')
       : t('Sleep');
   const overviewDate = profile?.latestWellnessDate
     ? profile.latestWellnessDate.slice(0, 10)
-    : localDateYmd();
+    : today;
   const hasRecoveryItems = Boolean(recoveryItems?.length);
 
   return (
