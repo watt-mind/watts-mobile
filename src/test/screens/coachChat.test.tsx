@@ -991,3 +991,19 @@ describe('an approval that takes long to reach the server', () => {
     expect(texts(chat).at(-1)).toBe('Logged.');
   });
 });
+
+it('pages from stored ids and keeps older rows on refresh', async () => {
+  const newest = Array.from({ length: 50 }, (_, i) => row('m' + i, 'user', 'message ' + i));
+  newest[0] = row('tool-row', 'tool', '');
+  api.fetchChatMessages.mockImplementation(async (_room: string, before?: string) =>
+    before ? [row('old', 'user', 'Older')] : newest,
+  );
+  const chat = await openChat();
+  await act(() => chat.current.loadOlder());
+  expect(api.fetchChatMessages).toHaveBeenLastCalledWith('a', 'tool-row');
+  await act(() => chat.current.refresh());
+  expect(texts(chat)[0]).toBe('Older');
+  expect(texts(chat)).toHaveLength(50);
+  await act(() => chat.current.loadOlder());
+  expect(api.fetchChatMessages).toHaveBeenCalledTimes(3);
+});
