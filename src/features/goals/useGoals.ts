@@ -1,8 +1,8 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useEntryWithId } from '@/src/hooks/useEntryWithId';
 
 import { createGoal, fetchGoals } from './api';
 import { GOALS_LIST_KEY, seedCreatedGoal } from './goalCache';
-import type { CreateGoalInput } from './types';
 import {
   mapGoalDetail,
   mapGoalGlance,
@@ -15,8 +15,9 @@ export { GOALS_LIST_KEY } from './goalCache';
 
 export function useCreateGoalMutation() {
   const queryClient = useQueryClient();
+  const submit = useEntryWithId(createGoal);
   return useMutation({
-    mutationFn: (input: CreateGoalInput) => createGoal(input),
+    mutationFn: submit,
     onSuccess: (created) => seedCreatedGoal(queryClient, created),
   });
 }

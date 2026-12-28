@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
+import { useEntryWithId } from '@/src/hooks/useEntryWithId';
 
 import {
   fetchLoggedNutritionDateKeys,
@@ -32,7 +33,7 @@ import {
   mapEnergyHorizonPoints,
   mapNutritionStrategy,
 } from './mapNutritionStrategy';
-import type { HydrationQuickAddPayload, NutritionDayTotals } from './types';
+import type { NutritionDayTotals } from './types';
 
 export const TODAY_NUTRITION_KEY = ['nutrition', 'today'] as const;
 export const NEXT_FUELING_WINDOW_KEY = ['nutrition', 'next-window'] as const;
@@ -161,8 +162,9 @@ export function useNextFuelingWindowQuery(options?: { enabled?: boolean }) {
 
 export function useQuickAddHydration() {
   const queryClient = useQueryClient();
+  const submit = useEntryWithId(quickAddHydration);
   return useMutation({
-    mutationFn: (payload: HydrationQuickAddPayload) => quickAddHydration(payload),
+    mutationFn: submit,
     onSuccess: (waterMl, { date }) => {
       confirmDays(
         queryClient,

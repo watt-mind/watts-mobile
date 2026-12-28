@@ -54,7 +54,11 @@ it('adds water to the new day once midnight has passed', async () => {
   expect(screen.getByText('Today')).toBeTruthy();
   fireEvent.click(screen.getByLabelText(/^Add 250.* hydration$/));
   await act(() => vi.advanceTimersByTimeAsync(0));
-  expect(api.quickAddHydration).toHaveBeenCalledWith({ date: '2026-12-25', volumeMl: 250 });
+  expect(api.quickAddHydration).toHaveBeenCalledWith({
+    date: '2026-12-25',
+    volumeMl: 250,
+    id: expect.any(String),
+  });
 });
 
 it('keeps an earlier day that was picked', async () => {
@@ -99,7 +103,11 @@ it('adds water to the new day in the first seconds after midnight', async () => 
   await act(() => vi.advanceTimersByTimeAsync(14_000));
   fireEvent.click(screen.getByLabelText(/^Add 250.* hydration$/));
   await act(() => vi.advanceTimersByTimeAsync(0));
-  expect(api.quickAddHydration).toHaveBeenLastCalledWith({ date: '2026-12-25', volumeMl: 250 });
+  expect(api.quickAddHydration).toHaveBeenLastCalledWith({
+    date: '2026-12-25',
+    volumeMl: 250,
+    id: expect.any(String),
+  });
 });
 
 it('keeps unsaved notes with their day when the next one starts', async () => {

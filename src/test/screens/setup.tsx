@@ -5,6 +5,8 @@
 import { cleanup } from '@testing-library/react';
 import { afterEach, vi } from 'vitest';
 
+vi.mock('expo-crypto', () => ({ randomUUID: () => crypto.randomUUID() }));
+
 vi.mock('react-native-safe-area-context', async () => {
   const { View } = await import('react-native');
   return {
