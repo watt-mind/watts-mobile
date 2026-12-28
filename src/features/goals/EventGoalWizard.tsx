@@ -3,7 +3,7 @@
  */
 import { announceIfRepeated, useAnnounce } from '@/src/hooks/useAnnounce';
 import { router, type Href } from 'expo-router';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Text, TextInput, View } from 'react-native';
 
 import { friendlyError, refusalMessage } from '@/src/api/errors';
@@ -97,6 +97,13 @@ export function EventGoalWizard({ testID = 'event-goal-wizard', onCreated, onCre
   const createGoal = useCreateGoalMutation();
   const [step, setStep] = useState<Step>('type');
   const [form, setForm] = useState<EventGoalWizardForm>(() => emptyEventGoalWizardForm());
+  const isOpen = useRef(true);
+  useEffect(() => {
+    isOpen.current = true;
+    return () => {
+      isOpen.current = false;
+    };
+  }, []);
   const [error, setError] = useState<GoalFormError | null>(null);
   useAnnounce(error?.message);
   const errorAt = (field: NonNullable<GoalFormError['field']>) =>
@@ -191,6 +198,7 @@ export function EventGoalWizard({ testID = 'event-goal-wizard', onCreated, onCre
       const goal = await createGoal.mutateAsync(
         buildEventGoalWizardInput(form, selectableEvents, units),
       );
+      if (!isOpen.current) return;
       hapticSuccess();
       await onCreated(goal);
     } catch (err) {

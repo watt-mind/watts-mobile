@@ -16,6 +16,7 @@ export type WatchWorkout = {
   date: string;
   title: string;
   activity: string;
+  openWater?: boolean;
   indoor: boolean;
   goal: WatchGoal;
   warmup: WatchStep | null;

@@ -76,16 +76,16 @@ export function metricCategoryFor(metricKey: string, canonicalUnit?: string): Me
   return findMetricOption(metricKey)?.category ?? 'length';
 }
 
-// Greek to the end of Hangul, without the punctuation blocks. Listed as ranges
-// because not every Hermes version supports `\p{L}`.
-const NON_LATIN = /[\u0370-\u1dff\u1f00-\u1fff\u2c00-\u2dff\u3040-\ud7ff\uf900-\ufaff]/;
-const PUNCTUATION =
-  /[\u0000-\u002f\u003a-\u0060\u007b-\u00bf\u2000-\u206f\u3000-\u303f\uff00-\uff0f]+/g;
-
+// Use the web key on Unicode-aware engines. Older Hermes versions need explicit ranges.
+function separators() {
+  try {
+    return new RegExp('[^\\p{L}\\p{M}\\p{N}]+', 'gu');
+  } catch {
+    return /[\u0000-\u002f\u003a-\u0060\u007b-\u00bf\u2000-\u206f\u3000-\u303f\u30fb\uff00-\uff0f]+/g;
+  }
+}
+const PUNCTUATION = separators();
 export function slugifyCustomMetric(name: string): string {
   const text = name.trim().normalize('NFC').toLowerCase();
-  const slug = text.replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '');
-  // Latin names keep the key they always had, or their history would split in two.
-  if (slug && !NON_LATIN.test(text)) return slug;
   return text.replace(PUNCTUATION, '_').replace(/^_+|_+$/g, '');
 }

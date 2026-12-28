@@ -10,7 +10,7 @@ import type { WatchWorkout, WatchWorkoutsNativeModule } from './types';
 const STORAGE_KEY = 'watts.watch.v1';
 
 /** The Workout app shows scheduled workouts up to seven days ahead. */
-const DAYS_AHEAD = 7;
+const DAYS_AHEAD = 6;
 
 const WRITING_LIMIT_MS = 10_000;
 
@@ -119,7 +119,14 @@ async function reconcile(
     const unchanged =
       dates.get(workout.id) === workout.date && known[workout.id] === workout.revision;
     try {
-      if (!unchanged) await native.schedule(workout);
+      if (!unchanged) {
+        await native.schedule(workout);
+        // A native write can finish after the switch's bounded cleanup wait.
+        if (!isCurrent() && !stored?.enabled) {
+          await native.remove(workout.id);
+          return 0;
+        }
+      }
       revisions[workout.id] = workout.revision;
     } catch (error) {
       // The others still go to the watch, and the next sync tries this one again.

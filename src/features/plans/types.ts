@@ -37,6 +37,7 @@ export type PlanInitializeResult = {
   planId: string;
   plan?: {
     id: string;
+    weeklyVolumeMinutes?: number | null;
     status?: string | null;
     createdAt?: string | null;
     startDate?: string | null;
@@ -280,6 +281,7 @@ export type MealRecommendationOption = {
 export type GroceryItemView = {
   ingredient: string;
   quantity: number | null;
+  writtenQuantities: string[];
   unit: string | null;
   category: string | null;
   sourceLabels: string[];

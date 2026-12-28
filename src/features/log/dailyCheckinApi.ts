@@ -71,14 +71,17 @@ export async function submitDailyCheckinAnswers(
   checkinId: string,
   answers: Record<string, 'YES' | 'NO'>,
   userNotes?: string,
+  questionTexts?: Record<string, string>,
 ): Promise<DailyCheckin> {
   const response = await apiFetch('/api/checkin/answer', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ checkinId, answers, userNotes }),
+    body: JSON.stringify({ checkinId, answers, userNotes, questionTexts }),
   });
 
   if (!response.ok) {
+    if (response.status === 409)
+      throw new ApiError('Check-in changed', 409, await response.json().catch(() => null));
     let message = `Failed to save answers (${response.status})`;
     try {
       const body = (await response.json()) as { message?: string; statusMessage?: string };

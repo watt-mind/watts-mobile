@@ -31,7 +31,7 @@ import {
   quickAddVolumesError,
   SETTINGS_RANGES,
   settingsFormEquals,
-  toNutritionSettingsPayload,
+  editedSettings,
   type NumberRange,
 } from './mapNutritionSettings';
 import {
@@ -128,7 +128,7 @@ function NumberField({
     setText((prev) => (prev === valueText || parseDecimal(prev) === value ? prev : valueText));
   }
 
-  const invalid = parseSettingsNumber(text, range) == null;
+  const invalid = (text !== '' || value != null) && parseSettingsNumber(text, range) == null;
   const isEdited = text !== valueText;
   useEffect(() => {
     if (!invalid) return;
@@ -365,10 +365,8 @@ function SettingsFields({
   if (initial !== previousInitial) {
     setPreviousInitial(initial);
     const next = formFromState(initial);
-    if (!dirty) {
-      setBaseline(next);
-      setForm(next);
-    }
+    setBaseline(next);
+    setForm(dirty ? { ...next, ...editedSettings(form, baseline) } : next);
   }
 
   // The save payload de-duplicates quick-add volumes, so a typed duplicate would
@@ -403,7 +401,7 @@ function SettingsFields({
       let nonExercise = prev.nonExerciseBaseCalories;
       if (mode === 'MANUAL_NON_EXERCISE' && (nonExercise == null || nonExercise <= 0)) {
         const pal = PAL_MULTIPLIERS[prev.activityLevel] || 1.2;
-        nonExercise = Math.round(prev.bmr * pal);
+        nonExercise = Math.round((prev.bmr ?? 1600) * pal);
       }
       return { ...prev, baseCaloriesMode: mode, nonExerciseBaseCalories: nonExercise };
     });
@@ -426,7 +424,9 @@ function SettingsFields({
   const onSave = async () => {
     setFormError(null);
     setSuccessMessage(null);
+    const payload = editedSettings(form, baseline);
     if (
+      (payload.baseCaloriesMode !== undefined || payload.nonExerciseBaseCalories !== undefined) &&
       form.baseCaloriesMode === 'MANUAL_NON_EXERCISE' &&
       (form.nonExerciseBaseCalories == null || form.nonExerciseBaseCalories <= 0)
     ) {
@@ -434,7 +434,11 @@ function SettingsFields({
       hapticError();
       return;
     }
-    const invalid = [...Object.keys(invalidFields), ...invalidMealFields(form.mealPattern)];
+    const invalid = [
+      ...Object.keys(invalidFields).filter((key) => invalidFields[key]?.isEdited),
+      ...invalidMealFields(payload.mealPattern ?? []),
+    ];
+    if (payload.sweatRate === 0) invalid.push(t('Sweat rate'));
     if (invalid.length > 0) {
       setFormError(t('Check these fields: {fields}', { fields: invalid.join(', ') }));
       hapticError();
@@ -446,14 +450,16 @@ function SettingsFields({
       return;
     }
     try {
-      const payload = toNutritionSettingsPayload(form);
-      const saved = await saveMutation.mutateAsync(payload);
-      const next = formFromState(saved);
-      setBaseline(next);
-      // Changes made while the save ran stay, as unsaved changes.
-      setForm((current) => (settingsFormEquals(current, form) ? next : current));
-      hapticSuccess();
-      setSuccessMessage(t('Nutrition settings saved.'));
+      const result = await saveMutation.mutateAsync(payload);
+      setBaseline((old) => ({ ...old, ...payload }));
+      setForm((current) => ({ ...current, ...payload, ...editedSettings(current, form) }));
+      if (result.recalculationFailed) {
+        hapticError();
+        setFormError(t('Settings saved. Fueling plans could not be updated.'));
+      } else {
+        hapticSuccess();
+        setSuccessMessage(t('Nutrition settings saved.'));
+      }
     } catch (err) {
       hapticError();
       setFormError(friendlyError(err, t('Failed to save nutrition settings')));

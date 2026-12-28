@@ -13,7 +13,7 @@ export type MealPatternItem = {
 
 export type NutritionSettingsForm = {
   nutritionTrackingEnabled: boolean;
-  bmr: number;
+  bmr: number | null;
   activityLevel: ActivityLevel;
   baseCaloriesMode: BaseCaloriesMode;
   nonExerciseBaseCalories: number | null;
@@ -21,7 +21,7 @@ export type NutritionSettingsForm = {
   ultimateCarbGoal: number;
   baseProteinPerKg: number;
   baseFatPerKg: number;
-  sweatRate: number;
+  sweatRate: number | null;
   sodiumTarget: number;
   quickAddVolumes: [number, number, number];
   preWorkoutWindow: number;

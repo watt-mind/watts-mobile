@@ -1,3 +1,4 @@
+import { formatClockTime } from '@/src/features/events/mapEvents';
 import { router, type Href } from 'expo-router';
 import { Alert, Pressable, Text, View } from 'react-native';
 
@@ -34,7 +35,13 @@ const TEXTS: Record<PlanProposal['kind'], { title: string; reason: string }> = {
 
 function describe(change: PlanProposalChange): string {
   const date = formatActivityDate(change.date);
-  if (change.action === 'MOVE') return `${date} → ${formatActivityDate(change.to)}`;
+  if (change.action === 'MOVE') {
+    const time = (value?: string | null) =>
+      value === undefined ? '' : value ? ' ' + formatClockTime(value) : ' —';
+    return (
+      date + time(change.fromTime) + ' → ' + formatActivityDate(change.to) + time(change.startTime)
+    );
+  }
   if (change.action === 'SKIP') return t('{date}: skip', { date });
   return t('{date}: {from} → {to}', {
     date,

@@ -1,3 +1,4 @@
+import { primaryStep, cycling, ownsFtp } from './workoutTargets';
 import { distanceUnitLabel, temperatureUnitLabel } from '@/src/features/profile/mapProfile';
 
 import type {
@@ -30,6 +31,8 @@ import {
   emptyChartRefs,
   hasStructuredWorkoutPreviewData,
   paceToMps,
+  refsFromAthlete,
+  refsFromSnapshot,
   resolveChartStepIntensity,
   unitsLookLikePercentFtp,
   zoneIndexFromIntensity,
@@ -646,7 +649,7 @@ function mapAllZoneBands(structuredWorkout: unknown, paceUnit: PaceUnit): ZoneBa
  */
 export function withCurrentZones(
   structuredWorkout: unknown,
-  zones: { powerZones?: unknown; hrZones?: unknown } | null | undefined,
+  zones: { powerZones?: unknown; hrZones?: unknown; paceZones?: unknown } | null | undefined,
 ): unknown {
   const snapshot = (structuredWorkout as { zoneProfileSnapshot?: ZoneProfileSnapshot } | null)
     ?.zoneProfileSnapshot;
@@ -661,6 +664,7 @@ export function withCurrentZones(
       ...snapshot,
       power: current(snapshot.power, zones.powerZones),
       heartRate: current(snapshot.heartRate, zones.hrZones),
+      pace: current(snapshot.pace, zones.paceZones),
     },
   };
 }
@@ -1012,7 +1016,7 @@ export function mapPlannedListItem(
     hasStructuredWorkoutPreviewData(structuredWorkout) &&
     !Array.isArray((structuredWorkout as { blocks?: unknown[] })?.blocks) &&
     !Array.isArray((structuredWorkout as { exercises?: unknown[] })?.exercises)
-      ? buildStructureChartBlocks(structuredWorkout, refs)
+      ? buildStructureChartBlocks(structuredWorkout, { ...refs, sport: raw.type })
       : [];
 
   return {
@@ -1336,7 +1340,7 @@ function flattenSteps(
   if (depth > MAX_STEP_DEPTH) return;
   for (const node of nodes) {
     if (!node || typeof node !== 'object') continue;
-    const step = node as Record<string, unknown>;
+    const step = primaryStep(node as Record<string, unknown>, refs);
     const nested = step.steps;
     if (Array.isArray(nested) && nested.length > 0) {
       const reps =
@@ -1355,6 +1359,13 @@ function flattenSteps(
       flattenSteps(nested, out, depth + 1, bands, paceUnit, refs, labelRefs, snapshot);
       continue;
     }
+    const reps = Math.floor(Number(step.reps ?? step.repeat ?? step.intervals));
+    if (reps > 1)
+      out.push({
+        name: stepName(step, out.length) + ' ×' + reps,
+        durationSec: null,
+        intensityLabel: null,
+      });
     const intensityLabel = intensityFromStep(step, bands, paceUnit, labelRefs);
     const fromLabel = stepIntensity({ intensityLabel });
     const chartIntensity = resolveChartStepIntensity(step, refs, snapshot);
@@ -1378,6 +1389,8 @@ function flattenSteps(
       cadenceLabel: cadenceFromStep(step),
       zoneIndex,
     });
+    if (Number(step.restSeconds) > 0)
+      out.push({ name: t('Rest'), durationSec: Number(step.restSeconds), intensityLabel: null });
   }
 }
 
@@ -1603,24 +1616,42 @@ export function mapPlannedDetail(
   raw: PlannedDetailApi,
   refs: ChartTargetRefs = emptyChartRefs(),
 ): PlannedDetail {
-  const base = mapPlannedListItem(raw, refs);
-  const structure = mapPlannedStructure(raw.structuredWorkout, refs);
-  const structureSource = raw.structuredWorkout ?? null;
-  const structureChartBlocks = structure.isStrength
-    ? []
-    : buildStructureChartBlocks(structureSource, refs);
   const completionStatus = completionStatusOf(raw);
   const terminal =
     completionStatus === 'COMPLETED' ||
     completionStatus === 'SKIPPED' ||
     completionStatus === 'MISSED';
+  const generation = raw.lastGenerationSettingsSnapshot ?? raw.createdFromSettingsSnapshot;
+  const stored = { ...generation?.thresholds };
+  if (!terminal && generation?.profile && !cycling(raw.type ?? '') && !ownsFtp(generation.profile))
+    delete stored.ftp;
+  for (const key of Object.keys(stored) as (keyof typeof stored)[]) {
+    if (!stored[key]) delete stored[key];
+  }
+  const thresholds = terminal
+    ? refsFromSnapshot(raw.structuredWorkout)
+    : (raw.exportThresholds ?? refs);
+  refs = {
+    ...refsFromAthlete(
+      terminal || !raw.exportThresholds ? { ...thresholds, ...stored } : thresholds,
+    ),
+    sport: raw.type,
+  };
+  const base = mapPlannedListItem(raw, refs);
+  const structureSource = raw.structuredWorkout ?? null;
+  const structure = mapPlannedStructure(structureSource, refs);
+  const structureChartBlocks = structure.isStrength
+    ? []
+    : buildStructureChartBlocks(structureSource, refs);
   return {
     ...base,
+    storedThresholds: stored,
     description: typeof raw.description === 'string' ? raw.description : null,
     structureSteps: structure.steps,
     structureIsStrength: structure.isStrength,
     structureChartBlocks,
     structureSource,
+    exportThresholds: raw.exportThresholds,
     workIntensityLabel: formatIntensityFactor(raw.workIntensity),
     completionLabel: mapCompletionLabel(completionStatus),
     completionStatus,

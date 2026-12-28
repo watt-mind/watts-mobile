@@ -105,8 +105,29 @@ export type LinkedCompletedWorkoutApi = {
   type?: string | null;
 };
 
+type StructureThresholds = {
+  ftp: number | null;
+  lthr: number | null;
+  maxHr: number | null;
+  thresholdPace: number | null;
+};
+type GenerationSnapshot = {
+  thresholds?: Partial<StructureThresholds>;
+  profile?: { isDefault?: boolean; types?: string[] };
+};
 /** Raw planned detail from `GET /api/planned-workouts/:id`. */
 export type PlannedDetailApi = PlannedListItemApi & {
+  lastGenerationSettingsSnapshot?: GenerationSnapshot;
+  createdFromSettingsSnapshot?: GenerationSnapshot;
+  exportThresholds?: {
+    ftp: number | null;
+    lthr: number | null;
+    maxHr: number | null;
+    thresholdPace: number | null;
+    powerZones?: unknown;
+    hrZones?: unknown;
+    paceZones?: unknown;
+  };
   syncStatus?: string | null;
   /** Planned intensity factor (Prisma `workIntensity`, not `intensityFactor`). */
   workIntensity?: number | null;
@@ -283,6 +304,8 @@ export type LinkedCompletedWorkout = {
 };
 
 export type PlannedDetail = PlannedListItem & {
+  storedThresholds?: Partial<StructureThresholds>;
+  exportThresholds?: PlannedDetailApi['exportThresholds'];
   description: string | null;
   structureSteps: PlannedStructureStep[];
   /** True when structure was mapped from strength `blocks` / `exercises`. */

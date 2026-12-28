@@ -284,3 +284,16 @@ describe('the training plan', () => {
     });
   });
 });
+
+it('explains a week off before clearing both targets', async () => {
+  sessions = () => json([]);
+  const week = { ...thisWeek, volumeTargetMinutes: 300, tssTarget: 250 };
+  renderPlan({ ...shell, weeks: [week], currentWeek: week });
+  fireEvent.click(screen.getByText('Tune this week'));
+  fireEvent.change(screen.getByLabelText('Volume (minutes)'), { target: { value: '0' } });
+  expect(screen.getByText(/removes generated sessions/)).toBeTruthy();
+  fireEvent.click(screen.getByText('Save'));
+  await waitFor(() =>
+    expect(calls('PATCH')[0]?.[1]).toMatchObject({ volumeTargetMinutes: 0, tssTarget: 0 }),
+  );
+});

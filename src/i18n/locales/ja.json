@@ -2532,5 +2532,9 @@
   "✓ Added {fluid} to today's total": "✓ 今日の合計に{fluid}を追加しました",
   "✓ Goal Reached": "✓ 目標達成",
   "✓ Measurement Saved": "✓ 測定値を保存しました",
-  "✨ Suggest AI meal": "✨ AIに食事を提案してもらう"
+  "✨ Suggest AI meal": "✨ AIに食事を提案してもらう",
+  "A week off sets TSS to zero and removes generated sessions.": "休養週にするとTSSがゼロになり、自動生成されたセッションが削除されます。",
+  "The questions changed. Review your answers and submit again.": "質問が変更されました。回答を確認して再送信してください。",
+  "Settings saved. Fueling plans could not be updated.": "設定を保存しました。補給プランは更新できませんでした。",
+  "The plan for this day is locked. Your existing fueling plan was kept.": "この日のプランはロックされています。既存の補給プランを維持しました。"
 }

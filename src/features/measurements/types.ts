@@ -36,6 +36,7 @@ export type MeasurementFormValues = {
 };
 
 export type CreateBodyMeasurementPayload = {
+  entryId?: string;
   recordedAt: string;
   metricKey: string;
   displayName?: string | null;

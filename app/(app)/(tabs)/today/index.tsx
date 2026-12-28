@@ -1,3 +1,4 @@
+import { httpStatus, friendlyError } from '@/src/api/errors';
 /* Hallmark · genre: modern-minimal · design-system: docs/DESIGN.md · designed-as-app */
 import { useAnnounce } from '@/src/hooks/useAnnounce';
 import { router, type Href } from 'expo-router';
@@ -10,7 +11,6 @@ import { SafeAreaView } from 'react-native-screens/experimental';
 import { useOfflineCached } from '@/src/hooks/useOfflineCached';
 import { useTabScrollPadding } from '@/src/hooks/useTabScrollPadding';
 
-import { friendlyError } from '@/src/api/errors';
 import { useAuth } from '@/src/auth/AuthContext';
 import { AnimatedPressable } from '@/src/components/AnimatedPressable';
 import { AppIcon } from '@/src/components/AppIcon';
@@ -474,6 +474,7 @@ export default function TodayScreen() {
       if (structureGeneration === 'failed' && plannedId) offerStructure(plannedId);
     } catch (err) {
       hapticError();
+      if (httpStatus(err) === 409) setDetailOpen(false);
       setActionError(friendlyError(err, t('Accept failed')));
     }
   };

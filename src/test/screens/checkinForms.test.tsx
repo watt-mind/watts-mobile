@@ -1,3 +1,4 @@
+import { ApiError } from '@/src/api/errors';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { router } from 'expo-router';
@@ -344,6 +345,40 @@ describe('coach check-in', () => {
     await waitFor(() => expect(router.back).toHaveBeenCalledOnce());
   });
 
+  it('replaces changed questions and keeps matching answers', async () => {
+    api.fetchTodayDailyCheckin.mockResolvedValue({
+      ...ready,
+      questions: [...ready.questions, { id: 'q2', text: 'Sore?', answer: 'NO' }],
+    });
+    api.submitDailyCheckinAnswers.mockRejectedValueOnce(
+      new ApiError('changed', 409, {
+        data: {
+          questions: [
+            { id: 'q1', text: 'Rested?' },
+            { id: 'q2', text: 'Sore?' },
+          ],
+          status: 'COMPLETED',
+        },
+      }),
+    );
+    show(<DailyCheckinScreen />);
+    await screen.findByText('Slept well?');
+    press('Submit Check-In');
+    await screen.findByText('Rested?');
+    expect(screen.getByText(/The questions changed/)).toBeTruthy();
+    expect(screen.queryByText('Slept well?')).toBeNull();
+    expect((screen.getByTestId('daily-checkin-submit') as HTMLButtonElement).disabled).toBe(true);
+    fireEvent.click(screen.getByTestId('daily-checkin-q1-no'));
+    press('Submit Check-In');
+    await waitFor(() =>
+      expect(api.submitDailyCheckinAnswers).toHaveBeenLastCalledWith(
+        'c1',
+        { q1: 'NO', q2: 'NO' },
+        undefined,
+        { q1: 'Rested?', q2: 'Sore?' },
+      ),
+    );
+  });
   it('sends an emptied note', async () => {
     api.fetchTodayDailyCheckin.mockResolvedValue(ready);
     api.submitDailyCheckinAnswers.mockResolvedValue(ready);
@@ -351,7 +386,9 @@ describe('coach check-in', () => {
     fireEvent.change(await screen.findByTestId('daily-checkin-notes'), { target: { value: '' } });
     press('Submit Check-In');
     await waitFor(() =>
-      expect(api.submitDailyCheckinAnswers).toHaveBeenCalledWith('c1', { q1: 'YES' }, ''),
+      expect(api.submitDailyCheckinAnswers).toHaveBeenCalledWith('c1', { q1: 'YES' }, '', {
+        q1: 'Slept well?',
+      }),
     );
   });
 });

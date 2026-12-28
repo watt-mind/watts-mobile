@@ -182,8 +182,13 @@ export async function uploadChatImage(file: {
   return body;
 }
 
-export async function fetchChatMessages(roomId: string): Promise<StoredChatMessage[]> {
-  const response = await apiFetch(`/api/chat/messages?roomId=${encodeURIComponent(roomId)}`);
+export async function fetchChatMessages(
+  roomId: string,
+  before?: string,
+): Promise<StoredChatMessage[]> {
+  const query = new URLSearchParams({ roomId, limit: '50' });
+  if (before) query.set('before', before);
+  const response = await apiFetch('/api/chat/messages?' + query.toString());
   if (!response.ok) {
     throw new ApiError(`Failed to load messages (${response.status})`, response.status);
   }

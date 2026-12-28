@@ -14,6 +14,7 @@ import {
   selectMetric,
   withoutMeasurement,
   formatMeasurement,
+  parseMeasurementEntry,
 } from '../mapMeasurements';
 import { metricsInCategory, slugifyCustomMetric } from '../catalog';
 import { CRITICAL_TIME_ZONES, withTimeZone } from '@/src/test/timezone';
@@ -270,9 +271,9 @@ describe('metric categories', () => {
 describe('slugifyCustomMetric', () => {
   it.each([
     ['Left bicep (flexed)', 'left_bicep_flexed'],
-    ['Größe', 'gr_e'],
+    ['Größe', 'größe'],
     ['Бицепс левый', 'бицепс_левый'],
-    ['左上腕・力', '左上腕・力'],
+    ['左上腕・力', '左上腕_力'],
     ['VO2 тест', 'vo2_тест'],
     ['!!!', ''],
   ])('%s becomes %s', (name, slug) => {
@@ -363,4 +364,16 @@ describe('measurementRangeError', () => {
     const own = { ...emptyMeasurementForm(), metricKey: 'custom', value: '99999' };
     expect(measurementRangeError(own, metric)).toBeNull();
   });
+});
+
+it('preserves custom zero and follows existing names when slugs collide', () => {
+  const form = { ...emptyMeasurementForm('custom'), customName: 'Arm-L', value: '0' };
+  const opts = { weightUnits: 'Pounds', distanceUnits: 'Miles' } as const;
+  const latest = [{ metricKey: 'custom:arm_l', displayName: 'Arm L' }];
+  const entry = toCreatePayload(form, opts, latest);
+  expect(entry?.metricKey).toBe('custom:arm_l_2');
+  expect(parseMeasurementEntry({ ...entry, id: '1' })?.value).toBe(0);
+  expect(toCreatePayload({ ...form, customName: 'ARM L' }, opts, latest)?.metricKey).toBe(
+    'custom:arm_l',
+  );
 });

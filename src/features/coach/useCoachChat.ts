@@ -138,6 +138,7 @@ type UseCoachChatResult = {
   retryTurn: () => Promise<void>;
   recoverableTurnId: string | null;
   recoverableStatus: string | null;
+  loadOlder: () => Promise<void>;
   refresh: () => Promise<void>;
   selectRoom: (roomId: string) => Promise<void>;
   /** Resolves to the id of the new room, or to null if it could not be created. */
@@ -524,6 +525,53 @@ export function useCoachChat(options: UseCoachChatOptions = {}): UseCoachChatRes
     [setAwaitingTurn],
   );
 
+  // The server expands a row into parts. Tool rows count and are valid cursors even
+  // when hydration hides them from the list.
+  const history = useRef<{
+    room: string;
+    rows: StoredChatMessage[];
+    more: boolean;
+    loading: boolean;
+  } | null>(null);
+  const loadOlder = useCallback(async () => {
+    const page = history.current;
+    if (!page?.more || page.loading || page.room !== roomIdRef.current) return;
+    const before = page.rows[0]?.id;
+    if (!before) return;
+    const generation = roomGeneration.current;
+    history.current = { ...page, loading: true };
+    try {
+      const older = await fetchChatMessages(page.room, before);
+      const latest = history.current;
+      if (
+        !activeRef.current ||
+        generation !== roomGeneration.current ||
+        roomIdRef.current !== page.room ||
+        latest?.rows[0]?.id !== before
+      )
+        return;
+      const known = new Set(latest.rows.map((row) => row.id));
+      const added = older.filter((row) => !known.has(row.id));
+      const rows = [...added, ...latest.rows];
+      history.current = { ...latest, rows, more: older.length >= 50 && added.length > 0 };
+      queryClient.setQueryData(chatMessagesQueryKey(page.room), rows);
+      const current = messagesRef.current;
+      const visible = new Set(current.map((row) => row.id));
+      const prefix = hydrateCoachMessages(rows).filter(
+        (row) => !visible.has(row.id) && !known.has(row.id),
+      );
+      messagesRef.current = [...prefix, ...current];
+      setMessagesRef.current(messagesRef.current);
+      updateApprovalAnswers(rows.filter((row) => row.role === 'tool'));
+    } catch (err) {
+      if (generation === roomGeneration.current)
+        setNotice(friendlyError(err, t('Something went wrong')));
+    } finally {
+      if (generation === roomGeneration.current && history.current)
+        history.current = { ...history.current, loading: false };
+    }
+  }, [queryClient, updateApprovalAnswers]);
+
   /** Resolves to true once this call has put the server's messages on the screen. */
   const loadMessages = useCallback(
     async (id: string, options?: { silent?: boolean }): Promise<boolean> => {
@@ -555,7 +603,26 @@ export function useCoachChat(options: UseCoachChatOptions = {}): UseCoachChatRes
           setLoading(true);
         }
         const requestedAt = Date.now();
-        const loaded = await fetchChatMessages(targetId);
+        let newest = await fetchChatMessages(targetId);
+        // Reconnect may have missed more than one page. Bridge the gap before merging.
+        const previous = history.current;
+        if (previous?.room === targetId && previous.rows.length) {
+          const ids = new Set(previous.rows.map((row) => row.id));
+          let full = newest.length >= 50;
+          while (
+            full &&
+            newest[0] &&
+            !newest.some((row) => ids.has(row.id)) &&
+            activeRef.current &&
+            roomIdRef.current === targetId &&
+            loadGeneration.current === generation
+          ) {
+            const older = await fetchChatMessages(targetId, newest[0].id);
+            if (!older.length || older[0]?.id === newest[0].id) break;
+            newest = [...older, ...newest];
+            full = older.length >= 50;
+          }
+        }
         if (
           !shouldApplyMessageLoad({
             isActive: activeRef.current,
@@ -567,6 +634,18 @@ export function useCoachChat(options: UseCoachChatOptions = {}): UseCoachChatRes
         ) {
           return false;
         }
+        const page =
+          history.current?.room === targetId
+            ? history.current
+            : { room: targetId, rows: [], more: false, loading: false };
+        const first = page.rows.findIndex((row) => row.id === newest[0]?.id);
+        const prefix = newest.length >= 50 && first > 0 ? page.rows.slice(0, first) : [];
+        const loaded = [...prefix, ...newest];
+        history.current = {
+          ...page,
+          rows: loaded,
+          more: prefix.length ? page.more : newest.length >= 50,
+        };
         queryClient.setQueryData(chatMessagesQueryKey(targetId), loaded);
         const transformed = hydrateCoachMessages(loaded);
         const merged = mergeLoadedMessages(messagesRef.current, transformed);
@@ -597,6 +676,12 @@ export function useCoachChat(options: UseCoachChatOptions = {}): UseCoachChatRes
           chatMessagesQueryKey(targetId),
         );
         if (cached && cached.length > 0 && (!targetSilent || messagesRef.current.length === 0)) {
+          history.current = {
+            room: targetId,
+            rows: cached,
+            loading: false,
+            more: cached.length >= 50,
+          };
           const transformed = hydrateCoachMessages(cached);
           messagesRef.current = transformed;
           setMessagesRef.current(transformed);
@@ -1016,6 +1101,7 @@ export function useCoachChat(options: UseCoachChatOptions = {}): UseCoachChatRes
       roomIdRef.current = room.roomId;
       recoveryInFlight.current = false;
       setRecovering(false);
+      history.current = null;
       // Invalidate any in-flight fetch for the previous room.
       loadGeneration.current += 1;
       setSeedUsed(false);
@@ -1676,6 +1762,7 @@ export function useCoachChat(options: UseCoachChatOptions = {}): UseCoachChatRes
     retryTurn,
     recoverableTurnId: recoverable?.turnId ?? null,
     recoverableStatus: recoverable?.status ?? null,
+    loadOlder,
     refresh,
     selectRoom,
     createRoom,

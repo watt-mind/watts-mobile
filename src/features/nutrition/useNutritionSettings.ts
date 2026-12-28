@@ -20,22 +20,22 @@ export function useNutritionSettingsQuery(options?: { enabled?: boolean }) {
 export function useSaveNutritionSettings() {
   const queryClient = useQueryClient();
   return useMutation({
-    /** Resolves to the settings as saved: the answer lacks some, and reading them again can fail. */
-    mutationFn: async (payload: NutritionSettingsPayload) => {
-      await saveNutritionSettings(payload);
-      return payload;
-    },
-    onSuccess: (saved) => {
+    mutationFn: async (payload: Partial<NutritionSettingsPayload>) => ({
+      saved: payload,
+      recalculationFailed: await saveNutritionSettings(payload),
+    }),
+    onSuccess: ({ saved }) => {
       void confirmSave(queryClient, [['nutrition'], ATHLETE_PROFILE_KEY, ['today']], () => {
         queryClient.setQueryData<NutritionSettingsState>(
           NUTRITION_SETTINGS_KEY,
           (cached) => cached && { ...cached, ...saved },
         );
         const { nutritionTrackingEnabled } = saved;
-        queryClient.setQueryData<AthleteProfile>(
-          ATHLETE_PROFILE_KEY,
-          (cached) => cached && { ...cached, nutritionTrackingEnabled },
-        );
+        if (nutritionTrackingEnabled !== undefined)
+          queryClient.setQueryData<AthleteProfile>(
+            ATHLETE_PROFILE_KEY,
+            (cached) => cached && { ...cached, nutritionTrackingEnabled },
+          );
       });
     },
   });

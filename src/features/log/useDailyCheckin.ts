@@ -42,11 +42,13 @@ export function useSubmitDailyCheckin() {
       checkinId,
       answers,
       userNotes,
+      questionTexts,
     }: {
       checkinId: string;
       answers: Record<string, 'YES' | 'NO'>;
       userNotes?: string;
-    }) => submitDailyCheckinAnswers(checkinId, answers, userNotes),
+      questionTexts?: Record<string, string>;
+    }) => submitDailyCheckinAnswers(checkinId, answers, userNotes, questionTexts),
     onSuccess: (saved) => {
       void confirmSave(queryClient, [DAILY_CHECKIN_QUERY_KEY, ['recovery-context']], () =>
         queryClient.setQueriesData<DailyCheckin | null>(

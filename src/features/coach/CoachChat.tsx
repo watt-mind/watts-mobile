@@ -8,6 +8,8 @@ import {
   Image,
   Keyboard,
   Modal,
+  type NativeScrollEvent,
+  type NativeSyntheticEvent,
   Platform,
   Pressable,
   ScrollView,
@@ -420,6 +422,22 @@ export function CoachChat({
   const [attachSheetOpen, setAttachSheetOpen] = useState(false);
   const { containerRef, overlap } = useKeyboardOverlap();
   const chat = useCoachChat({ targetRoomId });
+  const followEnd = useRef(true);
+  const dragging = useRef(false);
+  useEffect(() => {
+    followEnd.current = true;
+    dragging.current = false;
+  }, [chat.roomId]);
+  useEffect(() => {
+    // Whoever sends wants to see the message and its answer.
+    if (chat.sending) followEnd.current = true;
+  }, [chat.sending]);
+  const trackScroll = ({
+    nativeEvent: { contentOffset, contentSize, layoutMeasurement },
+  }: NativeSyntheticEvent<NativeScrollEvent>) => {
+    followEnd.current = contentSize.height - layoutMeasurement.height - contentOffset.y < 48;
+    if (contentOffset.y < 80 && !followEnd.current) void chat.loadOlder();
+  };
   const { failedDiscussion } = chat;
   const listMessages = useTypingFloor(chat.displayMessages, chat.roomId);
   const dictation = useCoachDictation({
@@ -436,7 +454,7 @@ export function CoachChat({
   useEffect(() => {
     if (listMessages.length === 0) return;
     const timer = setTimeout(() => {
-      listRef.current?.scrollToEnd({ animated: true });
+      if (followEnd.current) listRef.current?.scrollToEnd({ animated: true });
     }, 50);
     return () => clearTimeout(timer);
   }, [listMessages, chat.streaming]);
@@ -726,7 +744,9 @@ export function CoachChat({
           renderItem={({ item }) => (
             <Bubble
               message={item}
-              isFresh={historyCaptured.current && !historyIds.current.has(item.id)}
+              isFresh={
+                followEnd.current && historyCaptured.current && !historyIds.current.has(item.id)
+              }
               submittedApprovalIds={chat.submittedApprovalIds}
               onApprove={(payload) => {
                 // submitToolApproval resolves its own failures into sendError;
@@ -741,8 +761,27 @@ export function CoachChat({
           contentContainerStyle={{ paddingTop: 20, paddingBottom: 16 }}
           keyboardDismissMode={Platform.OS === 'ios' ? 'interactive' : 'on-drag'}
           keyboardShouldPersistTaps="handled"
-          onContentSizeChange={() => listRef.current?.scrollToEnd({ animated: true })}
-          onLayout={() => listRef.current?.scrollToEnd({ animated: true })}
+          maintainVisibleContentPosition={{ minIndexForVisible: 0 }}
+          onScrollBeginDrag={({ nativeEvent }) => {
+            dragging.current = true;
+            followEnd.current = false;
+            if (nativeEvent.contentOffset.y < 80) void chat.loadOlder();
+          }}
+          onScroll={(event) => {
+            if (dragging.current) trackScroll(event);
+          }}
+          onScrollEndDrag={(event) => {
+            dragging.current = false;
+            trackScroll(event);
+          }}
+          onMomentumScrollEnd={trackScroll}
+          scrollEventThrottle={100}
+          onContentSizeChange={() => {
+            if (followEnd.current) listRef.current?.scrollToEnd({ animated: true });
+          }}
+          onLayout={() => {
+            if (followEnd.current) listRef.current?.scrollToEnd({ animated: true });
+          }}
         />
       )}
 

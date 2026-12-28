@@ -2628,5 +2628,9 @@
   "✓ Added {fluid} to today's total": "✓ Добавлено за сегодня: {fluid}",
   "✓ Goal Reached": "✓ Цель достигнута",
   "✓ Measurement Saved": "✓ Замер сохранён",
-  "✨ Suggest AI meal": "✨ Предложить блюдо от ИИ"
+  "✨ Suggest AI meal": "✨ Предложить блюдо от ИИ",
+  "A week off sets TSS to zero and removes generated sessions.": "Неделя отдыха обнуляет TSS и удаляет сгенерированные тренировки.",
+  "The questions changed. Review your answers and submit again.": "Вопросы изменились. Проверьте ответы и отправьте их ещё раз.",
+  "Settings saved. Fueling plans could not be updated.": "Настройки сохранены. Не удалось обновить планы питания.",
+  "The plan for this day is locked. Your existing fueling plan was kept.": "План на этот день заблокирован. Ваш текущий план питания сохранён."
 }

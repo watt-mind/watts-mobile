@@ -1,5 +1,5 @@
 import { apiFetch } from '@/src/api/client';
-import { ApiError, httpStatus } from '@/src/api/errors';
+import { ApiError } from '@/src/api/errors';
 
 /** What the server suggests to change (coach `server/utils/plan-proposal-rules.ts`). */
 export type PlanProposalChange = {
@@ -8,7 +8,7 @@ export type PlanProposalChange = {
   /** Calendar day, `YYYY-MM-DD`. */
   date: string;
 } & (
-  | { action: 'MOVE'; to: string }
+  | { action: 'MOVE'; to: string; fromTime?: string | null; startTime?: string | null }
   | { action: 'SKIP' }
   | { action: 'SHORTEN'; fromSec: number; toSec: number }
 );
@@ -81,8 +81,7 @@ export async function answerPlanProposal(
     const gotThrough =
       answer === 'accept'
         ? isCurrent && current.status === 'ACCEPTED'
-        : // An undo that the server refused is one that is no longer possible.
-          !isCurrent && (answer === 'dismiss' || httpStatus(error) !== 409);
+        : !isCurrent && answer === 'dismiss';
     if (gotThrough) return current;
     throw error;
   }

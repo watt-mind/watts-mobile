@@ -169,7 +169,11 @@ export function formFromSportProfile(
 }
 
 export function showThresholdPace(profile: SportProfile): boolean {
-  return profile.thresholdPace != null;
+  return (
+    profile.thresholdPace != null ||
+    isSwimSportProfile(profile) ||
+    [...profile.types, profile.name ?? ''].some((type) => /run|treadmill/i.test(type))
+  );
 }
 
 /** The same limits as on the server (`shared/threshold-pace-plausibility.ts`). */

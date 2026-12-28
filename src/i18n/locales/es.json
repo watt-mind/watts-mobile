@@ -2565,5 +2565,9 @@
   "✓ Added {fluid} to today's total": "✓ {fluid} añadidos al total de hoy",
   "✓ Goal Reached": "✓ Objetivo cumplido",
   "✓ Measurement Saved": "✓ Medición guardada",
-  "✨ Suggest AI meal": "✨ Sugerir comida con IA"
+  "✨ Suggest AI meal": "✨ Sugerir comida con IA",
+  "A week off sets TSS to zero and removes generated sessions.": "Una semana de descanso pone el TSS a cero y elimina las sesiones generadas.",
+  "The questions changed. Review your answers and submit again.": "Las preguntas cambiaron. Revisa tus respuestas y vuelve a enviarlas.",
+  "Settings saved. Fueling plans could not be updated.": "Ajustes guardados. No se pudieron actualizar los planes de alimentación.",
+  "The plan for this day is locked. Your existing fueling plan was kept.": "El plan de este día está bloqueado. Se ha conservado tu plan de alimentación."
 }

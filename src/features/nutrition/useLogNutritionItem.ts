@@ -1,3 +1,5 @@
+import { useState } from 'react';
+import { entryRetry } from '@/src/lib/entryRetry';
 import {
   onlineManager,
   useMutation,
@@ -13,7 +15,7 @@ import { fetchTodayNutrition, logNutritionItem } from './api';
 import { toNutritionUploadPayload, withLoggedDay, type MealSchedule } from './mapNutrition';
 import { fetchNutritionSettings } from './nutritionSettingsApi';
 import type { NutritionSettingsState } from './nutritionSettingsTypes';
-import type { NutritionDayTotals, NutritionQuickLogForm } from './types';
+import type { NutritionUploadPayload, NutritionDayTotals, NutritionQuickLogForm } from './types';
 import { NUTRITION_SETTINGS_KEY } from './useNutritionSettings';
 
 /** The usual hours of the meals are close enough, so a slow connection must not hold up a save. */
@@ -49,11 +51,16 @@ export type MealToLog = {
 
 export function useLogNutritionItem() {
   const queryClient = useQueryClient();
+  const [submit] = useState(() => entryRetry<NutritionUploadPayload>());
   return useMutation({
     mutationFn: async ({ form, date, now }: MealToLog) => {
       const isEarlierDay = date !== localDateYmd(now);
       const schedule = isEarlierDay ? await loadMealSchedule(queryClient, date) : undefined;
-      return logNutritionItem(toNutritionUploadPayload(form, date, now, schedule));
+      return submit(
+        { date, form },
+        (requestId) => ({ ...toNutritionUploadPayload(form, date, now, schedule), requestId }),
+        logNutritionItem,
+      );
     },
     // Not awaited: offline, the refetch would keep the sheet busy.
     onSuccess: (saved, { date }) => {

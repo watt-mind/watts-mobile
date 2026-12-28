@@ -1,3 +1,4 @@
+import { workoutFtp } from '@/src/features/activity/workoutTargets';
 /* Hallmark · genre: modern-minimal · design-system: docs/DESIGN.md · designed-as-app */
 import { useAnnounce } from '@/src/hooks/useAnnounce';
 import { Stack, useLocalSearchParams, router, type Href } from 'expo-router';
@@ -108,23 +109,31 @@ export default function PlannedWorkoutDetailScreen() {
     [sportProfiles, data?.type],
   );
   const { ftp, lthr, maxHr } = profileQuery.data ?? {};
-  const athleteRefs = useMemo(
-    () =>
-      refsFromAthlete({
-        ftp: sport?.ftp ?? ftp,
-        lthr: sport?.lthr ?? lthr,
-        maxHr: sport?.maxHr ?? maxHr,
-        thresholdPace: sport?.thresholdPace,
-      }),
-    [sport, ftp, lthr, maxHr],
-  );
-  // What is still to be done follows the thresholds and zones of today; what is over keeps its own.
   const isOver = data ? !data.complianceActionable : false;
-  const structureSource = useMemo(
-    () => (isOver ? data?.structureSource : withCurrentZones(data?.structureSource, sport?.raw)),
-    [data?.structureSource, isOver, sport],
+  const athleteRefs = useMemo(
+    () => ({
+      ...(isOver
+        ? refsFromAthlete({ ...refsFromSnapshot(data?.structureSource), ...data?.storedThresholds })
+        : refsFromAthlete(
+            data?.exportThresholds ?? {
+              ftp: workoutFtp(data?.type, sport, ftp),
+              lthr: sport?.lthr ?? lthr,
+              maxHr: sport?.maxHr ?? maxHr,
+              thresholdPace: sport?.thresholdPace,
+              ...data?.storedThresholds,
+            },
+          )),
+      sport: data?.type,
+    }),
+    [data, isOver, sport, ftp, lthr, maxHr],
   );
-
+  const structureSource = useMemo(
+    () =>
+      isOver
+        ? data?.structureSource
+        : withCurrentZones(data?.structureSource, data?.exportThresholds ?? sport?.raw),
+    [isOver, data, sport],
+  );
   const distanceUnits = profileQuery.data?.distanceUnits;
   const paceUnit = paceUnitForSport(
     { types: data?.type ? [data.type] : [], name: null },
@@ -142,9 +151,8 @@ export default function PlannedWorkoutDetailScreen() {
   const structureSteps = useMemo(() => {
     if (!data) return [];
     if (data.structureIsStrength || !structureSource) return data.structureSteps;
-    const labelRefs = isOver ? refsFromSnapshot(structureSource) : athleteRefs;
-    return mapPlannedStructure(structureSource, athleteRefs, paceUnit, labelRefs).steps;
-  }, [data, structureSource, isOver, athleteRefs, paceUnit]);
+    return mapPlannedStructure(structureSource, athleteRefs, paceUnit).steps;
+  }, [data, structureSource, athleteRefs, paceUnit]);
   const zoneSummary = useMemo(
     () => (structureSource ? mapZoneSummary(structureSource, paceUnit) : null),
     [structureSource, paceUnit],

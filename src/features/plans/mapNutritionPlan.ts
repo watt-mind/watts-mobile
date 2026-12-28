@@ -516,7 +516,10 @@ export function mapGroceryItems(json: unknown): GroceryItemView[] {
         : [];
       return {
         ingredient,
-        quantity: typeof r.quantity === 'number' ? r.quantity : null,
+        quantity: typeof r.quantity === 'number' && Number.isFinite(r.quantity) ? r.quantity : null,
+        writtenQuantities: Array.isArray(r.writtenQuantities)
+          ? r.writtenQuantities.filter((v): v is string => typeof v === 'string' && !!v.trim())
+          : [],
         unit: typeof r.unit === 'string' ? r.unit : null,
         category: typeof r.category === 'string' ? r.category : null,
         sourceLabels: sources,

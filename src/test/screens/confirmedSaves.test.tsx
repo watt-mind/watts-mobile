@@ -174,3 +174,29 @@ it('settles a completed workout without waiting for the refresh', async () => {
     { id: 'p2' },
   ]);
 });
+
+import { GOALS_LIST_KEY } from '@/src/features/goals/goalCache';
+it('refreshes weight goals on a measurement save', async () => {
+  client.setQueryData(GOALS_LIST_KEY, []);
+  answerWrites({ success: true });
+  const { result } = renderHook(() => useCreateBodyMeasurement(), { wrapper });
+  const input = {
+    unit: 'kg' as const,
+    metricKey: 'weight',
+    recordedAt: new Date().toISOString(),
+    value: 79,
+  };
+  await act(() => result.current.mutateAsync(input));
+  expect(client.getQueryState(GOALS_LIST_KEY)?.isInvalidated).toBe(true);
+});
+
+import { useAcceptRecommendation, todayQueryKey } from '@/src/features/today/useToday';
+it('invalidates an outdated recommendation', async () => {
+  client.setQueryData(todayQueryKey(), {});
+  apiFetch.mockResolvedValueOnce(new Response('{}', { status: 409 }));
+  const { result } = renderHook(() => useAcceptRecommendation(vi.fn()), { wrapper });
+  await act(async () => {
+    await expect(result.current.mutateAsync('r')).rejects.toMatchObject({ status: 409 });
+  });
+  expect(client.getQueryState(todayQueryKey())?.isInvalidated).toBe(true);
+});

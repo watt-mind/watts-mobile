@@ -20,6 +20,7 @@ import {
   resolvePlanEndDateYmd,
   volumePreferenceFromHours,
   weeksBetweenYmd,
+  settingsOfDraft,
 } from '../planGeneratorHelpers';
 
 describe('volumePreferenceFromHours', () => {
@@ -277,3 +278,12 @@ describe('a saved day without a slot', () => {
     expect(merged?.slots?.map((slot) => slot.startTime)).toEqual(['07:00', '18:00']);
   });
 });
+
+it('restores volume before ramp limits', () =>
+  expect(
+    settingsOfDraft({
+      id: 'p',
+      weeklyVolumeMinutes: 600,
+      blocks: [{ weeks: [{ volumeTargetMinutes: 290 }] }],
+    }).volumeHours,
+  ).toBe(10));

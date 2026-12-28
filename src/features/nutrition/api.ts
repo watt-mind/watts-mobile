@@ -319,7 +319,7 @@ export async function generateNutritionPlanDraft(
   return response.json();
 }
 
-export async function regenerateDayFuelingPlan(date: string): Promise<unknown> {
+export async function regenerateDayFuelingPlan(date: string): Promise<{ skipped?: boolean }> {
   const response = await apiFetch('/api/nutrition/generate-plan', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },

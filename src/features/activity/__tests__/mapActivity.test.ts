@@ -1119,3 +1119,117 @@ describe('long and nested structures', () => {
     });
   });
 });
+
+import { workoutFtp } from '../workoutTargets';
+import { buildStructureChartBlocks } from '../structureIntensity';
+it('reads legacy targets and ranks the same metric in labels and charts', () => {
+  const refs = { ftp: 250, maxHr: 190, lthr: 170, thresholdPace: 4 };
+  const steps = [
+    { heartRate: { value: 118, units: 'HR' } },
+    { heartRate: { value: 80 } },
+    { pace: { value: 300, units: '/km' } },
+    { power: { range: { start: 0.6, end: 0.8 } } },
+    { power: { value: 100 }, heartRate: { value: 155, units: 'bpm' }, primaryTarget: 'hr' },
+  ].map((step) => ({ ...step, durationSeconds: 60 }));
+  expect(mapPlannedStructure({ steps }, refs).steps.map((s) => s.intensityLabel)).toEqual([
+    '118 bpm',
+    '80% LTHR (136 bpm)',
+    '5:00/km',
+    '60%–80% FTP (150–200 W)',
+    '155 bpm',
+  ]);
+  expect(buildStructureChartBlocks({ steps }, refs).map((b) => b.intensity)).toEqual([
+    118 / 170,
+    0.8,
+    1000 / 300 / 4,
+    0.7,
+    155 / 170,
+  ]);
+});
+it('uses trainer power and keeps cycling FTP out of runs', () => {
+  expect(
+    workoutFtp(
+      'VirtualRide',
+      {
+        id: 'r',
+        types: ['Ride'],
+        isDefault: false,
+        name: null,
+        ftp: 250,
+        lthr: null,
+        maxHr: null,
+        thresholdPace: null,
+        raw: { indoorFtp: 200 },
+      },
+      250,
+    ),
+  ).toBe(200);
+  expect(workoutFtp('Run', null, 250)).toBeNull();
+});
+it('includes single-step repeats and rests', () => {
+  const workout = {
+    steps: [{ name: 'Swim', reps: 4, durationSeconds: 90, distance: 100, restSeconds: 20 }],
+  };
+  expect(mapPlannedStructure(workout).steps.map((s) => s.name)).toEqual([
+    'Swim ×4',
+    'Swim',
+    'Rest',
+  ]);
+  expect(buildStructureChartBlocks(workout)).toHaveLength(8);
+});
+
+it('prefers the exported FTP until the workout is over', () => {
+  const raw = {
+    id: 'a',
+    type: 'Ride',
+    structuredWorkout: { steps: [{ power: { value: 0.8, units: '%' } }] },
+    exportThresholds: { ftp: 200, lthr: null, maxHr: null, thresholdPace: null },
+    createdFromSettingsSnapshot: { thresholds: { ftp: 180 } },
+  };
+  expect(mapPlannedDetail(raw).structureSteps[0]?.intensityLabel).toBe('80% FTP (160 W)');
+  expect(mapPlannedDetail({ ...raw, completed: true }).structureSteps[0]?.intensityLabel).toBe(
+    '80% FTP (144 W)',
+  );
+});
+
+it('uses a resolvable alternative and scales a max HR ramp against LTHR', () => {
+  const raw = {
+    id: 'a',
+    type: 'Run',
+    createdFromSettingsSnapshot: {
+      profile: { isDefault: true },
+      thresholds: { ftp: 250, maxHr: null },
+    },
+    structuredWorkout: {
+      steps: [
+        {
+          durationSeconds: 60,
+          primaryTarget: 'power',
+          power: { value: 0.8, units: 'FTP' },
+          hr: { units: '% HR', ramp: true, range: { start: 60, end: 80 } },
+        },
+      ],
+    },
+  };
+  const detail = mapPlannedDetail(raw, { ftp: 0, lthr: 160, maxHr: 200, thresholdPace: 4 });
+  expect(detail.structureSteps[0]?.intensityLabel).toBe('60–80% max HR (120–160 bpm)');
+  expect(detail.structureChartBlocks[0]?.ramp).toEqual({ start: 0.75, end: 1 });
+});
+
+it('draws the share of a threshold in lists, which know no thresholds', () => {
+  const steps = [
+    {
+      durationSeconds: 60,
+      primaryTarget: 'power',
+      power: { value: 0.9, units: '%' },
+      heartRate: { value: 150, units: 'bpm' },
+    },
+    {
+      durationSeconds: 60,
+      heartRate: { value: 0.85, units: 'LTHR' },
+      pace: { value: 5, units: '/km' },
+    },
+  ];
+  const item = mapPlannedListItem({ id: 'p', type: 'Run', structuredWorkout: { steps } });
+  expect(item.structureChartBlocks?.map((b) => b.intensity)).toEqual([0.9, 0.85]);
+});

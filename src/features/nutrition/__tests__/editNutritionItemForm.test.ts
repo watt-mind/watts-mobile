@@ -160,3 +160,12 @@ describe('a water entry in another language', () => {
     expect(toSavedItemValues(water, { ...saved, name: 'Sprudel' }).name).toBe('Sprudel');
   });
 });
+
+it('keeps drink amounts consistent with hydration', () => {
+  for (const item of [
+    { amount: 0.5, unit: 'l' },
+    { amount: 8, unit: 'oz' },
+    { stored: { quantity: '500 ml' } },
+  ])
+    expect(toSavedVolume(item, 750)).toEqual({ water_ml: 750, amount: 750, unit: 'ml' });
+});

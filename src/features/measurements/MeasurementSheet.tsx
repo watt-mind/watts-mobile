@@ -24,7 +24,10 @@ import {
 } from '@/src/features/measurements/mapMeasurements';
 import type { CanonicalUnit, MeasurementFormValues } from '@/src/features/measurements/types';
 import { useDraftUnits } from '@/src/features/measurements/useDraftUnits';
-import { useCreateBodyMeasurement } from '@/src/features/measurements/useMeasurements';
+import {
+  useBodyMeasurementsQuery,
+  useCreateBodyMeasurement,
+} from '@/src/features/measurements/useMeasurements';
 import { weightUnitLabel } from '@/src/features/profile/mapProfile';
 import { useAthleteProfileQuery } from '@/src/features/profile/useProfile';
 
@@ -47,6 +50,7 @@ interface MeasurementSheetProps {
 export function MeasurementSheet({ visible, onClose }: MeasurementSheetProps) {
   const theme = useThemeColors();
   const { data: profile } = useAthleteProfileQuery();
+  const { data, isLoading: loadingMetrics } = useBodyMeasurementsQuery({ enabled: visible });
   const createMutation = useCreateBodyMeasurement();
 
   const weightUnits = profile?.weightUnits ?? 'Kilograms';
@@ -95,6 +99,7 @@ export function MeasurementSheet({ visible, onClose }: MeasurementSheetProps) {
   };
 
   const onSave = async () => {
+    if (form.metricKey === 'custom' && loadingMetrics) return;
     if (!measurementFormHasContent(form)) {
       hapticError();
       setError(t('Enter a value before saving.'));
@@ -107,7 +112,7 @@ export function MeasurementSheet({ visible, onClose }: MeasurementSheetProps) {
       setError(rangeError);
       return;
     }
-    const payload = toCreatePayload(form, draftUnits);
+    const payload = toCreatePayload(form, draftUnits, data?.latestByMetric);
     if (!payload) {
       hapticError();
       setError(t('Enter a valid number.'));
@@ -356,7 +361,10 @@ export function MeasurementSheet({ visible, onClose }: MeasurementSheetProps) {
                 className="mt-2"
                 label={t('Save Measurement')}
                 loading={createMutation.isPending}
-                disabled={!measurementFormHasContent(form)}
+                disabled={
+                  !measurementFormHasContent(form) ||
+                  (form.metricKey === 'custom' && loadingMetrics)
+                }
                 onPress={() => void onSave()}
               />
             </ScrollView>

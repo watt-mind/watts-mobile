@@ -52,3 +52,29 @@ it('uses the known meal times when the refresh takes too long', async () => {
   const at = new Date(2026, 11, 24, 7).toISOString();
   expect(await logYesterdaysBreakfast(60_000)).toContain(at);
 });
+
+it('replays the exact meal until confirmed', async () => {
+  const client = createAppQueryClient();
+  const { result } = renderHook(() => useLogNutritionItem(), {
+    wrapper: ({ children }) => (
+      <QueryClientProvider client={client}>{children}</QueryClientProvider>
+    ),
+  });
+  const save = () =>
+    result.current.mutateAsync({
+      date: '2026-12-25',
+      now: new Date(),
+      form: { ...emptyQuickLogForm(), name: 'Soup' },
+    });
+  api.logNutritionItem.mockRejectedValueOnce(Error());
+  await act(async () => {
+    await save().catch(() => {});
+    await vi.advanceTimersByTimeAsync(5000);
+    await save();
+    await save();
+  });
+  const [a, b, c] = api.logNutritionItem.mock.calls;
+  expect(a![0].requestId).toBeTruthy();
+  expect(b![0]).toEqual(a![0]);
+  expect(c![0].requestId).not.toBe(a![0].requestId);
+});

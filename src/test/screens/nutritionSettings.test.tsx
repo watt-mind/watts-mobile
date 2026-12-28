@@ -152,8 +152,36 @@ it('shows Hungarian meal names and decimal commas, and stores the names as they 
     expect(sweat.value).toBe('0,9');
     fireEvent.click(screen.getByRole('button', { name: 'Táplálkozási beállítások mentése' }));
     await waitFor(() => expect(save).toHaveBeenCalledOnce());
-    expect(save.mock.calls[0]?.[0]).toMatchObject({ sweatRate: 0.9, mealPattern });
+    expect(save.mock.calls[0]?.[0]).toEqual({ sweatRate: 0.9 });
   } finally {
     activateLocale('en', 'en-US');
   }
+});
+
+it('leaves unset values and newer allergies alone, and reports failed recalculation', async () => {
+  save.mockReset().mockResolvedValue({ recalculationFailed: true });
+  const client = new QueryClient();
+  const view = (foodAllergies: string[]) => (
+    <QueryClientProvider client={client}>
+      <NutritionSettingsForm
+        initial={mapNutritionSettingsResponse({
+          settings: { bmr: null, sweatRate: null, foodAllergies },
+        })}
+      />
+    </QueryClientProvider>
+  );
+  const { rerender } = render(view([]));
+  type('Quick-add volume 3', '900');
+  rerender(view(['PEANUTS']));
+  fireEvent.click(screen.getByText('Save nutrition settings'));
+  await screen.findByText(/Fueling plans could not be updated/);
+  expect(save.mock.calls[0]?.[0]).toEqual({ quickAddVolumes: [250, 500, 900] });
+});
+it('refuses a new zero sweat rate', async () => {
+  save.mockReset();
+  show();
+  type('Sweat rate', '0');
+  fireEvent.click(screen.getByText('Save nutrition settings'));
+  expect(await screen.findByText(/Check these fields: Sweat rate/)).toBeTruthy();
+  expect(save).not.toHaveBeenCalled();
 });
