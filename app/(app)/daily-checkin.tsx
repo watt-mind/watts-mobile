@@ -21,7 +21,7 @@ import {
   useSubmitDailyCheckin,
 } from '@/src/features/log/useDailyCheckin';
 import { useTodayQuery } from '@/src/features/today/useToday';
-import { useLocalToday } from '@/src/hooks/useLocalToday';
+import { useAthleteToday } from '@/src/features/profile/useAthleteToday';
 import { useKeyboardOverlap } from '@/src/hooks/useKeyboardOverlap';
 import { hapticLight, hapticError, hapticSuccess } from '@/src/lib/haptics';
 import { useThemeColors } from '@/src/theme/useThemeColors';
@@ -52,7 +52,7 @@ export default function DailyCheckinScreen() {
     error,
     refetch,
   } = useDailyCheckinQuery();
-  const today = useLocalToday();
+  const today = useAthleteToday();
   const generateMutation = useGenerateDailyCheckin();
   const submitMutation = useSubmitDailyCheckin();
   const { containerRef, overlap } = useKeyboardOverlap();

@@ -14,6 +14,7 @@ import { SportIcon } from '@/src/components/SportIcon';
 import { humanizeWorkoutType } from '@/src/lib/humanizeWorkoutType';
 import type { PlannedListItem } from '@/src/features/activity/types';
 import { useUpcomingPlannedQuery } from '@/src/features/activity/useActivity';
+import { useAthleteToday } from '@/src/features/profile/useAthleteToday';
 import { localDateKey } from '@/src/lib/date';
 import { APP_HREFS } from '@/src/linking/appHrefs';
 import { t } from '@/src/i18n';
@@ -26,23 +27,22 @@ type ComingUpStripProps = {
   excludePlannedId?: string | null;
 };
 
-function isOnOrAfterToday(date: string | null): boolean {
+function isOnOrAfter(today: string, date: string | null): boolean {
   const key = localDateKey(date);
-  const today = localDateKey(new Date());
-  if (!key || !today) return false;
-  return key >= today;
+  return key != null && key >= today;
 }
 
 export function ComingUpStrip({ excludePlannedId }: ComingUpStripProps) {
   const { data, isError } = useUpcomingPlannedQuery();
+  const today = useAthleteToday();
 
   const rows = useMemo(
     () =>
       (data ?? [])
-        .filter((item) => isOnOrAfterToday(item.date) && !isPlannedSettled(item))
+        .filter((item) => isOnOrAfter(today, item.date) && !isPlannedSettled(item))
         .filter((item) => !excludePlannedId || item.id !== excludePlannedId)
         .slice(0, TEASER_LIMIT),
-    [data, excludePlannedId],
+    [data, excludePlannedId, today],
   );
 
   if (isError) return null;

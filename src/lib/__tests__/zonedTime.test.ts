@@ -29,3 +29,10 @@ it('applies the offset at meal time on either side of the spring clock change', 
     timeOnDay('2026-03-29', 'Asia/Kathmandu', new Date('2026-03-30T20:00:00Z')).toISOString(),
   ).toBe('2026-03-28T20:00:00.000Z');
 });
+
+it.each([
+  ['Europe/Berlin', '2026-10-25', 2, '2026-10-25T00:30:00.000Z'],
+  ['America/New_York', '2026-11-01', 1, '2026-11-01T05:30:00.000Z'],
+])('takes the first of the two times in autumn in %s', (zone, day, hour, expected) => {
+  expect(timeOnDay(day, zone, hour, 30).toISOString()).toBe(expected);
+});

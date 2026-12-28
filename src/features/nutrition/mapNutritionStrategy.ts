@@ -106,7 +106,10 @@ function asFuelState(value: unknown): FuelStateCode | null {
   return null;
 }
 
-export function mapNutritionStrategy(payload: unknown): NutritionStrategyStanding | null {
+export function mapNutritionStrategy(
+  payload: unknown,
+  todayKey = localDateYmd(),
+): NutritionStrategyStanding | null {
   const root = asRecord(payload);
   if (!root) return null;
 
@@ -132,7 +135,6 @@ export function mapNutritionStrategy(payload: unknown): NutritionStrategyStandin
     })
     .filter((row): row is NonNullable<typeof row> => row != null);
 
-  const todayKey = localDateYmd();
   const today = matrix.find((d) => d.dateKey === todayKey) ?? matrix[0] ?? null;
 
   const debt = Math.max(0, Math.round(asNumber(root.hydrationDebt) ?? 0));

@@ -68,5 +68,7 @@ export function timeOnDay(
     if (!delta) break;
     instant = new Date(instant.getTime() + delta);
   }
-  return instant;
+  // In autumn an hour comes twice. The later one can still be in the future.
+  const earlier = new Date(instant.getTime() - 60 * 60 * 1000);
+  return wallClock(earlier, timeZone).getTime() === target.getTime() ? earlier : instant;
 }

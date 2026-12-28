@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 
+import { useAthleteToday } from '@/src/features/profile/useAthleteToday';
 import type { WeightUnits } from '@/src/features/profile/types';
 import { useAthleteProfileQuery } from '@/src/features/profile/useProfile';
 
@@ -15,9 +16,12 @@ export function useWellnessOverviewQuery(date: string | null, enabled: boolean) 
   // the preference it was formatted with (same hazard as CW-491).
   const weightUnits: WeightUnits = profileQuery.data?.weightUnits ?? 'Kilograms';
 
+  const today = useAthleteToday();
+
   return useQuery({
     queryKey: wellnessOverviewQueryKey(date ?? '', weightUnits),
     queryFn: () => fetchWellnessOverview(date!, weightUnits),
+    select: (overview) => overview && { ...overview, isStale: overview.date !== today },
     enabled: Boolean(enabled && date),
     staleTime: 30_000,
   });

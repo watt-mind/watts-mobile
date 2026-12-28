@@ -2,6 +2,7 @@ import { router, type Href } from 'expo-router';
 import { Pressable, Text, View } from 'react-native';
 
 import { isNutritionTrackingEnabled } from '@/src/features/profile/mapProfile';
+import { useAthleteToday } from '@/src/features/profile/useAthleteToday';
 import { useAthleteProfileQuery } from '@/src/features/profile/useProfile';
 import { hapticLight } from '@/src/lib/haptics';
 
@@ -19,7 +20,9 @@ import { t } from '@/src/i18n';
 export function FuelStateDecisionLink() {
   const profileQuery = useAthleteProfileQuery();
   const trackingEnabled = isNutritionTrackingEnabled(profileQuery.data);
-  const { data: today } = useTodayNutritionQuery({ enabled: trackingEnabled });
+  const { data: today } = useTodayNutritionQuery(useAthleteToday(), {
+    enabled: trackingEnabled,
+  });
 
   if (!trackingEnabled) return null;
   if (today?.fuelState == null) return null;

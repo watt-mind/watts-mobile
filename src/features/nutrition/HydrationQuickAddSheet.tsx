@@ -6,12 +6,12 @@ import { Modal, Pressable, Text, View } from 'react-native';
 import { Spinner } from '@/src/components/Spinner';
 import { friendlyError } from '@/src/api/errors';
 import { AppIcon } from '@/src/components/AppIcon';
-import { localDateYmd } from '@/src/lib/date';
 import { formatFluid } from '@/src/features/nutrition/mapNutrition';
 import { hydrationPresetVolumes } from '@/src/features/nutrition/mapNutritionSettings';
 import { DEFAULT_QUICK_ADD_VOLUMES } from '@/src/features/nutrition/nutritionSettingsTypes';
 import { useQuickAddHydration } from '@/src/features/nutrition/useNutrition';
 import { useNutritionSettingsQuery } from '@/src/features/nutrition/useNutritionSettings';
+import { useAthleteToday } from '@/src/features/profile/useAthleteToday';
 import { hapticError, hapticLight, hapticSuccess } from '@/src/lib/haptics';
 import { useThemeColors } from '@/src/theme/useThemeColors';
 import { t } from '@/src/i18n';
@@ -31,6 +31,7 @@ export function HydrationQuickAddSheet({
   targetWaterMl,
 }: HydrationQuickAddSheetProps) {
   const theme = useThemeColors();
+  const today = useAthleteToday();
   const hydrationMutation = useQuickAddHydration();
   const { data: settings } = useNutritionSettingsQuery({ enabled: visible });
 
@@ -51,7 +52,7 @@ export function HydrationQuickAddSheet({
     hapticLight();
     setError(null);
     try {
-      await hydrationMutation.mutateAsync({ date: localDateYmd(), volumeMl });
+      await hydrationMutation.mutateAsync({ date: today, volumeMl });
       hapticSuccess();
       setLastAddedMl(volumeMl);
       setTimeout(() => {

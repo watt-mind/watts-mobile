@@ -10,6 +10,7 @@ vi.mock('expo-router', () => ({ router: { push: vi.fn() } }));
 vi.mock('@/src/components/SportIcon', () => ({ SportIcon: Nothing }));
 vi.mock('@/src/features/activity/charts/StructureProfile', () => ({ StructureProfile: Nothing }));
 vi.mock('@/src/features/activity/useActivity', () => ({ useUpcomingPlannedQuery: () => upcoming }));
+vi.mock('@/src/features/profile/useProfile', () => ({ useAthleteProfileQuery: () => ({}) }));
 
 import { ComingUpStrip } from '@/src/features/today/coming-up-strip';
 
