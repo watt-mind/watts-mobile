@@ -104,7 +104,7 @@ it('says why a suggestion that no longer fits goes away', async () => {
   );
 });
 
-it('believes the server when only the response to an answer was lost', async () => {
+it('confirms acceptance but reports an ambiguous lost undo', async () => {
   const alert = vi.spyOn(Alert, 'alert').mockImplementation(() => {});
   answer = ({ answer: choice }) => {
     current = choice === 'accept' ? { ...open, status: 'ACCEPTED' } : null;
@@ -114,7 +114,7 @@ it('believes the server when only the response to an answer was lost', async () 
   fireEvent.click(await screen.findByText('Change my plan'));
   fireEvent.click(await screen.findByText('Undo'));
   await waitFor(() => expect(screen.queryByTestId('plan-proposal')).toBeNull());
-  expect(alert).not.toHaveBeenCalled();
+  expect(alert).toHaveBeenCalledWith('We couldn’t confirm your answer', expect.any(String));
 });
 
 it('keeps the suggestion when the answer did not get through', async () => {
@@ -143,4 +143,14 @@ it.each([
   await waitFor(() => expect(apiFetch).toHaveBeenCalled());
   await new Promise((resolve) => setTimeout(resolve, 20));
   expect(screen.queryByTestId('plan-proposal')).toBeNull();
+});
+
+it('shows both times of a move', async () => {
+  current = {
+    ...open,
+    kind: 'MISSED',
+    changes: [{ ...open.changes[2], fromTime: '07:00', startTime: '18:00' }],
+  };
+  show();
+  expect(await screen.findByText(/7:00.*→.*6:00/)).toBeTruthy();
 });
