@@ -318,9 +318,26 @@ function formatHr(bpm: unknown): string | null {
   return t('{bpm} bpm', { bpm: Math.round(bpm) });
 }
 
-function formatCadence(rpm: unknown): string | null {
-  if (typeof rpm !== 'number' || !Number.isFinite(rpm) || rpm <= 0) return null;
-  return t('{rpm} rpm', { rpm: Math.round(rpm) });
+function formatCadence({
+  averageCadence: average,
+  maxCadence,
+  source,
+  type,
+}: WorkoutSummaryApi): string | null {
+  if (average == null || !Number.isFinite(average) || average <= 0) return null;
+  const sport = type ?? '';
+  const onFoot =
+    !/motor|horse|wheelchair|triathlon|duathlon|aquathlon|aquabike|swim-?run|multi-?sport|ride|bik|cycl|mtb|gravel|swim|row/i.test(
+      sport,
+    );
+  const walking = onFoot && /walk|hik/i.test(sport) && !/run/i.test(sport);
+  const running = onFoot && !walking && /run|treadmill/i.test(sport);
+  if (/swim|row/i.test(sport)) return t('{cadence} strokes/min', { cadence: Math.round(average) });
+  if (!walking && !running) return t('{rpm} rpm', { rpm: Math.round(average) });
+  // Some providers count only one foot. A high peak rules out that convention.
+  const threshold = walking ? (source === 'garmin' ? 0 : 80) : source === 'garmin' ? 100 : 120;
+  const perFoot = average < threshold && (maxCadence ?? 0) < (walking ? 90 : 140);
+  return t('{cadence} spm', { cadence: Math.round(average * (perFoot ? 2 : 1)) });
 }
 
 function formatCalories(kcal: unknown): string | null {
@@ -417,7 +434,7 @@ export function mapWorkoutSummaryMetrics(
   const intensity = formatIntensityFactor(raw.intensity);
   if (intensity) metrics.push({ key: 'intensity', label: t('Intensity'), value: intensity });
 
-  const cadence = formatCadence(raw.averageCadence);
+  const cadence = formatCadence(raw);
   if (cadence) metrics.push({ key: 'cadence', label: t('Cadence'), value: cadence });
 
   const calories = formatCalories(raw.calories);
@@ -508,18 +525,18 @@ function mapExercisePrescription(exercise: WorkoutExerciseApi): string | null {
         : t('{min}–{max} reps', { min: Math.min(...reps), max: Math.max(...reps) }),
     );
   }
-  const weights = sets
-    .map((s) => s.weight)
-    .filter((w): w is number => typeof w === 'number' && w > 0);
-  if (weights.length > 0) {
-    const unit =
-      typeof sets[0]?.weightUnit === 'string' && sets[0].weightUnit.trim()
-        ? sets[0].weightUnit.trim()
-        : 'kg';
-    const same = weights.every((w) => w === weights[0]);
-    bits.push(
-      same ? `${weights[0]} ${unit}` : `${Math.min(...weights)}–${Math.max(...weights)} ${unit}`,
-    );
+  const byUnit = new Map<string, number[]>();
+  for (const { weight, weightUnit } of sets) {
+    if (weight == null || !Number.isFinite(weight) || weight <= 0) continue;
+    const unit = weightUnit?.trim() || 'kg';
+    const weights = byUnit.get(unit) ?? [];
+    weights.push(weight);
+    byUnit.set(unit, weights);
+  }
+  for (const [unit, weights] of byUnit) {
+    const min = localizeDecimal(String(Math.min(...weights)));
+    const max = localizeDecimal(String(Math.max(...weights)));
+    bits.push(min === max ? `${min} ${unit}` : `${min}–${max} ${unit}`);
   }
   const rpes = sets.map((s) => s.rpe).filter((r): r is number => typeof r === 'number' && r > 0);
   if (rpes.length > 0) {

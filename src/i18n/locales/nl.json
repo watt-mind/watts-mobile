@@ -2569,5 +2569,7 @@
   "The questions changed. Review your answers and submit again.": "De vragen zijn veranderd. Controleer je antwoorden en verstuur ze opnieuw.",
   "Settings saved. Fueling plans could not be updated.": "Instellingen opgeslagen. De voedingsplannen konden niet worden bijgewerkt.",
   "The plan for this day is locked. Your existing fueling plan was kept.": "Het plan voor deze dag is vergrendeld. Je bestaande voedingsplan is behouden.",
-  "Saved": "Opgeslagen"
+  "Saved": "Opgeslagen",
+  "{cadence} spm": "{cadence} stappen/min",
+  "{cadence} strokes/min": "{cadence} slagen/min"
 }

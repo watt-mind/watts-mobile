@@ -79,6 +79,7 @@ export type WorkoutSummaryApi = WorkoutListItemApi & {
   /** Intensity factor on the workout row (not `intensityFactor`). */
   intensity?: number | null;
   averageCadence?: number | null;
+  maxCadence?: number | null;
   calories?: number | null;
   maxHr?: number | null;
   maxWatts?: number | null;

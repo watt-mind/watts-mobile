@@ -2570,5 +2570,7 @@
   "The questions changed. Review your answers and submit again.": "Le domande sono cambiate. Controlla le risposte e inviale di nuovo.",
   "Settings saved. Fueling plans could not be updated.": "Impostazioni salvate. Impossibile aggiornare i piani di alimentazione.",
   "The plan for this day is locked. Your existing fueling plan was kept.": "Il piano di questo giorno è bloccato. Il tuo piano di alimentazione è rimasto invariato.",
-  "Saved": "Salvato"
+  "Saved": "Salvato",
+  "{cadence} spm": "{cadence} passi/min",
+  "{cadence} strokes/min": "{cadence} colpi/min"
 }
