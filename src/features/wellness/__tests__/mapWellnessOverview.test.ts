@@ -172,3 +172,35 @@ describe('seven-day bars', () => {
     expect(points[0]!.date).toBe('2026-07-12');
   });
 });
+
+it('uses the recovery band before other readings', () => {
+  const note = (recoveryScore: number | null) =>
+    heuristicCoachNote({
+      recoveryScore,
+      hrv: 65,
+      sleepHours: 8,
+      restingHr: null,
+      restingHrTrendPercent: null,
+    });
+  expect(note(10)).toContain('needs recovery');
+  expect(note(34)).toContain('Moderate');
+  expect(note(null)).toContain('challenging');
+});
+it('uses the server readiness percentage even for low values', () => {
+  for (const value of [80, 8, 0]) {
+    const result = mapWellnessOverview({
+      date: '2026-03-10',
+      readiness: 8,
+      trends: { readiness: { value } },
+    });
+    expect(result?.metrics.find((m) => m.key === 'readiness')).toMatchObject({ value, unit: '%' });
+  }
+});
+it('compares HRV to prior readings within the displayed week', () => {
+  const history = [
+    { date: '2026-03-03', value: 10 },
+    { date: '2026-03-04', value: 60 },
+  ];
+  const result = mapWellnessOverview({ date: '2026-03-10', hrv: 50, trends: { hrv: { history } } });
+  expect(result?.metrics.find((m) => m.key === 'hrv')?.trendPercent).toBe(-17);
+});

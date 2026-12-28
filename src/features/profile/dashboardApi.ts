@@ -5,6 +5,7 @@ export type DashboardProfile = {
   restingHr: number | null;
   recentHRV: number | null;
   recentSleep: number | null;
+  recentSleepDate?: string | null;
   latestWellnessDate: string | null;
   hasCurrentDayWellness: boolean;
 };
@@ -31,6 +32,7 @@ export async function fetchDashboardProfile(): Promise<DashboardProfile> {
     restingHr: typeof data.restingHr === 'number' ? data.restingHr : null,
     recentHRV: typeof data.recentHRV === 'number' ? data.recentHRV : null,
     recentSleep: typeof data.recentSleep === 'number' ? data.recentSleep : null,
+    recentSleepDate: typeof data.recentSleepDate === 'string' ? data.recentSleepDate : null,
     latestWellnessDate: data.latestWellnessDate ?? null,
     hasCurrentDayWellness: Boolean(data.hasCurrentDayWellness),
   };

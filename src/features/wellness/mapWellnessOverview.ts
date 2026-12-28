@@ -72,8 +72,9 @@ function lastSevenDays(
 }
 
 function priorValues(history: WellnessTrendPoint[], currentDate: string): number[] {
+  const first = shiftYmd(currentDate, -6);
   return history
-    .filter((p) => p.date !== currentDate)
+    .filter((p) => p.date >= first && p.date < currentDate)
     .map((p) => p.value)
     .filter((v): v is number => v != null && Number.isFinite(v));
 }
@@ -125,20 +126,29 @@ export function heuristicCoachNote(input: {
       "You're well recovered! This is a great day for high-intensity training or hard workouts. Your body is ready to handle significant stress.",
     );
   }
-  if (hrv != null && hrv >= 60 && sleepHours != null && sleepHours >= 7.5) {
+  if (
+    recoveryScore == null &&
+    hrv != null &&
+    hrv >= 60 &&
+    sleepHours != null &&
+    sleepHours >= 7.5
+  ) {
     return t(
       "Good recovery metrics indicate you're ready for challenging training. Consider intervals, tempo runs, or strength work.",
     );
   }
-  if ((recoveryScore != null && recoveryScore >= 34) || (hrv != null && hrv >= 40)) {
+  if (
+    (recoveryScore != null && recoveryScore >= 34) ||
+    (recoveryScore == null && hrv != null && hrv >= 40)
+  ) {
     return t(
       'Moderate recovery suggests sticking to moderate-intensity training. Good day for aerobic base work, technique sessions, or moderate volume.',
     );
   }
   if (
     (recoveryScore != null && recoveryScore < 34) ||
-    (hrv != null && hrv < 40) ||
-    (sleepHours != null && sleepHours < 6.5)
+    (hrv != null && hrv > 0 && hrv < 40) ||
+    (sleepHours != null && sleepHours > 0 && sleepHours < 6.5)
   ) {
     return t(
       'Your body needs recovery. Focus on easy aerobic work, mobility, or consider a rest day. Quality recovery now will pay dividends later.',
@@ -182,10 +192,19 @@ export function mapWellnessOverview(
   const rawRestingHr = asFiniteNumber(root.restingHr) ?? rhrTrend?.value ?? null;
   const restingHr = isPlausibleRestingHr(rawRestingHr) ? rawRestingHr : null;
   const recoveryScore = asFiniteNumber(root.recoveryScore) ?? recoveryTrend?.value ?? null;
-  const readiness = asFiniteNumber(root.readiness);
+  const normalized = parseTrend(trendsRoot.readiness)?.value;
+  const readiness = normalized ?? asFiniteNumber(root.readiness);
+  const readinessUnit =
+    normalized != null ||
+    (readiness ?? 0) > 10 ||
+    root.readinessOutOf === 100 ||
+    (root.readinessOutOf == null && root.readinessScale === 'HRV4TRAINING')
+      ? '%'
+      : '/10';
   const rawWeight = asFiniteNumber(root.weight);
   const weightTrend = parseTrend(trendsRoot.weight);
-  const weightHistoryPrior = priorValues(weightTrend?.history ?? [], date);
+  const weightHistoryPrior =
+    weightTrend?.history.filter((p) => p.date < date && p.value != null).map((p) => p.value) ?? [];
   const weightPrevious =
     asFiniteNumber(root.previousWeight) ??
     weightTrend?.previous ??
@@ -245,7 +264,13 @@ export function mapWellnessOverview(
       '%',
       recoveryTrendPercent,
     ),
-    metric('readiness', t('Readiness'), readiness != null ? Math.round(readiness) : null, '', null),
+    metric(
+      'readiness',
+      t('Readiness'),
+      readiness != null ? Math.round(readiness) : null,
+      readinessUnit,
+      null,
+    ),
     // Plausibility runs on kg (ratio comparison, unit-invariant); only display converts.
     metric(
       'weight',

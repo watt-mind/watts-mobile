@@ -142,6 +142,11 @@ export function WellnessSection({
   const caption = profile
     ? staleCaption(profile.hasCurrentDayWellness, profile.latestWellnessDate)
     : null;
+  const sleepDate = profile?.recentSleepDate?.slice(0, 10);
+  const sleepLabel =
+    sleepDate && sleepDate !== profile?.latestWellnessDate?.slice(0, 10)
+      ? [t('Sleep'), sleepDate].join(' · ')
+      : t('Sleep');
   const overviewDate = profile?.latestWellnessDate
     ? profile.latestWellnessDate.slice(0, 10)
     : localDateYmd();
@@ -178,7 +183,7 @@ export function WellnessSection({
             accessibilityLabel={t('Open wellness overview')}
             accessibilityValue={{
               text: [
-                sleepVal != null ? `${t('Sleep')} ${sleepVal} ${t('hrs')}` : null,
+                sleepVal != null ? `${sleepLabel} ${sleepVal} ${t('hrs')}` : null,
                 hrvVal != null ? `HRV ${hrvVal} ms` : null,
                 rhrVal != null ? `${t('Resting HR')} ${rhrVal} ${t('bpm')}` : null,
               ]
@@ -190,7 +195,7 @@ export function WellnessSection({
           >
             {sleepVal != null ? (
               <WellnessTile
-                label={t('Sleep')}
+                label={sleepLabel}
                 value={sleepVal}
                 unit={t('hrs')}
                 trend={sleepTrend}
