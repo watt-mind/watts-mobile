@@ -441,7 +441,7 @@ describe('mapMessages', () => {
     };
     const outcome = toolOutcomeSummaries(message)[0];
     expect(outcome?.status).toBe('success');
-    expect(outcome?.message).toMatch(/Coach updated Perform Calculation/i);
+    expect(outcome?.message).toMatch(/Completed Perform Calculation/i);
     expect(outcome?.domain).toBe('other');
     expect(humanizeToolName('create_planned_workout')).toBe('Create Planned Workout');
   });
@@ -616,4 +616,18 @@ describe('mapMessages', () => {
 
     expect(messageCompletedAction(base)).toBe(false);
   });
+});
+
+it('describes a profile lookup as a read', () => {
+  const parts = [
+    {
+      type: 'tool-get_user_profile',
+      state: 'output-available',
+      toolCallId: 'read',
+      output: { ftp: 200 },
+    },
+  ] as unknown as CoachUIMessage['parts'];
+  expect(toolOutcomeSummaries({ id: 'm', role: 'assistant', parts })[0]?.message).toBe(
+    'Checked your profile.',
+  );
 });

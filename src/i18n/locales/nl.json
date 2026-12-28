@@ -349,7 +349,6 @@
   "Coach note": "Notitie van Coach",
   "Coach persona": "Stijl van Coach",
   "Coach persona saved.": "Stijl van Coach opgeslagen.",
-  "Coach updated {label}.": "Bijgewerkt door Coach: {label}.",
   "Coach Watts": "Coach Watts",
   "Coach Watts AI is evaluating your meal photo": "De AI van Coach Watts beoordeelt je maaltijdfoto",
   "Coach Watts cannot save meal photos without photo library access, so “Save Photos to Library” has been turned off. Allow photo access in system settings to turn it back on.": "Coach Watts kan zonder toegang tot de fotobibliotheek geen maaltijdfoto’s opslaan, dus ‘Foto’s in bibliotheek opslaan’ is uitgezet. Sta fototoegang toe in de systeeminstellingen om het weer aan te zetten.",
@@ -2571,5 +2570,7 @@
   "The plan for this day is locked. Your existing fueling plan was kept.": "Het plan voor deze dag is vergrendeld. Je bestaande voedingsplan is behouden.",
   "Saved": "Opgeslagen",
   "{cadence} spm": "{cadence} stappen/min",
-  "{cadence} strokes/min": "{cadence} slagen/min"
+  "{cadence} strokes/min": "{cadence} slagen/min",
+  "Checked your profile.": "Ik heb je profiel bekeken.",
+  "Completed {label}.": "{label} voltooid."
 }

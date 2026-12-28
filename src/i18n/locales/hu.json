@@ -349,7 +349,6 @@
   "Coach note": "Edzői megjegyzés",
   "Coach persona": "Edző stílusa",
   "Coach persona saved.": "Edző stílusa mentve.",
-  "Coach updated {label}.": "Az edző frissítette: {label}.",
   "Coach Watts": "Coach Watts",
   "Coach Watts AI is evaluating your meal photo": "A Coach Watts AI elemzi az ételfotódat",
   "Coach Watts cannot save meal photos without photo library access, so “Save Photos to Library” has been turned off. Allow photo access in system settings to turn it back on.": "A Coach Watts fotótár-hozzáférés nélkül nem tudja menteni az ételfotókat, ezért a „Fotók mentése a fotótárba” ki lett kapcsolva. A visszakapcsoláshoz engedélyezd a fotók elérését a rendszerbeállításokban.",
@@ -2571,5 +2570,7 @@
   "The plan for this day is locked. Your existing fueling plan was kept.": "Ez a nap zárolva van. A meglévő frissítési terved megmaradt.",
   "Saved": "Mentve",
   "{cadence} spm": "{cadence} lépés/perc",
-  "{cadence} strokes/min": "{cadence} csapás/perc"
+  "{cadence} strokes/min": "{cadence} csapás/perc",
+  "Checked your profile.": "Megnéztem a profilodat.",
+  "Completed {label}.": "{label} befejezve."
 }

@@ -351,7 +351,6 @@
   "Coach note": "Заметка тренера",
   "Coach persona": "Образ тренера",
   "Coach persona saved.": "Образ тренера сохранён.",
-  "Coach updated {label}.": "Тренер обновил: {label}.",
   "Coach Watts": "Coach Watts",
   "Coach Watts AI is evaluating your meal photo": "ИИ Coach Watts оценивает фото вашей еды",
   "Coach Watts cannot save meal photos without photo library access, so “Save Photos to Library” has been turned off. Allow photo access in system settings to turn it back on.": "Без доступа к медиатеке Coach Watts не может сохранять фото еды, поэтому настройка «Сохранять фото в медиатеку» отключена. Разрешите доступ к фото в настройках системы, чтобы включить её снова.",
@@ -2635,5 +2634,7 @@
   "The plan for this day is locked. Your existing fueling plan was kept.": "План на этот день заблокирован. Ваш текущий план питания сохранён.",
   "Saved": "Сохранено",
   "{cadence} spm": "{cadence} шаг/мин",
-  "{cadence} strokes/min": "{cadence} гребков/мин"
+  "{cadence} strokes/min": "{cadence} гребков/мин",
+  "Checked your profile.": "Профиль просмотрен.",
+  "Completed {label}.": "Выполнено действие «{label}»."
 }

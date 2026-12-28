@@ -349,7 +349,6 @@
   "Coach note": "Nota del Coach",
   "Coach persona": "Personalità del Coach",
   "Coach persona saved.": "Personalità del Coach salvata.",
-  "Coach updated {label}.": "Aggiornamento del Coach: {label}.",
   "Coach Watts": "Coach Watts",
   "Coach Watts AI is evaluating your meal photo": "L’IA di Coach Watts sta valutando la foto del pasto",
   "Coach Watts cannot save meal photos without photo library access, so “Save Photos to Library” has been turned off. Allow photo access in system settings to turn it back on.": "Coach Watts non può salvare le foto dei pasti senza accesso alla libreria, quindi “Salva foto nella libreria” è stata disattivata. Consenti l’accesso alle foto nelle impostazioni di sistema per riattivarla.",
@@ -2572,5 +2571,7 @@
   "The plan for this day is locked. Your existing fueling plan was kept.": "Il piano di questo giorno è bloccato. Il tuo piano di alimentazione è rimasto invariato.",
   "Saved": "Salvato",
   "{cadence} spm": "{cadence} passi/min",
-  "{cadence} strokes/min": "{cadence} colpi/min"
+  "{cadence} strokes/min": "{cadence} colpi/min",
+  "Checked your profile.": "Ho consultato il tuo profilo.",
+  "Completed {label}.": "{label} completato."
 }
