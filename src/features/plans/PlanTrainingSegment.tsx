@@ -114,7 +114,12 @@ type MoveUndo = {
 
 /** Generating replaces an existing structure and uses the allowance, so only offer it without one. */
 function needsStructure(item: PlannedListItem): boolean {
-  return !item.hasStructure && item.type?.toLowerCase() !== 'rest';
+  return (
+    !item.hasStructure &&
+    item.type?.toLowerCase() !== 'rest' &&
+    item.type !== 'Note' &&
+    item.category !== 'Note'
+  );
 }
 
 function weekContainsTodaySafe(weekMeta: PlanWeekShell | null | undefined): boolean {

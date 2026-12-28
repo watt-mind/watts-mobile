@@ -234,6 +234,8 @@ describe('the training plan', () => {
       json([
         session({ id: 'done', completed: true, completionStatus: 'COMPLETED' }),
         session({ id: 'skipped', completionStatus: 'SKIPPED' }),
+        session({ id: 'memo', type: 'Note' }),
+        session({ id: 'travel', type: 'Other', category: 'Note' }),
         session({ id: 'open', completionStatus: 'PENDING' }),
       ]);
     renderPlan();

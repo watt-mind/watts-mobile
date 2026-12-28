@@ -1022,6 +1022,7 @@ export function mapPlannedListItem(
   return {
     id: raw.id,
     title: raw.title?.trim() || t('Planned workout'),
+    ...(raw.category != null ? { category: raw.category } : {}),
     date: raw.date ? String(raw.date) : null,
     type: raw.type ?? null,
     durationSec: typeof raw.durationSec === 'number' ? raw.durationSec : null,
