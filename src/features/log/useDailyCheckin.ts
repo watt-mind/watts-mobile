@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
+import { useAthleteProfileQuery } from '@/src/features/profile/useProfile';
 import { useLocalToday } from '@/src/hooks/useLocalToday';
 import { confirmSave, refreshQueries } from '@/src/query/refreshQueries';
 
@@ -14,7 +15,8 @@ export const DAILY_CHECKIN_QUERY_KEY = ['log', 'dailyCheckin', 'today'] as const
 
 export function useDailyCheckinQuery() {
   // Yesterday's check-in, kept in the cache, must not count as today's.
-  const today = useLocalToday();
+  const profile = useAthleteProfileQuery();
+  const today = useLocalToday(profile.data?.timezone);
   return useQuery({
     queryKey: [...DAILY_CHECKIN_QUERY_KEY, today],
     queryFn: fetchTodayDailyCheckin,

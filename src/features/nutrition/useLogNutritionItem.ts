@@ -7,7 +7,7 @@ import {
   type QueryClient,
 } from '@tanstack/react-query';
 
-import { localDateYmd } from '@/src/lib/date';
+import { instantDateKey } from '@/src/lib/date';
 import { settleWithin } from '@/src/lib/settleWithin';
 import { confirmSave } from '@/src/query/refreshQueries';
 
@@ -47,18 +47,22 @@ export type MealToLog = {
   date: string;
   /** When it was saved: without a connection, the request goes out later. */
   now: Date;
+  timeZone?: string | null;
 };
 
 export function useLogNutritionItem() {
   const queryClient = useQueryClient();
   const [submit] = useState(() => entryRetry<NutritionUploadPayload>());
   return useMutation({
-    mutationFn: async ({ form, date, now }: MealToLog) => {
-      const isEarlierDay = date !== localDateYmd(now);
+    mutationFn: async ({ form, date, now, timeZone }: MealToLog) => {
+      const isEarlierDay = date !== instantDateKey(now, timeZone);
       const schedule = isEarlierDay ? await loadMealSchedule(queryClient, date) : undefined;
       return submit(
         { date, form },
-        (requestId) => ({ ...toNutritionUploadPayload(form, date, now, schedule), requestId }),
+        (requestId) => ({
+          ...toNutritionUploadPayload(form, date, now, schedule, timeZone),
+          requestId,
+        }),
         logNutritionItem,
       );
     },

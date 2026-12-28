@@ -34,6 +34,9 @@ vi.mock('@/src/features/nutrition/api', () => api);
 vi.mock('@/src/features/nutrition/useNutrition', () => ({
   useTodayNutritionQuery: () => ({ data: undefined, refetch: async () => undefined }),
 }));
+vi.mock('@/src/features/profile/useProfile', () => ({
+  useAthleteProfileQuery: () => ({ data: undefined }),
+}));
 vi.mock('@/src/features/nutrition/useLogNutritionItem', async () => {
   const { useMutation } = await import('@tanstack/react-query');
   return { useLogNutritionItem: () => useMutation({ mutationFn: api.logNutritionItem }) };

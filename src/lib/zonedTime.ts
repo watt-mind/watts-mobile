@@ -18,3 +18,55 @@ export function formatTimeInZone(
     return date.toLocaleTimeString(dateLocale(), style);
   }
 }
+
+/** Project the athlete's clock onto UTC fields so that phone offsets never enter the math. */
+function wallClock(date: Date, timeZone?: string | null): Date {
+  if (timeZone) {
+    try {
+      const parts = new Intl.DateTimeFormat('en-US', {
+        timeZone,
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit',
+        hour: '2-digit',
+        minute: '2-digit',
+        hourCycle: 'h23',
+      }).formatToParts(date);
+      const value = (type: string) => Number(parts.find((p) => p.type === type)?.value);
+      return new Date(
+        Date.UTC(value('year'), value('month') - 1, value('day'), value('hour'), value('minute')),
+      );
+    } catch {
+      // Unknown profile zones fall back to the phone, as for display.
+    }
+  }
+  return new Date(
+    Date.UTC(
+      date.getFullYear(),
+      date.getMonth(),
+      date.getDate(),
+      date.getHours(),
+      date.getMinutes(),
+    ),
+  );
+}
+
+export function timeOnDay(
+  day: string,
+  timeZone: string | null | undefined,
+  time: Date | number,
+  minutes = 0,
+): Date {
+  const clock = time instanceof Date ? wallClock(time, timeZone) : null;
+  const target = new Date(day + 'T00:00:00Z');
+  target.setUTCHours(clock?.getUTCHours() ?? Number(time), clock?.getUTCMinutes() ?? minutes);
+  if (!Number.isFinite(target.getTime())) return target;
+  // Recheck the offset at the intended hour in case a DST transition intervened.
+  let instant = target;
+  for (let i = 0; i < 3; i++) {
+    const delta = target.getTime() - wallClock(instant, timeZone).getTime();
+    if (!delta) break;
+    instant = new Date(instant.getTime() + delta);
+  }
+  return instant;
+}

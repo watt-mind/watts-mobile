@@ -1,5 +1,5 @@
 import type { PhotoNutritionEstimate } from '@/src/features/nutrition/api';
-import { localDateYmd } from '@/src/lib/date';
+import { instantDateKey, shiftYmd } from '@/src/lib/date';
 import { parseDecimal } from '@/src/lib/parseDecimal';
 import { t } from '@/src/i18n';
 
@@ -19,12 +19,14 @@ export function loggedMealTitle(name: string): string {
   return trimmed ? t('Logged · {trimmed}', { trimmed }) : t('Logged');
 }
 
-export function saveMealDateLabel(selectedDateYmd: string, now = new Date()): string {
-  const today = localDateYmd(now);
-  const yesterday = new Date(now);
-  yesterday.setDate(yesterday.getDate() - 1);
+export function saveMealDateLabel(
+  selectedDateYmd: string,
+  now = new Date(),
+  timeZone?: string | null,
+): string {
+  const today = instantDateKey(now, timeZone)!;
   if (selectedDateYmd === today) return t('Today');
-  if (selectedDateYmd === localDateYmd(yesterday)) return t('Yesterday');
+  if (selectedDateYmd === shiftYmd(today, -1)) return t('Yesterday');
   return selectedDateYmd;
 }
 

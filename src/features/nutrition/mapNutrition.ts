@@ -1,5 +1,5 @@
-import { localDateFromYmd, localDateYmd } from '@/src/lib/date';
-import { formatTimeInZone } from '@/src/lib/zonedTime';
+import { instantDateKey, localDateYmd } from '@/src/lib/date';
+import { formatTimeInZone, timeOnDay } from '@/src/lib/zonedTime';
 import { parseDecimal } from '@/src/lib/parseDecimal';
 
 import {
@@ -512,14 +512,19 @@ export type MealSchedule = {
 /** A slot whose name does not tell its meal can only stand for a meal of about the same time. */
 const UNNAMED_SLOT_RANGE_MS = 3 * 60 * 60_000;
 
-function scheduledAt(meal: MealSlot, usual: Date, schedule: MealSchedule): Date | null {
+function scheduledAt(
+  meal: MealSlot,
+  usual: Date,
+  schedule: MealSchedule,
+  date: string,
+  timeZone?: string | null,
+): Date | null {
   const planned = (schedule.windows ?? [])
     .filter((window) => window.type === 'DAILY_BASE' && window.startTime)
     .map((window) => ({ name: window.slotName ?? '', at: new Date(window.startTime!) }));
   const pattern = (schedule.mealPattern ?? []).map(({ name, time }) => {
     const [hours, minutes] = time.split(':').map(Number);
-    const at = new Date(usual);
-    at.setHours(hours ?? NaN, minutes ?? 0);
+    const at = timeOnDay(date, timeZone, hours ?? NaN, minutes ?? 0);
     return { name, at };
   });
 
@@ -540,16 +545,18 @@ function scheduledAt(meal: MealSlot, usual: Date, schedule: MealSchedule): Date 
  * When the meal was eaten. The server matches it to the planned meals by this time, so an entry
  * for another day gets a time on that day: the scheduled one of its meal, else the usual one.
  */
-function eatenAt(meal: MealSlot, date: string, now: Date, schedule: MealSchedule): Date {
-  if (localDateYmd(now) === date) return now;
-  const eaten = localDateFromYmd(date);
+function eatenAt(
+  meal: MealSlot,
+  date: string,
+  now: Date,
+  schedule: MealSchedule,
+  timeZone?: string | null,
+): Date {
+  if (instantDateKey(now, timeZone) === date) return now;
   const usualHour = USUAL_MEAL_HOURS[meal];
-  if (usualHour == null) {
-    eaten.setHours(now.getHours(), now.getMinutes());
-    return eaten;
-  }
-  eaten.setHours(usualHour, 0, 0, 0);
-  return scheduledAt(meal, eaten, schedule) ?? eaten;
+  if (usualHour == null) return timeOnDay(date, timeZone, now);
+  const eaten = timeOnDay(date, timeZone, usualHour);
+  return scheduledAt(meal, eaten, schedule, date, timeZone) ?? eaten;
 }
 
 export function toNutritionUploadPayload(
@@ -557,10 +564,11 @@ export function toNutritionUploadPayload(
   date = localDateYmd(),
   now = new Date(),
   schedule: MealSchedule = {},
+  timeZone?: string | null,
 ): NutritionUploadPayload {
   const item: NutritionItemPayload = {
     meal: form.meal,
-    logged_at: eatenAt(form.meal, date, now, schedule).toISOString(),
+    logged_at: eatenAt(form.meal, date, now, schedule, timeZone).toISOString(),
   };
 
   const name = form.name.trim();

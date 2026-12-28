@@ -9,7 +9,7 @@ import { hapticLight } from '@/src/lib/haptics';
 import { useThemeColors } from '@/src/theme/useThemeColors';
 
 import { NutritionMacroExplainSheet } from './NutritionMacroExplainSheet';
-import { localDateYmd } from '@/src/lib/date';
+import { saveMealDateLabel } from './logMealSheetMode';
 import {
   canExplainMetric,
   formatFluid,
@@ -21,20 +21,6 @@ import {
 import type { MacroExplainLabel, NutritionDayTotals } from './types';
 import { t, tTerm } from '@/src/i18n';
 import { useLargeText } from '@/src/hooks/useLargeText';
-
-function getYesterdayYmd(): string {
-  const yesterday = new Date();
-  yesterday.setDate(yesterday.getDate() - 1);
-  return localDateYmd(yesterday);
-}
-
-function formatDateLabel(dateYmd?: string): string {
-  if (!dateYmd) return '';
-  const today = localDateYmd();
-  if (dateYmd === today) return t('Today');
-  if (dateYmd === getYesterdayYmd()) return t('Yesterday');
-  return dateYmd;
-}
 
 function GoalBar({ pct, color }: { pct: number | null; color: string }) {
   if (pct == null) return null;
@@ -156,7 +142,9 @@ export function NutritionTargetsCard({
   );
 
   const isSwipeable = Boolean(onPrevDate || onNextDate);
-  const dateLabel = formatDateLabel(selectedDate);
+  const dateLabel = selectedDate
+    ? saveMealDateLabel(selectedDate, new Date(), profileQuery.data?.timezone)
+    : '';
 
   if (isLoading && !day) {
     return (

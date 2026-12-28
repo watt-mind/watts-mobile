@@ -275,6 +275,7 @@ export function NutritionSection({ entriesMode = 'full' }: NutritionSectionProps
   const router = useRouter();
   const { instanceUrl } = useAuth();
   const profileQuery = useAthleteProfileQuery();
+  const timeZone = profileQuery.data?.timezone;
 
   const {
     today: todayYmd,
@@ -283,7 +284,7 @@ export function NutritionSection({ entriesMode = 'full' }: NutritionSectionProps
     showPreviousDay,
     showNextDay,
     showToday,
-  } = useSelectedDay();
+  } = useSelectedDay(timeZone);
   const isToday = selectedDate === todayYmd;
   // Recompute when the local calendar day rolls so "Yesterday" stays correct overnight.
   const yesterdayYmd = useMemo(() => {
@@ -369,7 +370,7 @@ export function NutritionSection({ entriesMode = 'full' }: NutritionSectionProps
     setFormError(null);
     const date = dayOfChange();
     try {
-      await logMutation.mutateAsync({ form, date, now: new Date() });
+      await logMutation.mutateAsync({ form, date, now: new Date(), timeZone });
       hapticSuccess();
       setForm(emptyQuickLogForm(form.meal));
       setSavedDay(date);
