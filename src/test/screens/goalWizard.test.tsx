@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { expect, it, vi } from 'vitest';
 
 const { create, router } = vi.hoisted(() => ({
@@ -80,4 +80,20 @@ it('asks for a weight in the unit of the athlete', () => {
   render(<EventGoalWizard onCreated={vi.fn()} />);
   fireEvent.click(screen.getByText('Body Composition'));
   expect(screen.getByLabelText('Target weight (lbs)')).toBeTruthy();
+});
+
+it('does not navigate from a closed goal form', async () => {
+  const pending = Promise.withResolvers<{ id: string }>();
+  create.mockReturnValueOnce(pending.promise);
+  const onCreated = vi.fn();
+  const view = render(<EventGoalWizard onCreated={onCreated} />);
+  fireEvent.click(screen.getByText('Event Preparation'));
+  fireEvent.click(screen.getByText('Club race'));
+  press('goal-wizard-continue-configure');
+  fireEvent.change(screen.getByTestId('goal-wizard-title'), { target: { value: 'Race' } });
+  press('goal-wizard-submit');
+  expect(create).toHaveBeenCalled();
+  view.unmount();
+  await act(async () => pending.resolve({ id: 'g' }));
+  expect(onCreated).not.toHaveBeenCalled();
 });

@@ -1,6 +1,6 @@
 /* Hallmark · genre: modern-minimal · design-system: docs/DESIGN.md · designed-as-app */
 import { announceIfRepeated, useAnnounce } from '@/src/hooks/useAnnounce';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Pressable, Text, TextInput, View } from 'react-native';
 
 import { Spinner } from '@/src/components/Spinner';
@@ -101,7 +101,15 @@ function EditForm({
   const [error, setError] = useState<string | null>(null);
   useAnnounce(error);
 
+  const revision = useRef(0);
+  useEffect(
+    () => () => {
+      revision.current++;
+    },
+    [name, calories, carbs, protein, fat, waterMl, meal],
+  );
   const onSave = async () => {
+    const saving = revision.current;
     if (!item.id) return;
     const parsed = parseEditNutritionItemForm(
       { name, calories, protein, carbs, fat, ...(isDrink ? { waterMl } : {}) },
@@ -128,15 +136,17 @@ function EditForm({
             ...toSavedItemValues(item, parsed.value),
             ...(item.amount != null ? { amount: item.amount } : {}),
             ...(item.unit ? { unit: item.unit } : {}),
-            ...toSavedVolume(item, parsed.value.waterMl),
+            ...toSavedVolume(item, waterMl === opened.waterMl ? undefined : parsed.value.waterMl),
             ...(item.loggedAt ? { logged_at: item.loggedAt } : {}),
           },
           ...(item.stored ? { original: item.stored, originalMealType: item.mealType } : {}),
         },
       });
+      if (saving !== revision.current) return;
       hapticSuccess();
       onClose();
     } catch (err) {
+      if (saving !== revision.current) return;
       hapticError();
       setError(friendlyError(err, t('Could not update this item')));
     }
@@ -270,7 +280,7 @@ export function EditNutritionItemSheet({ visible, nutritionId, date, item, onClo
       keyboard
       testID="nutrition-edit-item-sheet"
     >
-      {item ? (
+      {visible && item ? (
         <EditForm
           key={item.id ?? item.name}
           item={item}
