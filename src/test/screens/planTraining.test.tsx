@@ -145,12 +145,7 @@ describe('the training plan', () => {
     type('TSS target', '200');
     fireEvent.click(screen.getByText('Save'));
     await waitFor(() =>
-      expect(calls('PATCH')).toEqual([
-        [
-          '/api/plans/weeks/w2',
-          { focusLabel: '', volumeTargetMinutes: 300, tssTarget: 200, isRecovery: false },
-        ],
-      ]),
+      expect(calls('PATCH')).toEqual([['/api/plans/weeks/w2', { focusLabel: '', tssTarget: 200 }]]),
     );
   });
 
@@ -175,9 +170,7 @@ describe('the training plan', () => {
     fireEvent.change(target, { target: { value: '300' } });
     fireEvent.click(screen.getByText('Save'));
     await waitFor(() =>
-      expect(calls('PATCH')).toEqual([
-        ['/api/plans/weeks/w2', { volumeTargetMinutes: 300, tssTarget: 300, isRecovery: false }],
-      ]),
+      expect(calls('PATCH')).toEqual([['/api/plans/weeks/w2', { tssTarget: 300 }]]),
     );
   });
 
@@ -191,12 +184,10 @@ describe('the training plan', () => {
     fireEvent.click(screen.getByText('Tune this week'));
     fireEvent.change(screen.getByLabelText(label), { target: { value } });
     fireEvent.click(screen.getByText('Save'));
-    await waitFor(() =>
-      expect(calls('PATCH')).toEqual([['/api/plans/weeks/w2', { ...sent, isRecovery: false }]]),
-    );
+    await waitFor(() => expect(calls('PATCH')).toEqual([['/api/plans/weeks/w2', sent]]));
   });
 
-  it('sends the TSS target along with a changed volume', async () => {
+  it('lets the server scale its current TSS when only volume changes', async () => {
     sessions = () => json([]);
     const tuned = { ...thisWeek, volumeTargetMinutes: 300, tssTarget: 250 };
     renderPlan({ ...shell, weeks: [tuned], currentWeek: tuned });
@@ -204,9 +195,7 @@ describe('the training plan', () => {
     fireEvent.change(screen.getByLabelText('Volume (minutes)'), { target: { value: '400' } });
     fireEvent.click(screen.getByText('Save'));
     await waitFor(() =>
-      expect(calls('PATCH')).toEqual([
-        ['/api/plans/weeks/w2', { volumeTargetMinutes: 400, tssTarget: 250, isRecovery: false }],
-      ]),
+      expect(calls('PATCH')).toEqual([['/api/plans/weeks/w2', { volumeTargetMinutes: 400 }]]),
     );
   });
 
