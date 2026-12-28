@@ -74,9 +74,9 @@ describe('planned workouts on Apple Watch', () => {
   });
 
   it('sends the coming week and remembers the choice', async () => {
-    fetchWatchWorkouts.mockResolvedValue([workout('a', '2026-06-01'), workout('b', '2026-06-08')]);
+    fetchWatchWorkouts.mockResolvedValue([workout('a', '2026-06-01'), workout('b', '2026-06-07')]);
     await enableWatchWorkouts();
-    expect(fetchWatchWorkouts).toHaveBeenCalledWith('2026-06-01', '2026-06-08');
+    expect(fetchWatchWorkouts).toHaveBeenCalledWith('2026-06-01', '2026-06-07');
     expect(sent()).toEqual(['a', 'b']);
     expect(getWatchSyncState()).toMatchObject({ enabled: true, status: 'synced', count: 2 });
 
@@ -218,4 +218,20 @@ describe('planned workouts on Apple Watch', () => {
     expect([...onWatch.keys()]).toEqual([]);
     expect(getWatchSyncState()).toMatchObject({ enabled: false, status: 'idle', count: 0 });
   });
+});
+
+it('removes a write finishing after the switch timeout', async () => {
+  vi.useFakeTimers();
+  await enableWatchWorkouts();
+  fetchWatchWorkouts.mockResolvedValue([workout('late', '2026-06-01')]);
+  native.schedule.mockImplementationOnce(async ({ id, date }) => {
+    await new Promise((resolve) => setTimeout(resolve, 11000));
+    onWatch.set(id, { id, date, complete: false });
+  });
+  const writing = syncWatchWorkouts();
+  await vi.advanceTimersByTimeAsync(1);
+  const disabling = disableWatchWorkouts();
+  await vi.advanceTimersByTimeAsync(11000);
+  await Promise.all([writing, disabling]);
+  expect(onWatch.size).toBe(0);
 });

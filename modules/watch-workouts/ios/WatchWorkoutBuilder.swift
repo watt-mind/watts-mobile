@@ -32,6 +32,7 @@ internal struct WatchWorkoutRecord: Record {
   @Field var date: String = ""
   @Field var title: String = ""
   @Field var activity: String = "other"
+  @Field var openWater: Bool = false
   @Field var indoor: Bool = false
   @Field var goal: WatchGoalRecord = WatchGoalRecord()
   @Field var warmup: WatchStepRecord?
@@ -45,7 +46,7 @@ internal struct WatchWorkoutRecord: Record {
 internal func makeWorkout(_ workout: WatchWorkoutRecord) -> WorkoutPlan.Workout {
   let activity = activityType(workout.activity)
   let location: HKWorkoutSessionLocationType =
-    workout.indoor || activity == .swimming ? .indoor : .outdoor
+    workout.indoor || (activity == .swimming && !workout.openWater) ? .indoor : .outdoor
 
   if let custom = makeCustomWorkout(workout, activity: activity, location: location) {
     return .custom(custom)
@@ -57,7 +58,7 @@ internal func makeWorkout(_ workout: WatchWorkoutRecord) -> WorkoutPlan.Workout 
     SingleGoalWorkout(
       activity: supported,
       location: location,
-      swimmingLocation: supported == .swimming ? .pool : .unknown,
+      swimmingLocation: supported == .swimming ? (workout.openWater ? .openWater : .pool) : .unknown,
       goal: SingleGoalWorkout.supportsGoal(goal, activity: supported, location: location)
         ? goal : .open
     )
