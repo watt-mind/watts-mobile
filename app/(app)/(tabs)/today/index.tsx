@@ -41,6 +41,7 @@ import { useIntegrationStatus } from '@/src/features/integrations/useIntegration
 import { isDailyCheckinCompleted } from '@/src/features/log/isDailyCheckinCompleted';
 import { useDailyCheckinQuery } from '@/src/features/log/useDailyCheckin';
 import { isNutritionTrackingEnabled } from '@/src/features/profile/mapProfile';
+import { currentProfileDay } from '@/src/features/profile/profileDay';
 import { useAthleteProfileQuery } from '@/src/features/profile/useProfile';
 import { DASHBOARD_PROFILE_KEY } from '@/src/features/profile/useRecentWellness';
 import { useActiveRecoveryQuery } from '@/src/features/recovery/useRecovery';
@@ -359,8 +360,9 @@ export default function TodayScreen() {
     const latest = await fetchTodayView();
     if (genTokenRef.current !== token) return;
     clearGeneratePoll(token);
-    void queryClient.cancelQueries({ queryKey: todayQueryKey() });
-    queryClient.setQueryData(todayQueryKey(), latest);
+    const key = todayQueryKey(currentProfileDay(queryClient).day);
+    void queryClient.cancelQueries({ queryKey: key });
+    queryClient.setQueryData(key, latest);
     const unfinishedState = unfinishedAnalysis(latest.raw as ActivityRecommendationApi | null);
     if (unfinishedState === 'running') {
       // The panel follows the analysis on the server from here.

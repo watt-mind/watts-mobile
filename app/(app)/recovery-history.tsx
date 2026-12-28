@@ -18,6 +18,7 @@ import {
   RECOVERY_HISTORY_DAYS,
   useRecoveryContextQuery,
 } from '@/src/features/recovery/useRecovery';
+import { useAthleteProfileQuery } from '@/src/features/profile/useProfile';
 import { useLocalToday } from '@/src/hooks/useLocalToday';
 import { hapticLight } from '@/src/lib/haptics';
 import { APP_HREFS } from '@/src/linking/appHrefs';
@@ -27,7 +28,8 @@ import { t } from '@/src/i18n';
 /** Recent and running recovery events. Each opens for editing, or read-only when imported. */
 export default function RecoveryHistoryScreen() {
   const theme = useThemeColors();
-  const today = useLocalToday();
+  const timeZone = useAthleteProfileQuery().data?.timezone;
+  const today = useLocalToday(timeZone);
   const { data, isLoading, error, refetch } = useRecoveryContextQuery(RECOVERY_HISTORY_DAYS);
   const events = useMemo(() => recoveryHistory(data ?? []), [data]);
 
@@ -109,7 +111,7 @@ export default function RecoveryHistoryScreen() {
                   {recoveryItemTitle(item)}
                 </Text>
                 <Text className="mt-0.5 text-xs text-text-muted">
-                  {formatRecoveryPeriod(item, today)}
+                  {formatRecoveryPeriod(item, today, timeZone)}
                 </Text>
                 {item.description ? (
                   <Text className="mt-1 text-sm text-text-body" numberOfLines={2}>

@@ -80,8 +80,8 @@ export default function LogScreen() {
 
   // Active recovery items for today
   const activeTodayRecovery = useMemo(
-    () => (recoveryItems ? filterActiveToday(recoveryItems, today) : []),
-    [recoveryItems, today],
+    () => (recoveryItems ? filterActiveToday(recoveryItems, today, athleteProfile?.timezone) : []),
+    [recoveryItems, today, athleteProfile?.timezone],
   );
   // The coach check-in has its own line in the status card.
   const activeRecoveryCount = activeTodayRecovery.filter(

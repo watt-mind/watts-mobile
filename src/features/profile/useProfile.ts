@@ -13,6 +13,7 @@ import {
   patchUnitsLocale,
 } from './api';
 import { mergeSavedProfile } from './mapProfile';
+import { ATHLETE_PROFILE_KEY } from './profileDay';
 import type {
   AthleteProfile,
   AiSettingsLite,
@@ -22,7 +23,7 @@ import type {
   UnitsLocalePatch,
 } from './types';
 
-export const ATHLETE_PROFILE_KEY = ['profile', 'athlete'] as const;
+export { ATHLETE_PROFILE_KEY };
 export const AI_SETTINGS_LITE_KEY = ['settings', 'ai', 'lite'] as const;
 export const AI_SETTINGS_AVAILABLE_KEY = ['settings', 'ai', 'available'] as const;
 

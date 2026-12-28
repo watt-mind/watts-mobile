@@ -20,7 +20,7 @@ export function formatTimeInZone(
 }
 
 /** Project the athlete's clock onto UTC fields so that phone offsets never enter the math. */
-function wallClock(date: Date, timeZone?: string | null): Date {
+export function wallClock(date: Date, timeZone?: string | null): Date {
   if (timeZone) {
     try {
       const parts = new Intl.DateTimeFormat('en-US', {

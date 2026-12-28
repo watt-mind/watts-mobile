@@ -1,5 +1,7 @@
 import { useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
 
+import { useAthleteProfileQuery } from '@/src/features/profile/useProfile';
+import { useLocalToday } from '@/src/hooks/useLocalToday';
 import { t } from '@/src/i18n';
 import { confirmSave } from '@/src/query/refreshQueries';
 
@@ -33,10 +35,12 @@ export function useRecoveryContextQuery(days = 7, { enabled = true } = {}) {
 
 /** Active-today subset derived from the shared recovery-context cache. */
 export function useActiveRecoveryQuery() {
+  const timeZone = useAthleteProfileQuery().data?.timezone;
+  const today = useLocalToday(timeZone);
   const query = useRecoveryContextQuery(7);
   return {
     ...query,
-    data: query.data !== undefined ? filterActiveToday(query.data) : undefined,
+    data: query.data !== undefined ? filterActiveToday(query.data, today, timeZone) : undefined,
   };
 }
 
