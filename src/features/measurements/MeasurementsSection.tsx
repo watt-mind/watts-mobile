@@ -239,7 +239,7 @@ export function MeasurementsSection() {
       );
       return;
     }
-    const payload = toCreatePayload(form, draftUnits);
+    const payload = toCreatePayload(form, draftUnits, data?.latestByMetric);
     if (!payload) {
       hapticError();
       setFormError(t('Enter a valid number.'));

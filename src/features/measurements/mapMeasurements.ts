@@ -55,8 +55,7 @@ export function parseMeasurementEntry(raw: unknown): BodyMeasurementEntry | null
   const r = raw as Record<string, unknown>;
   if (typeof r.id !== 'string' || typeof r.metricKey !== 'string') return null;
   if (typeof r.value !== 'number' || !Number.isFinite(r.value)) return null;
-  // Every body metric is above zero. Connected scales send 0 when they measured nothing.
-  if (r.value <= 0) return null;
+  if (r.value < 0 || (r.value === 0 && !/^custom(:|$)/.test(r.metricKey))) return null;
   if (typeof r.recordedAt !== 'string') return null;
   return {
     id: r.id,
@@ -265,17 +264,27 @@ export function measurementRangeError(
 export function toCreatePayload(
   form: MeasurementFormValues,
   opts: { weightUnits: WeightUnits; distanceUnits: DistanceUnits },
+  latest: Pick<BodyMeasurementEntry, 'metricKey' | 'displayName'>[] = [],
 ): CreateBodyMeasurementPayload | null {
   const display = parseMeasurementValue(form.value);
-  if (display == null || display <= 0) return null;
+  if (display == null || display < 0 || (display === 0 && form.metricKey !== 'custom')) return null;
 
   const isCustom = form.metricKey === 'custom';
   const option = findMetricOption(form.metricKey);
   const unit: CanonicalUnit = isCustom ? form.customUnit : (option?.unit ?? 'cm');
-  const metricKey = isCustom
-    ? `custom:${slugifyCustomMetric(form.customName) || 'metric'}`
-    : form.metricKey;
-
+  let metricKey = form.metricKey;
+  if (isCustom) {
+    const normalize = (name: string) => name.trim().normalize('NFC').toLowerCase();
+    const name = normalize(form.customName);
+    const slug = slugifyCustomMetric(name);
+    const base = slug ? 'custom:' + slug : 'custom';
+    const known = latest.find(
+      (e) => e.metricKey.startsWith('custom') && normalize(e.displayName || '') === name,
+    );
+    metricKey = known?.metricKey ?? base;
+    for (let n = 2; !known && latest.some((e) => e.metricKey === metricKey && e.displayName); n++)
+      metricKey = base + '_' + n;
+  }
   return {
     recordedAt: new Date().toISOString(),
     metricKey,
