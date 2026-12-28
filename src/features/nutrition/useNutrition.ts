@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
+import { useEntryWithId } from '@/src/hooks/useEntryWithId';
 
 import {
   fetchLoggedNutritionDateKeys,
@@ -23,7 +24,7 @@ import {
   type NutritionMealAction,
 } from './api';
 import type { NutritionPlanApi, NutritionPlanMealApi } from '@/src/features/plans/types';
-import { localDateYmd } from '@/src/lib/date';
+import { useAthleteToday } from '@/src/features/profile/useAthleteToday';
 import { confirmSave, refreshQueries } from '@/src/query/refreshQueries';
 import { removeItemFromDay, replaceItemInDay } from './mapNutrition';
 import {
@@ -32,7 +33,7 @@ import {
   mapEnergyHorizonPoints,
   mapNutritionStrategy,
 } from './mapNutritionStrategy';
-import type { HydrationQuickAddPayload, NutritionDayTotals } from './types';
+import type { NutritionDayTotals } from './types';
 
 export const TODAY_NUTRITION_KEY = ['nutrition', 'today'] as const;
 export const NEXT_FUELING_WINDOW_KEY = ['nutrition', 'next-window'] as const;
@@ -41,16 +42,11 @@ export const NUTRITION_STRATEGY_KEY = ['nutrition', 'strategy'] as const;
 export const NUTRITION_EXTENDED_WAVE_KEY = ['nutrition', 'extended-wave'] as const;
 export const NUTRITION_ACTIVE_FEED_KEY = ['nutrition', 'active-feed'] as const;
 
-export function useTodayNutritionQuery(
-  dateOrOptions?: string | { enabled?: boolean },
-  options?: { enabled?: boolean },
-) {
-  const date = typeof dateOrOptions === 'string' ? dateOrOptions : localDateYmd();
-  const opts = typeof dateOrOptions === 'object' ? dateOrOptions : options;
+export function useTodayNutritionQuery(date: string, options?: { enabled?: boolean }) {
   return useQuery({
     queryKey: ['nutrition', 'day', date],
     queryFn: () => fetchTodayNutrition(date),
-    enabled: opts?.enabled ?? true,
+    enabled: options?.enabled ?? true,
   });
 }
 
@@ -161,8 +157,9 @@ export function useNextFuelingWindowQuery(options?: { enabled?: boolean }) {
 
 export function useQuickAddHydration() {
   const queryClient = useQueryClient();
+  const submit = useEntryWithId(quickAddHydration);
   return useMutation({
-    mutationFn: (payload: HydrationQuickAddPayload) => quickAddHydration(payload),
+    mutationFn: submit,
     onSuccess: (waterMl, { date }) => {
       confirmDays(
         queryClient,
@@ -291,10 +288,11 @@ export function useLockNutritionPlanMeal() {
 
 /** Strategy standing — fetch only when the Strategy segment is focused. */
 export function useNutritionStrategyQuery(options: { enabled?: boolean } = {}) {
+  const today = useAthleteToday();
   return useQuery({
     queryKey: NUTRITION_STRATEGY_KEY,
     queryFn: fetchNutritionStrategy,
-    select: mapNutritionStrategy,
+    select: (payload) => mapNutritionStrategy(payload, today),
     enabled: options.enabled ?? true,
   });
 }

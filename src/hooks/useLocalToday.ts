@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from 'react';
 import { AppState } from 'react-native';
 
-import { localDateYmd } from '@/src/lib/date';
+import { instantDateKey } from '@/src/lib/date';
 
 const CHECK_INTERVAL_MS = 30_000;
 
@@ -16,10 +16,10 @@ function subscribe(onChange: () => void): () => void {
 }
 
 /** Today's local date (YYYY-MM-DD), updated at midnight and when the app is opened again. */
-export function useLocalToday(): string {
+export function useLocalToday(timeZone?: string | null): string {
   return useSyncExternalStore(
     subscribe,
-    () => localDateYmd(),
-    () => localDateYmd(),
+    () => instantDateKey(new Date(), timeZone)!,
+    () => instantDateKey(new Date(), timeZone)!,
   );
 }

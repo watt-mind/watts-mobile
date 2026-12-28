@@ -149,20 +149,18 @@ export function formatTsb(value: number): string {
   return rounded > 0 ? `+${rounded}` : String(rounded);
 }
 
-/**
- * Web dashboard TrendIndicator parity for PMC: current vs mean of prior series.
- * Unlike wellness `calculateTrend`, allows signed baselines (TSB) and uses divisor 1 when mean is 0.
- */
 export function calculateLoadTrend(
   current: number | null | undefined,
   history: (number | null | undefined)[],
-): number | null {
-  if (current == null || !Number.isFinite(current)) return null;
+) {
   const valid = history.filter((v): v is number => v != null && Number.isFinite(v));
-  if (valid.length === 0) return null;
-  let mean = valid.reduce((a, b) => a + b, 0) / valid.length;
-  if (mean === 0) mean = 1;
-  return Math.round(((current - mean) / Math.abs(mean)) * 100);
+  if (current == null || !Number.isFinite(current) || !valid.length)
+    return { value: null, unit: '' };
+  const mean = valid.reduce((a, b) => a + b, 0) / valid.length;
+  const delta = current - mean;
+  return Math.abs(mean) < 1
+    ? { value: Math.round(delta), unit: '' }
+    : { value: Math.round((delta / Math.abs(mean)) * 100), unit: '%' };
 }
 
 /** Change of form in points: it moves around zero, where a share says nothing. */
@@ -172,24 +170,21 @@ function calculateFormChange(current: number, history: number[]): number | null 
 }
 
 /** Prior ~7 days: series tip excluded via slice(-8, -1), matching web AthleteProfileCard. */
-export function mapPmcTrends(payload: PmcPayload): {
-  /** Percent. */
-  ctl: number | null;
-  /** Percent. */
-  atl: number | null;
-  /** Points. */
-  tsb: number | null;
-} {
+export function mapPmcTrends(payload: PmcPayload) {
   const prior = payload.data.slice(-8, -1);
+  const ctl = calculateLoadTrend(
+    payload.summary.currentCTL,
+    prior.map((p) => p.ctl),
+  );
+  const atl = calculateLoadTrend(
+    payload.summary.currentATL,
+    prior.map((p) => p.atl),
+  );
   return {
-    ctl: calculateLoadTrend(
-      payload.summary.currentCTL,
-      prior.map((p) => p.ctl),
-    ),
-    atl: calculateLoadTrend(
-      payload.summary.currentATL,
-      prior.map((p) => p.atl),
-    ),
+    ctl: ctl.value,
+    ctlUnit: ctl.unit,
+    atl: atl.value,
+    atlUnit: atl.unit,
     tsb: calculateFormChange(
       payload.summary.currentTSB,
       prior.map((p) => p.tsb),

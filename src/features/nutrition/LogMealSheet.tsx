@@ -63,6 +63,7 @@ import {
 import { useLogNutritionItem } from '@/src/features/nutrition/useLogNutritionItem';
 import { useTodayNutritionQuery } from '@/src/features/nutrition/useNutrition';
 import { useNutritionSettingsQuery } from '@/src/features/nutrition/useNutritionSettings';
+import { useAthleteProfileQuery } from '@/src/features/profile/useProfile';
 import { useSelectedDay } from '@/src/features/nutrition/useSelectedDay';
 import {
   deviceMediaLibraryPort,
@@ -402,6 +403,7 @@ function SuccessContributionTile({
 }
 
 function LoggedMealSuccess({
+  timeZone,
   meal,
   day,
   isRefreshing,
@@ -409,6 +411,7 @@ function LoggedMealSuccess({
   onLogAnother,
 }: {
   meal: LoggedMealSnapshot;
+  timeZone?: string | null;
   day: ReturnType<typeof useTodayNutritionQuery>['data'];
   isRefreshing: boolean;
   onDone: () => void;
@@ -464,7 +467,7 @@ function LoggedMealSuccess({
           <Text className="mt-3 text-center text-sm text-text-muted">
             {t('{name} is now part of {saveMealDateLabel}.', {
               name: meal.name || t('Your meal'),
-              saveMealDateLabel: saveMealDateLabel(meal.date).toLowerCase(),
+              saveMealDateLabel: saveMealDateLabel(meal.date, new Date(), timeZone).toLowerCase(),
             })}
           </Text>
         </Animated.View>
@@ -553,6 +556,7 @@ export function LogMealSheet({
 }: LogMealSheetProps) {
   const theme = useThemeColors();
   const logMutation = useLogNutritionItem();
+  const timeZone = useAthleteProfileQuery().data?.timezone;
   const { sourceMode, saveToLibrary } = usePhotoMealSettings();
   // Screen presentation is a native-stack route: KeyboardAvoidingView collapses the
   // ScrollView under the header there, so use the overlap hook instead (see the hook's docs).
@@ -566,7 +570,7 @@ export function LogMealSheet({
     showPreviousDay,
     showNextDay,
     showToday,
-  } = useSelectedDay();
+  } = useSelectedDay(timeZone);
   const [form, setForm] = useState<NutritionQuickLogForm>(emptyQuickLogForm());
   const [historyItems, setHistoryItems] = useState<UserMealHistoryItem[]>([]);
   const [showMacros, setShowMacros] = useState(false);
@@ -856,7 +860,7 @@ export function LogMealSheet({
     const date = dayOfChange();
     savingRef.current = true;
     try {
-      await logMutation.mutateAsync({ form, date, now: new Date() });
+      await logMutation.mutateAsync({ form, date, now: new Date(), timeZone });
 
       // Same parsing as the upload above (CW-519) — raw Number() dropped comma decimals.
       const updatedHistory = await saveMealToHistory(toMealHistoryEntry(form));
@@ -1189,6 +1193,7 @@ export function LogMealSheet({
         {mode === 'logged' && loggedMeal ? (
           <LoggedMealSuccess
             meal={loggedMeal}
+            timeZone={timeZone}
             day={dayNutrition}
             isRefreshing={isFetching}
             onDone={handleClose}
@@ -1306,7 +1311,9 @@ export function LogMealSheet({
 
             <Button
               className="mt-1"
-              label={t('Save Meal for {label}', { label: saveMealDateLabel(selectedDateYmd) })}
+              label={t('Save Meal for {label}', {
+                label: saveMealDateLabel(selectedDateYmd, new Date(), timeZone),
+              })}
               onPress={() => void onSubmit()}
               loading={logMutation.isPending}
               disabled={!quickLogHasContent(form)}
@@ -1781,7 +1788,9 @@ export function LogMealSheet({
       {mode === 'compose' && composeTab === 'quick' && presentation === 'sheet' ? (
         <View className="border-t border-border bg-surface pt-3">
           <Button
-            label={t('Save Meal for {label}', { label: saveMealDateLabel(selectedDateYmd) })}
+            label={t('Save Meal for {label}', {
+              label: saveMealDateLabel(selectedDateYmd, new Date(), timeZone),
+            })}
             onPress={() => void onSubmit()}
             loading={logMutation.isPending}
             disabled={!quickLogHasContent(form)}

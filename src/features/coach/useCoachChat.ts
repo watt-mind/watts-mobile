@@ -6,6 +6,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { friendlyError } from '@/src/api/errors';
 import { parseQuotaError, type QuotaInfo } from '@/src/features/subscriptions/quota';
 import { getInstanceUrl } from '@/src/config/instance';
+import { currentProfileDay } from '@/src/features/profile/profileDay';
 import type { RecoveryContextItem } from '@/src/features/recovery/types';
 import { filterActiveToday } from '@/src/features/recovery/mapRecovery';
 import { RECOVERY_CONTEXT_KEY } from '@/src/features/recovery/useRecovery';
@@ -1398,10 +1399,13 @@ export function useCoachChat(options: UseCoachChatOptions = {}): UseCoachChatRes
       if (!seedUsedRef.current && messagesRef.current.length === 0 && text) {
         const session = discussion?.session;
         const sessionSeed = session ? buildSessionCoachSeedContext(session) : null;
-        const today = queryClient.getQueryData<TodayViewModel>(todayQueryKey());
+        const { timeZone, day } = currentProfileDay(queryClient);
+        const today = queryClient.getQueryData<TodayViewModel>(todayQueryKey(day));
         const recoveryWindow =
           queryClient.getQueryData<RecoveryContextItem[]>(RECOVERY_CONTEXT_KEY);
-        const recovery = recoveryWindow ? filterActiveToday(recoveryWindow) : undefined;
+        const recovery = recoveryWindow
+          ? filterActiveToday(recoveryWindow, day, timeZone)
+          : undefined;
         const seed = sessionSeed || buildCoachSeedContext({ today, activeRecovery: recovery });
         outbound = withSeedPrefix(text, seed);
         setSeedUsed(true);

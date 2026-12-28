@@ -52,9 +52,12 @@ export default function LogScreen() {
   const nutritionEnabled = isNutritionTrackingEnabled(athleteProfile);
   const weightUnitLabel = weightUnit(athleteProfile);
 
-  const { data: todayWellness, isLoading: wellnessLoading } = useTodayWellnessQuery();
+  const today = useLocalToday(athleteProfile?.timezone);
+  const { data: todayWellness, isLoading: wellnessLoading } = useTodayWellnessQuery(
+    athleteProfile?.timezone,
+  );
   const { data: dailyCheckin, isLoading: dailyCheckinLoading } = useDailyCheckinQuery();
-  const { data: todayNutrition } = useTodayNutritionQuery();
+  const { data: todayNutrition } = useTodayNutritionQuery(today);
   const { data: recoveryItems } = useRecoveryContextQuery();
   const { data: measurementsData } = useBodyMeasurementsQuery();
   const weightUnits = athleteProfile?.weightUnits ?? 'Kilograms';
@@ -71,14 +74,14 @@ export default function LogScreen() {
       }) ?? [],
     [measurementsData, weightUnits, distanceUnits],
   );
-  const today = useLocalToday();
+
   const checkinCompleted = isDailyCheckinCompleted(dailyCheckin);
   const showCoachCheckinPending = !dailyCheckinLoading && !checkinCompleted;
 
   // Active recovery items for today
   const activeTodayRecovery = useMemo(
-    () => (recoveryItems ? filterActiveToday(recoveryItems, today) : []),
-    [recoveryItems, today],
+    () => (recoveryItems ? filterActiveToday(recoveryItems, today, athleteProfile?.timezone) : []),
+    [recoveryItems, today, athleteProfile?.timezone],
   );
   // The coach check-in has its own line in the status card.
   const activeRecoveryCount = activeTodayRecovery.filter(
@@ -611,6 +614,7 @@ export default function LogScreen() {
           targetWaterMl={todayNutrition?.fluidGoalMl ?? null}
         />
         <WellnessCheckinSheet
+          day={today}
           visible={wellnessSheetOpen}
           onClose={() => setWellnessSheetOpen(false)}
           initialValues={wellnessInitialValues}

@@ -34,5 +34,5 @@ export function priorWellnessHistory<T extends { date?: unknown }>(
   rows: readonly T[],
   latestDateKey: string,
 ): T[] {
-  return rows.filter((row) => wellnessRowDateKey(row?.date) !== latestDateKey);
+  return rows.filter((row) => wellnessRowDateKey(row?.date) < latestDateKey);
 }

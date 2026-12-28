@@ -1,8 +1,16 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { router } from 'expo-router';
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { beforeEach, expect, it, vi } from 'vitest';
 
 const { create } = vi.hoisted(() => ({ create: vi.fn() }));
-vi.mock('expo-router', () => ({ Stack: { Screen: () => null }, router: { replace: vi.fn() } }));
+vi.mock('expo-router', async () => {
+  const { useEffect } = await import('react');
+  return {
+    useFocusEffect: (fn: () => () => void) => useEffect(fn, [fn]),
+    Stack: { Screen: () => null },
+    router: { replace: vi.fn() },
+  };
+});
 vi.mock('@/src/components/DateYmdField', () => ({ DateYmdField: () => null }));
 vi.mock('@/src/features/events/useEvents', () => ({
   useCreateEventMutation: () => ({ mutateAsync: create, isPending: false }),
@@ -36,3 +44,20 @@ it.each([new TypeError('Network request failed'), new ApiError('Bad Gateway', 50
     await vi.waitFor(() => expect(create).toHaveBeenCalledTimes(2));
   },
 );
+
+it('never replaces a later screen after the race is saved', async () => {
+  const pending = Promise.withResolvers<{ id: string }>();
+  create.mockReturnValueOnce(pending.promise);
+  fireEvent.click(screen.getByTestId('event-create-submit'));
+  expect(screen.queryByTestId('event-create-title')).toBeNull();
+  cleanup();
+  await act(async () => pending.resolve({ id: 'race' }));
+  expect(router.replace).not.toHaveBeenCalled();
+});
+it('confirms success even if navigation leaves the screen mounted', async () => {
+  create.mockResolvedValueOnce({ id: 'race' });
+  fireEvent.click(screen.getByTestId('event-create-submit'));
+  expect(await screen.findByText('Saved')).toBeTruthy();
+  expect(router.replace).toHaveBeenCalledOnce();
+  expect(screen.queryByTestId('event-create-submit')).toBeNull();
+});

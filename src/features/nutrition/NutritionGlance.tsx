@@ -12,7 +12,7 @@ import { hapticLight } from '@/src/lib/haptics';
 import { useThemeColors } from '@/src/theme/useThemeColors';
 
 import { NutritionMacroExplainSheet } from './NutritionMacroExplainSheet';
-import { localDateYmd } from '@/src/lib/date';
+import { useLocalToday } from '@/src/hooks/useLocalToday';
 import {
   canExplainMetric,
   formatFluid,
@@ -104,7 +104,8 @@ export function NutritionGlance() {
   const theme = useThemeColors();
   const profileQuery = useAthleteProfileQuery();
   const trackingEnabled = isNutritionTrackingEnabled(profileQuery.data);
-  const { data: today, isLoading } = useTodayNutritionQuery({ enabled: trackingEnabled });
+  const day = useLocalToday(profileQuery.data?.timezone);
+  const { data: today, isLoading } = useTodayNutritionQuery(day, { enabled: trackingEnabled });
   const { data: nextWindow } = useNextFuelingWindowQuery({ enabled: trackingEnabled });
   const hydrationAdd = useQuickAddHydration();
   const { data: nutritionSettings } = useNutritionSettingsQuery({ enabled: trackingEnabled });
@@ -270,7 +271,7 @@ export function NutritionGlance() {
                     }`}
                     onPress={() => {
                       hapticLight();
-                      hydrationAdd.mutate({ date: localDateYmd(), volumeMl: ml });
+                      hydrationAdd.mutate({ date: day, volumeMl: ml });
                     }}
                   >
                     <Text

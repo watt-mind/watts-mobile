@@ -1,6 +1,6 @@
 /* Hallmark · genre: modern-minimal · design-system: docs/DESIGN.md · designed-as-app */
 import { router, Stack, type Href } from 'expo-router';
-import { useMemo, useState } from 'react';
+import { useState } from 'react';
 import { FlatList, Pressable, RefreshControl, Text, View } from 'react-native';
 import { FadeInDown } from 'react-native-reanimated';
 
@@ -10,6 +10,7 @@ import { OfflineBanner } from '@/src/components/OfflineBanner';
 import { ListSkeleton } from '@/src/components/Skeleton';
 import { SportIcon } from '@/src/components/SportIcon';
 import { formatCompletedDate, formatDuration } from '@/src/features/activity/mapActivity';
+import { useAthleteProfileQuery } from '@/src/features/profile/useProfile';
 import { buildComplianceIndex, type ComplianceMark } from '@/src/features/activity/compliance';
 import { ComplianceMarkView } from '@/src/features/activity/ComplianceMark';
 import type { ActivityListItem } from '@/src/features/activity/types';
@@ -38,14 +39,16 @@ function ActivityRow({
   item,
   index,
   mark,
+  timeZone,
 }: {
   item: ActivityListItem;
   index: number;
+  timeZone?: string | null;
   mark: ComplianceMark | undefined;
 }) {
   const { lineLimit } = useLargeText();
   const meta = [
-    formatCompletedDate(item.date),
+    formatCompletedDate(item.date, timeZone),
     humanizeWorkoutType(item.type),
     formatDuration(item.durationSec),
   ]
@@ -93,7 +96,8 @@ export default function RecentActivityScreen() {
     isError,
     dataUpdatedAt,
   });
-  const compliance = useMemo(() => buildComplianceIndex(data, planned.data), [data, planned.data]);
+  const timeZone = useAthleteProfileQuery().data?.timezone;
+  const compliance = buildComplianceIndex(data, planned.data, new Date(), timeZone);
 
   const [manualRefreshing, setManualRefreshing] = useState(false);
   const handleRefresh = async () => {
@@ -155,7 +159,12 @@ export default function RecentActivityScreen() {
             </View>
           }
           renderItem={({ item, index }) => (
-            <ActivityRow item={item} index={index} mark={compliance.forActivity.get(item.id)} />
+            <ActivityRow
+              item={item}
+              index={index}
+              timeZone={timeZone}
+              mark={compliance.forActivity.get(item.id)}
+            />
           )}
         />
       )}

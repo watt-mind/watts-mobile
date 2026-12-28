@@ -73,6 +73,7 @@ export type ActivityTerrainPoint = {
 };
 
 export type ActivityTerrainStreams = {
+  cadenceScales?: { run: number; walk: number };
   points: ActivityTerrainPoint[];
 };
 

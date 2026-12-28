@@ -348,7 +348,6 @@
   "Coach note": "教练寄语",
   "Coach persona": "教练人设",
   "Coach persona saved.": "教练人设已保存。",
-  "Coach updated {label}.": "教练已更新{label}。",
   "Coach Watts": "Coach Watts",
   "Coach Watts AI is evaluating your meal photo": "Coach Watts AI 正在评估你的餐食照片",
   "Coach Watts cannot save meal photos without photo library access, so “Save Photos to Library” has been turned off. Allow photo access in system settings to turn it back on.": "没有照片图库访问权限，Coach Watts 无法保存餐食照片，因此“保存照片到图库”已关闭。请在系统设置中允许访问照片后重新开启。",
@@ -2536,5 +2535,10 @@
   "A week off sets TSS to zero and removes generated sessions.": "休息周会将 TSS 归零并移除自动生成的训练。",
   "The questions changed. Review your answers and submit again.": "问题已更改。请检查答案并重新提交。",
   "Settings saved. Fueling plans could not be updated.": "设置已保存。无法更新补给计划。",
-  "The plan for this day is locked. Your existing fueling plan was kept.": "当天的计划已锁定。已保留原有的补给计划。"
+  "The plan for this day is locked. Your existing fueling plan was kept.": "当天的计划已锁定。已保留原有的补给计划。",
+  "Saved": "已保存",
+  "{cadence} spm": "{cadence} 步/分钟",
+  "{cadence} strokes/min": "{cadence} 次划动/分钟",
+  "Checked your profile.": "已查看你的个人资料。",
+  "Completed {label}.": "已完成{label}。"
 }

@@ -35,6 +35,7 @@ import { hapticError, hapticLight, hapticSuccess } from '@/src/lib/haptics';
 import { parseNonNegativeDecimal } from '@/src/lib/parseDecimal';
 import { APP_HREFS } from '@/src/linking/appHrefs';
 import { useThemeColors } from '@/src/theme/useThemeColors';
+import { useLocalToday } from '@/src/hooks/useLocalToday';
 import { localDateKey } from '@/src/lib/date';
 
 import {
@@ -114,11 +115,15 @@ type MoveUndo = {
 
 /** Generating replaces an existing structure and uses the allowance, so only offer it without one. */
 function needsStructure(item: PlannedListItem): boolean {
-  return !item.hasStructure && item.type?.toLowerCase() !== 'rest';
+  return (
+    !item.hasStructure &&
+    item.type?.toLowerCase() !== 'rest' &&
+    item.type !== 'Note' &&
+    item.category !== 'Note'
+  );
 }
 
-function weekContainsTodaySafe(weekMeta: PlanWeekShell | null | undefined): boolean {
-  const today = localDateKey(new Date()) ?? '';
+function weekContainsTodaySafe(weekMeta: PlanWeekShell | null | undefined, today: string): boolean {
   if (!weekMeta?.startDateKey || !today) return false;
   return today >= weekMeta.startDateKey && today <= (weekMeta.endDateKey ?? weekMeta.startDateKey);
 }
@@ -135,20 +140,25 @@ export function PlanTrainingSegment({
   const weeks = shell?.weeks ?? [];
   // Declared before the render-time shell reset below, which needs it to resolve
   // the current-week index (CW-285 fallback).
-  const todayKey = localDateKey(new Date()) ?? '';
+  const profile = useAthleteProfileQuery();
+  const timeZone = profile.data?.timezone;
+  const todayKey = useLocalToday(timeZone);
   const [weekIndex, setWeekIndex] = useState(() => initialWeekIndex(shell, todayKey));
   const [shellCursor, setShellCursor] = useState<{
     id: string | undefined;
     currentWeekId: string | undefined;
     weekCount: number;
+    todayKey: string;
   }>(() => ({
     id: shell?.id,
     currentWeekId: shell?.currentWeek?.id,
     weekCount: shell?.weeks.length ?? 0,
+    todayKey,
   }));
 
   // Reset week browser when the active plan shell changes (render-time derived state).
   if (
+    todayKey !== shellCursor.todayKey ||
     shell?.id !== shellCursor.id ||
     shell?.currentWeek?.id !== shellCursor.currentWeekId ||
     (shell?.weeks.length ?? 0) !== shellCursor.weekCount
@@ -157,6 +167,7 @@ export function PlanTrainingSegment({
       id: shell?.id,
       currentWeekId: shell?.currentWeek?.id,
       weekCount: shell?.weeks.length ?? 0,
+      todayKey,
     });
     if (shell) setWeekIndex(initialWeekIndex(shell, todayKey));
   }
@@ -174,7 +185,7 @@ export function PlanTrainingSegment({
   const genWeekStructures = useGenerateWeekStructuresMutation();
   const genWeek = useGenerateAiWeekMutation();
   const genBlock = useGenerateBlockMutation();
-  const profile = useAthleteProfileQuery();
+
   const trackingOn = isNutritionTrackingEnabled(profile.data);
   const nutritionRange = useMemo(
     () => ({
@@ -192,9 +203,9 @@ export function PlanTrainingSegment({
   const weekActivitiesQuery = useActivityGlanceWorkoutsQuery(
     weekActivityRange?.start ?? new Date(0),
     weekActivityRange?.end ?? new Date(0),
-    { enabled: Boolean(weekActivityRange) },
+    { enabled: Boolean(weekActivityRange), timeZone },
   );
-  const weekContainsToday = weekContainsTodaySafe(weekMeta);
+  const weekContainsToday = weekContainsTodaySafe(weekMeta, todayKey);
   const nutritionQuery = useNutritionPlanQuery(nutritionRange.start, nutritionRange.end, {
     enabled: trackingOn && Boolean(nutritionRange.start) && weekContainsToday,
   });
@@ -206,7 +217,7 @@ export function PlanTrainingSegment({
   useAnnounce(actionError);
   useAnnounce(busyMsg);
   const [adjustOpen, setAdjustOpen] = useState(false);
-  const [weekTuneOpen, setWeekTuneOpen] = useState(false);
+  const [openedWeek, setOpenedWeek] = useState<PlanWeekShell | null>(null);
   const [aiWeekOpen, setAiWeekOpen] = useState(false);
   const [aiInstructions, setAiInstructions] = useState('');
   const [moveTarget, setMoveTarget] = useState<PlannedListItem | null>(null);
@@ -229,10 +240,11 @@ export function PlanTrainingSegment({
     return filterPlannedToWeek(items, weekMeta);
   }, [weekSessionsQuery.data, weekMeta]);
 
-  const compliance = useMemo(
-    () =>
-      buildComplianceIndex(weekActivityRange ? weekActivitiesQuery.data : undefined, weekSessions),
-    [weekActivityRange, weekActivitiesQuery.data, weekSessions],
+  const compliance = buildComplianceIndex(
+    weekActivityRange ? weekActivitiesQuery.data : undefined,
+    weekSessions,
+    new Date(),
+    timeZone,
   );
 
   const needsStructureIds = useMemo(
@@ -344,26 +356,28 @@ export function PlanTrainingSegment({
   const tssTarget = parseNonNegativeDecimal(tss);
   const weekTargetsInvalid =
     // The server has no week without targets, so one that is set can be changed but not removed.
-    (volumeTarget == null && (volumeMins.trim() !== '' || weekMeta?.volumeTargetMinutes != null)) ||
-    (tssTarget == null && (tss.trim() !== '' || weekMeta?.tssTarget != null));
+    (volumeTarget == null &&
+      (volumeMins.trim() !== '' || openedWeek?.volumeTargetMinutes != null)) ||
+    (tssTarget == null && (tss.trim() !== '' || openedWeek?.tssTarget != null));
 
   // A stored target above the limit doesn't stop the athlete from changing the rest.
-  const volumeEdited = volumeMins !== String(weekMeta?.volumeTargetMinutes ?? '');
-  const tssEdited = tss !== String(weekMeta?.tssTarget ?? '');
+  const volumeEdited = volumeTarget !== (openedWeek?.volumeTargetMinutes ?? null);
+  const tssEdited = tssTarget !== (openedWeek?.tssTarget ?? null);
   const volumeTooHigh = (volumeTarget ?? 0) > MAX_WEEK_MINUTES;
   const tssTooHigh = (tssTarget ?? 0) > MAX_WEEK_TSS;
   const weekTargetsTooHigh = (volumeEdited && volumeTooHigh) || (tssEdited && tssTooHigh);
 
-  /** Both when one changed: the server rescales a TSS target that is missing next to a volume. */
   const weekOff = volumeEdited && volumeTarget != null && Math.round(volumeTarget) === 0;
   const changedWeekTargets = () => {
     if (weekOff) return { volumeTargetMinutes: 0, tssTarget: 0 };
     if (!volumeEdited && !tssEdited) return {};
     return {
-      ...(volumeTarget != null && !volumeTooHigh
+      ...(volumeEdited && volumeTarget != null && !volumeTooHigh
         ? { volumeTargetMinutes: Math.round(volumeTarget) }
         : {}),
-      ...(tssTarget != null && !tssTooHigh ? { tssTarget: Math.round(tssTarget) } : {}),
+      ...(tssEdited && tssTarget != null && !tssTooHigh
+        ? { tssTarget: Math.round(tssTarget) }
+        : {}),
     };
   };
 
@@ -373,7 +387,7 @@ export function PlanTrainingSegment({
     setTss(weekMeta.tssTarget != null ? String(weekMeta.tssTarget) : '');
     setFocusLabel(humanizeFocus(weekMeta.focusLabel) ?? '');
     setIsRecovery(weekMeta.isRecovery);
-    setWeekTuneOpen(true);
+    setOpenedWeek(weekMeta);
   };
 
   const jumpToCurrentWeek = () => {
@@ -971,28 +985,38 @@ export function PlanTrainingSegment({
       />
 
       <BottomSheet
-        visible={weekTuneOpen}
-        onClose={() => setWeekTuneOpen(false)}
+        visible={!!openedWeek}
+        onClose={() => {
+          if (!busyMsg) setOpenedWeek(null);
+        }}
         keyboard
         testID="plan-tune-week-sheet"
       >
         <Text accessibilityRole="header" className="mb-3 text-lg font-semibold text-text-primary">
           {t('Tune week')}
         </Text>
-        <Field label={t('Focus')} value={focusLabel} onChangeText={setFocusLabel} />
         <Field
+          editable={!busyMsg}
+          label={t('Focus')}
+          value={focusLabel}
+          onChangeText={setFocusLabel}
+        />
+        <Field
+          editable={!busyMsg}
           label={t('Volume (minutes)')}
           value={volumeMins}
           onChangeText={setVolumeMins}
           keyboardType="number-pad"
         />
         <Field
+          editable={!busyMsg}
           label={t('TSS target')}
           value={tss}
           onChangeText={setTss}
           keyboardType="number-pad"
         />
         <AnimatedPressable
+          disabled={!!busyMsg}
           className="mb-4 flex-row items-center gap-2"
           hitSlop={8}
           onPress={() => {
@@ -1033,25 +1057,30 @@ export function PlanTrainingSegment({
           label={t('Save')}
           disabled={Boolean(busyMsg) || weekTargetsInvalid || weekTargetsTooHigh}
           onPress={() => {
-            if (!weekMeta) return;
+            if (!openedWeek) return;
             void runBusy(t('Saving week'), async () => {
               await patchWeek.mutateAsync({
-                weekId: weekMeta.id,
+                weekId: openedWeek.id,
                 input: {
                   // Shown translated, so sending it back unchanged would overwrite the server's key.
-                  ...(focusLabel.trim() !== (humanizeFocus(weekMeta.focusLabel) ?? '')
+                  ...(focusLabel.trim() !== (humanizeFocus(openedWeek.focusLabel) ?? '')
                     ? { focusLabel: focusLabel.trim() }
                     : {}),
                   ...changedWeekTargets(),
-                  isRecovery,
+                  ...(isRecovery !== openedWeek.isRecovery ? { isRecovery } : {}),
                 },
               });
-              setWeekTuneOpen(false);
+              setOpenedWeek(null);
             });
           }}
         />
         <View className="mt-3">
-          <Button label={t('Cancel')} variant="secondary" onPress={() => setWeekTuneOpen(false)} />
+          <Button
+            disabled={!!busyMsg}
+            label={t('Cancel')}
+            variant="secondary"
+            onPress={() => setOpenedWeek(null)}
+          />
         </View>
       </BottomSheet>
 
@@ -1191,6 +1220,7 @@ function PlanTrainingSkeleton() {
 }
 
 function Field({
+  editable,
   label,
   value,
   onChangeText,
@@ -1199,6 +1229,7 @@ function Field({
   label: string;
   value: string;
   onChangeText: (v: string) => void;
+  editable: boolean;
   keyboardType?: 'default' | 'number-pad';
 }) {
   const theme = useThemeColors();
@@ -1207,6 +1238,7 @@ function Field({
       <Text className="mb-1 text-sm font-medium text-text-muted">{label}</Text>
       <TextInput
         className="rounded-xl border border-border-control bg-card px-3 py-2.5 text-text-primary"
+        editable={editable}
         accessibilityLabel={label}
         value={value}
         onChangeText={onChangeText}

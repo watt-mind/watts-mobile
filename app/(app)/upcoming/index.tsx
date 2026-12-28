@@ -8,6 +8,7 @@ import { OfflineBanner } from '@/src/components/OfflineBanner';
 import { ListSkeleton } from '@/src/components/Skeleton';
 import { SportIcon } from '@/src/components/SportIcon';
 import { StructureProfile } from '@/src/features/activity/charts/StructureProfile';
+import { useAthleteProfileQuery } from '@/src/features/profile/useProfile';
 import { formatDuration } from '@/src/features/activity/mapActivity';
 import { buildComplianceIndex, type ComplianceMark } from '@/src/features/activity/compliance';
 import { ComplianceMarkView } from '@/src/features/activity/ComplianceMark';
@@ -17,7 +18,8 @@ import {
   useRecentActivityQuery,
   useUpcomingPlannedQuery,
 } from '@/src/features/activity/useActivity';
-import { localDateKey } from '@/src/lib/date';
+import { useLocalToday } from '@/src/hooks/useLocalToday';
+import { localDateFromYmd, localDateKey } from '@/src/lib/date';
 import { useOfflineCached } from '@/src/hooks/useOfflineCached';
 import { humanizeWorkoutType } from '@/src/lib/humanizeWorkoutType';
 import { APP_HREFS } from '@/src/linking/appHrefs';
@@ -85,18 +87,23 @@ export default function UpcomingPlannedScreen() {
     }
   };
 
+  const timeZone = useAthleteProfileQuery().data?.timezone;
+  const todayKey = useLocalToday(timeZone);
   const futurePlanned = useMemo(
     () =>
       (data ?? []).filter((item) => {
         const itemKey = localDateKey(item.date);
         if (!itemKey) return false;
-        const todayKey = localDateKey(new Date())!;
+
         return itemKey >= todayKey;
       }),
-    [data],
+    [data, todayKey],
   );
-  const sections = useMemo(() => groupUpcomingByDay(futurePlanned), [futurePlanned]);
-  const compliance = useMemo(() => buildComplianceIndex(recent.data, data), [recent.data, data]);
+  const sections = useMemo(
+    () => groupUpcomingByDay(futurePlanned, localDateFromYmd(todayKey)),
+    [futurePlanned, todayKey],
+  );
+  const compliance = buildComplianceIndex(recent.data, data, new Date(), timeZone);
 
   return (
     <>

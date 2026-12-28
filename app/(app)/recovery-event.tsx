@@ -50,7 +50,9 @@ import type {
   SeverityPresetId,
   TimePresetId,
 } from '@/src/features/recovery/types';
+import { useFormSave } from '@/src/hooks/useFormSave';
 import { useKeyboardOverlap } from '@/src/hooks/useKeyboardOverlap';
+import { useAthleteProfileQuery } from '@/src/features/profile/useProfile';
 import { useLocalToday } from '@/src/hooks/useLocalToday';
 import { localDateFromYmd } from '@/src/lib/date';
 import { hapticError, hapticLight } from '@/src/lib/haptics';
@@ -117,6 +119,14 @@ function animateList() {
 }
 
 export default function RecoveryEventScreen() {
+  const profile = useAthleteProfileQuery();
+  if (profile.isLoading) return <Spinner />;
+  return <RecoveryEventForm initialZone={profile.data?.timezone} />;
+}
+
+function RecoveryEventForm({ initialZone }: { initialZone?: string | null }) {
+  // A profile refresh must not reinterpret a time the athlete has already entered.
+  const [timeZone] = useState(initialZone);
   const theme = useThemeColors();
   const { active: activeSelectStyle, idle: idleSelectStyle } = selectStyles(theme);
   const reduceMotion = useReduceMotion();
@@ -126,18 +136,7 @@ export default function RecoveryEventScreen() {
     typeof params.id === 'string' && params.id && params.id !== 'undefined' ? params.id : undefined;
   const isEdit = Boolean(sourceRecordId);
 
-  /** A save can end after the athlete left. Going back then would close another screen. */
-  const isOpen = useRef(true);
-  useEffect(() => {
-    isOpen.current = true;
-    return () => {
-      isOpen.current = false;
-    };
-  }, []);
-  const closeWhenOpen = () => {
-    if (isOpen.current) router.back();
-  };
-
+  const { save, message } = useFormSave();
   const recent = useRecoveryContextQuery();
   const isRecent = recent.data?.some((item) => item.sourceRecordId === sourceRecordId) ?? false;
   // The list of events also opens older ones.
@@ -159,7 +158,9 @@ export default function RecoveryEventScreen() {
   const { containerRef, overlap } = useKeyboardOverlap();
   // Seed from cache when present so edit does not flash empty defaults.
   const [values, setValues] = useState<RecoveryEventFormValues>(() =>
-    existing ? formFromRecoveryItem(existing) : emptyRecoveryEventForm(),
+    existing
+      ? formFromRecoveryItem(existing, timeZone)
+      : emptyRecoveryEventForm(new Date(), timeZone),
   );
   const [error, setError] = useState<string | null>(null);
   useAnnounce(error);
@@ -176,7 +177,7 @@ export default function RecoveryEventScreen() {
     if (!isEdit) {
       if (lastHydratedKeyRef.current === 'create') return;
       lastHydratedKeyRef.current = 'create';
-      setValues(emptyRecoveryEventForm());
+      setValues(emptyRecoveryEventForm(new Date(), timeZone));
       setBrowsingOptions(true);
       setDetailsUnlocked(false);
       setHydrated(true);
@@ -186,15 +187,15 @@ export default function RecoveryEventScreen() {
     if (!existing) return;
     if (lastHydratedKeyRef.current === existing.id) return;
     lastHydratedKeyRef.current = existing.id;
-    setValues(formFromRecoveryItem(existing));
+    setValues(formFromRecoveryItem(existing, timeZone));
     setBrowsingOptions(false);
     setDetailsUnlocked(true);
     setHydrated(true);
-  }, [isEdit, existing]);
+  }, [isEdit, existing, timeZone]);
 
   const selectedOption = optionById(values.optionId);
   const pending = createMutation.isPending || updateMutation.isPending || deleteMutation.isPending;
-  const today = useLocalToday();
+  const today = useLocalToday(timeZone);
   const { date: eventDate, time: eventTime } = splitLocalTimestamp(values.localTimestamp);
 
   const patch = <K extends keyof RecoveryEventFormValues>(
@@ -230,13 +231,14 @@ export default function RecoveryEventScreen() {
     setValues((prev) => ({
       ...prev,
       timePreset: preset,
-      localTimestamp: preset === 'custom' ? prev.localTimestamp : applyTimePreset(preset),
+      localTimestamp:
+        preset === 'custom' ? prev.localTimestamp : applyTimePreset(preset, new Date(), timeZone),
     }));
   };
 
   const onSave = async () => {
     const problem = isDescriptionValid(values.description)
-      ? eventTimeError(values)
+      ? eventTimeError(values, new Date(), timeZone)
       : t('Notes must be {max} characters or fewer.', { max: DESCRIPTION_MAX });
     if (problem) {
       hapticError();
@@ -246,13 +248,22 @@ export default function RecoveryEventScreen() {
     }
     setError(null);
     try {
-      const payload = toJourneyPayload(values);
-      if (isEdit && sourceRecordId) {
-        await updateMutation.mutateAsync({ id: sourceRecordId, payload });
-      } else {
-        await createMutation.mutateAsync(payload);
-      }
-      closeWhenOpen();
+      const payload = toJourneyPayload(values, timeZone);
+      await save(
+        async () => {
+          if (isEdit && sourceRecordId) {
+            await updateMutation.mutateAsync({
+              id: sourceRecordId,
+              payload,
+              original: values.original?.payload,
+              partial: existing?.supportsPartialEdit,
+            });
+          } else {
+            await createMutation.mutateAsync(payload);
+          }
+        },
+        () => router.back(),
+      );
     } catch (err) {
       setError(friendlyError(err, t('Save failed')));
     }
@@ -271,8 +282,10 @@ export default function RecoveryEventScreen() {
           onPress: () => {
             void (async () => {
               try {
-                await deleteMutation.mutateAsync(sourceRecordId);
-                closeWhenOpen();
+                await save(
+                  () => deleteMutation.mutateAsync(sourceRecordId),
+                  () => router.back(),
+                );
               } catch (err) {
                 setError(friendlyError(err, t('Delete failed')));
               }
@@ -283,6 +296,12 @@ export default function RecoveryEventScreen() {
     );
   };
 
+  if (message)
+    return (
+      <Text accessibilityLiveRegion="polite" className="p-6 text-text-primary">
+        {message}
+      </Text>
+    );
   if (isEdit && isLoading && !hydrated) {
     return (
       <View className="flex-1 items-center justify-center bg-surface">

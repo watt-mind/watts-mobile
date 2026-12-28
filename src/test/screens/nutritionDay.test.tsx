@@ -3,6 +3,7 @@ import { act, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 
 const api = vi.hoisted(() => ({
+  timezone: undefined as string | undefined,
   fetchTodayNutrition: vi.fn(),
   quickAddHydration: vi.fn(async () => ({})),
   logNutritionItem: vi.fn(async (_payload: { items: { logged_at: string }[] }) => {}),
@@ -15,7 +16,7 @@ vi.mock('expo-router', () => ({ useRouter: () => ({ push: vi.fn() }) }));
 vi.mock('@/src/auth/AuthContext', () => ({ useAuth: () => ({ instanceUrl: '' }) }));
 vi.mock('@/src/features/account/openInstanceWeb', () => ({ openInstanceWeb: vi.fn() }));
 vi.mock('@/src/features/profile/useProfile', () => ({
-  useAthleteProfileQuery: () => ({ data: undefined }),
+  useAthleteProfileQuery: () => ({ data: { timezone: api.timezone } }),
 }));
 vi.mock('@/src/components/ActionSheet', () => ({ showActionSheet: vi.fn() }));
 vi.mock('@/src/components/Spinner', () => ({ Spinner: Nothing }));
@@ -42,6 +43,7 @@ const show = () =>
 
 beforeEach(() => {
   vi.useFakeTimers();
+  api.timezone = undefined;
   vi.setSystemTime(new Date(2026, 11, 24, 23, 59));
   api.fetchTodayNutrition.mockImplementation(async (date: string) => emptyNutritionDay(date));
   fetchSettings.mockResolvedValue({});
@@ -54,7 +56,11 @@ it('adds water to the new day once midnight has passed', async () => {
   expect(screen.getByText('Today')).toBeTruthy();
   fireEvent.click(screen.getByLabelText(/^Add 250.* hydration$/));
   await act(() => vi.advanceTimersByTimeAsync(0));
-  expect(api.quickAddHydration).toHaveBeenCalledWith({ date: '2026-12-25', volumeMl: 250 });
+  expect(api.quickAddHydration).toHaveBeenCalledWith({
+    date: '2026-12-25',
+    volumeMl: 250,
+    id: expect.any(String),
+  });
 });
 
 it('keeps an earlier day that was picked', async () => {
@@ -99,7 +105,11 @@ it('adds water to the new day in the first seconds after midnight', async () => 
   await act(() => vi.advanceTimersByTimeAsync(14_000));
   fireEvent.click(screen.getByLabelText(/^Add 250.* hydration$/));
   await act(() => vi.advanceTimersByTimeAsync(0));
-  expect(api.quickAddHydration).toHaveBeenLastCalledWith({ date: '2026-12-25', volumeMl: 250 });
+  expect(api.quickAddHydration).toHaveBeenLastCalledWith({
+    date: '2026-12-25',
+    volumeMl: 250,
+    id: expect.any(String),
+  });
 });
 
 it('keeps unsaved notes with their day when the next one starts', async () => {
@@ -182,4 +192,36 @@ it.each([
   expect(api.logNutritionItem).toHaveBeenCalledOnce();
   const { logged_at } = api.logNutritionItem.mock.calls[0]![0].items[0]!;
   expect(new Date(logged_at)).toEqual(new Date(2026, 11, 23, hour));
+});
+
+it('logs food and water on the profile day and interprets earlier meal times there', async () => {
+  vi.setSystemTime(new Date('2026-03-30T06:30:00Z'));
+  api.timezone = 'America/Los_Angeles';
+  fetchSettings.mockResolvedValue({ mealPattern: [{ name: 'Breakfast', time: '09:15' }] });
+  show();
+  await act(() => vi.advanceTimersByTimeAsync(0));
+  expect(api.fetchTodayNutrition).toHaveBeenCalledWith('2026-03-29');
+  fireEvent.click(screen.getByLabelText(/^Add 250.* hydration$/));
+  const log = async () => {
+    fireEvent.click(screen.getByLabelText('Breakfast'));
+    fireEvent.change(screen.getByLabelText('Item Description (optional)'), {
+      target: { value: 'Oats' },
+    });
+    fireEvent.click(screen.getByText('Log meal'));
+    await act(() => vi.advanceTimersByTimeAsync(50));
+  };
+  await log();
+  expect(api.quickAddHydration).toHaveBeenCalledWith(
+    expect.objectContaining({ date: '2026-03-29' }),
+  );
+  expect(api.logNutritionItem.mock.calls[0]?.[0]).toMatchObject({
+    date: '2026-03-29',
+    items: [{ logged_at: '2026-03-30T06:30:00.000Z' }],
+  });
+  fireEvent.click(screen.getByLabelText('Previous day'));
+  await log();
+  expect(api.logNutritionItem.mock.calls[1]?.[0]).toMatchObject({
+    date: '2026-03-28',
+    items: [{ logged_at: '2026-03-28T16:15:00.000Z' }],
+  });
 });

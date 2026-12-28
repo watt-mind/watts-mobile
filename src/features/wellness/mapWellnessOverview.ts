@@ -29,6 +29,33 @@ function asRecord(value: unknown): Record<string, unknown> | null {
   return value as Record<string, unknown>;
 }
 
+// Old responses can lack a normalized trend. Only the writer of readiness determines its scale.
+function readinessUnitForRow(root: Record<string, unknown>, value: number | null) {
+  if ((value ?? 0) > 10) return '%';
+  const history = Array.isArray(root.history) ? root.history : [];
+  const write = history
+    .slice()
+    .reverse()
+    .find(
+      (entry) =>
+        entry?.changes?.readiness ||
+        (entry?.changes === 'created' &&
+          (entry.changedFields == null ||
+            (Array.isArray(entry.changedFields) && entry.changedFields.includes('readiness')))),
+    );
+  const scale = root.readinessOutOf ?? write?.readinessOutOf;
+  if (scale === 10 || scale === 100) return scale === 100 ? '%' : '/10';
+  const source = write?.source;
+  if (
+    typeof source === 'string' &&
+    (['manual', 'manual_edit', 'healthkit', 'health_connect'].includes(source) ||
+      source.startsWith('oauth:'))
+  )
+    return '%';
+  if (['garmin', 'oura', 'ultrahuman'].includes(source ?? root.lastSource)) return '/10';
+  return root.readinessScale === 'HRV4TRAINING' ? '%' : '/10';
+}
+
 function dateKey(raw: unknown): string | null {
   if (typeof raw !== 'string' || !raw) return null;
   if (/^\d{4}-\d{2}-\d{2}$/.test(raw)) return raw;
@@ -72,8 +99,9 @@ function lastSevenDays(
 }
 
 function priorValues(history: WellnessTrendPoint[], currentDate: string): number[] {
+  const first = shiftYmd(currentDate, -6);
   return history
-    .filter((p) => p.date !== currentDate)
+    .filter((p) => p.date >= first && p.date < currentDate)
     .map((p) => p.value)
     .filter((v): v is number => v != null && Number.isFinite(v));
 }
@@ -125,20 +153,29 @@ export function heuristicCoachNote(input: {
       "You're well recovered! This is a great day for high-intensity training or hard workouts. Your body is ready to handle significant stress.",
     );
   }
-  if (hrv != null && hrv >= 60 && sleepHours != null && sleepHours >= 7.5) {
+  if (
+    recoveryScore == null &&
+    hrv != null &&
+    hrv >= 60 &&
+    sleepHours != null &&
+    sleepHours >= 7.5
+  ) {
     return t(
       "Good recovery metrics indicate you're ready for challenging training. Consider intervals, tempo runs, or strength work.",
     );
   }
-  if ((recoveryScore != null && recoveryScore >= 34) || (hrv != null && hrv >= 40)) {
+  if (
+    (recoveryScore != null && recoveryScore >= 34) ||
+    (recoveryScore == null && hrv != null && hrv >= 40)
+  ) {
     return t(
       'Moderate recovery suggests sticking to moderate-intensity training. Good day for aerobic base work, technique sessions, or moderate volume.',
     );
   }
   if (
     (recoveryScore != null && recoveryScore < 34) ||
-    (hrv != null && hrv < 40) ||
-    (sleepHours != null && sleepHours < 6.5)
+    (hrv != null && hrv > 0 && hrv < 40) ||
+    (sleepHours != null && sleepHours > 0 && sleepHours < 6.5)
   ) {
     return t(
       'Your body needs recovery. Focus on easy aerobic work, mobility, or consider a rest day. Quality recovery now will pay dividends later.',
@@ -182,10 +219,13 @@ export function mapWellnessOverview(
   const rawRestingHr = asFiniteNumber(root.restingHr) ?? rhrTrend?.value ?? null;
   const restingHr = isPlausibleRestingHr(rawRestingHr) ? rawRestingHr : null;
   const recoveryScore = asFiniteNumber(root.recoveryScore) ?? recoveryTrend?.value ?? null;
-  const readiness = asFiniteNumber(root.readiness);
+  const normalized = parseTrend(trendsRoot.readiness)?.value;
+  const readiness = normalized ?? asFiniteNumber(root.readiness);
+  const readinessUnit = normalized != null ? '%' : readinessUnitForRow(root, readiness);
   const rawWeight = asFiniteNumber(root.weight);
   const weightTrend = parseTrend(trendsRoot.weight);
-  const weightHistoryPrior = priorValues(weightTrend?.history ?? [], date);
+  const weightHistoryPrior =
+    weightTrend?.history.filter((p) => p.date < date && p.value != null).map((p) => p.value) ?? [];
   const weightPrevious =
     asFiniteNumber(root.previousWeight) ??
     weightTrend?.previous ??
@@ -245,7 +285,13 @@ export function mapWellnessOverview(
       '%',
       recoveryTrendPercent,
     ),
-    metric('readiness', t('Readiness'), readiness != null ? Math.round(readiness) : null, '', null),
+    metric(
+      'readiness',
+      t('Readiness'),
+      readiness != null ? Math.round(readiness) : null,
+      readinessUnit,
+      null,
+    ),
     // Plausibility runs on kg (ratio comparison, unit-invariant); only display converts.
     metric(
       'weight',

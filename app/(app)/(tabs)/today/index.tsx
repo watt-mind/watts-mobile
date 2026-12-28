@@ -41,6 +41,7 @@ import { useIntegrationStatus } from '@/src/features/integrations/useIntegration
 import { isDailyCheckinCompleted } from '@/src/features/log/isDailyCheckinCompleted';
 import { useDailyCheckinQuery } from '@/src/features/log/useDailyCheckin';
 import { isNutritionTrackingEnabled } from '@/src/features/profile/mapProfile';
+import { currentProfileDay } from '@/src/features/profile/profileDay';
 import { useAthleteProfileQuery } from '@/src/features/profile/useProfile';
 import { DASHBOARD_PROFILE_KEY } from '@/src/features/profile/useRecentWellness';
 import { useActiveRecoveryQuery } from '@/src/features/recovery/useRecovery';
@@ -93,7 +94,8 @@ import { WeekGlanceStrip } from '@/src/features/today/week-glance-strip';
 import { hapticError, hapticLight, hapticSuccess } from '@/src/lib/haptics';
 import { humanizeWorkoutType } from '@/src/lib/humanizeWorkoutType';
 import { APP_HREFS } from '@/src/linking/appHrefs';
-import { localDateKey, localDateYmd } from '@/src/lib/date';
+import { useLocalToday } from '@/src/hooks/useLocalToday';
+import { localDateFromYmd, localDateKey } from '@/src/lib/date';
 import { useThemeColors } from '@/src/theme/useThemeColors';
 import { dateLocale, t } from '@/src/i18n';
 
@@ -233,9 +235,10 @@ export default function TodayScreen() {
   const upcomingQuery = useUpcomingPlannedQuery();
   const recentQuery = useRecentActivityQuery();
   const profileQuery = useAthleteProfileQuery();
+  const athleteDay = useLocalToday(profileQuery.data?.timezone);
   const dailyCheckinQuery = useDailyCheckinQuery();
   const nutritionEnabled = isNutritionTrackingEnabled(profileQuery.data);
-  const nutritionQuery = useTodayNutritionQuery({ enabled: nutritionEnabled });
+  const nutritionQuery = useTodayNutritionQuery(athleteDay, { enabled: nutritionEnabled });
   const { isSuccess: integrationsReady, connectedCount } = useIntegrationStatus();
   const { preferences: healthSyncPrefs } = useHealthSyncPreferences();
   const { data: activation } = useActivationStatus();
@@ -357,8 +360,9 @@ export default function TodayScreen() {
     const latest = await fetchTodayView();
     if (genTokenRef.current !== token) return;
     clearGeneratePoll(token);
-    void queryClient.cancelQueries({ queryKey: todayQueryKey() });
-    queryClient.setQueryData(todayQueryKey(), latest);
+    const key = todayQueryKey(currentProfileDay(queryClient).day);
+    void queryClient.cancelQueries({ queryKey: key });
+    queryClient.setQueryData(key, latest);
     const unfinishedState = unfinishedAnalysis(latest.raw as ActivityRecommendationApi | null);
     if (unfinishedState === 'running') {
       // The panel follows the analysis on the server from here.
@@ -390,7 +394,7 @@ export default function TodayScreen() {
     setGenError(null);
     try {
       const trimmed = userFeedback?.trim() || undefined;
-      lastFeedbackRef.current = { day: localDateYmd(), text: trimmed };
+      lastFeedbackRef.current = { day: athleteDay, text: trimmed };
       const res = await generateMutation.mutateAsync(trimmed);
       setRefineOpen(false);
       if (res.jobId) {
@@ -499,7 +503,7 @@ export default function TodayScreen() {
   const loadPlannedTodayIds = async (): Promise<string[] | null> => {
     const result = await upcomingQuery.refetch();
     if (!result.isSuccess) return null;
-    const today = localDateYmd();
+    const today = athleteDay;
     return result.data.filter((item) => localDateKey(item.date) === today).map((item) => item.id);
   };
 
@@ -640,7 +644,7 @@ export default function TodayScreen() {
     );
   }
 
-  const dateLabel = new Date().toLocaleDateString(dateLocale(), {
+  const dateLabel = localDateFromYmd(athleteDay).toLocaleDateString(dateLocale(), {
     weekday: 'long',
     month: 'short',
     day: 'numeric',
@@ -833,7 +837,7 @@ export default function TodayScreen() {
             generatingPending={generateMutation.isPending}
             onAnalyze={() => {
               const last = lastFeedbackRef.current;
-              void onGenerate(last?.day === localDateYmd() ? last.text : undefined);
+              void onGenerate(last?.day === athleteDay ? last.text : undefined);
             }}
             onOpenWeb={() => void openWeb()}
             onDismissQuota={() => {
@@ -1147,7 +1151,7 @@ stale measurements (sections overlapping — issue 058). */}
             <View>
               <TrainingLoadGlance />
               <MonthlyProgressGlance />
-              <WeekGlanceStrip />
+              <WeekGlanceStrip timeZone={profileQuery.data?.timezone} />
               <UpcomingEventsGlance />
               <ComingUpStrip excludePlannedId={planned?.id} />
               <RecentlyTeaser />

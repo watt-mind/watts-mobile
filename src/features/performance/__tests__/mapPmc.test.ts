@@ -82,9 +82,9 @@ describe('formStatusTextClass', () => {
 describe('calculateLoadTrend / mapPmcTrends', () => {
   it('matches web-style percent vs prior average', () => {
     // current 5 vs mean of [5.4] ≈ -7% → round to -7; use clearer numbers
-    expect(calculateLoadTrend(5, [5.43])).toBe(-8);
-    expect(calculateLoadTrend(3, [4.23])).toBe(-29);
-    expect(calculateLoadTrend(3, [2.325])).toBe(29);
+    expect(calculateLoadTrend(5, [5.43])).toEqual({ value: -8, unit: '%' });
+    expect(calculateLoadTrend(3, [4.23])).toEqual({ value: -29, unit: '%' });
+    expect(calculateLoadTrend(3, [2.325])).toEqual({ value: 29, unit: '%' });
   });
 
   it('maps trends from PMC series tip window', () => {
@@ -130,7 +130,7 @@ describe('calculateLoadTrend / mapPmcTrends', () => {
         lastUpdated: null,
       },
     });
-    expect(mapPmcTrends(payload)).toEqual({ ctl: null, atl: null, tsb: null });
+    expect(mapPmcTrends(payload)).toMatchObject({ ctl: null, atl: null, tsb: null });
   });
 
   it('formats signed TSB', () => {
@@ -138,4 +138,9 @@ describe('calculateLoadTrend / mapPmcTrends', () => {
     expect(formatTsb(-2.4)).toBe('-2');
     expect(formatTsb(0.2)).toBe('0');
   });
+});
+
+it('keeps unchanged zero load flat and reports a new baseline in points', () => {
+  expect(calculateLoadTrend(0, [0, 0])).toEqual({ value: 0, unit: '' });
+  expect(calculateLoadTrend(2, [0, 0])).toEqual({ value: 2, unit: '' });
 });

@@ -41,11 +41,10 @@ export async function createJourneyEvent(payload: JourneyEventPayload): Promise<
   return typeof body?.id === 'string' ? body.id : null;
 }
 
-export async function updateJourneyEvent(id: string, payload: JourneyEventPayload): Promise<void> {
-  const body = {
-    ...payload,
-    description: payload.description ?? null,
-  };
+export async function updateJourneyEvent(
+  id: string,
+  body: Partial<JourneyEventPayload>,
+): Promise<Partial<JourneyEventPayload>> {
   const response = await apiFetch(`/api/recovery-context/journey/${id}`, {
     method: 'PATCH',
     headers: { 'Content-Type': 'application/json' },
@@ -56,6 +55,16 @@ export async function updateJourneyEvent(id: string, payload: JourneyEventPayloa
       await readErrorMessage(response, `Failed to update event (${response.status})`),
     );
   }
+  const row = await response.json().catch(() => null);
+  return row?.timestamp
+    ? {
+        timestamp: row.timestamp,
+        category: row.category,
+        eventType: row.eventType,
+        severity: row.severity,
+        description: row.description,
+      }
+    : body;
 }
 
 export async function deleteJourneyEvent(id: string): Promise<void> {

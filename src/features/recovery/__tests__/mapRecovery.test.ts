@@ -156,6 +156,18 @@ describe('filterActiveToday', () => {
     category: 'illness',
   };
 
+  it('moves symptom instants but keeps date-only wellness on the recorded day', () => {
+    const late = { ...journey, startAt: '2026-07-20T23:15:00Z' };
+    expect(filterActiveToday([late, wellness], '2026-07-21', 'Europe/Berlin')).toEqual([late]);
+    expect(filterActiveToday([late, wellness], '2026-07-20', 'America/Denver')).toEqual([
+      late,
+      wellness,
+    ]);
+    expect(fromLocalDateTimeValue('2026-03-29T02:15', 'Europe/Berlin')).toBeNull();
+    expect(applyTimePreset('yesterday', new Date(late.startAt), 'Europe/Berlin')).toBe(
+      '2026-07-20T09:00',
+    );
+  });
   it('includes wellness ranges by UTC calendar day', () => {
     expect(filterActiveToday([wellness], '2026-07-19')).toHaveLength(1);
     expect(filterActiveToday([wellness], '2026-07-21')).toHaveLength(0);

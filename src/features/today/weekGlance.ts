@@ -80,8 +80,9 @@ export function computeWeekGlance(
   recent: ActivityListItem[] | undefined,
   planned: PlannedListItem[] | undefined,
   now = new Date(),
+  timeZone?: string | null,
 ): WeekGlance {
-  const { keys } = weekRangeContaining(now);
+  const { keys } = weekRangeContaining(localDateFromYmd(instantDateKey(now, timeZone)!));
   const keySet = new Set(keys);
 
   let doneDurationSec = 0;
@@ -93,7 +94,7 @@ export function computeWeekGlance(
   const doneDays = new Set<string>();
 
   for (const item of recent ?? []) {
-    const key = instantDateKey(item.date);
+    const key = instantDateKey(item.date, timeZone);
     if (!key || !keySet.has(key)) continue;
     const dur =
       item.durationSec != null && Number.isFinite(item.durationSec) ? item.durationSec : 0;
@@ -106,15 +107,31 @@ export function computeWeekGlance(
     doneByDay.set(key, (doneByDay.get(key) ?? 0) + (tss ?? trimp ?? dur / 36));
   }
 
-  const { forPlanned } = buildComplianceIndex(recent, planned, now);
+  const linked = new Set(recent?.map((item) => item.plannedWorkoutId));
+  const { forPlanned } = buildComplianceIndex(recent, planned, now, timeZone);
   let plannedTss = 0;
   for (const item of planned ?? []) {
+    if (
+      item.completionStatus === 'SKIPPED' ||
+      item.type === 'Rest' ||
+      item.type === 'Note' ||
+      item.category === 'Note'
+    )
+      continue;
     const key = localDateKey(item.date);
     if (!key || !keySet.has(key)) continue;
     const tss = item.tss != null && Number.isFinite(item.tss) ? item.tss : 0;
     plannedTss += tss;
     plannedDays.add(key);
-    // A finished session is already in the bar as its recorded load, and a skipped one adds none.
+    if (linked.has(item.id) || item.isDoneElsewhere) continue;
+    if (item.completionStatus === 'COMPLETED') {
+      const duration = item.durationSec ?? 0;
+      doneDurationSec += duration;
+      doneTss += tss;
+      doneDays.add(key);
+      doneByDay.set(key, (doneByDay.get(key) ?? 0) + (item.tss ?? duration / 36));
+      continue;
+    }
     const mark = forPlanned.get(item.id);
     if (mark === 'done' || mark === 'modified' || mark === 'skipped') continue;
     plannedByDay.set(key, (plannedByDay.get(key) ?? 0) + Math.max(tss, 0));
@@ -162,7 +179,8 @@ export function computeWeekGlance(
   };
 }
 
-export type WeekGlanceStripState = { status: 'loading' } | { status: 'ready'; glance: WeekGlance };
+export type WeekGlanceStripState =
+  { status: 'error' } | { status: 'loading' } | { status: 'ready'; glance: WeekGlance };
 
 /**
  * Decide what the Today "This week" strip renders. Kept pure (and out of the .tsx)
@@ -174,11 +192,20 @@ export function resolveWeekGlanceStripState(input: {
   planned: PlannedListItem[] | undefined;
   /** True while the week-ranged workouts query has no data yet. */
   workoutsPending: boolean;
+  plannedFailed?: boolean;
   now?: Date;
+  timeZone?: string | null;
 }): WeekGlanceStripState {
-  if (input.workouts == null && input.workoutsPending) return { status: 'loading' };
+  if (input.workouts == null)
+    return input.workoutsPending ? { status: 'loading' } : { status: 'error' };
+  if (input.plannedFailed && input.planned == null) return { status: 'error' };
   return {
     status: 'ready',
-    glance: computeWeekGlance(input.workouts, input.planned, input.now ?? new Date()),
+    glance: computeWeekGlance(
+      input.workouts,
+      input.planned,
+      input.now ?? new Date(),
+      input.timeZone,
+    ),
   };
 }

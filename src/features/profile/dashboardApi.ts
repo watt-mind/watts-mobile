@@ -2,9 +2,11 @@ import { apiFetch } from '@/src/api/client';
 import { ApiError } from '@/src/api/errors';
 
 export type DashboardProfile = {
+  timezone?: string | null;
   restingHr: number | null;
   recentHRV: number | null;
   recentSleep: number | null;
+  recentSleepDate?: string | null;
   latestWellnessDate: string | null;
   hasCurrentDayWellness: boolean;
 };
@@ -28,9 +30,11 @@ export async function fetchDashboardProfile(): Promise<DashboardProfile> {
   // The API response returned a structure where the keys are directly in the response body.
   const data = json.profile || json;
   return {
+    timezone: typeof data.timezone === 'string' ? data.timezone : null,
     restingHr: typeof data.restingHr === 'number' ? data.restingHr : null,
     recentHRV: typeof data.recentHRV === 'number' ? data.recentHRV : null,
     recentSleep: typeof data.recentSleep === 'number' ? data.recentSleep : null,
+    recentSleepDate: typeof data.recentSleepDate === 'string' ? data.recentSleepDate : null,
     latestWellnessDate: data.latestWellnessDate ?? null,
     hasCurrentDayWellness: Boolean(data.hasCurrentDayWellness),
   };

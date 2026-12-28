@@ -1,7 +1,8 @@
 import type { Href } from 'expo-router';
 
 import { parseClockTime } from '@/src/lib/clockTime';
-import { localDateYmd, shiftYmd } from '@/src/lib/date';
+import { instantDateKey, localDateYmd, shiftYmd } from '@/src/lib/date';
+import { timeOnDay, wallClock } from '@/src/lib/zonedTime';
 import { APP_HREFS } from '@/src/linking/appHrefs';
 
 import {
@@ -23,13 +24,8 @@ import type {
 } from './types';
 import { dateLocale, t } from '@/src/i18n';
 
-export function toLocalDateTimeValue(date: Date): string {
-  const y = date.getFullYear();
-  const m = String(date.getMonth() + 1).padStart(2, '0');
-  const d = String(date.getDate()).padStart(2, '0');
-  const h = String(date.getHours()).padStart(2, '0');
-  const min = String(date.getMinutes()).padStart(2, '0');
-  return `${y}-${m}-${d}T${h}:${min}`;
+export function toLocalDateTimeValue(date: Date, timeZone?: string | null): string {
+  return wallClock(date, timeZone).toISOString().slice(0, 16);
 }
 
 const LOCAL_DATETIME_RE = /^(\d{4})-(\d{2})-(\d{2})T(.*)$/;
@@ -42,26 +38,16 @@ const LOCAL_DATETIME_RE = /^(\d{4})-(\d{2})-(\d{2})T(.*)$/;
  * "now" — callers must surface a validation error rather than save a wrong
  * timestamp.
  */
-export function fromLocalDateTimeValue(value: string): Date | null {
+export function fromLocalDateTimeValue(value: string, timeZone?: string | null): Date | null {
   const match = LOCAL_DATETIME_RE.exec(value.trim());
   if (!match) return null;
   const [, yStr, mStr, dStr, timeText] = match;
   const time = parseClockTime(timeText!);
   if (!time) return null;
-  const [hStr, minStr] = time.split(':');
-  const year = Number(yStr);
-  const month = Number(mStr);
-  const day = Number(dStr);
-  const hour = Number(hStr);
-  const minute = Number(minStr);
-  const date = new Date(year, month - 1, day, hour, minute, 0, 0);
-  const isValid =
-    date.getFullYear() === year &&
-    date.getMonth() === month - 1 &&
-    date.getDate() === day &&
-    date.getHours() === hour &&
-    date.getMinutes() === minute;
-  return isValid ? date : null;
+  const day = `${yStr}-${mStr}-${dStr}`;
+  const date = timeOnDay(day, timeZone, Number(time.slice(0, 2)), Number(time.slice(3)));
+  if (!Number.isFinite(date.getTime())) return null;
+  return toLocalDateTimeValue(date, timeZone) === `${day}T${time}` ? date : null;
 }
 
 export function isLocalTimestampValid(value: string): boolean {
@@ -78,48 +64,42 @@ export function splitLocalTimestamp(value: string): { date: string; time: string
 export function eventTimeError(
   values: Pick<RecoveryEventFormValues, 'localTimestamp' | 'original'>,
   now = new Date(),
+  timeZone?: string | null,
 ): string | null {
   const { localTimestamp, original } = values;
   if (original && localTimestamp === original.localTimestamp) return null;
-  const at = fromLocalDateTimeValue(localTimestamp);
+  const at = fromLocalDateTimeValue(localTimestamp, timeZone);
   if (!at) return t('Enter a time such as 7:30 or 19:30.');
   if (at > now) return t('The event can’t be in the future.');
   return null;
 }
 
-function setLocalTime(base: Date, hour: number, minute: number): Date {
-  const date = new Date(base);
-  date.setHours(hour, minute, 0, 0);
-  return date;
-}
-
-export function applyTimePreset(preset: TimePresetId, now = new Date()): string {
-  if (preset === 'custom') {
-    return toLocalDateTimeValue(now);
-  }
-  if (preset === 'now') {
-    return toLocalDateTimeValue(now);
-  }
+export function applyTimePreset(
+  preset: TimePresetId,
+  now = new Date(),
+  timeZone?: string | null,
+): string {
+  const today = instantDateKey(now, timeZone)!;
+  if (preset === 'yesterday') return shiftYmd(today, -1) + 'T09:00';
   if (preset === 'earlier-today') {
-    const morning = setLocalTime(now, 8, 0);
-    if (morning < now) return toLocalDateTimeValue(morning);
-    // Before 08:00 that would be in the future.
-    const hourAgo = new Date(now.getTime() - 60 * 60 * 1000);
-    const midnight = setLocalTime(now, 0, 0);
-    return toLocalDateTimeValue(hourAgo > midnight ? hourAgo : midnight);
+    const morning = timeOnDay(today, timeZone, 8);
+    if (morning < now) return toLocalDateTimeValue(morning, timeZone);
+    const hourAgo = new Date(now.getTime() - 3600000);
+    const midnight = timeOnDay(today, timeZone, 0);
+    return toLocalDateTimeValue(hourAgo > midnight ? hourAgo : midnight, timeZone);
   }
-  // yesterday
-  const yesterday = new Date(now);
-  yesterday.setDate(yesterday.getDate() - 1);
-  return toLocalDateTimeValue(setLocalTime(yesterday, 9, 0));
+  return toLocalDateTimeValue(now, timeZone);
 }
 
-export function emptyRecoveryEventForm(now = new Date()): RecoveryEventFormValues {
+export function emptyRecoveryEventForm(
+  now = new Date(),
+  timeZone?: string | null,
+): RecoveryEventFormValues {
   return {
     optionId: 'fatigue',
     severityPreset: 'moderate',
     timePreset: 'now',
-    localTimestamp: toLocalDateTimeValue(now),
+    localTimestamp: toLocalDateTimeValue(now, timeZone),
     description: '',
   };
 }
@@ -196,10 +176,13 @@ function itemLabel(raw: Record<string, unknown>): string {
     : label.replace(/ \d+\/10$/, '');
 }
 
-export function formFromRecoveryItem(item: RecoveryContextItem): RecoveryEventFormValues {
+export function formFromRecoveryItem(
+  item: RecoveryContextItem,
+  timeZone?: string | null,
+): RecoveryEventFormValues {
   const option = recoveryItemOption(item);
   const severityPreset = severityPresetFromValue(item.severity);
-  const localTimestamp = toLocalDateTimeValue(new Date(item.startAt));
+  const localTimestamp = toLocalDateTimeValue(new Date(item.startAt), timeZone);
   const description = ownDescription(item) ?? '';
   const eventType = item.metadata?.eventType;
   return {
@@ -228,10 +211,13 @@ export function clampDescription(description: string): string {
   return description.trim().slice(0, DESCRIPTION_MAX);
 }
 
-export function toJourneyPayload(values: RecoveryEventFormValues): JourneyEventPayload {
+export function toJourneyPayload(
+  values: RecoveryEventFormValues,
+  timeZone?: string | null,
+): JourneyEventPayload {
   const option = optionById(values.optionId);
   const description = clampDescription(values.description);
-  const timestamp = fromLocalDateTimeValue(values.localTimestamp);
+  const timestamp = fromLocalDateTimeValue(values.localTimestamp, timeZone);
   if (!timestamp) {
     throw new Error('Invalid recovery event timestamp');
   }
@@ -335,6 +321,7 @@ export function parseRecoveryContextItem(raw: unknown): RecoveryContextItem | nu
     startAt: r.startAt,
     endAt: r.endAt,
     editable: Boolean(r.editable),
+    supportsPartialEdit: r.supportsPartialEdit === true,
     deletable: Boolean(r.deletable),
     origin: itemOrigin(r),
     category: typeof r.category === 'string' ? r.category : null,
@@ -360,7 +347,7 @@ export function recoveryItemHref(item: Pick<RecoveryContextItem, 'kind' | 'sourc
  * Items active on the athlete's local calendar day.
  *
  * Journey events are point-in-time timestamps (startAt === endAt) — use the
- * device-local calendar day of the timestamp so early/late local hours are not
+ * profile calendar day of the timestamp so early/late local hours are not
  * dropped when the UTC date portion differs.
  *
  * Wellness periods and daily check-ins are calendar-day anchors stored as UTC
@@ -369,10 +356,11 @@ export function recoveryItemHref(item: Pick<RecoveryContextItem, 'kind' | 'sourc
 export function filterActiveToday(
   items: RecoveryContextItem[],
   today = localDateYmd(),
+  timeZone?: string | null,
 ): RecoveryContextItem[] {
   return items.filter((item) => {
     if (item.kind === 'journey_event') {
-      return localDateYmd(new Date(item.startAt)) === today;
+      return instantDateKey(item.startAt, timeZone) === today;
     }
     const start = item.startAt.slice(0, 10);
     const end = item.endAt.slice(0, 10);
@@ -396,8 +384,9 @@ export function recoveryItemTitle(item: Pick<RecoveryContextItem, 'label' | 'sev
 export function formatRecoveryPeriod(
   item: Pick<RecoveryContextItem, 'kind' | 'startAt' | 'endAt'>,
   today = localDateYmd(),
+  timeZone?: string | null,
 ): string {
-  if (item.kind === 'journey_event') return formatRecoveryDate(item.startAt, today);
+  if (item.kind === 'journey_event') return formatRecoveryDate(item.startAt, today, timeZone);
   const day = (iso: string) =>
     new Date(iso).toLocaleDateString(dateLocale(), {
       month: 'short',
@@ -414,11 +403,20 @@ export function eventTypeBadgeLabel(eventType: string): string {
   return t('Symptom');
 }
 
-export function formatRecoveryDate(startAt: string, today = localDateYmd()): string {
+export function formatRecoveryDate(
+  startAt: string,
+  today = localDateYmd(),
+  timeZone?: string | null,
+): string {
   const d = new Date(startAt);
   if (Number.isNaN(d.getTime())) return startAt;
-  const eventDate = localDateYmd(d);
-  const time = d.toLocaleTimeString(dateLocale(), { hour: '2-digit', minute: '2-digit' });
+  const clock = wallClock(d, timeZone);
+  const eventDate = clock.toISOString().slice(0, 10);
+  const time = clock.toLocaleTimeString(dateLocale(), {
+    timeZone: 'UTC',
+    hour: '2-digit',
+    minute: '2-digit',
+  });
 
   if (eventDate === today) {
     return t('Today at {time}', { time });
@@ -428,6 +426,10 @@ export function formatRecoveryDate(startAt: string, today = localDateYmd()): str
     return t('Yesterday at {time}', { time });
   }
 
-  const day = d.toLocaleDateString(dateLocale(), { month: 'short', day: 'numeric' });
+  const day = clock.toLocaleDateString(dateLocale(), {
+    timeZone: 'UTC',
+    month: 'short',
+    day: 'numeric',
+  });
   return `${day} · ${time}`;
 }

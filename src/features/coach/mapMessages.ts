@@ -454,6 +454,7 @@ function resolveToolPartStatus(part: {
 }
 
 function curatedSuccessCopy(toolName: string): string | null {
+  if (toolName === 'get_user_profile') return t('Checked your profile.');
   if (toolName === 'log_nutrition_meal') return t('Meal logged to your nutrition diary.');
   if (toolName === 'log_hydration_intake') return t('Hydration updated.');
   if (toolName === 'get_nutrition_log') return t('Checked your nutrition log.');
@@ -491,7 +492,7 @@ function outcomeMessage(toolName: string, status: ToolOutcomeStatus): string {
   if (status === 'failure') {
     return t("Couldn't complete {label}. Try again in chat or use Log.", { label });
   }
-  return curatedSuccessCopy(toolName) || t('Coach updated {label}.', { label });
+  return curatedSuccessCopy(toolName) || t('Completed {label}.', { label });
 }
 
 /**

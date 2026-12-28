@@ -32,7 +32,9 @@ vi.mock('@/src/features/coach/attachments', () => ({
   captureChatPhoto: vi.fn(),
 }));
 vi.mock('@/src/features/recovery/useRecovery', () => ({ RECOVERY_CONTEXT_KEY: ['recovery'] }));
-vi.mock('@/src/features/today/useToday', () => ({ todayQueryKey: () => ['today'] }));
+vi.mock('@/src/features/today/useToday', () => ({
+  todayQueryKey: (day: string) => ['today', day],
+}));
 vi.mock('@/src/features/coach/useCoachDictation', () => ({
   useCoachDictation: () => ({ clearError: vi.fn(), toggleRecording: vi.fn() }),
 }));
@@ -1006,4 +1008,29 @@ it('pages from stored ids and keeps older rows on refresh', async () => {
   expect(texts(chat)).toHaveLength(50);
   await act(() => chat.current.loadOlder());
   expect(api.fetchChatMessages).toHaveBeenCalledTimes(3);
+});
+
+it('includes the recommendation and symptoms from the same athlete day in a new chat', async () => {
+  vi.setSystemTime('2026-03-29T23:30:00Z');
+  const client = new QueryClient();
+  client.setQueryData(['profile', 'athlete'], { timezone: 'Europe/Berlin' });
+  client.setQueryData(['today', '2026-03-30'], { action: 'rest', recovery: {} });
+  client.setQueryData(
+    ['recovery'],
+    [
+      { kind: 'journey_event', startAt: '2026-03-29T23:10:00Z', label: 'Fatigue' },
+      { kind: 'journey_event', startAt: '2026-03-29T16:00:00Z', label: 'Cramp' },
+    ],
+  );
+  const { result } = renderHook(() => useCoachChat({ targetRoomId: 'b' }), {
+    wrapper: ({ children }: { children: ReactNode }) => (
+      <QueryClientProvider client={client}>{children}</QueryClientProvider>
+    ),
+  });
+  await pass(50);
+  await act(async () => void result.current.send('Plan?'));
+  const sent = sentBodies().at(-1)?.messages.at(-1)?.parts[0]?.text;
+  expect(sent).toContain("Today's recommendation: rest.");
+  expect(sent).toContain('Fatigue');
+  expect(sent).not.toContain('Cramp');
 });

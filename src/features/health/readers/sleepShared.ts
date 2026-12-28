@@ -24,6 +24,11 @@ export function sleepSecsFromIntervals(intervals: { start: number; end: number }
   return ms > 0 ? Math.round(ms / 1000) : 0;
 }
 
+// A disputed interval is still sleep, but neither source establishes its stage.
+function exclusiveStageSeconds(own: TimeInterval[], others: TimeInterval[]) {
+  return sleepSecsFromIntervals(own.flatMap((span) => subtractIntervals(span, others)));
+}
+
 type HkSleepSample = { value: number; start: number; end: number };
 
 /** Sleep without stages is less exact at its ends: a shorter rest beside stages isn't counted. */
@@ -74,9 +79,15 @@ export function bucketHealthKitSleep(
   const sleepSecs = sleepSecsFromIntervals(accepted.map((s) => ({ start: s.start, end: s.end })));
   if (sleepSecs <= 0) return null;
 
-  const deep = sleepSecsFromIntervals(accepted.filter((s) => s.value === 4));
-  const rem = sleepSecsFromIntervals(accepted.filter((s) => s.value === 5));
-  const light = sleepSecsFromIntervals(accepted.filter((s) => s.value === 3));
+  const stages = accepted.filter((s) => HK_STAGE_VALUES.has(s.value));
+  const seconds = (value: number) =>
+    exclusiveStageSeconds(
+      stages.filter((s) => s.value === value),
+      stages.filter((s) => s.value !== value),
+    );
+  const deep = seconds(4);
+  const rem = seconds(5);
+  const light = seconds(3);
   // Awake segments are excluded from time asleep but reported alongside it, so
   // the iOS payload carries the same stage set Health Connect already sends.
   const awake = sleepSecsFromIntervals(
@@ -192,7 +203,13 @@ export function bucketHealthConnectSleep(sessions: HcSleepSession[]): SleepStage
     }
   }
 
-  const stageSecs = (stage: number) => sleepSecsFromIntervals(byStage.get(stage) ?? []);
+  const stageSecs = (stage: number) =>
+    exclusiveStageSeconds(
+      byStage.get(stage) ?? [],
+      [...HC_ASLEEP_STAGES]
+        .filter((other) => other !== stage)
+        .flatMap((other) => byStage.get(other) ?? []),
+    );
   const staged = [...byStage.values()].flat();
   const asleepIntervals = [...byStage.entries()]
     .filter(([stage]) => HC_ASLEEP_STAGES.has(stage))
@@ -206,7 +223,7 @@ export function bucketHealthConnectSleep(sessions: HcSleepSession[]): SleepStage
   const deep = stageSecs(HC_STAGE_DEEP);
   const rem = stageSecs(HC_STAGE_REM);
   const light = stageSecs(HC_STAGE_LIGHT);
-  const awake = stageSecs(HC_STAGE_AWAKE);
+  const awake = sleepSecsFromIntervals(byStage.get(HC_STAGE_AWAKE) ?? []);
 
   return {
     sleepSecs,

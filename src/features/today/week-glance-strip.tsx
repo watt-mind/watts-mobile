@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 import { SectionHeader } from '@/src/components/SectionHeader';
 
 import {
@@ -16,16 +16,18 @@ import { t } from '@/src/i18n';
  * the Mon–Sun window), not the fixed 10-item recent list — a multi-sport athlete blows
  * through 10 sessions in ~3 days and the week would silently under-report (CW-489).
  */
-export function WeekGlanceStrip() {
-  const today = useLocalToday();
+export function WeekGlanceStrip({ timeZone }: { timeZone?: string | null }) {
+  const today = useLocalToday(timeZone);
   const range = useMemo(() => weekRangeContaining(localDateFromYmd(today)), [today]);
-  const workoutsQuery = useActivityGlanceWorkoutsQuery(range.start, range.end);
+  const workoutsQuery = useActivityGlanceWorkoutsQuery(range.start, range.end, { timeZone });
   const plannedQuery = useActivityGlancePlannedQuery(range.start, range.end);
 
   const state = resolveWeekGlanceStripState({
+    timeZone,
     workouts: workoutsQuery.data,
     planned: plannedQuery.data,
     workoutsPending: workoutsQuery.isPending,
+    plannedFailed: plannedQuery.isError,
   });
 
   if (state.status === 'loading') {
@@ -40,6 +42,22 @@ export function WeekGlanceStrip() {
     );
   }
 
+  if (state.status === 'error')
+    return (
+      <View className="mt-8">
+        <SectionHeader title={t('This week')} />
+        <Text className="text-sm text-text-muted">{t('Could not load workouts')}</Text>
+        <Pressable
+          accessibilityRole="button"
+          onPress={() => {
+            void workoutsQuery.refetch();
+            void plannedQuery.refetch();
+          }}
+        >
+          <Text className="py-2 text-brand">{t('Retry')}</Text>
+        </Pressable>
+      </View>
+    );
   const glance = state.glance;
   const dayNames = shortWeekdayNames(glance.days.map((day) => day.weekday));
 

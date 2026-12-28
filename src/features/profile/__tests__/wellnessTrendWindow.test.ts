@@ -81,3 +81,12 @@ describe('priorWellnessHistory (CW-492)', () => {
     }
   });
 });
+
+it('excludes the sleep reading itself and later HRV-only days', () => {
+  expect(
+    priorWellnessHistory(
+      ['01', '02', '03'].map((day) => ({ date: '2026-03-' + day })),
+      '2026-03-02',
+    ),
+  ).toEqual([{ date: '2026-03-01' }]);
+});

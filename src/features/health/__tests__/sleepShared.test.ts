@@ -312,3 +312,14 @@ describe('Health Connect sleep with and without stages', () => {
     expect(clipHcSleepSessionToWindow(session, 3 * HOUR, 10 * HOUR)).toBeNull();
   });
 });
+
+it('counts disagreement between stages only toward total sleep', () => {
+  const hk = bucketHealthKitSleep([hkSample(3, 0, 6), hkSample(4, 5, 8)]);
+  const hc = bucketHealthConnectSleep([session([stage(4, 0, 6)]), session([stage(5, 5, 8)])]);
+  for (const bucket of [hk, hc])
+    expect(bucket).toMatchObject({
+      sleepSecs: 8 * 3600,
+      sleepLightSecs: 5 * 3600,
+      sleepDeepSecs: 2 * 3600,
+    });
+});

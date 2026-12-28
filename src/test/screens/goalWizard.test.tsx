@@ -5,7 +5,10 @@ const { create, router } = vi.hoisted(() => ({
   create: vi.fn(async (_input: object) => ({ id: 'g' })),
   router: { push: vi.fn() },
 }));
-vi.mock('expo-router', () => ({ router }));
+vi.mock('expo-router', async () => {
+  const { useEffect } = await import('react');
+  return { useFocusEffect: (fn: () => () => void) => useEffect(fn, [fn]), router };
+});
 vi.mock('@/src/components/Skeleton', () => ({ Skeleton: () => null }));
 vi.mock('@/src/components/DateYmdField', () => ({
   DateYmdField: ({ error }: { error?: string | null }) => <div data-testid="deadline">{error}</div>,

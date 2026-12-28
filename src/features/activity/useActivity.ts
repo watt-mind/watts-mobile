@@ -57,13 +57,14 @@ export function useRecentActivityQuery() {
 }
 
 export function useUpcomingPlannedQuery() {
-  const today = useLocalToday();
+  const today = useLocalToday(useAthleteProfileQuery().data?.timezone);
   return useQuery({
     queryKey: [...UPCOMING_PLANNED_QUERY_KEY, today] as const,
     queryFn: () =>
       fetchUpcomingPlanned({
         limit: UPCOMING_PLANNED_LIMIT,
         windowDays: UPCOMING_WINDOW_DAYS,
+        start: localDateFromYmd(today),
       }),
   });
 }
@@ -73,7 +74,7 @@ const PLANNED_LOOKBACK_DAYS = 7;
 
 /** Planned workouts of the last week through today, to pair with recent activities. */
 export function useRecentPlannedQuery() {
-  const end = localDateFromYmd(useLocalToday());
+  const end = localDateFromYmd(useLocalToday(useAthleteProfileQuery().data?.timezone));
   const start = new Date(end);
   start.setDate(start.getDate() - PLANNED_LOOKBACK_DAYS);
   return useActivityGlancePlannedQuery(start, end);
@@ -82,11 +83,16 @@ export function useRecentPlannedQuery() {
 export function useActivityGlanceWorkoutsQuery(
   start: Date,
   end: Date,
-  options?: { enabled?: boolean },
+  options?: { enabled?: boolean; timeZone?: string | null },
 ) {
   return useQuery({
-    queryKey: [...ACTIVITY_GLANCE_WORKOUTS_KEY, start.toISOString(), end.toISOString()] as const,
-    queryFn: () => fetchWorkoutsForActivityGlance(start, end),
+    queryKey: [
+      ...ACTIVITY_GLANCE_WORKOUTS_KEY,
+      start.toISOString(),
+      end.toISOString(),
+      options?.timeZone,
+    ] as const,
+    queryFn: () => fetchWorkoutsForActivityGlance(start, end, options?.timeZone),
     staleTime: 60_000,
     enabled: options?.enabled ?? true,
   });

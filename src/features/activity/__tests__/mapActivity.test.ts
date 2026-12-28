@@ -1233,3 +1233,39 @@ it('draws the share of a threshold in lists, which know no thresholds', () => {
   const item = mapPlannedListItem({ id: 'p', type: 'Run', structuredWorkout: { steps } });
   expect(item.structureChartBlocks?.map((b) => b.intensity)).toEqual([0.9, 0.85]);
 });
+
+it.each([
+  ['Run', 'strava', 86, 98, '172 spm'],
+  ['Run', 'garmin', 106, 120, '106 spm'],
+  ['Run', 'strava', 86, 155, '86 spm'],
+  ['Ride', 'strava', 86, 98, '86 rpm'],
+  ['Swim', 'garmin', 40, 45, '40 strokes/min'],
+  ['Walk', 'garmin', 65, 72, '65 spm'],
+  ['Run', 'strava', null, 98, undefined],
+] as const)(
+  'shows recorded cadence for %s from %s',
+  (type, source, averageCadence, maxCadence, expected) => {
+    expect(
+      mapWorkoutSummaryMetrics({ id: 'a', type, source, averageCadence, maxCadence }).find(
+        (m) => m.key === 'cadence',
+      )?.value,
+    ).toBe(expected);
+  },
+);
+it('keeps strength ranges in their recorded units', () => {
+  const sets = [
+    { weight: 40, weightUnit: 'kg' },
+    { weight: 135, weightUnit: 'lb' },
+    { weight: 50, weightUnit: 'kg' },
+  ];
+  expect(
+    mapCompletedExercises({ id: 'a', exercises: [{ exercise: { title: 'Squat' }, sets }] })[0]
+      ?.prescription,
+  ).toContain('40–50 kg · 135 lb');
+});
+
+it('labels completed activities by the same day as the athlete calendar', () => {
+  expect(formatCompletedDate('2026-03-29T23:30:00Z', 'Europe/Berlin')).toBe(
+    formatActivityDate('2026-03-30'),
+  );
+});

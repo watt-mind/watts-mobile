@@ -349,7 +349,6 @@
   "Coach note": "Hinweis vom Coach",
   "Coach persona": "Coach-Persona",
   "Coach persona saved.": "Coach-Persona gespeichert.",
-  "Coach updated {label}.": "Coach hat aktualisiert: {label}.",
   "Coach Watts": "Coach Watts",
   "Coach Watts AI is evaluating your meal photo": "Die KI von Coach Watts wertet dein Essensfoto aus",
   "Coach Watts cannot save meal photos without photo library access, so “Save Photos to Library” has been turned off. Allow photo access in system settings to turn it back on.": "Ohne Zugriff auf die Fotomediathek kann Coach Watts keine Essensfotos speichern, daher wurde „Fotos in Mediathek sichern“ ausgeschaltet. Erlaube den Fotozugriff in den Systemeinstellungen, um es wieder einzuschalten.",
@@ -2568,5 +2567,10 @@
   "A week off sets TSS to zero and removes generated sessions.": "Eine freie Woche setzt den TSS auf null und entfernt automatisch erstellte Einheiten.",
   "The questions changed. Review your answers and submit again.": "Die Fragen haben sich geändert. Prüfe deine Antworten und sende sie erneut.",
   "Settings saved. Fueling plans could not be updated.": "Einstellungen gespeichert. Verpflegungspläne konnten nicht aktualisiert werden.",
-  "The plan for this day is locked. Your existing fueling plan was kept.": "Der Plan für diesen Tag ist gesperrt. Dein bisheriger Verpflegungsplan bleibt erhalten."
+  "The plan for this day is locked. Your existing fueling plan was kept.": "Der Plan für diesen Tag ist gesperrt. Dein bisheriger Verpflegungsplan bleibt erhalten.",
+  "Saved": "Gespeichert",
+  "{cadence} spm": "{cadence} Schritte/min",
+  "{cadence} strokes/min": "{cadence} Züge/min",
+  "Checked your profile.": "Dein Profil wurde abgerufen.",
+  "Completed {label}.": "{label} abgeschlossen."
 }

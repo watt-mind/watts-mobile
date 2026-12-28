@@ -6,6 +6,7 @@ import { Button } from '@/src/components/Button';
 import { fuelStateLabel } from '@/src/features/nutrition/mapNutrition';
 import { useTodayNutritionQuery } from '@/src/features/nutrition/useNutrition';
 import { isNutritionTrackingEnabled } from '@/src/features/profile/mapProfile';
+import { useAthleteToday } from '@/src/features/profile/useAthleteToday';
 import { useAthleteProfileQuery } from '@/src/features/profile/useProfile';
 import { recoveryItemTitle } from '@/src/features/recovery/mapRecovery';
 import type { RecoveryContextItem } from '@/src/features/recovery/types';
@@ -92,7 +93,7 @@ export function RecommendationDetailSheet({
 
   const profileQuery = useAthleteProfileQuery();
   const trackingEnabled = isNutritionTrackingEnabled(profileQuery.data);
-  const nutritionQuery = useTodayNutritionQuery({
+  const nutritionQuery = useTodayNutritionQuery(useAthleteToday(), {
     enabled: visible && trackingEnabled,
   });
   const fuelLabel =

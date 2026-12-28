@@ -94,12 +94,13 @@ function ModeSegment({
 }
 
 function ActivityGlancePage({ pageOffset, width }: { pageOffset: number; width: number }) {
-  const today = useLocalToday();
+  const timeZone = useAthleteProfileQuery().data?.timezone;
+  const today = useLocalToday(timeZone);
   const range = useMemo(
     () => activityGlanceRange(localDateFromYmd(today), pageOffset),
     [today, pageOffset],
   );
-  const workoutsQuery = useActivityGlanceWorkoutsQuery(range.start, range.end);
+  const workoutsQuery = useActivityGlanceWorkoutsQuery(range.start, range.end, { timeZone });
   const plannedQuery = useActivityGlancePlannedQuery(range.start, range.end);
 
   const loading =
@@ -116,8 +117,9 @@ function ActivityGlancePage({ pageOffset, width }: { pageOffset: number; width: 
         plannedQuery.data,
         localDateFromYmd(today),
         pageOffset,
+        timeZone,
       ),
-    [workoutsQuery.data, plannedQuery.data, today, pageOffset],
+    [workoutsQuery.data, plannedQuery.data, today, pageOffset, timeZone],
   );
 
   const onDayPress = (day: ActivityGlanceDay) => {
@@ -227,7 +229,8 @@ function ActivityGlancePage({ pageOffset, width }: { pageOffset: number; width: 
 }
 
 function NutritionGlancePage({ pageOffset, width }: { pageOffset: number; width: number }) {
-  const today = useLocalToday();
+  const timeZone = useAthleteProfileQuery().data?.timezone;
+  const today = useLocalToday(timeZone);
   const range = useMemo(
     () => activityGlanceRange(localDateFromYmd(today), pageOffset),
     [today, pageOffset],

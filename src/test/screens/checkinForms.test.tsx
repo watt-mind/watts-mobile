@@ -78,7 +78,7 @@ function show(element: ReactElement) {
     <QueryClientProvider client={client}>{child}</QueryClientProvider>
   );
   const view = render(wrap(element));
-  return { update: (next: ReactElement) => view.rerender(wrap(next)) };
+  return { client, update: (next: ReactElement) => view.rerender(wrap(next)) };
 }
 const field = (label: RegExp) => screen.getByLabelText<HTMLInputElement>(label);
 const type = (label: RegExp, value: string) =>
@@ -262,6 +262,20 @@ describe('wellness check-in', () => {
 });
 
 describe('coach check-in', () => {
+  it('refetches the daily check-in when the profile day rolls over', async () => {
+    vi.useFakeTimers();
+    try {
+      api.profile.current = { ...profile, timezone: 'Asia/Kathmandu' };
+      vi.setSystemTime(new Date('2026-05-04T18:14:50Z'));
+      api.fetchTodayDailyCheckin.mockResolvedValue(ready);
+      const { client } = show(<DailyCheckinScreen />);
+      await act(() => vi.advanceTimersByTimeAsync(31000));
+      expect(client.getQueryData(['log', 'dailyCheckin', 'today', '2026-05-05'])).toEqual(ready);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   const ready = {
     id: 'c1',
     status: 'COMPLETED',

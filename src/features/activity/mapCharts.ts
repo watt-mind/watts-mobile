@@ -1,5 +1,6 @@
 import type { SeriesColor } from '@/src/theme/colors';
 
+import { streamCadenceScales } from './cadence';
 import type {
   ActivityStreamCharts,
   ActivityTerrainPoint,
@@ -81,7 +82,7 @@ function mapTerrainStreams(raw: WorkoutStreamsApi): ActivityTerrainStreams | nul
   if (points.length < 3 || points[points.length - 1]!.distanceM <= points[0]!.distanceM) {
     return null;
   }
-  return { points };
+  return { points, cadenceScales: streamCadenceScales(raw.cadence) };
 }
 
 export function mapZoneBars(

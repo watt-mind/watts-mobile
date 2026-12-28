@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 
+import { mapWorkoutListItem, mapPlannedListItem } from '@/src/features/activity/mapActivity';
 import type { ActivityListItem, PlannedListItem } from '@/src/features/activity/types';
-import { localDateKey, weekRangeContaining } from '@/src/lib/date';
+import { localDateKey, weekRangeContaining, recordingRange } from '@/src/lib/date';
 import {
   computeWeekGlance,
   resolveWeekGlanceStripState,
@@ -147,14 +148,14 @@ describe('resolveWeekGlanceStripState (CW-489)', () => {
     expect(state.glance.summaryLine).toBe('This week: no load logged yet');
   });
 
-  it('is ready when the query errored out (no data, not pending)', () => {
+  it('shows an error when the query errored out (no data, not pending)', () => {
     const state = resolveWeekGlanceStripState({
       workouts: undefined,
       planned: [planned({ date: '2026-07-17T10:00:00', tss: 70 })],
       workoutsPending: false,
       now,
     });
-    expect(state.status).toBe('ready');
+    expect(state.status).toBe('error');
   });
 
   it('sums the WHOLE week — 15 multi-sport sessions since Monday, not the last 10', () => {
@@ -244,4 +245,51 @@ describe('shortWeekdayNames', () => {
     const names = ['H', 'K', 'Sze', 'Cs', 'P', 'Szo', 'V'];
     expect(shortWeekdayNames(names)).toEqual(names);
   });
+});
+
+it('falls back to HR load for imported zero only', () => {
+  const now = new Date('2026-03-30T12:00Z');
+  const rows = [false, true, undefined].map((tssEdited, i) =>
+    mapWorkoutListItem({ id: String(i), date: now.toISOString(), tss: 0, tssEdited, hrLoad: 48 }),
+  );
+  expect(computeWeekGlance(rows, [], now).doneTss).toBe(48);
+});
+it('counts manual completion once and excludes skipped runs, notes and rest from targets', () => {
+  const now = new Date('2026-03-30T12:00Z');
+  const plan = {
+    date: now.toISOString(),
+    type: 'Run',
+    durationSec: 3600,
+    tss: 75,
+    completed: true,
+  };
+  const rows = [
+    { completionStatus: 'PENDING' },
+    { completed: false, completionStatus: 'SKIPPED' },
+    { category: 'Note' },
+    { type: 'Rest' },
+    { isDoneElsewhere: true, completed: false, completionStatus: 'SKIPPED' },
+    {},
+  ].map((r, i) => mapPlannedListItem({ ...plan, ...r, id: String(i) }));
+  expect(
+    computeWeekGlance(
+      [{ ...activity({ date: now.toISOString(), tss: 25 }), plannedWorkoutId: '5' }],
+      rows,
+      now,
+    ),
+  ).toMatchObject({ doneDurationSec: 7200, doneTss: 100, plannedTss: 225 });
+});
+
+it('includes the start of the athlete week across a timezone change', () => {
+  const now = new Date('2026-03-29T23:40Z');
+  const row = activity({ date: '2026-03-29T23:30Z' });
+  expect(computeWeekGlance([row], [], now, 'Europe/Berlin').days[0]).toMatchObject({
+    dateKey: '2026-03-30',
+    hasDone: true,
+  });
+  expect(computeWeekGlance([row], [], now, 'UTC').days[6]?.hasDone).toBe(true);
+  const sunday = new Date(2026, 2, 29);
+  const { first, last } = recordingRange(sunday, sunday, 'Europe/Berlin');
+  expect(first.toISOString()).toBe('2026-03-28T23:00:00.000Z');
+  expect(last.toISOString()).toBe('2026-03-29T21:59:59.999Z');
 });

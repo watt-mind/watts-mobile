@@ -33,6 +33,7 @@ vi.mock('@/src/features/profile/useProfile', () => ({
 
 import { ActivityTerrainAnalysis } from '@/src/features/activity/ActivityTerrainAnalysis';
 import type { ActivityTerrainPoint } from '@/src/features/activity/chartTypes';
+import { mapActivityStreamCharts } from '@/src/features/activity/mapCharts';
 
 /** Two climbs of 2 km at 6%, each with a descent after it. */
 const points: ActivityTerrainPoint[] = Array.from({ length: 61 }, (_, index) => {
@@ -67,4 +68,32 @@ describe('terrain chart', () => {
     const second = redrawnBy(() => fireEvent.click(screen.getByText('Climb 2')));
     expect(second).toEqual({ Rect: 0, Polyline: 0, Line: 2, Text: 2 });
   });
+});
+
+it.each([
+  ['TrailRun', 78, '156 spm'],
+  ['Walk', 78, '156 spm'],
+  ['Ride', 78, '78 rpm'],
+  ['Run', 156, '156 spm'],
+  ['MultiSport', 78, '78 rpm'],
+  ['Rowing', 38, '38 strokes/min'],
+] as const)('shows climbing cadence for %s with samples of %i', (type, value, expected) => {
+  const terrain = mapActivityStreamCharts({
+    time: points.map((p) => p.timeSec),
+    distance: points.map((p) => p.distanceM),
+    altitude: points.map((p) => p.altitudeM),
+    cadence: points.map(() => value),
+  })!.terrain;
+  render(<ActivityTerrainAnalysis terrain={terrain} type={type} />);
+  expect(screen.getAllByText(new RegExp(expected + '$')).length).toBe(2);
+});
+it('uses moving samples outside a climb to tell one foot from two', () => {
+  const terrain = mapActivityStreamCharts({
+    time: points.map((p) => p.timeSec),
+    distance: points.map((p) => p.distanceM),
+    altitude: points.map((p) => p.altitudeM),
+    cadence: points.map((_, i) => (i < 29 ? 78 : 160)),
+  })!.terrain;
+  render(<ActivityTerrainAnalysis terrain={terrain} type="Run" />);
+  expect(screen.getByText(/78 spm$/)).toBeTruthy();
 });

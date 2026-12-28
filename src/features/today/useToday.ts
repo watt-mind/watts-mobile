@@ -5,6 +5,8 @@ import { fetchPlannedWorkoutDetail } from '@/src/features/activity/api';
 import { invalidatePlannedWorkoutCaches } from '@/src/features/activity/plannedCaches';
 import { followPlanJob } from '@/src/features/plans/api';
 import { pollUntilDone } from '@/src/features/plans/jobPoller';
+import { currentProfileDay } from '@/src/features/profile/profileDay';
+import { useAthleteProfileQuery } from '@/src/features/profile/useProfile';
 import { useLocalToday } from '@/src/hooks/useLocalToday';
 import { refreshQueries } from '@/src/query/refreshQueries';
 
@@ -22,7 +24,7 @@ export { TODAY_QUERY_KEY, todayQueryKey };
 const RUNNING_ANALYSIS_POLL_MS = 5_000;
 
 export function useTodayQuery() {
-  const today = useLocalToday();
+  const today = useLocalToday(useAthleteProfileQuery().data?.timezone);
   return useQuery({
     queryKey: todayQueryKey(today),
     queryFn: fetchTodayView,
@@ -99,7 +101,9 @@ export function useAcceptRecommendation(onStructureFailed: (plannedId: string) =
       let plannedId = plannedWorkoutId;
       if (!plannedId) {
         await refreshed;
-        plannedId = queryClient.getQueryData<TodayViewModel>(todayQueryKey())?.plannedWorkout?.id;
+        const { day } = currentProfileDay(queryClient);
+        plannedId = queryClient.getQueryData<TodayViewModel>(todayQueryKey(day))?.plannedWorkout
+          ?.id;
       }
       if (structureGeneration === 'queued' && plannedId) {
         void refreshOnceStructured(queryClient, plannedId, structureJobId).then((structured) => {

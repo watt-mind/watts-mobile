@@ -35,9 +35,9 @@ export type SaveWellnessResult = {
   queuedOffline: boolean;
 };
 
-export function useTodayWellnessQuery() {
+export function useTodayWellnessQuery(timeZone?: string | null) {
   // Yesterday's check-in, kept in the cache, must not count as today's.
-  const today = useLocalToday();
+  const today = useLocalToday(timeZone);
   return useQuery({
     queryKey: [...TODAY_WELLNESS_KEY, today],
     queryFn: () => fetchTodayWellness(today),

@@ -6,6 +6,7 @@ import Svg, { Line, Polyline, Rect, Text as SvgText } from 'react-native-svg';
 import { AnimatedPressable } from '@/src/components/AnimatedPressable';
 import { extent } from '@/src/lib/extent';
 import { hapticLight } from '@/src/lib/haptics';
+import { cadenceKind, cadenceLabel, type CadenceKind } from './cadence';
 import type { ActivityTerrainStreams } from './chartTypes';
 import {
   bucketTerrainProfile,
@@ -41,6 +42,8 @@ function terrainInnerWidth(width: number): number {
 
 /** Athlete display preferences (CW-491) — source terrain data is always metric/°C. */
 type TerrainUnits = {
+  cadence: CadenceKind;
+  cadenceScale: number;
   distanceUnits: DistanceDisplayUnits;
   temperatureUnits: TemperatureDisplayUnits;
 };
@@ -91,9 +94,11 @@ function accessibleClimbSummary(
       : t('{averageWatts} watts average', { averageWatts: Math.round(climb.averageWatts) }),
     climb.averageCadence == null
       ? null
-      : t('{averageCadence} revolutions per minute average', {
-          averageCadence: Math.round(climb.averageCadence),
-        }),
+      : units.cadence !== 'rpm'
+        ? cadenceLabel(units.cadence, climb.averageCadence * units.cadenceScale)
+        : t('{averageCadence} revolutions per minute average', {
+            averageCadence: Math.round(climb.averageCadence),
+          }),
   ];
   if (expanded) {
     summary.push(
@@ -436,7 +441,10 @@ function ClimbLedger({
                   })}
                 </Text>
                 <Text className="text-xs text-text-body" style={TABULAR_NUMBERS}>
-                  {metric(climb.averageWatts, 'W')} · {metric(climb.averageCadence, 'rpm')}
+                  {metric(climb.averageWatts, 'W')} ·{' '}
+                  {climb.averageCadence == null
+                    ? '—'
+                    : cadenceLabel(units.cadence, climb.averageCadence * units.cadenceScale)}
                 </Text>
               </View>
               {expanded ? (
@@ -474,7 +482,16 @@ function ClimbLedger({
   );
 }
 
-export function ActivityTerrainAnalysis({ terrain }: { terrain: ActivityTerrainStreams | null }) {
+export function ActivityTerrainAnalysis({
+  terrain,
+  type,
+}: {
+  terrain: ActivityTerrainStreams | null;
+  type?: string | null;
+}) {
+  const cadence = cadenceKind(type);
+  const cadenceScale =
+    cadence === 'walk' || cadence === 'run' ? (terrain?.cadenceScales?.[cadence] ?? 1) : 1;
   const analysis = useMemo(
     () => (terrain ? deriveTerrainAnalysis(terrain.points) : null),
     [terrain],
@@ -482,10 +499,12 @@ export function ActivityTerrainAnalysis({ terrain }: { terrain: ActivityTerrainS
   const profileQuery = useAthleteProfileQuery();
   const units = useMemo<TerrainUnits>(
     () => ({
+      cadence,
+      cadenceScale,
       distanceUnits: profileQuery.data?.distanceUnits ?? 'Kilometers',
       temperatureUnits: profileQuery.data?.temperatureUnits ?? 'Celsius',
     }),
-    [profileQuery.data?.distanceUnits, profileQuery.data?.temperatureUnits],
+    [cadence, cadenceScale, profileQuery.data?.distanceUnits, profileQuery.data?.temperatureUnits],
   );
   const [selectedClimb, setSelectedClimb] = useState<number | null>(null);
   if (!analysis || analysis.profile.length < 3) return null;

@@ -1,3 +1,4 @@
+import { formatCadence } from './cadence';
 import { primaryStep, cycling, ownsFtp } from './workoutTargets';
 import { distanceUnitLabel, temperatureUnitLabel } from '@/src/features/profile/mapProfile';
 
@@ -318,11 +319,6 @@ function formatHr(bpm: unknown): string | null {
   return t('{bpm} bpm', { bpm: Math.round(bpm) });
 }
 
-function formatCadence(rpm: unknown): string | null {
-  if (typeof rpm !== 'number' || !Number.isFinite(rpm) || rpm <= 0) return null;
-  return t('{rpm} rpm', { rpm: Math.round(rpm) });
-}
-
 function formatCalories(kcal: unknown): string | null {
   if (typeof kcal !== 'number' || !Number.isFinite(kcal) || kcal <= 0) return null;
   return t('{kcal} kcal', { kcal: Math.round(kcal) });
@@ -417,7 +413,7 @@ export function mapWorkoutSummaryMetrics(
   const intensity = formatIntensityFactor(raw.intensity);
   if (intensity) metrics.push({ key: 'intensity', label: t('Intensity'), value: intensity });
 
-  const cadence = formatCadence(raw.averageCadence);
+  const cadence = formatCadence(raw);
   if (cadence) metrics.push({ key: 'cadence', label: t('Cadence'), value: cadence });
 
   const calories = formatCalories(raw.calories);
@@ -508,18 +504,18 @@ function mapExercisePrescription(exercise: WorkoutExerciseApi): string | null {
         : t('{min}–{max} reps', { min: Math.min(...reps), max: Math.max(...reps) }),
     );
   }
-  const weights = sets
-    .map((s) => s.weight)
-    .filter((w): w is number => typeof w === 'number' && w > 0);
-  if (weights.length > 0) {
-    const unit =
-      typeof sets[0]?.weightUnit === 'string' && sets[0].weightUnit.trim()
-        ? sets[0].weightUnit.trim()
-        : 'kg';
-    const same = weights.every((w) => w === weights[0]);
-    bits.push(
-      same ? `${weights[0]} ${unit}` : `${Math.min(...weights)}–${Math.max(...weights)} ${unit}`,
-    );
+  const byUnit = new Map<string, number[]>();
+  for (const { weight, weightUnit } of sets) {
+    if (weight == null || !Number.isFinite(weight) || weight <= 0) continue;
+    const unit = weightUnit?.trim() || 'kg';
+    const weights = byUnit.get(unit) ?? [];
+    weights.push(weight);
+    byUnit.set(unit, weights);
+  }
+  for (const [unit, weights] of byUnit) {
+    const min = localizeDecimal(String(Math.min(...weights)));
+    const max = localizeDecimal(String(Math.max(...weights)));
+    bits.push(min === max ? `${min} ${unit}` : `${min}–${max} ${unit}`);
   }
   const rpes = sets.map((s) => s.rpe).filter((r): r is number => typeof r === 'number' && r > 0);
   if (rpes.length > 0) {
@@ -696,8 +692,11 @@ export function formatActivityDate(date: string | Date | null | undefined): stri
 }
 
 /** The day of a completed activity, whose date is an instant and not a calendar day. */
-export function formatCompletedDate(date: string | Date | null | undefined): string | null {
-  return formatActivityDate(instantDateKey(date) ?? date);
+export function formatCompletedDate(
+  date: string | Date | null | undefined,
+  timeZone?: string | null,
+): string | null {
+  return formatActivityDate(instantDateKey(date, timeZone) ?? date);
 }
 
 /** After this long without an update, the server lets the athlete start the analysis again. */
@@ -760,7 +759,9 @@ function loadLabel(tss: number | null, trainingLoad: number | null): string | nu
 }
 
 export function mapWorkoutListItem(raw: WorkoutListItemApi): ActivityListItem {
-  const tss = typeof raw.tss === 'number' ? raw.tss : null;
+  // Unflagged older rows treat a zero as entered. Only imported placeholders fall through.
+  const tss =
+    typeof raw.tss === 'number' && !(raw.tss === 0 && raw.tssEdited === false) ? raw.tss : null;
   const trainingLoad = typeof raw.trainingLoad === 'number' ? raw.trainingLoad : null;
   return {
     id: raw.id,
@@ -994,17 +995,17 @@ export function mapWorkoutSummary(
   };
 }
 
-type Completion = Pick<PlannedListItemApi, 'completed' | 'completionStatus'>;
+type Completion = Pick<PlannedListItemApi, 'completed' | 'completionStatus' | 'isDoneElsewhere'>;
 
 function completionStatusOf(raw: Completion): string | null {
-  const status = raw.completionStatus?.trim().toUpperCase();
-  return status || (raw.completed ? 'COMPLETED' : null);
+  if (raw.completed || raw.isDoneElsewhere) return 'COMPLETED';
+  return raw.completionStatus?.trim().toUpperCase() || null;
 }
 
 /** Done or skipped: nothing is left to train or to change. */
 export function isPlannedSettled(raw: Completion): boolean {
   const status = completionStatusOf(raw);
-  return raw.completed === true || status === 'COMPLETED' || status === 'SKIPPED';
+  return status === 'COMPLETED' || status === 'SKIPPED';
 }
 
 export function mapPlannedListItem(
@@ -1022,6 +1023,8 @@ export function mapPlannedListItem(
   return {
     id: raw.id,
     title: raw.title?.trim() || t('Planned workout'),
+    ...(raw.category != null ? { category: raw.category } : {}),
+    ...(raw.isDoneElsewhere != null ? { isDoneElsewhere: raw.isDoneElsewhere } : {}),
     date: raw.date ? String(raw.date) : null,
     type: raw.type ?? null,
     durationSec: typeof raw.durationSec === 'number' ? raw.durationSec : null,

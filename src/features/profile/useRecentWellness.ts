@@ -47,7 +47,15 @@ export function useRecentWellness() {
 
   const sleepTrend =
     recentSleep != null
-      ? calculateTrend(recentSleep, plausibleSleepHistory(priorHistory.map((h) => h.hoursSlept)))
+      ? calculateTrend(
+          recentSleep,
+          plausibleSleepHistory(
+            priorWellnessHistory(
+              trendData,
+              profile?.recentSleepDate?.slice(0, 10) || latestDateKey,
+            ).map((h) => h.hoursSlept),
+          ),
+        )
       : null;
 
   const hrvTrend = calculateTrend(

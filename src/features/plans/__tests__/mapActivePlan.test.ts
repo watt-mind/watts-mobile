@@ -207,3 +207,13 @@ describe('initialWeekIndex', () => {
     expect(initialWeekIndex(null, '2026-08-01')).toBe(0);
   });
 });
+
+it('opens the week selected for the profile day even if the device has moved on', () => {
+  for (const [todayKey, id] of [
+    ['2026-07-07', 'w1'],
+    ['2026-07-08', 'w2'],
+  ]) {
+    const shell = mapActivePlanShell(plan, { todayKey });
+    expect(shell?.weeks[initialWeekIndex(shell, todayKey)]?.id).toBe(id);
+  }
+});

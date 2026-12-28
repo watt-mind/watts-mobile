@@ -1,5 +1,7 @@
 import { apiFetch } from '@/src/api/client';
 import { ApiError } from '@/src/api/errors';
+import { t } from '@/src/i18n';
+import { localDateYmd, recordingRange } from '@/src/lib/date';
 
 import type {
   ActivityStreamCharts,
@@ -36,8 +38,6 @@ import {
   UPCOMING_PLANNED_LIMIT,
   UPCOMING_WINDOW_DAYS,
 } from './types';
-import { localDateYmd } from '@/src/lib/date';
-import { t } from '@/src/i18n';
 
 async function readErrorMessage(response: Response, fallback: string): Promise<string> {
   try {
@@ -72,6 +72,7 @@ export async function fetchUpcomingPlanned(
   options: {
     limit?: number;
     windowDays?: number;
+    start?: Date;
   } = {},
 ): Promise<PlannedListItem[]> {
   const limit = Math.min(
@@ -80,7 +81,7 @@ export async function fetchUpcomingPlanned(
   );
   const windowDays = options.windowDays ?? UPCOMING_WINDOW_DAYS;
 
-  const start = new Date();
+  const start = options.start ?? new Date();
   const end = new Date(start);
   end.setDate(end.getDate() + windowDays);
 
@@ -121,17 +122,17 @@ async function fetchPlannedInRange(options: {
 export async function fetchWorkoutsForActivityGlance(
   start: Date,
   end: Date,
+  timeZone?: string | null,
 ): Promise<ActivityListItem[]> {
   const all: ActivityListItem[] = [];
-  const endOfDay = new Date(end);
-  endOfDay.setHours(23, 59, 59, 999);
+  const { first, last } = recordingRange(start, end, timeZone);
   for (let page = 0; page < ACTIVITY_GLANCE_WORKOUT_MAX_PAGES; page += 1) {
     const offset = page * ACTIVITY_GLANCE_WORKOUT_PAGE_SIZE;
     const params = new URLSearchParams({
       limit: String(ACTIVITY_GLANCE_WORKOUT_PAGE_SIZE),
       offset: String(offset),
-      startDate: toIsoDate(start),
-      endDate: toIsoDate(endOfDay),
+      startDate: toIsoDate(first),
+      endDate: toIsoDate(last),
     });
     const response = await apiFetch(`/api/workouts?${params.toString()}`);
     if (!response.ok) {

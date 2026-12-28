@@ -1,10 +1,11 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useEntryWithId } from '@/src/hooks/useEntryWithId';
 
 import { confirmSave } from '@/src/query/refreshQueries';
 
 import { createEvent, fetchEvent, fetchEvents } from './api';
 import { mapEventDetail, mapUpcomingEvents } from './mapEvents';
-import type { CreateEventInput, EventApi } from './types';
+import type { EventApi } from './types';
 
 export const EVENTS_QUERY_KEY = ['events', 'list'] as const;
 
@@ -14,8 +15,9 @@ export function eventDetailQueryKey(id: string) {
 
 export function useCreateEventMutation() {
   const queryClient = useQueryClient();
+  const submit = useEntryWithId(createEvent);
   return useMutation({
-    mutationFn: (input: CreateEventInput) => createEvent(input),
+    mutationFn: submit,
     onSuccess: (created) => {
       const id = created?.id;
       const keys = id ? [EVENTS_QUERY_KEY, eventDetailQueryKey(id)] : [EVENTS_QUERY_KEY];

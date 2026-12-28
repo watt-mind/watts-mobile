@@ -348,7 +348,6 @@
   "Coach note": "コーチのメモ",
   "Coach persona": "コーチの人格",
   "Coach persona saved.": "コーチの人格を保存しました。",
-  "Coach updated {label}.": "コーチが「{label}」を更新しました。",
   "Coach Watts": "Coach Watts",
   "Coach Watts AI is evaluating your meal photo": "Coach WattsのAIが食事の写真を分析しています",
   "Coach Watts cannot save meal photos without photo library access, so “Save Photos to Library” has been turned off. Allow photo access in system settings to turn it back on.": "フォトライブラリへのアクセスがないとCoach Wattsは食事の写真を保存できないため、「写真をライブラリに保存」はオフになりました。再びオンにするには、システム設定で写真へのアクセスを許可してください。",
@@ -2536,5 +2535,10 @@
   "A week off sets TSS to zero and removes generated sessions.": "休養週にするとTSSがゼロになり、自動生成されたセッションが削除されます。",
   "The questions changed. Review your answers and submit again.": "質問が変更されました。回答を確認して再送信してください。",
   "Settings saved. Fueling plans could not be updated.": "設定を保存しました。補給プランは更新できませんでした。",
-  "The plan for this day is locked. Your existing fueling plan was kept.": "この日のプランはロックされています。既存の補給プランを維持しました。"
+  "The plan for this day is locked. Your existing fueling plan was kept.": "この日のプランはロックされています。既存の補給プランを維持しました。",
+  "Saved": "保存しました",
+  "{cadence} spm": "{cadence} 歩/分",
+  "{cadence} strokes/min": "{cadence} ストローク/分",
+  "Checked your profile.": "プロフィールを確認しました。",
+  "Completed {label}.": "{label}が完了しました。"
 }
