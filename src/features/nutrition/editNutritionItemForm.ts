@@ -145,10 +145,16 @@ export function toSavedItemValues(
 
 /** The volume of an edited drink, with the amount where that names the same volume. */
 export function toSavedVolume(
-  item: Pick<NutritionLoggedItem, 'amount' | 'unit'>,
+  item: Pick<NutritionLoggedItem, 'amount' | 'unit' | 'stored'>,
   waterMl: number | undefined,
-): { water_ml?: number; amount?: number } {
+): { water_ml?: number; amount?: number; unit?: string } {
   if (waterMl === undefined) return {};
+  const unit = item.unit?.trim() || String(item.stored?.quantity ?? '').replace(/^[\d.,\s/]+/, '');
+  if (
+    /^(?:l|cl|dl|lit(?:er|re)s?|fl\.?\s*oz|oz|cups?|ml|millilit(?:er|re)s?)$/i.test(unit) &&
+    item.unit?.toLowerCase() !== 'ml'
+  )
+    return { water_ml: waterMl, amount: waterMl, unit: 'ml' };
   const isMillilitres = item.amount != null && item.unit?.toLowerCase() === 'ml';
   return isMillilitres ? { water_ml: waterMl, amount: waterMl } : { water_ml: waterMl };
 }
