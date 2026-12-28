@@ -5,11 +5,14 @@
  * No cadence overlay or strength block columns (companion non-goals).
  */
 
+import { primaryStep, paceToMps, isMaxHeartRateUnit } from './workoutTargets';
 import { ZONE_COUNT } from '@/src/theme/colors';
+export { paceToMps } from './workoutTargets';
 
 export type ChartMetric = 'power' | 'hr' | 'pace';
 
 export type ChartTargetRefs = {
+  sport?: string | null;
   ftp: number;
   lthr: number;
   maxHr: number;
@@ -127,9 +130,8 @@ export function unitsLookLikePercentFtp(units: string | null | undefined): boole
   const u = units.toLowerCase().trim().replace(/\s+/g, '');
   if (unitsLookLikeZone(units)) return false;
   return (
-    u === '%' ||
-    u === '%ftp' ||
-    u.includes('%ftp') ||
+    u.includes('%') ||
+    u === 'ftp' ||
     u === 'percent' ||
     u === 'percentftp' ||
     u === 'ftp_percent' ||
@@ -141,33 +143,6 @@ export function unitsLookLikePercentFtp(units: string | null | undefined): boole
 function toRelativePercent(raw: number): number {
   // Web: values > 3 treated as 0–100 scale; ≤3 as already fractional.
   return raw > 3 ? raw / 100 : raw;
-}
-
-export function paceToMps(value: unknown, unit: unknown): number | null {
-  if (typeof value !== 'number' || !Number.isFinite(value) || value <= 0) return null;
-  const u = String(unit ?? '')
-    .toLowerCase()
-    .trim();
-  switch (u) {
-    case 'm/s':
-    case 'mps':
-    case 'metres/second':
-    case 'meters/second':
-      return value;
-    case 'm/min':
-    case 'mpm':
-      return value / 60;
-    case '/km':
-    case 'min/km':
-    case 'minutes/km':
-      return 1000 / (value * 60);
-    case 's/km':
-    case 'sec/km':
-    case 'seconds/km':
-      return 1000 / value;
-    default:
-      return null;
-  }
 }
 
 function zoneBounds(
@@ -197,10 +172,14 @@ export function resolveStepChartIntensity(
     if (!pace || isUnresolvedTarget(pace)) return 0;
     if (pace.kind === 'zone' && typeof pace.zone === 'number') {
       const bounds = zoneBounds('pace', pace.zone, snapshot);
-      const threshold = Number(snapshot?.pace?.thresholdMps || refs.thresholdPace || 0);
+      const threshold = Number(refs.thresholdPace || snapshot?.pace?.thresholdMps || 0);
       if (bounds && threshold > 0) return (bounds.start + bounds.end) / 2 / threshold;
       return 0;
     }
+    if (/%|^(threshold_)?pace$/i.test(String(pace.units)) && !pace.rangeMps)
+      return toRelativePercent(
+        finiteMidpoint(pace.value, pace.range as { start?: number; end?: number }) ?? 0,
+      );
     const mps =
       pace.metric === 'pace' && pace.rangeMps && typeof pace.rangeMps === 'object'
         ? (() => {
@@ -213,12 +192,13 @@ export function resolveStepChartIntensity(
             finiteMidpoint(pace.value, pace.range as { start?: unknown; end?: unknown }),
             pace.units || pace.sourceUnit,
           );
-    const threshold = Number(snapshot?.pace?.thresholdMps || refs.thresholdPace || 0);
+    const threshold = Number(refs.thresholdPace || snapshot?.pace?.thresholdMps || 0);
     return mps != null && threshold > 0 ? mps / threshold : 0;
   }
 
   if (metric === 'hr') {
-    const hr = step.heartRate as Record<string, unknown> | undefined;
+    const hr = primaryStep({ ...step, primaryTarget: 'heartRate' }).heartRate as
+      Record<string, unknown> | undefined;
     if (!hr || isUnresolvedTarget(hr)) return 0;
     const units = String(hr.units || '').toLowerCase();
     if (unitsLookLikeZone(units)) {
@@ -237,6 +217,8 @@ export function resolveStepChartIntensity(
       const lthr = Number(refs.lthr || 0);
       return lthr > 0 ? mid / lthr : 0;
     }
+    if (isMaxHeartRateUnit(units) && refs.lthr && refs.maxHr)
+      return (toRelativePercent(mid) * refs.maxHr) / refs.lthr;
     return toRelativePercent(mid);
   }
 
@@ -287,6 +269,7 @@ export function resolveChartStepIntensity(
   refs: ChartTargetRefs,
   snapshot?: ZoneProfileSnapshot,
 ): number | null {
+  step = primaryStep(step, refs);
   const metric = pickMetric(step);
   const resolved = resolveStepChartIntensity(step, metric, refs, snapshot);
   if (resolved > 0) return resolved;
@@ -389,9 +372,12 @@ function readRampRange(
       if (units === 'bpm' || units === '') {
         return refs.lthr > 0 ? raw / refs.lthr : 0;
       }
+      if (isMaxHeartRateUnit(units) && refs.lthr && refs.maxHr)
+        return (toRelativePercent(raw) * refs.maxHr) / refs.lthr;
       return toRelativePercent(raw);
     }
-    return toRelativePercent(raw);
+    const speed = paceToMps(raw, units);
+    return speed && refs.thresholdPace > 0 ? speed / refs.thresholdPace : toRelativePercent(raw);
   };
 
   const start = toRel(startRaw);
@@ -431,7 +417,15 @@ export function flattenStepsForChart(
       }
       continue;
     }
-    out.push(step);
+    const repeats = Math.max(
+      1,
+      Math.floor(Number(step.reps ?? step.repeat ?? step.intervals) || 1),
+    );
+    for (let i = 0; i < repeats && out.length < MAX_CHART_STEPS; i++) {
+      out.push(step);
+      if (Number(step.restSeconds) > 0 && out.length < MAX_CHART_STEPS)
+        out.push({ type: 'Rest', durationSeconds: step.restSeconds });
+    }
   }
   return out;
 }
@@ -512,7 +506,7 @@ export function buildStructureChartBlocks(
   const blocks: StructureChartBlock[] = [];
 
   for (let i = 0; i < flat.length; i++) {
-    const step = flat[i]!;
+    const step = primaryStep(flat[i]!, refs);
     const durationSec = stepDurationSec(step);
     if (durationSec == null) continue;
 
