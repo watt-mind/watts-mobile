@@ -13,11 +13,15 @@ const api = vi.hoisted(() => ({
 }));
 const Nothing = vi.hoisted(() => () => null);
 
-vi.mock('expo-router', () => ({
-  router: { push: vi.fn(), back: vi.fn() },
-  Stack: { Screen: () => null },
-  useLocalSearchParams: () => api.params,
-}));
+vi.mock('expo-router', async () => {
+  const { useEffect } = await import('react');
+  return {
+    useFocusEffect: (fn: () => () => void) => useEffect(fn, [fn]),
+    router: { push: vi.fn(), back: vi.fn() },
+    Stack: { Screen: () => null },
+    useLocalSearchParams: () => api.params,
+  };
+});
 vi.mock('react-native-reanimated', async () => ({
   default: { View: (await import('react-native')).View },
   FadeInDown: { duration: () => undefined },
@@ -83,11 +87,26 @@ it('edits an older event, and explains a time it can’t read', async () => {
   expect(screen.getByText('Enter a time such as 7:30 or 19:30.')).toBeTruthy();
   expect(api.updateJourneyEvent).not.toHaveBeenCalled();
 
+  api.fetchRecoveryContext.mockResolvedValue([{ ...event, severity: 9, description: 'New note' }]);
   fireEvent.change(screen.getByTestId('recovery-event-time'), { target: { value: '7:15' } });
   fireEvent.click(screen.getByText('Save changes'));
   await act(() => vi.advanceTimersByTimeAsync(10));
-  expect(api.updateJourneyEvent).toHaveBeenCalledWith(
-    'e1',
-    expect.objectContaining({ timestamp: new Date(2026, 5, 20, 7, 15).toISOString() }),
-  );
+  expect(api.updateJourneyEvent).toHaveBeenCalledWith('e1', {
+    timestamp: new Date(2026, 5, 20, 7, 15).toISOString(),
+    category: 'FATIGUE',
+    eventType: 'SYMPTOM',
+    severity: 9,
+  });
+});
+
+it('sends only an edited time when partial edits are supported', async () => {
+  api.params = { id: 'e1' };
+  api.fetchRecoveryContext.mockResolvedValue([{ ...event, supportsPartialEdit: true }]);
+  await show(<RecoveryEventScreen />);
+  fireEvent.change(screen.getByTestId('recovery-event-time'), { target: { value: '7:15' } });
+  fireEvent.click(screen.getByText('Save changes'));
+  await act(() => vi.advanceTimersByTimeAsync(10));
+  expect(api.updateJourneyEvent).toHaveBeenCalledWith('e1', {
+    timestamp: new Date(2026, 5, 20, 7, 15).toISOString(),
+  });
 });

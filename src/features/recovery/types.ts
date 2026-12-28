@@ -38,6 +38,7 @@ export type RecoveryContextItem = {
   severity: number | null;
   startAt: string;
   endAt: string;
+  supportsPartialEdit?: boolean;
   editable: boolean;
   deletable: boolean;
   /** Where the item came from, in the athlete's language. */

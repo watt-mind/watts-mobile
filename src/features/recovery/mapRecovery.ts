@@ -335,6 +335,7 @@ export function parseRecoveryContextItem(raw: unknown): RecoveryContextItem | nu
     startAt: r.startAt,
     endAt: r.endAt,
     editable: Boolean(r.editable),
+    supportsPartialEdit: r.supportsPartialEdit === true,
     deletable: Boolean(r.deletable),
     origin: itemOrigin(r),
     category: typeof r.category === 'string' ? r.category : null,

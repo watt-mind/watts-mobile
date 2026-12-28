@@ -50,6 +50,7 @@ import type {
   SeverityPresetId,
   TimePresetId,
 } from '@/src/features/recovery/types';
+import { useFormSave } from '@/src/hooks/useFormSave';
 import { useKeyboardOverlap } from '@/src/hooks/useKeyboardOverlap';
 import { useLocalToday } from '@/src/hooks/useLocalToday';
 import { localDateFromYmd } from '@/src/lib/date';
@@ -126,18 +127,7 @@ export default function RecoveryEventScreen() {
     typeof params.id === 'string' && params.id && params.id !== 'undefined' ? params.id : undefined;
   const isEdit = Boolean(sourceRecordId);
 
-  /** A save can end after the athlete left. Going back then would close another screen. */
-  const isOpen = useRef(true);
-  useEffect(() => {
-    isOpen.current = true;
-    return () => {
-      isOpen.current = false;
-    };
-  }, []);
-  const closeWhenOpen = () => {
-    if (isOpen.current) router.back();
-  };
-
+  const { save, message } = useFormSave();
   const recent = useRecoveryContextQuery();
   const isRecent = recent.data?.some((item) => item.sourceRecordId === sourceRecordId) ?? false;
   // The list of events also opens older ones.
@@ -247,12 +237,21 @@ export default function RecoveryEventScreen() {
     setError(null);
     try {
       const payload = toJourneyPayload(values);
-      if (isEdit && sourceRecordId) {
-        await updateMutation.mutateAsync({ id: sourceRecordId, payload });
-      } else {
-        await createMutation.mutateAsync(payload);
-      }
-      closeWhenOpen();
+      await save(
+        async () => {
+          if (isEdit && sourceRecordId) {
+            await updateMutation.mutateAsync({
+              id: sourceRecordId,
+              payload,
+              original: values.original?.payload,
+              partial: existing?.supportsPartialEdit,
+            });
+          } else {
+            await createMutation.mutateAsync(payload);
+          }
+        },
+        () => router.back(),
+      );
     } catch (err) {
       setError(friendlyError(err, t('Save failed')));
     }
@@ -271,8 +270,10 @@ export default function RecoveryEventScreen() {
           onPress: () => {
             void (async () => {
               try {
-                await deleteMutation.mutateAsync(sourceRecordId);
-                closeWhenOpen();
+                await save(
+                  () => deleteMutation.mutateAsync(sourceRecordId),
+                  () => router.back(),
+                );
               } catch (err) {
                 setError(friendlyError(err, t('Delete failed')));
               }
@@ -283,6 +284,12 @@ export default function RecoveryEventScreen() {
     );
   };
 
+  if (message)
+    return (
+      <Text accessibilityLiveRegion="polite" className="p-6 text-text-primary">
+        {message}
+      </Text>
+    );
   if (isEdit && isLoading && !hydrated) {
     return (
       <View className="flex-1 items-center justify-center bg-surface">

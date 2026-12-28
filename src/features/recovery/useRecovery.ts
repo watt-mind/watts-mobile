@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
 
+import { t } from '@/src/i18n';
 import { confirmSave } from '@/src/query/refreshQueries';
 
 import {
@@ -8,7 +9,12 @@ import {
   fetchRecoveryContext,
   updateJourneyEvent,
 } from './api';
-import { filterActiveToday, withJourneyEvent, withoutJourneyEvent } from './mapRecovery';
+import {
+  filterActiveToday,
+  formFromRecoveryItem,
+  withJourneyEvent,
+  withoutJourneyEvent,
+} from './mapRecovery';
 import type { JourneyEventPayload, RecoveryContextItem } from './types';
 
 /** Shared cache for GET /api/recovery-context (unfiltered window). */
@@ -60,10 +66,41 @@ export function useCreateJourneyEvent() {
 export function useUpdateJourneyEvent() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: ({ id, payload }: { id: string; payload: JourneyEventPayload }) =>
-      updateJourneyEvent(id, payload),
-    onSuccess: (_result, { id, payload }) => {
-      showEvents(queryClient, (items) => withJourneyEvent(items, id, payload));
+    mutationFn: async ({
+      id,
+      payload,
+      original,
+      partial,
+    }: {
+      id: string;
+      payload: JourneyEventPayload;
+      original?: JourneyEventPayload;
+      partial?: boolean;
+    }) => {
+      const patch: Partial<JourneyEventPayload> = { ...payload };
+      if (original) {
+        for (const key of Object.keys(patch) as (keyof JourneyEventPayload)[]) {
+          if (patch[key] === original[key]) delete patch[key];
+        }
+        if (!Object.keys(patch).length) return null;
+        if (!partial) {
+          // Older servers require all four fields even for a note-only edit.
+          const current = (await fetchRecoveryContext(RECOVERY_HISTORY_DAYS)).find(
+            (item) => item.kind === 'journey_event' && item.sourceRecordId === id,
+          );
+          if (!current) throw new Error(t('This recovery event is no longer available.'));
+          const latest = formFromRecoveryItem(current).original!.payload;
+          patch.timestamp ??= latest.timestamp;
+          patch.category ??= latest.category;
+          patch.eventType ??= latest.eventType;
+          patch.severity ??= latest.severity;
+        }
+      }
+      const saved = await updateJourneyEvent(id, patch);
+      return { ...payload, ...patch, ...saved };
+    },
+    onSuccess: (saved, { id }) => {
+      if (saved) showEvents(queryClient, (items) => withJourneyEvent(items, id, saved));
     },
   });
 }
