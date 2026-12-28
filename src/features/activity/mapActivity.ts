@@ -1,3 +1,4 @@
+import { formatCadence } from './cadence';
 import { primaryStep, cycling, ownsFtp } from './workoutTargets';
 import { distanceUnitLabel, temperatureUnitLabel } from '@/src/features/profile/mapProfile';
 
@@ -316,28 +317,6 @@ function formatWatts(watts: unknown): string | null {
 function formatHr(bpm: unknown): string | null {
   if (typeof bpm !== 'number' || !Number.isFinite(bpm) || bpm <= 0) return null;
   return t('{bpm} bpm', { bpm: Math.round(bpm) });
-}
-
-function formatCadence({
-  averageCadence: average,
-  maxCadence,
-  source,
-  type,
-}: WorkoutSummaryApi): string | null {
-  if (average == null || !Number.isFinite(average) || average <= 0) return null;
-  const sport = type ?? '';
-  const onFoot =
-    !/motor|horse|wheelchair|triathlon|duathlon|aquathlon|aquabike|swim-?run|multi-?sport|ride|bik|cycl|mtb|gravel|swim|row/i.test(
-      sport,
-    );
-  const walking = onFoot && /walk|hik/i.test(sport) && !/run/i.test(sport);
-  const running = onFoot && !walking && /run|treadmill/i.test(sport);
-  if (/swim|row/i.test(sport)) return t('{cadence} strokes/min', { cadence: Math.round(average) });
-  if (!walking && !running) return t('{rpm} rpm', { rpm: Math.round(average) });
-  // Some providers count only one foot. A high peak rules out that convention.
-  const threshold = walking ? (source === 'garmin' ? 0 : 80) : source === 'garmin' ? 100 : 120;
-  const perFoot = average < threshold && (maxCadence ?? 0) < (walking ? 90 : 140);
-  return t('{cadence} spm', { cadence: Math.round(average * (perFoot ? 2 : 1)) });
 }
 
 function formatCalories(kcal: unknown): string | null {

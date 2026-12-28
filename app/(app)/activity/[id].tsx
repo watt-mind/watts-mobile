@@ -480,7 +480,7 @@ export default function ActivitySummaryScreen() {
 
           {coordinates.length > 0 ? <ActivityMap coordinates={coordinates} /> : null}
 
-          <ActivityTerrainAnalysis terrain={streams.data?.terrain ?? null} />
+          <ActivityTerrainAnalysis type={data.type} terrain={streams.data?.terrain ?? null} />
 
           {id ? <ActivityCharts workoutId={id} /> : null}
 
