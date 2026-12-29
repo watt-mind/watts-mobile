@@ -18,6 +18,8 @@ import { useThemeColors } from '@/src/theme/useThemeColors';
 import { EditNutritionItemSheet } from './EditNutritionItemSheet';
 import { NutritionMacroExplainSheet } from './NutritionMacroExplainSheet';
 import { localDateFromYmd, localDateYmd } from '@/src/lib/date';
+import { hydrationPresetVolumes } from './mapNutritionSettings';
+import { DEFAULT_QUICK_ADD_VOLUMES } from './nutritionSettingsTypes';
 import { useSelectedDay } from './useSelectedDay';
 import {
   apiMealTypeLabel,
@@ -139,8 +141,6 @@ function DayNotesEditor({
     </View>
   );
 }
-
-const HYDRATION_BUTTONS = [{ ml: 250 }, { ml: 500 }, { ml: 750 }, { ml: 1000 }];
 
 const MEAL_ICONS: Record<MealSlot, { label: string; icon: string }> = {
   BREAKFAST: { label: t('Breakfast'), icon: '🥣' },
@@ -302,8 +302,8 @@ export function NutritionSection({ entriesMode = 'full' }: NutritionSectionProps
   });
 
   const { data: today, isLoading, isError, error, refetch } = useTodayNutritionQuery(selectedDate);
-  // Ready by the time a meal is logged for an earlier day.
-  useNutritionSettingsQuery({ enabled: !isToday });
+  const settings = useNutritionSettingsQuery();
+  const presets = hydrationPresetVolumes(settings.data?.quickAddVolumes, DEFAULT_QUICK_ADD_VOLUMES);
   const logMutation = useLogNutritionItem();
   const hydrationMutation = useQuickAddHydration();
   const deleteItem = useDeleteNutritionItem();
@@ -777,18 +777,16 @@ export function NutritionSection({ entriesMode = 'full' }: NutritionSectionProps
         </View>
 
         <View className="mt-3 flex-row flex-wrap gap-2">
-          {HYDRATION_BUTTONS.map((btn) => (
+          {presets.map((ml) => (
             <Pressable
-              key={btn.ml}
+              key={ml}
               accessibilityRole="button"
-              accessibilityLabel={t('Add {fluid} hydration', { fluid: formatFluid(btn.ml) })}
+              accessibilityLabel={t('Add {fluid} hydration', { fluid: formatFluid(ml) })}
               className="min-w-[45%] flex-1 flex-row items-center justify-center gap-1.5 rounded-xl border border-border-strong bg-surface py-2.5 active:opacity-80"
-              onPress={() => void onHydration(btn.ml)}
+              onPress={() => void onHydration(ml)}
               disabled={hydrationMutation.isPending}
             >
-              <Text className="text-xs font-semibold text-text-primary">
-                +{formatFluid(btn.ml)}
-              </Text>
+              <Text className="text-xs font-semibold text-text-primary">+{formatFluid(ml)}</Text>
             </Pressable>
           ))}
         </View>

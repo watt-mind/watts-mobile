@@ -225,3 +225,11 @@ it('logs food and water on the profile day and interprets earlier meal times the
     items: [{ logged_at: '2026-03-28T16:15:00.000Z' }],
   });
 });
+
+it('uses the saved drinking volumes in the tracker', async () => {
+  fetchSettings.mockResolvedValue({ quickAddVolumes: [300, 600, 900] });
+  show();
+  await act(() => vi.advanceTimersByTimeAsync(10));
+  expect(screen.getByLabelText(/^Add 300.* hydration$/)).toBeTruthy();
+  expect(screen.queryByLabelText(/^Add 250.* hydration$/)).toBeNull();
+});
