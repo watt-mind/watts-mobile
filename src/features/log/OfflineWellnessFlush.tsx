@@ -12,7 +12,10 @@ import {
   flushPendingWellnessCheckin,
   loadPendingWellnessCheckin,
   type RefusedWellness,
+  wellnessQueueSession,
 } from './offlineWellnessQueue';
+import type { WellnessDay } from './types';
+import { TODAY_WELLNESS_KEY } from './useLog';
 
 function tellRefused(refused: RefusedWellness[]) {
   const labels = {
@@ -61,13 +64,26 @@ export function OfflineWellnessFlush() {
         const pending = await loadPendingWellnessCheckin();
         if (!pending || cancelled) return;
         const refused: RefusedWellness[] = [];
-        const synced = await flushPendingWellnessCheckin((values) => refused.push(values)).finally(
-          () => {
-            if (refused.length > 0) tellRefused(refused);
-          },
-        );
-        if (synced && !cancelled) {
-          void refreshQueries(queryClient, ...dependentKeys('weight'));
+        const session = wellnessQueueSession();
+        let synced = false;
+        try {
+          synced = await flushPendingWellnessCheckin((values) => {
+            refused.push(values);
+            const queryKey = [...TODAY_WELLNESS_KEY, values.date];
+            void queryClient.cancelQueries({ queryKey });
+            queryClient.setQueryData<WellnessDay | null>(queryKey, (day) => {
+              if (!day) return day;
+              const next = { ...day };
+              for (const field of values.fields) next[field] = null;
+              return next;
+            });
+          });
+        } finally {
+          if (session === wellnessQueueSession()) {
+            if (synced || refused.length)
+              void refreshQueries(queryClient, ...dependentKeys('weight'));
+            if (refused.length) tellRefused(refused);
+          }
         }
       } catch (error) {
         console.warn('Failed to flush offline wellness check-in', error);

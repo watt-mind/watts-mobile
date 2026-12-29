@@ -1,5 +1,5 @@
 import { onlineManager, type QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { act, renderHook, waitFor } from '@testing-library/react';
+import { act, render, renderHook, waitFor } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 
@@ -14,8 +14,12 @@ import {
   useCompletePlannedWorkout,
   usePlannedDetailQuery,
 } from '@/src/features/activity/useActivity';
+import { refreshToolChanges } from '@/src/features/coach/toolChanges';
 import { useCreateEventMutation } from '@/src/features/events/useEvents';
+import { GOALS_LIST_KEY } from '@/src/features/goals/goalCache';
 import { useCreateGoalMutation } from '@/src/features/goals/useGoals';
+import { OfflineWellnessFlush } from '@/src/features/log/OfflineWellnessFlush';
+import { enqueueWellnessCheckin } from '@/src/features/log/offlineWellnessQueue';
 import { DAILY_CHECKIN_QUERY_KEY, useSubmitDailyCheckin } from '@/src/features/log/useDailyCheckin';
 import { useSaveWellnessCheckin } from '@/src/features/log/useLog';
 import {
@@ -41,6 +45,8 @@ import {
 } from '@/src/features/plans/usePlans';
 import { usePatchAthleteMetrics } from '@/src/features/profile/useProfile';
 import { RECOVERY_CONTEXT_KEY, useUpdateJourneyEvent } from '@/src/features/recovery/useRecovery';
+import { mapTodayPayload } from '@/src/features/today/mapTodayPayload';
+import { todayQueryKey, useAcceptRecommendation } from '@/src/features/today/useToday';
 import { createAppQueryClient } from '@/src/query/queryClient';
 
 const json = (body: unknown) => new Response(JSON.stringify(body));
@@ -190,7 +196,6 @@ it('settles a completed workout without waiting for the refresh', async () => {
   ]);
 });
 
-import { GOALS_LIST_KEY } from '@/src/features/goals/goalCache';
 it('refreshes weight goals on a measurement save', async () => {
   client.setQueryData(GOALS_LIST_KEY, []);
   answerWrites({ success: true });
@@ -205,7 +210,6 @@ it('refreshes weight goals on a measurement save', async () => {
   expect(client.getQueryState(GOALS_LIST_KEY)?.isInvalidated).toBe(true);
 });
 
-import { todayQueryKey, useAcceptRecommendation } from '@/src/features/today/useToday';
 it('invalidates an outdated recommendation', async () => {
   client.setQueryData(todayQueryKey(), {});
   apiFetch.mockResolvedValueOnce(new Response('{}', { status: 409 }));
@@ -370,7 +374,6 @@ it.each(['Web', 'Phone'])(
   },
 );
 
-import { refreshToolChanges } from '@/src/features/coach/toolChanges';
 it('refreshes finished coach writes once, including recovered tool results', () => {
   const invalidate = vi.spyOn(client, 'invalidateQueries');
   const rows = [
@@ -425,7 +428,6 @@ it('refreshes finished coach writes once, including recovered tool results', () 
   expect(invalidate).toHaveBeenCalledWith({ queryKey: [] });
 });
 
-import { mapTodayPayload } from '@/src/features/today/mapTodayPayload';
 it.each([503, 400])('settles accepted advice after status %i', async (status) => {
   client.setQueryData(['activity', 'upcoming'], []);
   apiFetch
@@ -465,3 +467,14 @@ it.each([404, 410, 503])(
     expect(result.current.data?.title).toBe(status === 503 ? 'Intervals' : undefined);
   },
 );
+
+it('removes a refused optimistic value even if no value was accepted', async () => {
+  const date = '2027-01-03';
+  const key = ['wellness', 'today', date];
+  client.setQueryData(key, { date, weight: 800, mood: 2 });
+  await enqueueWellnessCheckin({ date, weight: 800 });
+  apiFetch.mockResolvedValueOnce(new Response('{}', { status: 422 }));
+  render(<OfflineWellnessFlush />, { wrapper });
+  await waitFor(() => expect(client.getQueryState(key)?.isInvalidated).toBe(true));
+  expect(client.getQueryData(key)).toMatchObject({ weight: null, mood: 2 });
+});
