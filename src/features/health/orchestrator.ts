@@ -546,19 +546,24 @@ async function advanceWatermark(
   await setWatermark(kind, readThrough, platform);
 }
 
-const wellnessListeners = new Set<() => void>();
-export function subscribeToWellnessUploads(listener: () => void) {
-  wellnessListeners.add(listener);
+type UploadListener = (batch: { wellness: boolean; workouts: boolean }) => void;
+const uploadListeners = new Set<UploadListener>();
+export function subscribeToHealthUploads(listener: UploadListener) {
+  uploadListeners.add(listener);
   return () => {
-    wellnessListeners.delete(listener);
+    uploadListeners.delete(listener);
   };
+}
+
+function publishUploads(generation: number, wellness: boolean, workouts: boolean) {
+  if ((wellness || workouts) && isHealthSyncGenerationCurrent(generation))
+    uploadListeners.forEach((notify) => notify({ wellness, workouts }));
 }
 
 function startPass(request: PassRequest, generation: number): Promise<SyncPassResult> {
   const promise = performHealthSyncPass(request, generation)
     .then((result) => {
-      if (result.wellnessSynced && isHealthSyncGenerationCurrent(generation))
-        wellnessListeners.forEach((notify) => notify());
+      publishUploads(generation, result.wellnessSynced > 0, result.workoutsSynced > 0);
       return result;
     })
     .finally(() => {
@@ -880,8 +885,7 @@ async function retryLedgerItemImpl(id: string): Promise<void> {
       throw await failLedgerItemWith(item, t('No on-device metrics for that day'), generation);
     }
     const status = await syncWellnessSample(sample, true, generation);
-    if (status === 'synced' && isHealthSyncGenerationCurrent(generation))
-      wellnessListeners.forEach((notify) => notify());
+    publishUploads(generation, status === 'synced', false);
     if (status === 'failed') await throwLedgerFailure(id);
     return;
   }
@@ -902,10 +906,12 @@ async function retryLedgerItemImpl(id: string): Promise<void> {
       throw await failLedgerItemWith(item, t('Workout no longer on device'), generation);
     }
     await saveLedgerItem(completeLedgerSuccess(item, { remoteWorkoutId: copy.id }));
+    publishUploads(generation, false, true);
     return;
   }
   const remotes = await fetchRemoteWorkoutsForMatch(lookbackDays);
   const status = await syncWorkoutSession(session, remotes, true, generation, true);
+  publishUploads(generation, false, status === 'synced');
   if (status === 'failed' || status === 'abandoned') await throwLedgerFailure(id);
 }
 
@@ -933,6 +939,7 @@ async function syncWorkoutByPlatformSessionIdImpl(
   const remotes = await fetchRemoteWorkoutsForMatch(LOOKBACK_DAYS);
   const force = options.force === true;
   const status = await syncWorkoutSession(session, remotes, force, generation, force);
+  publishUploads(generation, false, status === 'synced');
   if (status === 'failed' || status === 'abandoned') {
     await throwLedgerFailure(workoutLedgerId(platformSessionId));
   }
@@ -1003,25 +1010,29 @@ async function syncUnsyncedWorkoutsImpl(): Promise<SyncUnsyncedWorkoutsResult> {
     pending: 0,
   };
 
-  for (const row of targets) {
-    if (!isHealthSyncGenerationCurrent(generation)) break;
-    const session = sessionById.get(row.platformSessionId);
-    result.attempted += 1;
-    if (!session) {
-      // Record *why* on the row itself — otherwise "Sync all" reports that some
-      // workouts could not be synced while every row still reads needs_sync
-      // with no explanation (CW-465).
-      result[await recordUnreadableWorkout(row, remotes, generation)] += 1;
-      continue;
+  try {
+    for (const row of targets) {
+      if (!isHealthSyncGenerationCurrent(generation)) break;
+      const session = sessionById.get(row.platformSessionId);
+      result.attempted += 1;
+      if (!session) {
+        // Record *why* on the row itself — otherwise "Sync all" reports that some
+        // workouts could not be synced while every row still reads needs_sync
+        // with no explanation (CW-465).
+        result[await recordUnreadableWorkout(row, remotes, generation)] += 1;
+        continue;
+      }
+      const status = await syncWorkoutSession(session, remotes, true, generation);
+      if (status === 'cancelled') {
+        result.attempted -= 1;
+        break;
+      }
+      if (status === 'synced' || status === 'skipped') result.synced += 1;
+      else if (status === 'pending') result.pending += 1;
+      else result.failed += 1;
     }
-    const status = await syncWorkoutSession(session, remotes, true, generation);
-    if (status === 'cancelled') {
-      result.attempted -= 1;
-      break;
-    }
-    if (status === 'synced' || status === 'skipped') result.synced += 1;
-    else if (status === 'pending') result.pending += 1;
-    else result.failed += 1;
+    return result;
+  } finally {
+    publishUploads(generation, false, result.synced > 0);
   }
-  return result;
 }

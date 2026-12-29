@@ -63,7 +63,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 
 import { _resetSyncLedgerForTests, getLedgerItem } from '../ledger';
 import { workoutLedgerId } from '../ledgerHelpers';
-import { runHealthSyncPass } from '../orchestrator';
+import { runHealthSyncPass, subscribeToHealthUploads } from '../orchestrator';
 import { _resetWatermarksForTests } from '../watermarks';
 
 const SESSION = {
@@ -93,6 +93,8 @@ describe('workout uploads that come back queued (CW-463)', () => {
       remoteWorkoutId: undefined,
     });
 
+    const notify = vi.fn();
+    const unsubscribe = subscribeToHealthUploads(notify);
     const first = await runHealthSyncPass();
     expect(first.workoutsSynced).toBe(1);
     expect(first.workoutsPending).toBe(0);
@@ -107,6 +109,8 @@ describe('workout uploads that come back queued (CW-463)', () => {
     // A later pass must not upload it again.
     uploadPlatformWorkout.mockClear();
     await runHealthSyncPass();
+    unsubscribe();
+    expect(notify).toHaveBeenCalledExactlyOnceWith({ workouts: true, wellness: false });
     expect(uploadPlatformWorkout).not.toHaveBeenCalled();
   });
 
