@@ -1,12 +1,13 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { LOOKBACK_DAYS, WATERMARK_OVERLAP_MS } from '../types';
 import {
   _resetWatermarksForTests,
   getRewindCount,
   getWatermark,
+  isWideReadDue,
+  markWideRead,
   noteHealthKitChange,
-  reconcileHealthWindow,
   resolveReadWindow,
   rewindWatermark,
   setWatermark,
@@ -57,38 +58,49 @@ describe('rewindWatermark', () => {
   });
 });
 
-it('bounds HealthKit backfills and keeps a trailing change after restart', async () => {
-  vi.useFakeTimers();
-  try {
-    const update = () => setWatermark('wellness', new Date().toISOString(), 'healthkit');
-    const read = async () =>
-      new Date((await getWatermark('wellness', 'healthkit'))!.lastReadThrough).getTime();
-    await update();
-    await noteHealthKitChange('wellness');
-    await reconcileHealthWindow('wellness', 'healthkit');
-    expect(await read()).toBeLessThan(Date.now() - 4 * 86400000);
-    await update();
-    await noteHealthKitChange('wellness');
-    await reconcileHealthWindow('wellness', 'healthkit');
-    expect(await read()).toBe(Date.now());
-    _resetWatermarksForTests();
-    vi.advanceTimersByTime(WATERMARK_OVERLAP_MS);
-    await reconcileHealthWindow('wellness', 'healthkit');
-    expect(await read()).toBeLessThan(Date.now() - 4 * 86400000);
-  } finally {
-    vi.useRealTimers();
-  }
-});
+describe('wide reads for data that arrives late', () => {
+  const HOUR = 60 * 60 * 1000;
+  const isDue = (options = { foreground: true }) => isWideReadDue('wellness', 'healthkit', options);
+  const finish = (startedAt = Date.now()) => markWideRead('wellness', 'healthkit', startedAt);
 
-it('rechecks recent Android history even without a change token', async () => {
-  vi.useFakeTimers();
-  try {
-    await setWatermark('wellness', new Date().toISOString(), 'health_connect');
-    vi.advanceTimersByTime(86400000);
-    await reconcileHealthWindow('wellness', 'health_connect');
-    const mark = await getWatermark('wellness', 'health_connect');
-    expect(Date.parse(mark!.lastReadThrough)).toBeLessThan(Date.now() - 4 * 86400000);
-  } finally {
-    vi.useRealTimers();
-  }
+  beforeEach(async () => {
+    _resetWatermarksForTests();
+    vi.useFakeTimers();
+    await setWatermark('wellness', new Date().toISOString(), 'healthkit');
+    await finish();
+  });
+  afterEach(() => vi.useRealTimers());
+
+  it('happen once a day, and six hours after the last one when something changed', async () => {
+    vi.advanceTimersByTime(5 * HOUR);
+    await noteHealthKitChange('wellness');
+    expect(await isDue()).toBe(false);
+    _resetWatermarksForTests();
+    vi.advanceTimersByTime(HOUR);
+    expect(await isDue()).toBe(true);
+    await finish();
+    vi.advanceTimersByTime(23 * HOUR);
+    expect(await isDue()).toBe(false);
+    vi.advanceTimersByTime(HOUR);
+    expect(await isDue()).toBe(true);
+  });
+
+  it('are repeated when interrupted, also for what changed meanwhile', async () => {
+    vi.advanceTimersByTime(24 * HOUR);
+    const startedAt = Date.now();
+    expect(await isDue()).toBe(true);
+    expect(await isDue()).toBe(true);
+    vi.advanceTimersByTime(1000);
+    await noteHealthKitChange('wellness');
+    await finish(startedAt);
+    vi.advanceTimersByTime(6 * HOUR);
+    expect(await isDue()).toBe(true);
+  });
+
+  it('wait until the app is open, unless asked for by hand', async () => {
+    vi.advanceTimersByTime(24 * HOUR);
+    expect(await isDue({ foreground: false })).toBe(false);
+    await finish();
+    expect(await isWideReadDue('wellness', 'healthkit', { force: true })).toBe(true);
+  });
 });

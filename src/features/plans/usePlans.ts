@@ -320,6 +320,8 @@ async function saveScheduleEdit(id: string, input: PlannedWorkoutPatchInput) {
           stored[field] !== value,
       )
     ) {
+      // Without a move that shows that the edit arrived, it most likely did not.
+      if (!input.date) throw error;
       throw new ApiError(
         'This session has changed. Check the current schedule and try again.',
         409,
@@ -336,7 +338,7 @@ export function useMovePlannedMutation() {
       saveScheduleEdit(id, { date, sourceDate }),
     onSuccess: (data, { id, ...input }) => confirmEdit(queryClient, id, input, data),
     onError: (error, { id }) => {
-      if (httpStatus(error) === 409 || isReachabilityError(error))
+      if ([404, 409, 410].includes(httpStatus(error) ?? 0) || isReachabilityError(error))
         void invalidatePlannedWorkoutCaches(queryClient, id);
     },
   });
@@ -360,7 +362,7 @@ export function usePatchPlannedWorkoutMutation() {
       saveScheduleEdit(id, input),
     onSuccess: (data, { id, input }) => confirmEdit(queryClient, id, input, data),
     onError: (error, { id }) => {
-      if (httpStatus(error) === 409 || isReachabilityError(error))
+      if ([404, 409, 410].includes(httpStatus(error) ?? 0) || isReachabilityError(error))
         void invalidatePlannedWorkoutCaches(queryClient, id);
     },
   });

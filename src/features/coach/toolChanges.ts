@@ -110,7 +110,10 @@ export function refreshToolChanges(client: QueryClient, room: string, rows: Stor
   }
   if (!changes.size) return;
   const keys = dependentKeys(...changes);
-  if (keys.some((key) => !key.length || (key[0] === 'plans' && key.length === 1)))
+  if (
+    changes.has('thresholds') ||
+    keys.some((key) => !key.length || (key[0] === 'plans' && key.length === 1))
+  )
     void syncWatchWorkouts();
   void refreshQueries(client, ...keys);
 }

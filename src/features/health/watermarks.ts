@@ -6,7 +6,7 @@ import { LOOKBACK_DAYS, WATERMARK_OVERLAP_MS } from './types';
 
 const STORAGE_KEY = 'watts.health.watermarks.v1';
 
-type HealthMark = SyncWatermark & { changed?: boolean; reconciledAt?: number };
+type HealthMark = SyncWatermark & { changedAt?: number; reconciledAt?: number };
 type WatermarkStore = Partial<Record<`${HealthPlatform}:${SyncLedgerKind}`, HealthMark>>;
 
 let memory: WatermarkStore = {};
@@ -93,25 +93,53 @@ export async function rewindWatermark(
   if (to.getTime() < covered) await setWatermark(kind, to.toISOString(), source);
 }
 
-// Observer events give a type but no dates. Keep a trailing change across restarts
-// so frequent heart rate samples need at most one wider read per six hours.
+/** Only while the app is open: woken in the background it gets too few seconds for a wide read. */
+function isInForeground(): boolean {
+  try {
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const { AppState } = require('react-native') as typeof import('react-native');
+    return AppState.currentState === 'active';
+  } catch {
+    // node / vitest
+    return true;
+  }
+}
+
+// Observer events give a type but no dates, so the next wide read has to find what is new.
 export async function noteHealthKitChange(kind: SyncLedgerKind) {
   const mark = await getWatermark(kind, 'healthkit');
-  if (!mark || mark.changed) return;
-  mark.changed = true;
+  if (!mark) return;
+  mark.changedAt = Date.now();
   await persist();
 }
 
-// The daily fallback also covers foreground reads before Health Connect delivers its token.
-export async function reconcileHealthWindow(kind: SyncLedgerKind, source: HealthPlatform) {
+/**
+ * Whether to read the whole lookback again, for data that arrived days late: when asked by hand,
+ * once a day, and after a change at most every six hours, as heart rate samples arrive all the time.
+ */
+export async function isWideReadDue(
+  kind: SyncLedgerKind,
+  source: HealthPlatform,
+  { force = false, foreground = isInForeground() } = {},
+): Promise<boolean> {
+  const mark = await getWatermark(kind, source);
+  if (force || !mark?.lastReadThrough) return true;
+  if (!foreground) return false;
+  const elapsed = Date.now() - (mark.reconciledAt ?? 0);
+  return elapsed < 0 || elapsed >= (mark.changedAt ? WATERMARK_OVERLAP_MS : 24 * 60 * 60 * 1000);
+}
+
+/** Call it after everything that a wide read found was sent. An interrupted one is repeated. */
+export async function markWideRead(
+  kind: SyncLedgerKind,
+  source: HealthPlatform,
+  startedAt: number,
+): Promise<void> {
   const mark = await getWatermark(kind, source);
   if (!mark) return;
-  const now = Date.now();
-  const elapsed = now - (mark.reconciledAt ?? 0);
-  if (elapsed >= 0 && elapsed < (mark.changed ? WATERMARK_OVERLAP_MS : 24 * 60 * 60 * 1000)) return;
-  mark.changed = false;
-  mark.reconciledAt = now;
-  await setWatermark(kind, lookbackStartDate(LOOKBACK_DAYS).toISOString(), source);
+  mark.reconciledAt = startedAt;
+  if (mark.changedAt && mark.changedAt <= startedAt) delete mark.changedAt;
+  await persist();
 }
 
 export async function clearWatermarks(): Promise<void> {
@@ -124,11 +152,12 @@ export async function clearWatermarks(): Promise<void> {
 
 /**
  * Resolve the read window for a sync pass.
- * Full lookback when no watermark / fullResync; otherwise watermark − overlap.
+ * Full lookback (no `from`) when no watermark / fullResync / a wide read is due; otherwise
+ * watermark − overlap.
  */
 export async function resolveReadWindow(
   kind: SyncLedgerKind,
-  options: { fullResync?: boolean; lookbackDays?: number } = {},
+  options: { force?: boolean; fullResync?: boolean; lookbackDays?: number } = {},
 ): Promise<HealthReadWindow> {
   const lookbackDays = options.lookbackDays ?? LOOKBACK_DAYS;
   if (options.fullResync) {
@@ -137,9 +166,8 @@ export async function resolveReadWindow(
   const source = currentPlatform();
   if (!source) return { lookbackDays };
 
-  await reconcileHealthWindow(kind, source);
   const mark = await getWatermark(kind, source);
-  if (!mark?.lastReadThrough) {
+  if (!mark?.lastReadThrough || (await isWideReadDue(kind, source, { force: options.force }))) {
     return { lookbackDays };
   }
 

@@ -374,6 +374,18 @@ it.each(['Web', 'Phone'])(
   },
 );
 
+it('keeps the connection error when a new title never arrived', async () => {
+  apiFetch
+    .mockRejectedValueOnce(new TypeError('Network request failed'))
+    .mockResolvedValueOnce(json({ date: '2027-01-05', title: 'Old' }));
+  const { result } = renderHook(() => usePatchPlannedWorkoutMutation(), { wrapper });
+  await act(async () => {
+    await expect(result.current.mutateAsync({ id: 'p', input: { title: 'New' } })).rejects.toThrow(
+      'Network request failed',
+    );
+  });
+});
+
 it('refreshes finished coach writes once, including recovered tool results', () => {
   const invalidate = vi.spyOn(client, 'invalidateQueries');
   const rows = [
@@ -458,6 +470,7 @@ it.each([404, 410, 503])(
     client.setDefaultOptions({ queries: { retry: false, staleTime: Infinity } });
     const key = plannedDetailQueryKey('w');
     client.setQueryData(key, { title: 'Intervals' });
+    client.setQueryData(['activity', 'upcoming'], []);
     apiFetch.mockResolvedValueOnce(new Response('{}', { status }));
     const { result } = renderHook(() => ({ ...usePlannedDetailQuery('w') }), { wrapper });
     await act(async () => {
@@ -465,6 +478,7 @@ it.each([404, 410, 503])(
     });
     await waitFor(() => expect(result.current.isError).toBe(true));
     expect(result.current.data?.title).toBe(status === 503 ? 'Intervals' : undefined);
+    expect(client.getQueryState(['activity', 'upcoming'])?.isInvalidated).toBe(status !== 503);
   },
 );
 

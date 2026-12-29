@@ -13,6 +13,8 @@ import {
   isAuthSessionCurrent,
 } from '@/src/auth/authSessionGeneration';
 
+import { dependentKeys } from './dependencies';
+
 /**
  * App-wide TanStack defaults.
  *
@@ -78,7 +80,7 @@ function createMutationCache(): MutationCache {
 }
 
 export function createAppQueryClient(): QueryClient {
-  return new QueryClient({
+  const client: QueryClient = new QueryClient({
     defaultOptions: APP_QUERY_DEFAULTS,
     mutationCache: createMutationCache(),
     queryCache: new QueryCache({
@@ -90,9 +92,19 @@ export function createAppQueryClient(): QueryClient {
           query.meta?.detail &&
           (status === 404 || status === 410) &&
           query.state.data !== undefined
-        )
+        ) {
           query.setState({ data: undefined, dataUpdatedAt: 0 });
+          // The lists that led here still show it.
+          const lists = dependentKeys(query.queryKey[0] === 'events' ? 'race' : 'activity');
+          for (const queryKey of lists) {
+            void client.invalidateQueries({
+              queryKey,
+              predicate: ({ queryHash }) => queryHash !== query.queryHash,
+            });
+          }
+        }
       },
     }),
   });
+  return client;
 }

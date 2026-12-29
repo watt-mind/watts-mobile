@@ -702,16 +702,16 @@ export function PlanGeneratorPanel({
     setBusy(true);
     setLastFailure(null);
     try {
-      const activation = await activatePlan(draft.planId, draft.startsOn ?? undefined).catch(
-        async (error) => {
-          if (
-            isReachabilityError(error) &&
-            (await fetchActivePlan().catch(() => null))?.plan?.id === draft.planId
-          )
-            return {};
-          throw error;
-        },
-      );
+      const activate = () => activatePlan(draft.planId, draft.startsOn ?? undefined);
+      const activation = await activate().catch(async (error) => {
+        const isActive =
+          isReachabilityError(error) &&
+          (await fetchActivePlan().catch(() => null))?.plan?.id === draft.planId;
+        if (!isActive) throw error;
+        void invalidatePlannedWorkoutCaches(queryClient);
+        // Repeating it does what is still missing and names the jobs to follow.
+        return activate();
+      });
       void confirmSave(queryClient, [DRAFT_QUERY_KEY], () =>
         queryClient.setQueryData(DRAFT_QUERY_KEY, null),
       );

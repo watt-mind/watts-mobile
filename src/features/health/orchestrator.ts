@@ -47,6 +47,7 @@ import { uploadPlatformWorkout } from './uploadWorkout';
 import {
   clearWatermarks,
   getRewindCount,
+  markWideRead,
   resolveReadWindow,
   rewindWatermark,
   setWatermark,
@@ -646,12 +647,14 @@ async function performHealthSyncPass(
   const { force, fullResync } = options;
   const result = emptyResult({ skipped: false });
   const platform = currentPlatform();
-  const passEndedAt = new Date().toISOString();
+  const passStartedAt = Date.now();
+  const passEndedAt = new Date(passStartedAt).toISOString();
 
   try {
     const rewindsBefore = platform ? getRewindCount('wellness', platform) : 0;
     const wellnessWindow = await resolveReadWindow('wellness', {
-      fullResync: options.fullResync,
+      force,
+      fullResync,
       lookbackDays: LOOKBACK_DAYS,
     });
     const samples = await readPlatformWellness(wellnessWindow);
@@ -694,6 +697,7 @@ async function performHealthSyncPass(
       isHealthSyncGenerationCurrent(generation)
     ) {
       await advanceWatermark('wellness', platform, passEndedAt, rewindsBefore, generation);
+      if (!wellnessWindow.from) await markWideRead('wellness', platform, passStartedAt);
     }
   } catch (err) {
     result.wellnessPassError = true;
@@ -709,7 +713,8 @@ async function performHealthSyncPass(
     try {
       const rewindsBefore = platform ? getRewindCount('workout', platform) : 0;
       const workoutWindow = await resolveReadWindow('workout', {
-        fullResync: options.fullResync,
+        force,
+        fullResync,
         lookbackDays: LOOKBACK_DAYS,
       });
       const sessions = await readPlatformWorkouts(workoutWindow);
@@ -719,7 +724,14 @@ async function performHealthSyncPass(
       for (const session of sessions) {
         const id = workoutLedgerId(session.platformSessionId);
         const existing = await getLedgerItem(id);
-        if (!force && isWorkoutLedgerConverged(existing)) continue;
+        const isConverged = isWorkoutLedgerConverged(existing);
+        // As for wellness: only Resync all sends an older workout again that the server had.
+        const retry =
+          force &&
+          (fullResync ||
+            !isConverged ||
+            localDateYmd(new Date(session.startedAt)) >= yesterdayYmd());
+        if (!retry && isConverged) continue;
         remotes ??= await fetchRemoteWorkoutsForMatch(LOOKBACK_DAYS);
         if (!isHealthSyncGenerationCurrent(generation)) {
           result.signedOutMidPass = true;
@@ -736,7 +748,7 @@ async function performHealthSyncPass(
             }),
           );
         }
-        const status = await syncWorkoutSession(session, remotes, force, generation, fullResync);
+        const status = await syncWorkoutSession(session, remotes, retry, generation, fullResync);
         if (status === 'cancelled') {
           result.signedOutMidPass = true;
           return result;
@@ -755,6 +767,15 @@ async function performHealthSyncPass(
         isHealthSyncGenerationCurrent(generation)
       ) {
         await advanceWatermark('workout', platform, passEndedAt, rewindsBefore, generation);
+      }
+      if (
+        platform &&
+        !workoutWindow.from &&
+        result.workoutsFailed === 0 &&
+        workoutsFoundData &&
+        isHealthSyncGenerationCurrent(generation)
+      ) {
+        await markWideRead('workout', platform, passStartedAt);
       }
       if (platform) {
         const readIds = new Set(sessions.map((s) => workoutLedgerId(s.platformSessionId)));

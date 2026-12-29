@@ -114,6 +114,21 @@ describe('workout uploads that come back queued (CW-463)', () => {
     expect(uploadPlatformWorkout).not.toHaveBeenCalled();
   });
 
+  it('sends an older workout that was deleted on the web again only with Resync all', async () => {
+    const startedAt = new Date(Date.now() - 9 * 24 * 60 * 60 * 1000).toISOString();
+    readPlatformWorkouts.mockResolvedValue([{ ...SESSION, startedAt }]);
+    uploadPlatformWorkout.mockResolvedValue({
+      queued: false,
+      duplicate: false,
+      remoteWorkoutId: 'w1',
+    });
+    await runHealthSyncPass();
+    await runHealthSyncPass({ force: true });
+    expect(uploadPlatformWorkout).toHaveBeenCalledTimes(1);
+    await runHealthSyncPass({ fullResync: true });
+    expect(uploadPlatformWorkout).toHaveBeenCalledTimes(2);
+  });
+
   it('abandons a workout the server keeps queueing without an id so the watermark can advance', async () => {
     uploadPlatformWorkout.mockResolvedValue({
       queued: true,
