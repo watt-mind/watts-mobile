@@ -296,12 +296,6 @@ function confirmEdit(
   );
 }
 
-/** The day a planned workout has on the server now, or null when that can't be read. */
-export async function fetchPlannedDay(id: string): Promise<string | null> {
-  const stored = await fetchPlannedWorkout(id).catch(() => null);
-  return localDateKey(stored?.date as string | undefined);
-}
-
 async function saveScheduleEdit(id: string, input: PlannedWorkoutPatchInput) {
   try {
     return await patchPlannedWorkout(id, input);

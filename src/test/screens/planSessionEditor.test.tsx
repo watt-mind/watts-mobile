@@ -14,7 +14,7 @@ import { PlanSessionEditorSheet } from '@/src/features/plans/PlanSessionEditorSh
 
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status });
 
-it('can save an edit again after the session was moved elsewhere', async () => {
+it.each([0, 2])('can pick day %i after the session was moved elsewhere', async (index) => {
   const saves: Record<string, unknown>[] = [];
   apiFetch.mockImplementation(async (_path: string, init?: { method?: string; body: string }) => {
     if (!init?.method) return json({ id: 's1', date: '2027-01-06T00:00:00.000Z' });
@@ -42,10 +42,16 @@ it('can save an edit again after the session was moved elsewhere', async () => {
   fireEvent.click(within(screen.getByTestId('plan-session-editor-day')).getAllByRole('radio')[2]!);
   fireEvent.click(screen.getByText('Save'));
   await screen.findByText(/changed|Could not save session/);
+  fireEvent.click(
+    within(screen.getByTestId('plan-session-editor-day')).getAllByRole('radio')[index]!,
+  );
   await waitFor(() => {
     fireEvent.click(screen.getByText('Save'));
     expect(onClose).toHaveBeenCalled();
   });
   expect(saves[0]).toMatchObject({ date: '2027-01-07', sourceDate: '2027-01-05' });
-  expect(saves.at(-1)).toMatchObject({ date: '2027-01-07', sourceDate: '2027-01-06' });
+  expect(saves.at(-1)).toMatchObject({
+    date: index === 0 ? '2027-01-05' : '2027-01-07',
+    sourceDate: '2027-01-06',
+  });
 });
