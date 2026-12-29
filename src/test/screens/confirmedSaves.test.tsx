@@ -502,3 +502,21 @@ it('forgets a confirmed deletion before the next offline launch', async () => {
   await confirmPlannedChange(client, 'gone', null);
   for (const key of keys) expect(client.getQueryState(key)).toBeUndefined();
 });
+
+it('honours a reconnect while the previous check-in upload is failing', async () => {
+  await enqueueWellnessCheckin({ date: '2027-01-02', weight: 69 });
+  let fail!: (e: Error) => void;
+  apiFetch
+    .mockReturnValueOnce(
+      new Promise((_, reject) => {
+        fail = reject;
+      }),
+    )
+    .mockResolvedValue(json({}));
+  render(<OfflineWellnessFlush />, { wrapper });
+  await waitFor(() => expect(apiFetch).toHaveBeenCalledTimes(1));
+  await act(async () => onlineManager.setOnline(false));
+  await act(async () => onlineManager.setOnline(true));
+  fail(new TypeError('Network request failed'));
+  await waitFor(() => expect(apiFetch).toHaveBeenCalledTimes(2));
+});

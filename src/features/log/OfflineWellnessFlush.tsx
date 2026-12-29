@@ -43,6 +43,7 @@ export function OfflineWellnessFlush() {
   const isOnline = useIsOnline();
   const queryClient = useQueryClient();
   const flushing = useRef(false);
+  const requested = useRef(false);
   // A save can be queued while the phone counts as online, so waiting for "online" isn't enough.
   const [foregroundCount, setForegroundCount] = useState(0);
 
@@ -54,7 +55,12 @@ export function OfflineWellnessFlush() {
   }, []);
 
   useEffect(() => {
-    if (!isOnline || flushing.current) return;
+    if (!isOnline) return;
+    if (flushing.current) {
+      requested.current = true;
+      return;
+    }
+    requested.current = false;
 
     let cancelled = false;
     flushing.current = true;
@@ -89,6 +95,7 @@ export function OfflineWellnessFlush() {
         console.warn('Failed to flush offline wellness check-in', error);
       } finally {
         flushing.current = false;
+        if (requested.current) setForegroundCount((count) => count + 1);
       }
     })();
 

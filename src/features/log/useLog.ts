@@ -8,6 +8,7 @@ import { confirmSave } from '@/src/query/refreshQueries';
 import { fetchTodayWellness, saveWellnessCheckin } from './api';
 import {
   enqueueWellnessCheckin,
+  loadPendingWellnessCheckins,
   retireSupersededWellness,
   wellnessQueueSession,
   wellnessQueueTimestamp,
@@ -41,7 +42,13 @@ export function useTodayWellnessQuery(timeZone?: string | null) {
   const today = useLocalToday(timeZone);
   return useQuery({
     queryKey: [...TODAY_WELLNESS_KEY, today],
-    queryFn: () => fetchTodayWellness(today),
+    queryFn: async () => {
+      const saved = await fetchTodayWellness(today);
+      const pending = (await loadPendingWellnessCheckins()).find(
+        (entry) => entry.payload.date === today,
+      );
+      return pending ? { ...(saved ?? emptyWellnessDay(today)), ...pending.payload } : saved;
+    },
   });
 }
 
