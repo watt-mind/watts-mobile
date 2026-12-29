@@ -660,7 +660,13 @@ async function performHealthSyncPass(
       if (!sampleHasMetrics(sample)) continue;
       wellnessFoundData = true;
       result.foundLocalData = true;
-      const status = await syncWellnessSample(sample, force, generation);
+      // A wider automatic read must not turn Sync now into Resync all.
+      const retry =
+        force &&
+        (fullResync ||
+          sample.date >= yesterdayYmd() ||
+          (await getLedgerItem(wellnessLedgerId(sample.date)))?.status === 'failed');
+      const status = await syncWellnessSample(sample, retry, generation);
       if (status === 'skipped') continue;
       if (status === 'cancelled') {
         result.signedOutMidPass = true;

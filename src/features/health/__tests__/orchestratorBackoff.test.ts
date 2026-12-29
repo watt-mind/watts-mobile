@@ -47,9 +47,10 @@ vi.mock('../readers', () => ({
 
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
+import { localDateYmd } from '@/src/lib/date';
+
 import { _resetSyncLedgerForTests, getLedgerItem } from '../ledger';
 import { wellnessLedgerId } from '../ledgerHelpers';
-import { localDateYmd } from '@/src/lib/date';
 import { runHealthSyncPass } from '../orchestrator';
 import { _resetWatermarksForTests } from '../watermarks';
 
@@ -75,6 +76,17 @@ describe('wellness auto-retry backoff', () => {
     readPlatformWellness.mockResolvedValue([
       { date: today, platform: 'healthkit', steps: 5000, restingHr: 48 },
     ]);
+  });
+
+  it('does not re-upload unchanged history during a manual catch-up', async () => {
+    readPlatformWellness.mockResolvedValue([
+      { date: '2020-03-03', platform: 'healthkit', steps: 5000 },
+    ]);
+    await runHealthSyncPass();
+    await runHealthSyncPass({ force: true });
+    expect(uploadWellnessPayload).toHaveBeenCalledTimes(1);
+    await runHealthSyncPass({ fullResync: true });
+    expect(uploadWellnessPayload).toHaveBeenCalledTimes(2);
   });
 
   it('auto-retries after a failure that follows a long run of successes', async () => {

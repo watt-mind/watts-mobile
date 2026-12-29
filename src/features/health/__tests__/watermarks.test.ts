@@ -6,7 +6,7 @@ import {
   getRewindCount,
   getWatermark,
   noteHealthKitChange,
-  reconcileHealthKitWindow,
+  reconcileHealthWindow,
   resolveReadWindow,
   rewindWatermark,
   setWatermark,
@@ -65,16 +65,29 @@ it('bounds HealthKit backfills and keeps a trailing change after restart', async
       new Date((await getWatermark('wellness', 'healthkit'))!.lastReadThrough).getTime();
     await update();
     await noteHealthKitChange('wellness');
-    await reconcileHealthKitWindow('wellness');
+    await reconcileHealthWindow('wellness', 'healthkit');
     expect(await read()).toBeLessThan(Date.now() - 4 * 86400000);
     await update();
     await noteHealthKitChange('wellness');
-    await reconcileHealthKitWindow('wellness');
+    await reconcileHealthWindow('wellness', 'healthkit');
     expect(await read()).toBe(Date.now());
     _resetWatermarksForTests();
     vi.advanceTimersByTime(WATERMARK_OVERLAP_MS);
-    await reconcileHealthKitWindow('wellness');
+    await reconcileHealthWindow('wellness', 'healthkit');
     expect(await read()).toBeLessThan(Date.now() - 4 * 86400000);
+  } finally {
+    vi.useRealTimers();
+  }
+});
+
+it('rechecks recent Android history even without a change token', async () => {
+  vi.useFakeTimers();
+  try {
+    await setWatermark('wellness', new Date().toISOString(), 'health_connect');
+    vi.advanceTimersByTime(86400000);
+    await reconcileHealthWindow('wellness', 'health_connect');
+    const mark = await getWatermark('wellness', 'health_connect');
+    expect(Date.parse(mark!.lastReadThrough)).toBeLessThan(Date.now() - 4 * 86400000);
   } finally {
     vi.useRealTimers();
   }

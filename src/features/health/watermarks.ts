@@ -102,15 +102,16 @@ export async function noteHealthKitChange(kind: SyncLedgerKind) {
   await persist();
 }
 
-export async function reconcileHealthKitWindow(kind: SyncLedgerKind) {
-  const mark = await getWatermark(kind, 'healthkit');
+// The daily fallback also covers foreground reads before Health Connect delivers its token.
+export async function reconcileHealthWindow(kind: SyncLedgerKind, source: HealthPlatform) {
+  const mark = await getWatermark(kind, source);
   if (!mark) return;
   const now = Date.now();
   const elapsed = now - (mark.reconciledAt ?? 0);
   if (elapsed >= 0 && elapsed < (mark.changed ? WATERMARK_OVERLAP_MS : 24 * 60 * 60 * 1000)) return;
   mark.changed = false;
   mark.reconciledAt = now;
-  await setWatermark(kind, lookbackStartDate(LOOKBACK_DAYS).toISOString(), 'healthkit');
+  await setWatermark(kind, lookbackStartDate(LOOKBACK_DAYS).toISOString(), source);
 }
 
 export async function clearWatermarks(): Promise<void> {
@@ -136,7 +137,7 @@ export async function resolveReadWindow(
   const source = currentPlatform();
   if (!source) return { lookbackDays };
 
-  if (source === 'healthkit') await reconcileHealthKitWindow(kind);
+  await reconcileHealthWindow(kind, source);
   const mark = await getWatermark(kind, source);
   if (!mark?.lastReadThrough) {
     return { lookbackDays };
