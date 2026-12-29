@@ -93,6 +93,7 @@ export type NutritionDayTotals = {
 };
 
 export type NextFuelingWindow = {
+  endTime: string;
   /** e.g. "Dinner", "Pre-workout", "Intra-workout" */
   label: string;
   startTime: string; // ISO

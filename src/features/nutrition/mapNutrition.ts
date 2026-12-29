@@ -701,6 +701,7 @@ export function pickNextFuelingWindow(
     const type = String(r.type ?? '');
     bestStart = start;
     best = {
+      endTime: new Date(end).toISOString(),
       label: (slotName && tTerm(slotName)) ?? WINDOW_TYPE_LABELS[type] ?? t('Fueling window'),
       startTime: new Date(start).toISOString(),
       targetCarbs: Math.round(asNumber(r.targetCarbs)),

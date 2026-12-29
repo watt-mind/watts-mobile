@@ -1,4 +1,11 @@
-import { type QueryClient, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import {
+  focusManager,
+  type QueryClient,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from '@tanstack/react-query';
+import { useEffect, useState } from 'react';
 
 import type { NutritionPlanApi, NutritionPlanMealApi } from '@/src/features/plans/types';
 import { useAthleteToday } from '@/src/features/profile/useAthleteToday';
@@ -168,11 +175,33 @@ export function usePatchNutritionNotes() {
 }
 
 export function useNextFuelingWindowQuery(options?: { enabled?: boolean }) {
-  return useQuery({
+  const query = useQuery({
     queryKey: NEXT_FUELING_WINDOW_KEY,
     queryFn: fetchNextFuelingWindow,
     enabled: options?.enabled ?? true,
   });
+  const { refetch } = query;
+  const [now, setNow] = useState(Date.now);
+  const end = Date.parse(query.data?.endTime ?? '');
+  const enabled = options?.enabled ?? true;
+  useEffect(() => {
+    if (!enabled || !Number.isFinite(end)) return;
+    const expire = () => {
+      const current = Date.now();
+      if (current < end) return;
+      setNow(current);
+      void refetch({ cancelRefetch: false });
+    };
+    const timer = setTimeout(expire, Math.max(0, end - Date.now()));
+    const off = focusManager.subscribe((focused) => {
+      if (focused) expire();
+    });
+    return () => {
+      clearTimeout(timer);
+      off();
+    };
+  }, [enabled, end, refetch]);
+  return end <= now ? { ...query, data: null } : query;
 }
 
 export function useQuickAddHydration() {
@@ -310,7 +339,7 @@ export function useLockNutritionPlanMeal() {
 export function useNutritionStrategyQuery(options: { enabled?: boolean } = {}) {
   const today = useAthleteToday();
   return useQuery({
-    queryKey: NUTRITION_STRATEGY_KEY,
+    queryKey: [...NUTRITION_STRATEGY_KEY, today],
     queryFn: fetchNutritionStrategy,
     select: (payload) => mapNutritionStrategy(payload, today),
     enabled: options.enabled ?? true,
@@ -318,8 +347,9 @@ export function useNutritionStrategyQuery(options: { enabled?: boolean } = {}) {
 }
 
 export function useNutritionExtendedWaveQuery(options: { enabled?: boolean } = {}) {
+  const today = useAthleteToday();
   return useQuery({
-    queryKey: [...NUTRITION_EXTENDED_WAVE_KEY, MOBILE_ENERGY_HORIZON_DAYS_AHEAD] as const,
+    queryKey: [...NUTRITION_EXTENDED_WAVE_KEY, MOBILE_ENERGY_HORIZON_DAYS_AHEAD, today] as const,
     queryFn: () => fetchNutritionExtendedWave(MOBILE_ENERGY_HORIZON_DAYS_AHEAD),
     select: mapEnergyHorizonPoints,
     enabled: options.enabled ?? true,
@@ -327,9 +357,11 @@ export function useNutritionExtendedWaveQuery(options: { enabled?: boolean } = {
 }
 
 export function useNutritionActiveFeedQuery(options: { enabled?: boolean } = {}) {
+  const today = useAthleteToday();
   return useQuery({
-    queryKey: NUTRITION_ACTIVE_FEED_KEY,
+    queryKey: [...NUTRITION_ACTIVE_FEED_KEY, today],
     queryFn: fetchNutritionActiveFeed,
+    refetchInterval: 5 * 60_000,
     select: mapActiveFuelFeed,
     enabled: options.enabled ?? true,
   });
