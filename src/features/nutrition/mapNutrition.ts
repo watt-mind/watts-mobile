@@ -1,6 +1,7 @@
+import { localizeDecimal, t, tTerm } from '@/src/i18n';
 import { instantDateKey, localDateYmd } from '@/src/lib/date';
-import { formatTimeInZone, timeOnDay } from '@/src/lib/zonedTime';
 import { parseDecimal } from '@/src/lib/parseDecimal';
+import { formatTimeInZone, timeOnDay } from '@/src/lib/zonedTime';
 
 import {
   EDIT_ITEM_INVALID_NUMBER,
@@ -24,7 +25,6 @@ import type {
   NutritionQuickLogForm,
   NutritionUploadPayload,
 } from './types';
-import { localizeDecimal, t, tTerm } from '@/src/i18n';
 
 const API_MEAL_TYPES: ApiMealType[] = ['breakfast', 'lunch', 'dinner', 'snacks'];
 
@@ -142,11 +142,17 @@ function withItems(day: NutritionDayTotals, items: NutritionLoggedItem[]): Nutri
   return { ...day, ...totals, waterMl, items, isEmpty };
 }
 
-/** Optimistic helper: remove one item by id from a day totals snapshot. */
-export function removeItemFromDay(day: NutritionDayTotals, itemId: string): NutritionDayTotals {
+/** Imported meals may share item IDs. */
+export function removeItemFromDay(
+  day: NutritionDayTotals,
+  itemId: string,
+  mealType?: ApiMealType,
+): NutritionDayTotals {
   return withItems(
     day,
-    day.items.filter((item) => item.id !== itemId),
+    day.items.filter(
+      (item) => item.id !== itemId || (mealType != null && item.mealType !== mealType),
+    ),
   );
 }
 
@@ -168,7 +174,18 @@ export function withLoggedDay(
   day: NutritionDayTotals,
   { id, calories, protein, carbs, fat, waterMl, isEmpty, items }: NutritionDayTotals,
 ): NutritionDayTotals {
-  return { ...day, id, calories, protein, carbs, fat, waterMl, isEmpty, items };
+  return {
+    ...day,
+    totalsPending: false,
+    id,
+    calories,
+    protein,
+    carbs,
+    fat,
+    waterMl,
+    isEmpty,
+    items,
+  };
 }
 
 export function emptyNutritionDay(date = localDateYmd()): NutritionDayTotals {

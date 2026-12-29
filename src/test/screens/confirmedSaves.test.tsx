@@ -24,7 +24,11 @@ import {
 import { toSavedItemValues } from '@/src/features/nutrition/editNutritionItemForm';
 import { pickTodayNutrition } from '@/src/features/nutrition/mapNutrition';
 import type { NutritionDayTotals } from '@/src/features/nutrition/types';
-import { usePatchNutritionItem } from '@/src/features/nutrition/useNutrition';
+import {
+  useDeleteNutritionItem,
+  usePatchNutritionItem,
+  useTodayNutritionQuery,
+} from '@/src/features/nutrition/useNutrition';
 import {
   NUTRITION_SETTINGS_KEY,
   useSaveNutritionSettings,
@@ -269,3 +273,29 @@ it('shows a reopened ride even if every read after the move fails', async () => 
     complianceActionable: true,
   });
 });
+
+it.each([true, false])(
+  'shows only confirmed water after deleting lunch (server totals %s)',
+  async (full) => {
+    const date = '2026-12-25';
+    const key = ['nutrition', 'day', date];
+    const totals = { calories: 0, carbs: 0, protein: 0, fat: 0, waterMl: 350 };
+    client.setQueryData(
+      key,
+      pickTodayNutrition(
+        [{ id: 'n', date, waterMl: 750, lunch: [{ id: 'i', name: 'Egg', calories: 80 }] }],
+        date,
+      ),
+    );
+    answerWrites({ items: [], totals: full ? totals : undefined });
+    const { result } = renderHook(
+      () => ({ day: useTodayNutritionQuery(date), remove: useDeleteNutritionItem() }),
+      { wrapper },
+    );
+    await act(() =>
+      result.current.remove.mutateAsync({ nutritionId: 'n', date, mealType: 'lunch', itemId: 'i' }),
+    );
+    await waitFor(() => expect(result.current.day.data?.waterMl).toBe(full ? 350 : undefined));
+    expect(apiFetch.mock.calls.some(([, init]) => !init?.method)).toBe(true);
+  },
+);

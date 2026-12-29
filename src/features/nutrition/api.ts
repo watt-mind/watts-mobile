@@ -1,7 +1,9 @@
-import { ApiError } from '@/src/api/errors';
 import { apiFetch } from '@/src/api/client';
-
+import { ApiError } from '@/src/api/errors';
+import type { MealRecommendationOption } from '@/src/features/plans/types';
+import { t } from '@/src/i18n';
 import { localDateFromYmd, localDateYmd } from '@/src/lib/date';
+
 import { mapLoggedItem, pickNextFuelingWindow, pickTodayNutrition } from './mapNutrition';
 import type {
   ApiMealType,
@@ -11,8 +13,6 @@ import type {
   NutritionLoggedItem,
   NutritionUploadPayload,
 } from './types';
-import type { MealRecommendationOption } from '@/src/features/plans/types';
-import { t } from '@/src/i18n';
 
 export type NutritionItemPatchAction = 'add' | 'update' | 'delete';
 
@@ -169,12 +169,9 @@ export async function logNutritionItem(
  * PATCH a single item on a nutrition day row (id or YYYY-MM-DD). Requires nutrition:write.
  * softUnauthorized: older coach-wattz builds still gate this route on cookie session only;
  * a Bearer 401 must not clear the mobile session (see apiFetch).
- * Resolves to the items of the meal after the change.
+ * Older servers return just the items of the changed meal.
  */
-export async function patchNutritionItems(
-  nutritionId: string,
-  payload: NutritionItemPatchPayload,
-): Promise<NutritionLoggedItem[]> {
+export async function patchNutritionItems(nutritionId: string, payload: NutritionItemPatchPayload) {
   const response = await apiFetch(`/api/nutrition/${encodeURIComponent(nutritionId)}/items`, {
     method: 'PATCH',
     headers: { 'Content-Type': 'application/json' },
@@ -189,13 +186,15 @@ export async function patchNutritionItems(
   const body = (await response.json().catch(() => null)) as {
     mealType?: ApiMealType;
     items?: unknown;
+    totals?: Pick<NutritionDayTotals, 'waterMl' | 'calories' | 'carbs' | 'fat' | 'protein'>;
   } | null;
-  if (!Array.isArray(body?.items)) return [];
+  if (!Array.isArray(body?.items)) return { items: [], totals: undefined };
   // An item that was moved elsewhere in the meantime stays there.
   const mealType = body.mealType ?? payload.mealType;
-  return body.items
+  const items = body.items
     .map((item) => mapLoggedItem(item, mealType))
     .filter((item): item is NutritionLoggedItem => item != null);
+  return { items, totals: body.totals };
 }
 
 /** PATCH day notes on a nutrition day row (id or YYYY-MM-DD). Requires nutrition:write. */
