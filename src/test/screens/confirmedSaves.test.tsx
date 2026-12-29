@@ -10,7 +10,10 @@ import {
   plannedDetailQueryKey,
   UPCOMING_PLANNED_QUERY_KEY,
 } from '@/src/features/activity/plannedCaches';
-import { useCompletePlannedWorkout } from '@/src/features/activity/useActivity';
+import {
+  useCompletePlannedWorkout,
+  usePlannedDetailQuery,
+} from '@/src/features/activity/useActivity';
 import { useCreateEventMutation } from '@/src/features/events/useEvents';
 import { useCreateGoalMutation } from '@/src/features/goals/useGoals';
 import { DAILY_CHECKIN_QUERY_KEY, useSubmitDailyCheckin } from '@/src/features/log/useDailyCheckin';
@@ -446,3 +449,19 @@ it('does not offer to accept obsolete advice', () => {
   expect(mapTodayPayload(raw).canAccept).toBe(true);
   expect(mapTodayPayload({ ...raw, canAccept: false }).canAccept).toBe(false);
 });
+
+it.each([404, 410, 503])(
+  'only drops the offline session on definitive removal (%i)',
+  async (status) => {
+    client.setDefaultOptions({ queries: { retry: false, staleTime: Infinity } });
+    const key = plannedDetailQueryKey('w');
+    client.setQueryData(key, { title: 'Intervals' });
+    apiFetch.mockResolvedValueOnce(new Response('{}', { status }));
+    const { result } = renderHook(() => ({ ...usePlannedDetailQuery('w') }), { wrapper });
+    await act(async () => {
+      await result.current.refetch();
+    });
+    await waitFor(() => expect(result.current.isError).toBe(true));
+    expect(result.current.data?.title).toBe(status === 503 ? 'Intervals' : undefined);
+  },
+);

@@ -64,6 +64,7 @@ export function useEventsListQuery(options?: { enabled?: boolean }) {
 export function useEventDetailQuery(id: string | undefined) {
   const today = useAthleteToday();
   return useQuery({
+    meta: { detail: true },
     queryKey: eventDetailQueryKey(id ?? ''),
     queryFn: () => fetchEvent(id!),
     enabled: Boolean(id),

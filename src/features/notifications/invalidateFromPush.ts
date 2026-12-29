@@ -1,4 +1,4 @@
-import { refreshQueries, type RefreshClient } from '@/src/query/refreshQueries';
+import { type RefreshClient, refreshQueries } from '@/src/query/refreshQueries';
 
 /** Extract a workout id from push `path`/`url` or explicit extra fields. */
 export function workoutIdFromPushData(
@@ -46,8 +46,23 @@ export async function invalidateQueriesForPush(
   if (data?.type === 'RECOMMENDATION_READY') queryKeys.push(['today']);
   // A suggested change of the plan arrives as a coach message that opens Today.
   if (data?.path === '/today') queryKeys.push(['plans', 'proposal']);
-  if (data?.type === 'WORKOUT_ANALYSIS_READY') {
-    const workoutId = workoutIdFromPushData(data);
+  for (const candidate of [data?.path, data?.url]) {
+    if (typeof candidate !== 'string') continue;
+    const match = candidate.match(/\/(planned|events|goals)\/([^/?#]+)/);
+    if (!match) continue;
+    let id = match[2]!;
+    try {
+      id = decodeURIComponent(id);
+    } catch {
+      /* Keep the literal path segment. */
+    }
+    if (match[1] === 'planned') queryKeys.push(['activity', 'planned', id]);
+    else if (match[1] === 'events') queryKeys.push(['events', 'detail', id]);
+    else queryKeys.push(['goals', 'list']);
+    break;
+  }
+  const workoutId = workoutIdFromPushData(data);
+  if (data?.type === 'WORKOUT_ANALYSIS_READY' || workoutId) {
     queryKeys.push(workoutId ? ['activity', 'detail', workoutId] : ['activity', 'detail']);
     queryKeys.push(['activity', 'recent']);
   }

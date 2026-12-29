@@ -71,3 +71,11 @@ describe('invalidateQueriesForPush', () => {
     });
   });
 });
+
+it('rechecks a cached planned session on notification open', async () => {
+  const client = { cancelQueries: vi.fn(async () => {}), invalidateQueries: vi.fn(async () => {}) };
+  await invalidateQueriesForPush(client, { url: 'coachwatts://planned/a%2Fb?from=inbox' });
+  expect(client.invalidateQueries).toHaveBeenCalledWith({
+    queryKey: ['activity', 'planned', 'a/b'],
+  });
+});

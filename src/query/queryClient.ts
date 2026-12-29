@@ -1,10 +1,12 @@
 import {
-  MutationCache,
-  QueryClient,
   type DefaultOptions,
   type Mutation,
+  MutationCache,
+  QueryCache,
+  QueryClient,
 } from '@tanstack/react-query';
 
+import { httpStatus } from '@/src/api/errors';
 import {
   AuthSessionEndedError,
   getAuthSessionGeneration,
@@ -79,5 +81,18 @@ export function createAppQueryClient(): QueryClient {
   return new QueryClient({
     defaultOptions: APP_QUERY_DEFAULTS,
     mutationCache: createMutationCache(),
+    queryCache: new QueryCache({
+      onError(error, query) {
+        const status = httpStatus(error);
+        // Keep temporary failures readable offline. A removed record must stay
+        // unavailable even if the next refresh fails to reach the server.
+        if (
+          query.meta?.detail &&
+          (status === 404 || status === 410) &&
+          query.state.data !== undefined
+        )
+          query.setState({ data: undefined, dataUpdatedAt: 0 });
+      },
+    }),
   });
 }
