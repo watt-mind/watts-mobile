@@ -2,13 +2,14 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { useAthleteProfileQuery } from '@/src/features/profile/useProfile';
 import { useLocalToday } from '@/src/hooks/useLocalToday';
+import { dependentKeys } from '@/src/query/dependencies';
 import { confirmSave, refreshQueries } from '@/src/query/refreshQueries';
 
 import {
+  type DailyCheckin,
   fetchTodayDailyCheckin,
   generateDailyCheckin,
   submitDailyCheckinAnswers,
-  type DailyCheckin,
 } from './dailyCheckinApi';
 
 export const DAILY_CHECKIN_QUERY_KEY = ['log', 'dailyCheckin', 'today'] as const;
@@ -52,7 +53,7 @@ export function useSubmitDailyCheckin() {
       questionTexts?: Record<string, string>;
     }) => submitDailyCheckinAnswers(checkinId, answers, userNotes, questionTexts),
     onSuccess: (saved) => {
-      void confirmSave(queryClient, [DAILY_CHECKIN_QUERY_KEY, ['recovery-context']], () =>
+      void confirmSave(queryClient, [DAILY_CHECKIN_QUERY_KEY, ...dependentKeys('recovery')], () =>
         queryClient.setQueriesData<DailyCheckin | null>(
           { queryKey: DAILY_CHECKIN_QUERY_KEY },
           (cached) => (cached && cached.id === saved?.id ? { ...cached, ...saved } : cached),

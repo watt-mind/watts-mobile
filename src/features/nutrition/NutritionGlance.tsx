@@ -1,18 +1,19 @@
 /* Hallmark · genre: modern-minimal · design-system: docs/DESIGN.md · designed-as-app */
-import { router, type Href } from 'expo-router';
+import { type Href, router } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
-import { SectionHeader } from '@/src/components/SectionHeader';
 
 import { AppIcon } from '@/src/components/AppIcon';
+import { SectionHeader } from '@/src/components/SectionHeader';
 import { Skeleton } from '@/src/components/Skeleton';
 import { isNutritionTrackingEnabled } from '@/src/features/profile/mapProfile';
+import { useAthleteDayAtPress, useAthleteToday } from '@/src/features/profile/useAthleteToday';
 import { useAthleteProfileQuery } from '@/src/features/profile/useProfile';
+import { useLargeText } from '@/src/hooks/useLargeText';
+import { t, tTerm } from '@/src/i18n';
 import { hapticLight } from '@/src/lib/haptics';
 import { useThemeColors } from '@/src/theme/useThemeColors';
 
-import { NutritionMacroExplainSheet } from './NutritionMacroExplainSheet';
-import { useLocalToday } from '@/src/hooks/useLocalToday';
 import {
   canExplainMetric,
   formatFluid,
@@ -23,6 +24,7 @@ import {
   goalProgressPct,
 } from './mapNutrition';
 import { hydrationPresetVolumes } from './mapNutritionSettings';
+import { NutritionMacroExplainSheet } from './NutritionMacroExplainSheet';
 import { DEFAULT_QUICK_ADD_VOLUMES } from './nutritionSettingsTypes';
 import { type MacroExplainLabel } from './types';
 import {
@@ -31,8 +33,6 @@ import {
   useTodayNutritionQuery,
 } from './useNutrition';
 import { useNutritionSettingsQuery } from './useNutritionSettings';
-import { t, tTerm } from '@/src/i18n';
-import { useLargeText } from '@/src/hooks/useLargeText';
 
 function openNutritionLog() {
   router.push('/(app)/(tabs)/log?section=nutrition' as Href);
@@ -104,7 +104,8 @@ export function NutritionGlance() {
   const theme = useThemeColors();
   const profileQuery = useAthleteProfileQuery();
   const trackingEnabled = isNutritionTrackingEnabled(profileQuery.data);
-  const day = useLocalToday(profileQuery.data?.timezone);
+  const day = useAthleteToday();
+  const dayAtPress = useAthleteDayAtPress();
   const { data: today, isLoading } = useTodayNutritionQuery(day, { enabled: trackingEnabled });
   const { data: nextWindow } = useNextFuelingWindowQuery({ enabled: trackingEnabled });
   const hydrationAdd = useQuickAddHydration();
@@ -271,7 +272,7 @@ export function NutritionGlance() {
                     }`}
                     onPress={() => {
                       hapticLight();
-                      hydrationAdd.mutate({ date: day, volumeMl: ml });
+                      hydrationAdd.mutate({ date: dayAtPress(), volumeMl: ml });
                     }}
                   >
                     <Text

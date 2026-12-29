@@ -1,8 +1,9 @@
-import { useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
+import { type QueryClient, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { useAthleteProfileQuery } from '@/src/features/profile/useProfile';
 import { useLocalToday } from '@/src/hooks/useLocalToday';
 import { t } from '@/src/i18n';
+import { dependentKeys } from '@/src/query/dependencies';
 import { confirmSave } from '@/src/query/refreshQueries';
 
 import {
@@ -49,7 +50,7 @@ function showEvents(
   change: (items: RecoveryContextItem[]) => RecoveryContextItem[],
 ): void {
   const queryKey = ['recovery-context'];
-  void confirmSave(queryClient, [queryKey], () =>
+  void confirmSave(queryClient, dependentKeys('recovery'), () =>
     queryClient.setQueriesData<RecoveryContextItem[]>(
       { queryKey },
       (items) => items && change(items),

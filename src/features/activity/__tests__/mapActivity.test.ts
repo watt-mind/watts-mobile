@@ -11,19 +11,15 @@ import {
   formatAxisDistanceKm,
   formatClimbDistanceKm,
   formatClimbElevationM,
+  formatCompletedDate,
   formatDistanceMeters,
-  formatStepDistance,
+  formatDuration,
   formatElevationMeters,
+  formatIntensityFactor,
+  formatStepDistance,
+  formatStepDuration,
   formatTemperatureC,
   kmToDisplayDistance,
-  metersToDisplayElevation,
-  spokenDistanceKm,
-  spokenElevationM,
-  spokenTemperatureC,
-  formatCompletedDate,
-  formatDuration,
-  formatStepDuration,
-  formatIntensityFactor,
   mapActivityAnalysis,
   mapCoachInstructions,
   mapCompletedExercises,
@@ -38,6 +34,10 @@ import {
   mapWorkoutSummary,
   mapWorkoutSummaryMetrics,
   mapZoneSummary,
+  metersToDisplayElevation,
+  spokenDistanceKm,
+  spokenElevationM,
+  spokenTemperatureC,
   stepIntensity,
   withCurrentZones,
   zoneIndexFromBandName,
@@ -253,6 +253,20 @@ describe('mapPlannedStructure', () => {
 });
 
 describe('mapPlannedDetail', () => {
+  it.each([{ type: 'Note' }, { category: 'Note' }, { isNote: true }])(
+    'leaves %o readable without session actions',
+    (note) => {
+      expect(mapPlannedDetail({ id: 'memo', ...note })).toMatchObject({
+        isNote: true,
+        complianceActionable: false,
+      });
+    },
+  );
+  it('respects the server classification ahead of the legacy fallback', () => {
+    expect(
+      mapPlannedDetail({ id: 'p', category: 'Note', isNote: false }).complianceActionable,
+    ).toBe(true);
+  });
   it('includes structure steps from structuredWorkout', () => {
     const detail = mapPlannedDetail({
       id: 'p1',
@@ -1120,8 +1134,8 @@ describe('long and nested structures', () => {
   });
 });
 
-import { workoutFtp } from '../workoutTargets';
 import { buildStructureChartBlocks } from '../structureIntensity';
+import { workoutFtp } from '../workoutTargets';
 it('reads legacy targets and ranks the same metric in labels and charts', () => {
   const refs = { ftp: 250, maxHr: 190, lthr: 170, thresholdPace: 4 };
   const steps = [

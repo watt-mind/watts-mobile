@@ -1,5 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
+import { syncWatchWorkouts } from '@/src/features/watch/watchSync';
+import { dependentKeys } from '@/src/query/dependencies';
 import { confirmSave } from '@/src/query/refreshQueries';
 
 import {
@@ -15,10 +17,10 @@ import {
 import { mergeSavedProfile } from './mapProfile';
 import { ATHLETE_PROFILE_KEY } from './profileDay';
 import type {
-  AthleteProfile,
   AiSettingsLite,
   AiSettingsLitePatch,
   AthleteMetricsPatch,
+  AthleteProfile,
   CoachIdentityProfilePatch,
   UnitsLocalePatch,
 } from './types';
@@ -38,9 +40,15 @@ export function usePatchAthleteMetrics() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (patch: AthleteMetricsPatch) => patchAthleteMetrics(patch),
-    onSuccess: (profile) => {
-      // The thresholds of the default sport profile change with these.
-      void confirmSave(queryClient, [['profile']], () =>
+    onSuccess: (profile, patch) => {
+      const thresholds = 'ftp' in patch || 'lthr' in patch || 'maxHr' in patch;
+      if (thresholds) void syncWatchWorkouts();
+      const keys = thresholds
+        ? 'weight' in patch
+          ? dependentKeys('thresholds', 'weight')
+          : dependentKeys('thresholds')
+        : dependentKeys('weight');
+      void confirmSave(queryClient, keys, () =>
         queryClient.setQueryData<AthleteProfile>(ATHLETE_PROFILE_KEY, (cached) =>
           mergeSavedProfile(cached, profile),
         ),

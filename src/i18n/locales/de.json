@@ -2572,5 +2572,9 @@
   "{cadence} spm": "{cadence} Schritte/min",
   "{cadence} strokes/min": "{cadence} Züge/min",
   "Checked your profile.": "Dein Profil wurde abgerufen.",
-  "Completed {label}.": "{label} abgeschlossen."
+  "Completed {label}.": "{label} abgeschlossen.",
+  "This session has changed. Check the current schedule and try again.": "Diese Einheit hat sich geändert. Prüfe den aktuellen Plan und versuche es erneut.",
+  "A calendar note cannot be completed or skipped.": "Eine Kalendernotiz kannst du weder abschließen noch überspringen.",
+  "Notes": "Notizen",
+  "Some check-in values were not saved": "Einige Check-in-Werte wurden nicht gespeichert"
 }

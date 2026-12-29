@@ -1,15 +1,11 @@
-import { httpStatus, friendlyError } from '@/src/api/errors';
+import { friendlyError, httpStatus } from '@/src/api/errors';
 /* Hallmark · genre: modern-minimal · design-system: docs/DESIGN.md · designed-as-app */
-import { useAnnounce } from '@/src/hooks/useAnnounce';
-import { router, type Href } from 'expo-router';
-import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { Alert, Pressable, RefreshControl, ScrollView, Text, View } from 'react-native';
 import { useQueryClient } from '@tanstack/react-query';
+import { type Href, router } from 'expo-router';
+import { type ReactNode, useEffect, useRef, useState } from 'react';
+import { Alert, Pressable, RefreshControl, ScrollView, Text, View } from 'react-native';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-screens/experimental';
-
-import { useOfflineCached } from '@/src/hooks/useOfflineCached';
-import { useTabScrollPadding } from '@/src/hooks/useTabScrollPadding';
 
 import { useAuth } from '@/src/auth/AuthContext';
 import { AnimatedPressable } from '@/src/components/AnimatedPressable';
@@ -18,6 +14,9 @@ import { Button } from '@/src/components/Button';
 import { OfflineBanner } from '@/src/components/OfflineBanner';
 import { Skeleton, SkeletonScreen } from '@/src/components/Skeleton';
 import { SportIcon } from '@/src/components/SportIcon';
+import { openInstanceWeb } from '@/src/features/account/openInstanceWeb';
+import { FinishSetupCard } from '@/src/features/activation/FinishSetupCard';
+import { useActivationStatus } from '@/src/features/activation/useActivationStatus';
 import {
   ACTIVITY_GLANCE_PLANNED_KEY,
   ACTIVITY_GLANCE_WORKOUTS_KEY,
@@ -30,58 +29,55 @@ import {
   useSkipPlannedWorkout,
   useUpcomingPlannedQuery,
 } from '@/src/features/activity/useActivity';
-import { FuelStateDecisionLink } from '@/src/features/nutrition/FuelStateDecisionLink';
-import { NutritionGlance } from '@/src/features/nutrition/NutritionGlance';
-import { useTodayNutritionQuery } from '@/src/features/nutrition/useNutrition';
-import { openInstanceWeb } from '@/src/features/account/openInstanceWeb';
-import { FinishSetupCard } from '@/src/features/activation/FinishSetupCard';
-import { useActivationStatus } from '@/src/features/activation/useActivationStatus';
 import { useHealthSyncPreferences } from '@/src/features/health/useHealthSyncPreferences';
 import { useIntegrationStatus } from '@/src/features/integrations/useIntegrationStatus';
 import { isDailyCheckinCompleted } from '@/src/features/log/isDailyCheckinCompleted';
 import { useDailyCheckinQuery } from '@/src/features/log/useDailyCheckin';
+import { FuelStateDecisionLink } from '@/src/features/nutrition/FuelStateDecisionLink';
+import { NutritionGlance } from '@/src/features/nutrition/NutritionGlance';
+import { useTodayNutritionQuery } from '@/src/features/nutrition/useNutrition';
+import { TrainingLoadGlance } from '@/src/features/performance/TrainingLoadGlance';
+import { pmcQueryKey } from '@/src/features/performance/usePmc';
+import { PlanProposalCard } from '@/src/features/plans/PlanProposalCard';
+import { useGenerateStructureMutation } from '@/src/features/plans/usePlans';
 import { isNutritionTrackingEnabled } from '@/src/features/profile/mapProfile';
 import { currentProfileDay } from '@/src/features/profile/profileDay';
 import { useAthleteProfileQuery } from '@/src/features/profile/useProfile';
 import { DASHBOARD_PROFILE_KEY } from '@/src/features/profile/useRecentWellness';
 import { useActiveRecoveryQuery } from '@/src/features/recovery/useRecovery';
-import { AnalysisReadyCard } from '@/src/features/today/analysis-ready-card';
+import { MonthlyProgressGlance } from '@/src/features/stats/MonthlyProgressGlance';
+import { monthlyComparisonQueryKey } from '@/src/features/stats/useMonthlyProgress';
 import { AllowanceHint } from '@/src/features/subscriptions/AllowanceHint';
-import { QuotaLimitCard } from '@/src/features/subscriptions/QuotaLimitCard';
 import {
   parseQuotaError,
   quotaHeadline,
-  quotaResetLine,
   type QuotaInfo,
+  quotaResetLine,
 } from '@/src/features/subscriptions/quota';
+import { QuotaLimitCard } from '@/src/features/subscriptions/QuotaLimitCard';
 import { useRefreshQuotaAllowances } from '@/src/features/subscriptions/useQuotaAllowances';
+import { type AdHocWorkoutRequest, fetchAdHocGenerateStatus } from '@/src/features/today/adHocApi';
+import { AnalysisReadyCard } from '@/src/features/today/analysis-ready-card';
 import { AnalyzeReadinessPanel } from '@/src/features/today/AnalyzeReadinessPanel';
+import { fetchRecommendationStatus, fetchTodayView } from '@/src/features/today/api';
 import { ComingUpStrip } from '@/src/features/today/coming-up-strip';
-import { MoreActionsSheet, type MoreAction } from '@/src/features/today/more-actions-sheet';
-import { UpcomingEventsGlance } from '@/src/features/today/UpcomingEventsGlance';
-import { TrainingLoadGlance } from '@/src/features/performance/TrainingLoadGlance';
-import { pmcQueryKey } from '@/src/features/performance/usePmc';
-import { MonthlyProgressGlance } from '@/src/features/stats/MonthlyProgressGlance';
-import { monthlyComparisonQueryKey } from '@/src/features/stats/useMonthlyProgress';
-import { PlanProposalCard } from '@/src/features/plans/PlanProposalCard';
-import { useGenerateStructureMutation } from '@/src/features/plans/usePlans';
-import { WellnessSection } from '@/src/features/today/wellness-section';
+import { CreateAdHocWorkoutSheet } from '@/src/features/today/CreateAdHocWorkoutSheet';
+import { greetingComma, greetingName } from '@/src/features/today/greeting';
 import {
   confidenceFilledCount,
   formatDuration,
+  type HeroTone,
   heroToneForAction,
   mapRecommendationDetail,
-  type HeroTone,
   unfinishedAnalysis,
 } from '@/src/features/today/mapTodayPayload';
+import { type MoreAction, MoreActionsSheet } from '@/src/features/today/more-actions-sheet';
 import { RecentlyTeaser } from '@/src/features/today/recently-teaser';
-import { CreateAdHocWorkoutSheet } from '@/src/features/today/CreateAdHocWorkoutSheet';
 import { RecommendationDetailSheet } from '@/src/features/today/RecommendationDetailSheet';
 import { RefineRecommendationSheet } from '@/src/features/today/RefineRecommendationSheet';
-import { fetchAdHocGenerateStatus, type AdHocWorkoutRequest } from '@/src/features/today/adHocApi';
-import { fetchRecommendationStatus, fetchTodayView } from '@/src/features/today/api';
 import { syncTodayWidget } from '@/src/features/today/syncTodayWidget';
 import type { ActivityRecommendationApi, TodayPlannedWorkout } from '@/src/features/today/types';
+import { UpcomingEventsGlance } from '@/src/features/today/UpcomingEventsGlance';
 import {
   todayQueryKey,
   useAcceptRecommendation,
@@ -89,15 +85,18 @@ import {
   useGenerateTodayRecommendation,
   useTodayQuery,
 } from '@/src/features/today/useToday';
-import { greetingComma, greetingName } from '@/src/features/today/greeting';
 import { WeekGlanceStrip } from '@/src/features/today/week-glance-strip';
+import { WellnessSection } from '@/src/features/today/wellness-section';
+import { useAnnounce } from '@/src/hooks/useAnnounce';
+import { useLocalToday } from '@/src/hooks/useLocalToday';
+import { useOfflineCached } from '@/src/hooks/useOfflineCached';
+import { useTabScrollPadding } from '@/src/hooks/useTabScrollPadding';
+import { dateLocale, t } from '@/src/i18n';
+import { localDateFromYmd, localDateKey } from '@/src/lib/date';
 import { hapticError, hapticLight, hapticSuccess } from '@/src/lib/haptics';
 import { humanizeWorkoutType } from '@/src/lib/humanizeWorkoutType';
 import { APP_HREFS } from '@/src/linking/appHrefs';
-import { useLocalToday } from '@/src/hooks/useLocalToday';
-import { localDateFromYmd, localDateKey } from '@/src/lib/date';
 import { useThemeColors } from '@/src/theme/useThemeColors';
-import { dateLocale, t } from '@/src/i18n';
 
 type RequestState = 'idle' | 'generating' | 'error' | 'quota';
 
@@ -254,8 +253,8 @@ export default function TodayScreen() {
     !activation?.hasUsableData;
   const structureMutation = useGenerateStructureMutation();
   const plannedId = data?.plannedWorkout?.id;
-  const completePlannedMutation = useCompletePlannedWorkout(plannedId);
-  const skipPlannedMutation = useSkipPlannedWorkout(plannedId);
+  const completePlannedMutation = useCompletePlannedWorkout(plannedId, data?.plannedWorkout?.date);
+  const skipPlannedMutation = useSkipPlannedWorkout(plannedId, data?.plannedWorkout?.date);
 
   const checkinCompleted = isDailyCheckinCompleted(dailyCheckinQuery.data);
 

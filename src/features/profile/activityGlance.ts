@@ -1,6 +1,7 @@
+import { isPlannedNote } from '@/src/features/activity/plannedNote';
 import type { ActivityListItem, PlannedListItem } from '@/src/features/activity/types';
-import { instantDateKey, localDateKey, weekRangeContaining } from '@/src/lib/date';
 import { t } from '@/src/i18n';
+import { instantDateKey, localDateKey, weekRangeContaining } from '@/src/lib/date';
 
 /** Weeks including the current week that look backward from “now”. */
 export const ACTIVITY_GLANCE_PAST_WEEKS = 10;
@@ -144,6 +145,7 @@ export function computeActivityGlance(
   }
 
   for (const item of planned ?? []) {
+    if (isPlannedNote(item)) continue;
     const key = localDateKey(item.date);
     if (!key || key < startKey || key > endKey) continue;
     const list = plannedByDay.get(key) ?? [];

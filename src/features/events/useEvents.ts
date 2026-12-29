@@ -1,6 +1,10 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useEntryWithId } from '@/src/hooks/useEntryWithId';
 
+import { useAthleteToday } from '@/src/features/profile/useAthleteToday';
+import { syncWatchWorkouts } from '@/src/features/watch/watchSync';
+import { useEntryWithId } from '@/src/hooks/useEntryWithId';
+import { localDateFromYmd } from '@/src/lib/date';
+import { dependentKeys } from '@/src/query/dependencies';
 import { confirmSave } from '@/src/query/refreshQueries';
 
 import { createEvent, fetchEvent, fetchEvents } from './api';
@@ -20,7 +24,8 @@ export function useCreateEventMutation() {
     mutationFn: submit,
     onSuccess: (created) => {
       const id = created?.id;
-      const keys = id ? [EVENTS_QUERY_KEY, eventDetailQueryKey(id)] : [EVENTS_QUERY_KEY];
+      void syncWatchWorkouts();
+      const keys = dependentKeys('race');
       void confirmSave(queryClient, keys, () => {
         if (!id) return;
         queryClient.setQueryData<EventApi>(eventDetailQueryKey(id), created);
@@ -37,10 +42,11 @@ export function useCreateEventMutation() {
 }
 
 export function useUpcomingEventsQuery() {
+  const today = useAthleteToday();
   return useQuery({
     queryKey: EVENTS_QUERY_KEY,
     queryFn: fetchEvents,
-    select: (data) => mapUpcomingEvents(data),
+    select: (data) => mapUpcomingEvents(data, localDateFromYmd(today)),
     staleTime: 60_000,
   });
 }
@@ -56,11 +62,12 @@ export function useEventsListQuery(options?: { enabled?: boolean }) {
 }
 
 export function useEventDetailQuery(id: string | undefined) {
+  const today = useAthleteToday();
   return useQuery({
     queryKey: eventDetailQueryKey(id ?? ''),
     queryFn: () => fetchEvent(id!),
     enabled: Boolean(id),
-    select: (data) => mapEventDetail(data),
+    select: (data) => mapEventDetail(data, localDateFromYmd(today)),
     staleTime: 60_000,
   });
 }

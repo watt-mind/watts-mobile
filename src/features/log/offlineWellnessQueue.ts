@@ -11,13 +11,6 @@ import type { WellnessUploadPayload } from './types';
 const QUEUE_KEY = 'watts.offline.wellnessCheckin.v2';
 const LEGACY_QUEUE_KEY = 'watts.offline.wellnessCheckin.v1';
 
-/**
- * Upper bound on queued check-ins. One entry per date, so this is ~2 weeks of
- * fully offline logging — well past any realistic trip — while keeping the
- * stored blob small and bounded. Oldest entries are dropped first.
- */
-export const MAX_PENDING_WELLNESS_CHECKINS = 14;
-
 export type PendingWellnessCheckin = {
   payload: WellnessUploadPayload;
   queuedAt: number;
@@ -108,33 +101,30 @@ async function writeQueue(entries: PendingWellnessCheckin[]): Promise<void> {
     await AsyncStorage.removeItem(QUEUE_KEY);
     return;
   }
-  // Drop the oldest entries first when over the cap.
-  const capped = sortByQueuedAt(entries).slice(-MAX_PENDING_WELLNESS_CHECKINS);
-  await AsyncStorage.setItem(QUEUE_KEY, JSON.stringify(capped));
+  await AsyncStorage.setItem(QUEUE_KEY, JSON.stringify(sortByQueuedAt(entries)));
 }
 
 /**
- * Take (and remove) the pre-v2 single-slot entry, if any. Called on every read
+ * Read the pre-v2 single-slot entry, if any. Called on every read
  * so an app upgrade can never drop a check-in that was queued by the old build.
  */
-async function takeLegacyEntry(): Promise<PendingWellnessCheckin | null> {
+async function readLegacyEntry(): Promise<PendingWellnessCheckin | null> {
   let legacy: PendingWellnessCheckin | null = null;
+  const raw = await AsyncStorage.getItem(LEGACY_QUEUE_KEY);
   try {
-    const raw = await AsyncStorage.getItem(LEGACY_QUEUE_KEY);
     if (!raw) return null;
     const parsed: unknown = JSON.parse(raw);
     if (isPendingEntry(parsed)) legacy = parsed;
   } catch {
     legacy = null;
   }
-  await AsyncStorage.removeItem(LEGACY_QUEUE_KEY);
   return legacy;
 }
 
 async function readQueue(): Promise<PendingWellnessCheckin[]> {
   let entries: PendingWellnessCheckin[] = [];
+  const raw = await AsyncStorage.getItem(QUEUE_KEY);
   try {
-    const raw = await AsyncStorage.getItem(QUEUE_KEY);
     if (raw) {
       const parsed: unknown = JSON.parse(raw);
       if (Array.isArray(parsed)) entries = parsed.filter(isPendingEntry);
@@ -143,10 +133,11 @@ async function readQueue(): Promise<PendingWellnessCheckin[]> {
     entries = [];
   }
 
-  const legacy = await takeLegacyEntry();
+  const legacy = await readLegacyEntry();
   if (legacy) {
     entries = upsertByDate(entries, legacy);
     await writeQueue(entries);
+    await AsyncStorage.removeItem(LEGACY_QUEUE_KEY);
   }
 
   return sortByQueuedAt(entries);
@@ -232,32 +223,55 @@ async function clearEntryIfUnchanged(
   });
 }
 
-/** Send what is queued for one day. Returns false when there was nothing (left) to send. */
-async function flushDay(date: string, session: string): Promise<boolean> {
+export type RefusedWellness = { date: string; fields: WellnessField[] };
+export type WellnessField = Exclude<keyof WellnessUploadPayload, 'date'>;
+
+/** Send a check-in and return the values that the server will never accept. */
+async function sendAcceptedValues(payload: WellnessUploadPayload): Promise<WellnessField[]> {
+  try {
+    await saveWellnessCheckin(payload);
+    return [];
+  } catch (error) {
+    if (!(error instanceof ApiError) || (error.status !== 400 && error.status !== 422)) throw error;
+  }
+  const { date, ...values } = payload;
+  const fields = Object.keys(values) as WellnessField[];
+  if (fields.length < 2) return fields;
+
+  // One bad value refuses the whole check-in: save the others without it.
+  const refused: WellnessField[] = [];
+  for (const field of fields) {
+    refused.push(...(await sendAcceptedValues({ date, [field]: values[field] })));
+  }
+  return refused;
+}
+
+/** Send what is queued for one day. Returns false when nothing was saved. */
+async function flushDay(
+  date: string,
+  session: string,
+  onRefused?: (refused: RefusedWellness) => void,
+): Promise<boolean> {
   // Read again: an online save may have replaced values while an earlier entry was sent.
   const entry = (await withQueue(readQueue)).find((item) => item.payload.date === date);
   if (!entry || session !== wellnessQueueSession()) return false;
-  try {
-    await saveWellnessCheckin(entry.payload);
-  } catch (error) {
-    if (error instanceof ApiError && (error.status === 400 || error.status === 422)) {
-      // It will never be accepted, and would hold back every later day.
-      console.warn('Dropping an offline check-in the server does not accept', error);
-      await clearEntryIfUnchanged(entry, session);
-      return false;
-    }
-    throw error;
-  }
+  const refused = await sendAcceptedValues(entry.payload);
   await clearEntryIfUnchanged(entry, session);
-  return true;
+  if (refused.length > 0 && session === wellnessQueueSession()) {
+    onRefused?.({ date, fields: refused });
+  }
+  return refused.length < Object.keys(entry.payload).length - 1;
 }
 
 /**
  * Flush every queued check-in, oldest first. Returns true if at least one
  * payload was synced. A failure part-way through keeps the un-synced entries
  * queued for the next attempt; it only rethrows when nothing synced at all.
+ * Values that the server refuses leave the queue and are reported to `onRefused`.
  */
-export async function flushPendingWellnessCheckin(): Promise<boolean> {
+export async function flushPendingWellnessCheckin(
+  onRefused?: (refused: RefusedWellness) => void,
+): Promise<boolean> {
   if (!onlineManager.isOnline()) return false;
   const session = wellnessQueueSession();
   const entries = await withQueue(readQueue);
@@ -266,7 +280,7 @@ export async function flushPendingWellnessCheckin(): Promise<boolean> {
   for (const { payload } of entries) {
     try {
       const sent = await withWellnessUpload(payload.date, session, () =>
-        flushDay(payload.date, session),
+        flushDay(payload.date, session, onRefused),
       );
       if (session !== wellnessQueueSession()) return synced || sent;
       synced ||= sent;

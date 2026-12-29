@@ -1,21 +1,21 @@
 /* Hallmark · genre: modern-minimal · design-system: docs/DESIGN.md · designed-as-app */
-import { useAnnounce } from '@/src/hooks/useAnnounce';
 import { useMemo, useState } from 'react';
 import { Modal, Pressable, Text, View } from 'react-native';
 
-import { Spinner } from '@/src/components/Spinner';
 import { friendlyError } from '@/src/api/errors';
 import { AppIcon } from '@/src/components/AppIcon';
+import { SheetBody } from '@/src/components/SheetBody';
+import { Spinner } from '@/src/components/Spinner';
 import { formatFluid } from '@/src/features/nutrition/mapNutrition';
 import { hydrationPresetVolumes } from '@/src/features/nutrition/mapNutritionSettings';
 import { DEFAULT_QUICK_ADD_VOLUMES } from '@/src/features/nutrition/nutritionSettingsTypes';
 import { useQuickAddHydration } from '@/src/features/nutrition/useNutrition';
 import { useNutritionSettingsQuery } from '@/src/features/nutrition/useNutritionSettings';
-import { useAthleteToday } from '@/src/features/profile/useAthleteToday';
+import { useAthleteDayAtPress } from '@/src/features/profile/useAthleteToday';
+import { useAnnounce } from '@/src/hooks/useAnnounce';
+import { t } from '@/src/i18n';
 import { hapticError, hapticLight, hapticSuccess } from '@/src/lib/haptics';
 import { useThemeColors } from '@/src/theme/useThemeColors';
-import { t } from '@/src/i18n';
-import { SheetBody } from '@/src/components/SheetBody';
 
 interface HydrationQuickAddSheetProps {
   visible: boolean;
@@ -31,7 +31,7 @@ export function HydrationQuickAddSheet({
   targetWaterMl,
 }: HydrationQuickAddSheetProps) {
   const theme = useThemeColors();
-  const today = useAthleteToday();
+  const dayAtPress = useAthleteDayAtPress();
   const hydrationMutation = useQuickAddHydration();
   const { data: settings } = useNutritionSettingsQuery({ enabled: visible });
 
@@ -52,7 +52,7 @@ export function HydrationQuickAddSheet({
     hapticLight();
     setError(null);
     try {
-      await hydrationMutation.mutateAsync({ date: today, volumeMl });
+      await hydrationMutation.mutateAsync({ date: dayAtPress(), volumeMl });
       hapticSuccess();
       setLastAddedMl(volumeMl);
       setTimeout(() => {

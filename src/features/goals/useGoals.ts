@@ -1,4 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+
+import { syncWatchWorkouts } from '@/src/features/watch/watchSync';
 import { useEntryWithId } from '@/src/hooks/useEntryWithId';
 
 import { createGoal, fetchGoals } from './api';
@@ -18,7 +20,12 @@ export function useCreateGoalMutation() {
   const submit = useEntryWithId(createGoal);
   return useMutation({
     mutationFn: submit,
-    onSuccess: (created) => seedCreatedGoal(queryClient, created),
+    onSuccess: (created, input) => {
+      const race =
+        input.type === 'EVENT' || !!input.eventData || !!input.eventId || !!input.eventIds?.length;
+      if (race) void syncWatchWorkouts();
+      seedCreatedGoal(queryClient, created, race);
+    },
   });
 }
 

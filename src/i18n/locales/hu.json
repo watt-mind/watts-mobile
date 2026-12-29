@@ -2572,5 +2572,9 @@
   "{cadence} spm": "{cadence} lépés/perc",
   "{cadence} strokes/min": "{cadence} csapás/perc",
   "Checked your profile.": "Megnéztem a profilodat.",
-  "Completed {label}.": "{label} befejezve."
+  "Completed {label}.": "{label} befejezve.",
+  "This session has changed. Check the current schedule and try again.": "Ez az edzés megváltozott. Ellenőrizd az aktuális edzéstervet, és próbáld újra.",
+  "A calendar note cannot be completed or skipped.": "A naptárbejegyzésként mentett jegyzetet nem lehet teljesíteni vagy kihagyni.",
+  "Notes": "Jegyzetek",
+  "Some check-in values were not saved": "A check-in néhány értéke nem lett mentve"
 }

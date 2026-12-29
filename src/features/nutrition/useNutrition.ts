@@ -1,5 +1,9 @@
-import { useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
+import { type QueryClient, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+
+import type { NutritionPlanApi, NutritionPlanMealApi } from '@/src/features/plans/types';
+import { useAthleteToday } from '@/src/features/profile/useAthleteToday';
 import { useEntryWithId } from '@/src/hooks/useEntryWithId';
+import { confirmSave, refreshQueries } from '@/src/query/refreshQueries';
 
 import {
   fetchLoggedNutritionDateKeys,
@@ -12,6 +16,9 @@ import {
   fetchTodayNutrition,
   generateNutritionPlanDraft,
   lockNutritionPlanMeal,
+  type MealRecommendationTrigger,
+  type NutritionItemPatchPayload,
+  type NutritionMealAction,
   patchNutritionItems,
   patchNutritionNotes,
   patchNutritionPlanMeal,
@@ -19,19 +26,13 @@ import {
   regenerateDayFuelingPlan,
   requestMealRecommendationOptions,
   resetNutritionHydration,
-  type MealRecommendationTrigger,
-  type NutritionItemPatchPayload,
-  type NutritionMealAction,
 } from './api';
-import type { NutritionPlanApi, NutritionPlanMealApi } from '@/src/features/plans/types';
-import { useAthleteToday } from '@/src/features/profile/useAthleteToday';
-import { confirmSave, refreshQueries } from '@/src/query/refreshQueries';
-import { removeItemFromDay, replaceItemInDay } from './mapNutrition';
+import { pickTodayNutrition, removeItemFromDay, replaceItemInDay } from './mapNutrition';
 import {
-  MOBILE_ENERGY_HORIZON_DAYS_AHEAD,
   mapActiveFuelFeed,
   mapEnergyHorizonPoints,
   mapNutritionStrategy,
+  MOBILE_ENERGY_HORIZON_DAYS_AHEAD,
 } from './mapNutritionStrategy';
 import type { NutritionDayTotals } from './types';
 
@@ -43,11 +44,42 @@ export const NUTRITION_EXTENDED_WAVE_KEY = ['nutrition', 'extended-wave'] as con
 export const NUTRITION_ACTIVE_FEED_KEY = ['nutrition', 'active-feed'] as const;
 
 export function useTodayNutritionQuery(date: string, options?: { enabled?: boolean }) {
-  return useQuery({
+  const query = useQuery({
     queryKey: ['nutrition', 'day', date],
     queryFn: () => fetchTodayNutrition(date),
     enabled: options?.enabled ?? true,
   });
+  return query.data?.totalsPending
+    ? { ...query, data: undefined, isLoading: query.isFetching }
+    : query;
+}
+
+function savedTotals(
+  day: NutritionDayTotals,
+  totals: Awaited<ReturnType<typeof patchNutritionItems>>['totals'],
+): NutritionDayTotals {
+  // The items alone cannot tell us the water attributed to a meal or imported from a device.
+  if (
+    !totals ||
+    ![totals.calories, totals.carbs, totals.fat, totals.protein, totals.waterMl].every(
+      Number.isFinite,
+    )
+  )
+    return { ...day, totalsPending: true };
+  const { calories, carbs, fat, protein, waterMl, isEmpty } = pickTodayNutrition(
+    [{ ...totals, date: day.date }],
+    day.date,
+  );
+  return {
+    ...day,
+    calories,
+    carbs,
+    fat,
+    protein,
+    waterMl,
+    isEmpty: day.items.length === 0 && isEmpty,
+    totalsPending: false,
+  };
 }
 
 /** Shows a confirmed change of the days it concerns and refreshes what depends on them. */
@@ -74,12 +106,12 @@ export function usePatchNutritionItem() {
       payload: NutritionItemPatchPayload;
       date: string;
     }) => patchNutritionItems(nutritionId, payload),
-    onSuccess: (items, { payload, date }) => {
+    onSuccess: ({ items, totals }, { payload, date }) => {
       const saved = items.find((item) => item.id != null && item.id === payload.item?.id);
       confirmDays(
         queryClient,
         (day) => day.date === date,
-        (day) => (saved ? replaceItemInDay(day, saved) : day),
+        (day) => savedTotals(saved ? replaceItemInDay(day, saved) : day, totals),
       );
     },
     // The item may have changed elsewhere, so the next attempt has to start from the newest one.
@@ -107,26 +139,14 @@ export function useDeleteNutritionItem() {
         mealType,
         itemId,
       }),
-    onMutate: async ({ date, itemId }) => {
-      const key = ['nutrition', 'day', date] as const;
-      await queryClient.cancelQueries({ queryKey: key });
-      const previous = queryClient.getQueryData<NutritionDayTotals>(key);
-      const applied =
-        previous && queryClient.setQueryData(key, removeItemFromDay(previous, itemId));
-      return { previous, applied, key };
-    },
-    onSuccess: (_items, { date, itemId }) => {
+    onSuccess: ({ totals }, { date, itemId, mealType }) => {
       confirmDays(
         queryClient,
         (day) => day.date === date,
-        (day) => removeItemFromDay(day, itemId),
+        (day) => savedTotals(removeItemFromDay(day, itemId, mealType), totals),
       );
     },
-    onError: (_err, _vars, context) => {
-      // Another change since then must stay, so the refresh sorts it out.
-      if (context?.previous && queryClient.getQueryData(context.key) === context.applied) {
-        queryClient.setQueryData(context.key, context.previous);
-      }
+    onError: () => {
       void refreshQueries(queryClient, ['nutrition']);
     },
   });

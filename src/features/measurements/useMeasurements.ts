@@ -1,9 +1,8 @@
-import { entryRetry } from '@/src/lib/entryRetry';
-import { useState } from 'react';
-import { GOALS_LIST_KEY } from '../goals/goalCache';
-import { ATHLETE_PROFILE_KEY } from '../profile/useProfile';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useState } from 'react';
 
+import { entryRetry } from '@/src/lib/entryRetry';
+import { dependentKeys } from '@/src/query/dependencies';
 import { confirmSave } from '@/src/query/refreshQueries';
 
 import { createBodyMeasurement, fetchBodyMeasurements, softDeleteBodyMeasurement } from './api';
@@ -20,13 +19,6 @@ export function useBodyMeasurementsQuery(options?: { enabled?: boolean }) {
   });
 }
 
-const dependentKeys = [
-  BODY_MEASUREMENTS_KEY,
-  GOALS_LIST_KEY,
-  ATHLETE_PROFILE_KEY,
-  ['nutrition'],
-  ['today'],
-];
 export function useCreateBodyMeasurement() {
   const [submit] = useState(() => entryRetry<CreateBodyMeasurementPayload>());
   const queryClient = useQueryClient();
@@ -34,7 +26,7 @@ export function useCreateBodyMeasurement() {
     mutationFn: ({ recordedAt, ...entry }: CreateBodyMeasurementPayload) =>
       submit(entry, (entryId) => ({ ...entry, recordedAt, entryId }), createBodyMeasurement),
     onSuccess: (created) => {
-      void confirmSave(queryClient, dependentKeys, () => {
+      void confirmSave(queryClient, dependentKeys('weight'), () => {
         if (!created) return;
         queryClient.setQueryData<BodyMeasurementsSnapshot>(
           BODY_MEASUREMENTS_KEY,
@@ -50,7 +42,7 @@ export function useSoftDeleteBodyMeasurement() {
   return useMutation({
     mutationFn: (id: string) => softDeleteBodyMeasurement(id),
     onSuccess: (_result, id) => {
-      void confirmSave(queryClient, dependentKeys, () =>
+      void confirmSave(queryClient, dependentKeys('weight'), () =>
         queryClient.setQueryData<BodyMeasurementsSnapshot>(
           BODY_MEASUREMENTS_KEY,
           (cached) => cached && withoutMeasurement(cached, id),

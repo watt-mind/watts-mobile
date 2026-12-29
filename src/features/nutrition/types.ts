@@ -66,6 +66,7 @@ export type NutritionLoggedItem = {
 };
 
 export type NutritionDayTotals = {
+  totalsPending?: boolean;
   id: string | null;
   date: string;
   calories: number;

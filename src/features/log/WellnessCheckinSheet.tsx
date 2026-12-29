@@ -1,10 +1,10 @@
 /* Hallmark · genre: modern-minimal · design-system: docs/DESIGN.md · designed-as-app */
-import { announceIfRepeated, useAnnounce } from '@/src/hooks/useAnnounce';
 import { useEffect, useRef, useState } from 'react';
 import { Modal, Pressable, ScrollView, Text, View } from 'react-native';
 
 import { friendlyError } from '@/src/api/errors';
 import { Button } from '@/src/components/Button';
+import { SheetBody } from '@/src/components/SheetBody';
 import { applyHealthPrefill } from '@/src/features/log/applyHealthPrefill';
 import { fetchHealthPrefill } from '@/src/features/log/healthPrefill';
 import {
@@ -18,9 +18,9 @@ import {
   toWellnessPayload,
 } from '@/src/features/log/mapLogForm';
 import { SleepDurationInput } from '@/src/features/log/SleepDurationInput';
-import { WeightInput } from '@/src/features/log/WeightInput';
 import type { LogFormValues } from '@/src/features/log/types';
 import { useSaveWellnessCheckin } from '@/src/features/log/useLog';
+import { WeightInput } from '@/src/features/log/WeightInput';
 import {
   getFatigueHelp,
   getMoodLabel,
@@ -28,16 +28,14 @@ import {
   getStressLabel,
 } from '@/src/features/log/wellnessLabels';
 import { WellnessScoreCard } from '@/src/features/log/WellnessScoreCard';
-
-import { localDateYmd } from '@/src/lib/date';
-import { hapticError, hapticLight, hapticSuccess } from '@/src/lib/haptics';
+import type { WeightUnits } from '@/src/features/profile/types';
+import { useAthleteToday } from '@/src/features/profile/useAthleteToday';
+import { announceIfRepeated, useAnnounce } from '@/src/hooks/useAnnounce';
 import { useKeyboardSheetInset } from '@/src/hooks/useKeyboardSheetInset';
 import { useScrollToFocusedField } from '@/src/hooks/useScrollToFocusedField';
-import { useThemeColors } from '@/src/theme/useThemeColors';
-
-import type { WeightUnits } from '@/src/features/profile/types';
 import { t } from '@/src/i18n';
-import { SheetBody } from '@/src/components/SheetBody';
+import { hapticError, hapticLight, hapticSuccess } from '@/src/lib/haptics';
+import { useThemeColors } from '@/src/theme/useThemeColors';
 
 type SubjectiveKey = 'mood' | 'stress' | 'fatigue' | 'soreness';
 
@@ -58,7 +56,7 @@ interface WellnessCheckinSheetProps {
 }
 
 export function WellnessCheckinSheet({
-  day = localDateYmd(),
+  day: selectedDay,
   visible,
   onClose,
   initialValues,
@@ -76,6 +74,8 @@ export function WellnessCheckinSheet({
   const offlineCloseTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const [values, setValues] = useState<LogFormValues>(initialValues ?? emptyLogForm());
+  const today = useAthleteToday();
+  const day = selectedDay ?? today;
   const [draft, setDraft] = useState<Draft>(() => ({
     id: 0,
     date: day,

@@ -4,13 +4,13 @@ import {
   invalidatePlannedWorkoutCaches,
   PLAN_PROPOSAL_QUERY_KEY,
 } from '@/src/features/activity/plannedCaches';
-import { useLocalToday } from '@/src/hooks/useLocalToday';
+import { useAthleteToday } from '@/src/features/profile/useAthleteToday';
 import { confirmSave, refreshQueries } from '@/src/query/refreshQueries';
 
 import { answerPlanProposal, fetchPlanProposal, type PlanProposalAnswer } from './planProposal';
 
 export function usePlanProposalQuery() {
-  const today = useLocalToday();
+  const today = useAthleteToday();
   return useQuery({
     queryKey: [...PLAN_PROPOSAL_QUERY_KEY, today] as const,
     queryFn: fetchPlanProposal,

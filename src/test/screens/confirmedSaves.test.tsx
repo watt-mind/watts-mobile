@@ -1,4 +1,4 @@
-import { onlineManager, QueryClientProvider, type QueryClient } from '@tanstack/react-query';
+import { onlineManager, type QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, renderHook, waitFor } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
@@ -11,20 +11,29 @@ import {
   UPCOMING_PLANNED_QUERY_KEY,
 } from '@/src/features/activity/plannedCaches';
 import { useCompletePlannedWorkout } from '@/src/features/activity/useActivity';
+import { useCreateEventMutation } from '@/src/features/events/useEvents';
+import { useCreateGoalMutation } from '@/src/features/goals/useGoals';
 import { DAILY_CHECKIN_QUERY_KEY, useSubmitDailyCheckin } from '@/src/features/log/useDailyCheckin';
+import { useSaveWellnessCheckin } from '@/src/features/log/useLog';
 import {
   useBodyMeasurementsQuery,
   useCreateBodyMeasurement,
 } from '@/src/features/measurements/useMeasurements';
 import { toSavedItemValues } from '@/src/features/nutrition/editNutritionItemForm';
 import { pickTodayNutrition } from '@/src/features/nutrition/mapNutrition';
+import { DEFAULT_NUTRITION_SETTINGS_FORM } from '@/src/features/nutrition/nutritionSettingsTypes';
 import type { NutritionDayTotals } from '@/src/features/nutrition/types';
-import { usePatchNutritionItem } from '@/src/features/nutrition/useNutrition';
+import {
+  useDeleteNutritionItem,
+  usePatchNutritionItem,
+  useTodayNutritionQuery,
+} from '@/src/features/nutrition/useNutrition';
 import {
   NUTRITION_SETTINGS_KEY,
   useSaveNutritionSettings,
 } from '@/src/features/nutrition/useNutritionSettings';
-import { DEFAULT_NUTRITION_SETTINGS_FORM } from '@/src/features/nutrition/nutritionSettingsTypes';
+import { useMovePlannedMutation } from '@/src/features/plans/usePlans';
+import { usePatchAthleteMetrics } from '@/src/features/profile/useProfile';
 import { RECOVERY_CONTEXT_KEY, useUpdateJourneyEvent } from '@/src/features/recovery/useRecovery';
 import { createAppQueryClient } from '@/src/query/queryClient';
 
@@ -190,7 +199,7 @@ it('refreshes weight goals on a measurement save', async () => {
   expect(client.getQueryState(GOALS_LIST_KEY)?.isInvalidated).toBe(true);
 });
 
-import { useAcceptRecommendation, todayQueryKey } from '@/src/features/today/useToday';
+import { todayQueryKey, useAcceptRecommendation } from '@/src/features/today/useToday';
 it('invalidates an outdated recommendation', async () => {
   client.setQueryData(todayQueryKey(), {});
   apiFetch.mockResolvedValueOnce(new Response('{}', { status: 409 }));
@@ -199,4 +208,139 @@ it('invalidates an outdated recommendation', async () => {
     await expect(result.current.mutateAsync('r')).rejects.toMatchObject({ status: 409 });
   });
   expect(client.getQueryState(todayQueryKey())?.isInvalidated).toBe(true);
+});
+
+it.each(['race', 'goal', 'ftp', 'wellness'] as const)(
+  'marks all inactive views stale after saving %s',
+  async (kind) => {
+    const keys = {
+      race: [
+        ['plans', 'week-sessions'],
+        ['activity', 'upcoming'],
+      ],
+      goal: [
+        ['events', 'list'],
+        ['plans', 'active'],
+      ],
+      ftp: [plannedDetailQueryKey('p'), ['profile', 'sport-settings']],
+      wellness: [
+        ['profile', 'dashboard'],
+        ['wellness', 'trend'],
+        ['body-measurements'],
+        ['nutrition', 'settings'],
+      ],
+    }[kind];
+    for (const key of keys) client.setQueryData(key, {});
+    answerWrites({ goal: { id: 'g' }, event: { id: 'e' }, profile: { ftp: 220 } });
+    const { result } = renderHook(
+      () => ({
+        race: useCreateEventMutation(),
+        goal: useCreateGoalMutation(),
+        ftp: usePatchAthleteMetrics(),
+        wellness: useSaveWellnessCheckin(),
+      }),
+      { wrapper },
+    );
+    const date = '2027-01-03';
+    await act(async () => {
+      const save = result.current;
+      if (kind === 'race') await save.race.mutateAsync({ date, title: 'Spring' });
+      if (kind === 'goal')
+        await save.goal.mutateAsync({
+          type: 'EVENT',
+          title: 'Spring',
+          eventData: { date, title: 'Spring' },
+        });
+      if (kind === 'ftp') await save.ftp.mutateAsync({ ftp: 220 });
+      if (kind === 'wellness') await save.wellness.mutateAsync({ date, weight: 75 });
+    });
+    for (const key of keys) expect(client.getQueryState(key)?.isInvalidated).toBe(true);
+    expect(apiFetch).toHaveBeenCalledTimes(1);
+  },
+);
+
+it('shows a reopened ride even if every read after the move fails', async () => {
+  const key = plannedDetailQueryKey('p');
+  client.setQueryData(key, { id: 'p', completionStatus: 'SKIPPED', complianceActionable: false });
+  answerWrites({ workout: { completionStatus: 'PENDING' } });
+  const { result } = renderHook(() => useMovePlannedMutation(), { wrapper });
+  await act(() =>
+    result.current.mutateAsync({ id: 'p', sourceDate: '2027-01-03', date: '2027-01-05' }),
+  );
+  expect(client.getQueryData(key)).toMatchObject({
+    date: '2027-01-05',
+    completionStatus: 'PENDING',
+    complianceActionable: true,
+  });
+});
+
+it.each([true, false])(
+  'shows only confirmed water after deleting lunch (server totals %s)',
+  async (full) => {
+    const date = '2026-12-25';
+    const key = ['nutrition', 'day', date];
+    const totals = { calories: 0, carbs: 0, protein: 0, fat: 0, waterMl: 350 };
+    client.setQueryData(
+      key,
+      pickTodayNutrition(
+        [{ id: 'n', date, waterMl: 750, lunch: [{ id: 'i', name: 'Egg', calories: 80 }] }],
+        date,
+      ),
+    );
+    answerWrites({ items: [], totals: full ? totals : undefined });
+    const { result } = renderHook(
+      () => ({ day: useTodayNutritionQuery(date), remove: useDeleteNutritionItem() }),
+      { wrapper },
+    );
+    await act(() =>
+      result.current.remove.mutateAsync({ nutritionId: 'n', date, mealType: 'lunch', itemId: 'i' }),
+    );
+    await waitFor(() => expect(result.current.day.data?.waterMl).toBe(full ? 350 : undefined));
+    expect(apiFetch.mock.calls.some(([, init]) => !init?.method)).toBe(true);
+  },
+);
+
+it('reads the schedule again after a move without an answer', async () => {
+  const key = plannedDetailQueryKey('p');
+  client.setQueryData(key, { id: 'p', date: '2027-01-03' });
+  apiFetch.mockRejectedValueOnce(new TypeError('Network request failed'));
+  const { result } = renderHook(() => useMovePlannedMutation(), { wrapper });
+  await act(async () => {
+    await expect(
+      result.current.mutateAsync({ id: 'p', sourceDate: '2027-01-03', date: '2027-01-05' }),
+    ).rejects.toThrow();
+  });
+  expect(client.getQueryState(key)?.isInvalidated).toBe(true);
+  expect(apiFetch.mock.calls.filter(([, init]) => init?.method)).toHaveLength(1);
+});
+
+it.each([
+  ['the answer is lost', () => Promise.reject(new TypeError('Network request failed'))],
+  ['a repeated move is refused', async () => new Response('{}', { status: 409 })],
+])('takes a move as done when %s and the workout is on the new day', async (_, answer) => {
+  const key = plannedDetailQueryKey('p');
+  client.setQueryData(key, { id: 'p', date: '2027-01-03', completionStatus: 'SKIPPED' });
+  const stored = { id: 'p', date: '2027-01-05T00:00:00.000Z', completionStatus: 'PENDING' };
+  apiFetch.mockImplementation((_path: string, init?: { method?: string }) =>
+    init?.method ? answer() : Promise.resolve(new Response(JSON.stringify(stored))),
+  );
+  const { result } = renderHook(() => useMovePlannedMutation(), { wrapper });
+  await act(() =>
+    result.current.mutateAsync({ id: 'p', sourceDate: '2027-01-03', date: '2027-01-05' }),
+  );
+  expect(client.getQueryData(key)).toMatchObject({
+    date: '2027-01-05',
+    completionStatus: 'PENDING',
+  });
+});
+
+it('refreshes linked goals and events after moving an imported race', async () => {
+  const keys = [GOALS_LIST_KEY, ['events', 'list'], plannedDetailQueryKey('removed')];
+  for (const key of keys) client.setQueryData(key, {});
+  answerWrites({ workout: { category: 'RACE_A' } });
+  const { result } = renderHook(() => useMovePlannedMutation(), { wrapper });
+  await act(() =>
+    result.current.mutateAsync({ id: 'p', sourceDate: '2027-01-03', date: '2027-01-05' }),
+  );
+  for (const key of keys) expect(client.getQueryState(key)?.isInvalidated).toBe(true);
 });

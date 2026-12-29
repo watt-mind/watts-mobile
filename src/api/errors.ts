@@ -86,6 +86,16 @@ export function friendlyError(err: unknown, fallback: string): string {
   }
 
   const status = httpStatus(err);
+  if (status === 409 && err instanceof Error) {
+    if (
+      err.message === 'This session has changed. Check the current schedule and try again.' ||
+      err.message ===
+        'This workout was rescheduled in the meantime. Check its new time and try again.'
+    )
+      return t('This session has changed. Check the current schedule and try again.');
+    if (err.message === 'A calendar note cannot be completed or skipped.')
+      return t('A calendar note cannot be completed or skipped.');
+  }
   if (status !== undefined) {
     if (status === 401 || status === 403) {
       return t('Session expired — sign in again');

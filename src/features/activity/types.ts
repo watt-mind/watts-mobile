@@ -30,6 +30,7 @@ export type WorkoutListItemApi = {
 /** Raw planned row from `GET /api/planned-workouts`. */
 export type PlannedListItemApi = {
   category?: string | null;
+  isNote?: boolean;
   isDoneElsewhere?: boolean;
   id: string;
   title?: string | null;
@@ -258,6 +259,7 @@ export type ActivitySummary = ActivityListItem & {
 
 export type PlannedListItem = {
   category?: string | null;
+  isNote?: boolean;
   isDoneElsewhere?: boolean;
   id: string;
   title: string;

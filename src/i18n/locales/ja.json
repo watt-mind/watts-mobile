@@ -2540,5 +2540,9 @@
   "{cadence} spm": "{cadence} 歩/分",
   "{cadence} strokes/min": "{cadence} ストローク/分",
   "Checked your profile.": "プロフィールを確認しました。",
-  "Completed {label}.": "{label}が完了しました。"
+  "Completed {label}.": "{label}が完了しました。",
+  "This session has changed. Check the current schedule and try again.": "このトレーニングは変更されました。最新の予定を確認して、もう一度お試しください。",
+  "A calendar note cannot be completed or skipped.": "カレンダーのメモを完了にしたりスキップしたりすることはできません。",
+  "Notes": "メモ",
+  "Some check-in values were not saved": "チェックインの一部の値が保存されませんでした"
 }

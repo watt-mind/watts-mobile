@@ -2540,5 +2540,9 @@
   "{cadence} spm": "{cadence} 步/分钟",
   "{cadence} strokes/min": "{cadence} 次划动/分钟",
   "Checked your profile.": "已查看你的个人资料。",
-  "Completed {label}.": "已完成{label}。"
+  "Completed {label}.": "已完成{label}。",
+  "This session has changed. Check the current schedule and try again.": "此训练已更改。请查看最新日程后重试。",
+  "A calendar note cannot be completed or skipped.": "日历备注不能标记为已完成或已跳过。",
+  "Notes": "备注",
+  "Some check-in values were not saved": "部分签到数据未保存"
 }

@@ -1,14 +1,11 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
-
-import { onlineManager } from '@tanstack/react-query';
-
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { onlineManager } from '@tanstack/react-query';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { ApiError } from '@/src/api/errors';
 
 import { saveWellnessCheckin } from '../api';
 import {
-  MAX_PENDING_WELLNESS_CHECKINS,
   clearPendingWellnessCheckin,
   enqueueWellnessCheckin,
   flushPendingWellnessCheckin,
@@ -184,8 +181,8 @@ describe('offlineWellnessQueue', () => {
     expect(await loadPendingWellnessCheckins()).toEqual([]);
   });
 
-  it('caps the queue and drops the oldest entries first', async () => {
-    for (let index = 0; index < MAX_PENDING_WELLNESS_CHECKINS + 3; index += 1) {
+  it('keeps a full month offline', async () => {
+    for (let index = 0; index < 31; index += 1) {
       await enqueueWellnessCheckin({
         date: `2026-07-${String(index + 1).padStart(2, '0')}`,
         mood: 3,
@@ -193,8 +190,8 @@ describe('offlineWellnessQueue', () => {
     }
 
     const pending = await loadPendingWellnessCheckins();
-    expect(pending).toHaveLength(MAX_PENDING_WELLNESS_CHECKINS);
-    expect(pending[0]?.payload.date).toBe('2026-07-04');
+    expect(pending).toHaveLength(31);
+    expect(pending[0]?.payload.date).toBe('2026-07-01');
   });
 
   it('clears both the current and legacy storage slots', async () => {
@@ -277,20 +274,43 @@ describe('account changes and parallel saves', () => {
 });
 
 describe('a check-in the server does not accept', () => {
-  it('is dropped, so later days still sync', async () => {
+  it('saves its other values and reports the refused one', async () => {
     await clearPendingWellnessCheckin();
     vi.mocked(onlineManager.isOnline).mockReturnValue(true);
-    await enqueueWellnessCheckin({ date: '2026-07-19', weight: 0 });
+    await enqueueWellnessCheckin({ date: '2026-07-19', weight: 0, stress: 3 });
     await enqueueWellnessCheckin({ date: '2026-07-20', mood: 5 });
     vi.mocked(saveWellnessCheckin)
       .mockReset()
-      .mockRejectedValueOnce(new ApiError('Invalid', 400))
-      .mockResolvedValue(undefined);
+      .mockImplementation(async (payload) => {
+        if (payload.weight === 0) throw new ApiError('Invalid', 400);
+      });
+    const onRefused = vi.fn();
 
-    expect(await flushPendingWellnessCheckin()).toBe(true);
+    expect(await flushPendingWellnessCheckin(onRefused)).toBe(true);
+
+    expect(saveWellnessCheckin).toHaveBeenCalledWith({ date: '2026-07-19', stress: 3 });
+    expect(onRefused.mock.calls).toEqual([[{ date: '2026-07-19', fields: ['weight'] }]]);
 
     expect(saveWellnessCheckin).toHaveBeenLastCalledWith({ date: '2026-07-20', mood: 5 });
     expect(await loadPendingWellnessCheckins()).toEqual([]);
+  });
+
+  it('stays queued when the connection drops between its values', async () => {
+    await clearPendingWellnessCheckin();
+    vi.mocked(onlineManager.isOnline).mockReturnValue(true);
+    const payload = { date: '2026-07-19', weight: 0, stress: 3 };
+    await enqueueWellnessCheckin(payload);
+    vi.mocked(saveWellnessCheckin)
+      .mockReset()
+      .mockRejectedValueOnce(new ApiError('Invalid', 400))
+      .mockRejectedValue(new TypeError('Network request failed'));
+    const onRefused = vi.fn();
+
+    await expect(flushPendingWellnessCheckin(onRefused)).rejects.toThrow();
+
+    expect(onRefused).not.toHaveBeenCalled();
+    expect((await loadPendingWellnessCheckin())?.payload).toEqual(payload);
+    vi.mocked(saveWellnessCheckin).mockReset().mockResolvedValue(undefined);
   });
 });
 

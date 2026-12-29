@@ -3,7 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { DistanceUnits } from '@/src/features/profile/types';
 import { useAthleteProfileQuery } from '@/src/features/profile/useProfile';
 import { useLocalToday } from '@/src/hooks/useLocalToday';
-import { localDateFromYmd } from '@/src/lib/date';
+import { localDateFromYmd, localDateKey } from '@/src/lib/date';
 import { refreshQueries } from '@/src/query/refreshQueries';
 
 import {
@@ -25,11 +25,13 @@ import {
   ACTIVITY_GLANCE_PLANNED_KEY,
   ACTIVITY_GLANCE_WORKOUTS_KEY,
   confirmPlannedChange,
+  invalidatePlannedWorkoutCaches,
   plannedDetailQueryKey,
   plannedFuelingQueryKey,
   RECENT_ACTIVITY_QUERY_KEY,
   UPCOMING_PLANNED_QUERY_KEY,
 } from './plannedCaches';
+import { isPlannedNote } from './plannedNote';
 import { RECENT_ACTIVITY_LIMIT, UPCOMING_PLANNED_LIMIT, UPCOMING_WINDOW_DAYS } from './types';
 
 export {
@@ -60,6 +62,7 @@ export function useUpcomingPlannedQuery() {
   const today = useLocalToday(useAthleteProfileQuery().data?.timezone);
   return useQuery({
     queryKey: [...UPCOMING_PLANNED_QUERY_KEY, today] as const,
+    select: (rows) => rows.filter((item) => !isPlannedNote(item)),
     queryFn: () =>
       fetchUpcomingPlanned({
         limit: UPCOMING_PLANNED_LIMIT,
@@ -162,20 +165,27 @@ export function usePlannedDetailQuery(id: string | undefined) {
   });
 }
 
-export function useCompletePlannedWorkout(id: string | undefined) {
+export function useCompletePlannedWorkout(id: string | undefined, date?: string | null) {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (options?: { workoutId?: string }) => completePlannedWorkout(id!, options),
+    mutationFn: (options?: { workoutId?: string }) =>
+      completePlannedWorkout(id!, { ...options, sourceDate: localDateKey(date) ?? undefined }),
+    onError: () => {
+      void invalidatePlannedWorkoutCaches(queryClient, id);
+    },
     onSuccess: () => {
       void confirmPlannedChange(queryClient, id!, { completionStatus: 'COMPLETED' });
     },
   });
 }
 
-export function useSkipPlannedWorkout(id: string | undefined) {
+export function useSkipPlannedWorkout(id: string | undefined, date?: string | null) {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: () => skipPlannedWorkout(id!),
+    mutationFn: () => skipPlannedWorkout(id!, localDateKey(date) ?? undefined),
+    onError: () => {
+      void invalidatePlannedWorkoutCaches(queryClient, id);
+    },
     onSuccess: () => {
       void confirmPlannedChange(queryClient, id!, { completionStatus: 'SKIPPED' });
     },

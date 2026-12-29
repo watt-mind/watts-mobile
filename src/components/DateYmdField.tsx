@@ -84,7 +84,7 @@ export function DateYmdField({
   const openPicker = () => {
     if (disabled) return;
     hapticLight();
-    setDraftYmd(isValidCalendarYmd(value) ? value : localDateYmd());
+    setDraftYmd(isValidCalendarYmd(value) ? value : localDateYmd(minDate ?? maximumDate));
     setOpen(true);
   };
 
@@ -119,7 +119,7 @@ export function DateYmdField({
 
       <View className="mt-2 flex-row flex-wrap gap-2">
         {(maximumDate ? [] : PRESETS).map((preset) => {
-          const ymd = addLocalMonthsYmd(preset.months);
+          const ymd = addLocalMonthsYmd(preset.months, minimumDate);
           const selected = value === ymd;
           return (
             <AnimatedPressable

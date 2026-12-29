@@ -89,6 +89,8 @@ export type ActivityRecommendationApi = {
     recovery_analysis?: RecommendationRecoveryAnalysis | null;
   } | null;
   plannedWorkout?: {
+    isNote?: boolean;
+    category?: string | null;
     id: string;
     title?: string | null;
     type?: string | null;

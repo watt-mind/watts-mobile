@@ -30,3 +30,17 @@ describe.runIf(Platform.OS === 'ios')('date sheet', () => {
     expect(onChange).toHaveBeenCalledWith('2030-05-04');
   });
 });
+
+it('counts the months from the first day that can be chosen', () => {
+  const onChange = vi.fn();
+  render(
+    <DateYmdField
+      value=""
+      minimumDate={new Date(2030, 2, 11)}
+      onChange={onChange}
+      testID="target"
+    />,
+  );
+  fireEvent.click(screen.getByTestId('target-preset-1'));
+  expect(onChange).toHaveBeenCalledWith('2030-04-11');
+});

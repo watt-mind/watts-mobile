@@ -1,3 +1,4 @@
+import { dependentKeys } from '@/src/query/dependencies';
 import { confirmSave, type RefreshClient } from '@/src/query/refreshQueries';
 
 import type { GoalApi } from './types';
@@ -21,8 +22,12 @@ export type GoalCacheClient = RefreshClient & {
  * query is paused. That await left the goal step as a labelless spinner with no
  * error and no timeout. (CW-466)
  */
-export function seedCreatedGoal(client: GoalCacheClient, created: GoalApi): void {
-  void confirmSave(client, [GOALS_LIST_KEY], () => {
+export function seedCreatedGoal(
+  client: GoalCacheClient,
+  created: GoalApi,
+  race = created.type === 'EVENT',
+): void {
+  void confirmSave(client, dependentKeys(race ? 'race' : 'goal'), () => {
     client.setQueryData(GOALS_LIST_KEY, (prev) => {
       if (!Array.isArray(prev)) return [created];
       if (prev.some((g) => g.id === created.id)) {

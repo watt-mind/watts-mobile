@@ -1,7 +1,8 @@
+import { t } from '@/src/i18n';
 import { instantDateKey, localDateKey } from '@/src/lib/date';
 
+import { isPlannedNote } from './plannedNote';
 import type { ActivityListItem, PlannedListItem } from './types';
-import { t } from '@/src/i18n';
 
 export type ComplianceMark = 'done' | 'modified' | 'missed' | 'skipped' | 'none';
 
@@ -104,6 +105,7 @@ export function buildComplianceIndex(
   );
   const plans: PlannedListItem[] = [];
   for (const p of planned ?? []) {
+    if (isPlannedNote(p)) continue;
     if (p.completionStatus === 'SKIPPED') forPlanned.set(p.id, 'skipped');
     else plans.push(p);
   }
@@ -127,7 +129,10 @@ export function buildComplianceIndex(
       for (const activity of openActs) {
         if (forActivity.has(activity.id)) continue;
         const match = candidates.find(
-          (p) => !forPlanned.has(p.id) && pairQuality(activity, p, timeZone) === quality,
+          (p) =>
+            !p.isDoneElsewhere &&
+            !forPlanned.has(p.id) &&
+            pairQuality(activity, p, timeZone) === quality,
         );
         if (!match) continue;
         forActivity.set(activity.id, quality);

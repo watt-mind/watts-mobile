@@ -1,5 +1,5 @@
-import { router } from 'expo-router';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { router } from 'expo-router';
 import { beforeEach, expect, it, vi } from 'vitest';
 
 const { create } = vi.hoisted(() => ({ create: vi.fn() }));
@@ -11,7 +11,14 @@ vi.mock('expo-router', async () => {
     router: { replace: vi.fn() },
   };
 });
-vi.mock('@/src/components/DateYmdField', () => ({ DateYmdField: () => null }));
+vi.mock('@/src/features/profile/useAthleteToday', () => ({ useAthleteToday: () => '2027-03-14' }));
+vi.mock('@/src/components/DateYmdField', () => ({
+  DateYmdField: ({ minimumDate, value }: { minimumDate: Date; value: string }) => (
+    <span>
+      {minimumDate?.getDate()}/{value}
+    </span>
+  ),
+}));
 vi.mock('@/src/features/events/useEvents', () => ({
   useCreateEventMutation: () => ({ mutateAsync: create, isPending: false }),
 }));
@@ -28,6 +35,9 @@ beforeEach(() => {
   fireEvent.change(screen.getByTestId('event-create-title'), { target: { value: 'Club race' } });
 });
 
+it('starts the race picker on the profile calendar', () => {
+  expect(screen.getByText('14/2027-05-14')).toBeTruthy();
+});
 it('offers no retry for entries that the server refused', async () => {
   create.mockRejectedValue(new ApiError('The end is before the start.', 400));
   fireEvent.click(screen.getByTestId('event-create-submit'));

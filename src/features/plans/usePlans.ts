@@ -1,8 +1,8 @@
-import { useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
+import { type QueryClient, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Alert } from 'react-native';
 
-import { friendlyError, httpStatus } from '@/src/api/errors';
-import { fetchPlannedForActivityGlance } from '@/src/features/activity/api';
+import { friendlyError, httpStatus, isReachabilityError } from '@/src/api/errors';
+import { fetchPlannedForActivityGlance, fetchPlannedWorkout } from '@/src/features/activity/api';
 import {
   ACTIVE_PLAN_QUERY_KEY,
   confirmPlannedChange,
@@ -11,9 +11,10 @@ import {
   PLAN_WEEK_SESSIONS_QUERY_KEY,
 } from '@/src/features/activity/plannedCaches';
 import { useAthleteProfileQuery } from '@/src/features/profile/useProfile';
+import { useEntryWithId } from '@/src/hooks/useEntryWithId';
 import { useLocalToday } from '@/src/hooks/useLocalToday';
 import { t } from '@/src/i18n';
-import { localDateFromYmd } from '@/src/lib/date';
+import { localDateFromYmd, localDateKey } from '@/src/lib/date';
 
 import {
   abandonPlan,
@@ -28,16 +29,15 @@ import {
   generateTrainingBlock,
   generateWeekStructures,
   generateWorkoutStructure,
-  movePlannedWorkout,
   patchPlanBlock,
-  patchPlanWeek,
   patchPlannedWorkout,
-  reorderPlanBlocks,
-  replanStructure,
-  startTrainingBlock,
+  patchPlanWeek,
   type PlanActivation,
   type PlannedWorkoutPatchInput,
   type PlannedWorkoutWriteInput,
+  reorderPlanBlocks,
+  replanStructure,
+  startTrainingBlock,
 } from './api';
 import { mapActivePlanShell } from './mapActivePlan';
 import type {
@@ -271,20 +271,64 @@ export function usePatchWeekMutation() {
   });
 }
 
+function confirmEdit(
+  client: QueryClient,
+  id: string,
+  input: PlannedWorkoutPatchInput,
+  response: Awaited<ReturnType<typeof patchPlannedWorkout>>,
+) {
+  const { sourceDate, ...changes } = input;
+  const status = response?.workout?.completionStatus;
+  const reopened = changes.date && sourceDate !== changes.date && status === 'PENDING';
+  void confirmPlannedChange(
+    client,
+    id,
+    reopened ? { ...changes, completionStatus: 'PENDING' } : changes,
+    ['EVENT', 'RACE_A', 'RACE_B', 'RACE_C'].includes(response?.workout?.category ?? ''),
+  );
+}
+
+/** The day a planned workout has on the server now, or null when that can't be read. */
+export async function fetchPlannedDay(id: string): Promise<string | null> {
+  const stored = await fetchPlannedWorkout(id).catch(() => null);
+  return localDateKey(stored?.date as string | undefined);
+}
+
+/**
+ * Saves an edit that can include a new day. When the answer is lost, repeating the edit is refused
+ * because the workout already left its old day: on the day that was asked for, the move is done.
+ */
+async function saveScheduleEdit(id: string, input: PlannedWorkoutPatchInput) {
+  try {
+    return await patchPlannedWorkout(id, input);
+  } catch (error) {
+    if (!input.date || !(httpStatus(error) === 409 || isReachabilityError(error))) throw error;
+    const stored = await fetchPlannedWorkout(id).catch(() => null);
+    if (!stored || localDateKey(stored.date as string | undefined) !== input.date) throw error;
+    const { date: _date, sourceDate: _sourceDate, ...others } = input;
+    if (Object.keys(others).length > 0) return patchPlannedWorkout(id, others);
+    return { workout: stored as { completionStatus?: string | null; category?: string | null } };
+  }
+}
+
 export function useMovePlannedMutation() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: ({ id, date }: { id: string; date: string }) => movePlannedWorkout(id, date),
-    onSuccess: (_data, { id, date }) => {
-      void confirmPlannedChange(queryClient, id, { date });
+    mutationFn: ({ id, date, sourceDate }: { id: string; date: string; sourceDate: string }) =>
+      saveScheduleEdit(id, { date, sourceDate }),
+    onSuccess: (data, { id, ...input }) => confirmEdit(queryClient, id, input, data),
+    onError: (error, { id }) => {
+      if (httpStatus(error) === 409 || isReachabilityError(error))
+        void invalidatePlannedWorkoutCaches(queryClient, id);
     },
   });
 }
 
 export function useCreatePlannedWorkoutMutation() {
   const queryClient = useQueryClient();
+  const submit = useEntryWithId<PlannedWorkoutWriteInput, unknown>(createPlannedWorkout);
   return useMutation({
-    mutationFn: (input: PlannedWorkoutWriteInput) => createPlannedWorkout(input),
+    mutationFn: submit,
     onSuccess: (created) => {
       void confirmPlannedCreated(queryClient, created);
     },
@@ -295,9 +339,11 @@ export function usePatchPlannedWorkoutMutation() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: ({ id, input }: { id: string; input: PlannedWorkoutPatchInput }) =>
-      patchPlannedWorkout(id, input),
-    onSuccess: (_data, { id, input }) => {
-      void confirmPlannedChange(queryClient, id, input);
+      saveScheduleEdit(id, input),
+    onSuccess: (data, { id, input }) => confirmEdit(queryClient, id, input, data),
+    onError: (error, { id }) => {
+      if (httpStatus(error) === 409 || isReachabilityError(error))
+        void invalidatePlannedWorkoutCaches(queryClient, id);
     },
   });
 }
@@ -306,6 +352,10 @@ export function useDeletePlannedWorkoutMutation() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (id: string) => deletePlannedWorkout(id),
+    onError: (error, id) => {
+      if (isReachabilityError(error) || httpStatus(error) === 404)
+        void invalidatePlannedWorkoutCaches(queryClient, id);
+    },
     onSuccess: (_data, id) => {
       void confirmPlannedChange(queryClient, id, null);
     },
