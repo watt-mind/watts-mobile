@@ -1,5 +1,5 @@
+import { manualSyncError } from '@/src/features/health/enableSyncOutcome';
 /* Hallmark · genre: modern-minimal · design-system: docs/DESIGN.md · designed-as-app */
-import { useAnnounce } from '@/src/hooks/useAnnounce';
 import { Stack } from 'expo-router';
 import { memo, useCallback, useMemo, useState } from 'react';
 import { FlatList, Pressable, Text, View } from 'react-native';
@@ -19,9 +19,10 @@ import {
 import type { SyncLedgerItem, SyncLedgerStatus } from '@/src/features/health/types';
 import { useSyncDiagnostic } from '@/src/features/health/useSyncDiagnostic';
 import { useSyncLedger } from '@/src/features/health/useSyncLedger';
+import { useAnnounce } from '@/src/hooks/useAnnounce';
+import { dateLocale, t } from '@/src/i18n';
 import { hapticError, hapticLight, hapticSuccess } from '@/src/lib/haptics';
 import { useThemeColors } from '@/src/theme/useThemeColors';
-import { dateLocale, t } from '@/src/i18n';
 
 type Filter = 'all' | 'failed' | 'needs_sync';
 
@@ -157,30 +158,23 @@ export default function HealthSyncHistoryScreen() {
     }
   }, []);
 
-  const handleSyncNow = async () => {
+  const handleSync = async (fullResync: boolean) => {
     hapticLight();
-    setSyncingAll(true);
+    const setBusy = fullResync ? setResyncing : setSyncingAll;
+    setBusy(true);
+    setActionError(null);
     try {
-      await runHealthSyncPass({ force: true });
-      hapticSuccess();
+      const result = await runHealthSyncPass(fullResync ? { fullResync: true } : { force: true });
+      const failure = manualSyncError(result);
+      if (failure) {
+        setActionError(failure);
+        hapticError();
+      } else hapticSuccess();
     } catch {
+      setActionError(t('Health sync failed'));
       hapticError();
     } finally {
-      setSyncingAll(false);
-    }
-  };
-
-  const handleResyncAll = async () => {
-    hapticLight();
-    setResyncing(true);
-    try {
-      // Clears watermarks and backfills the full lookback window.
-      await runHealthSyncPass({ fullResync: true });
-      hapticSuccess();
-    } catch {
-      hapticError();
-    } finally {
-      setResyncing(false);
+      setBusy(false);
     }
   };
 
@@ -208,14 +202,14 @@ export default function HealthSyncHistoryScreen() {
           </View>
           <Button
             label={t('Sync now')}
-            onPress={() => void handleSyncNow()}
+            onPress={() => void handleSync(false)}
             loading={syncingAll}
             variant="secondary"
           />
           <View className="mt-2">
             <Button
               label={t('Resync all')}
-              onPress={() => void handleResyncAll()}
+              onPress={() => void handleSync(true)}
               loading={resyncing}
               variant="secondary"
             />

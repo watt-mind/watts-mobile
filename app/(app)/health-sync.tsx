@@ -1,29 +1,29 @@
 /* Hallmark · genre: modern-minimal · design-system: docs/DESIGN.md · designed-as-app */
-import { useAnnounce } from '@/src/hooks/useAnnounce';
-import { Stack, type Href, router } from 'expo-router';
+import * as Linking from 'expo-linking';
+import { type Href, router, Stack } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { AppState, Platform, Pressable, ScrollView, Switch, Text, View } from 'react-native';
-import * as Linking from 'expo-linking';
 import { SafeAreaView } from 'react-native-screens/experimental';
 
-import { Button } from '@/src/components/Button';
 import { AppIcon } from '@/src/components/AppIcon';
+import { Button } from '@/src/components/Button';
 import { DetailSkeleton } from '@/src/components/Skeleton';
-import {
-  disconnectHealth,
-  getHealthAuthStatus,
-  openHealthSettings,
-  requestHealthAuth,
-  type HealthStatusResult,
-} from '@/src/features/log/healthAuth';
-import { resolveEnableSyncOutcome } from '@/src/features/health/enableSyncOutcome';
+import { manualSyncError, resolveEnableSyncOutcome } from '@/src/features/health/enableSyncOutcome';
 import { canPromptHealthKitSheet } from '@/src/features/health/healthKitAccess';
 import { runHealthSyncPass } from '@/src/features/health/orchestrator';
 import { useHealthSyncPreferences } from '@/src/features/health/useHealthSyncPreferences';
+import {
+  disconnectHealth,
+  getHealthAuthStatus,
+  type HealthStatusResult,
+  openHealthSettings,
+  requestHealthAuth,
+} from '@/src/features/log/healthAuth';
+import { useAnnounce } from '@/src/hooks/useAnnounce';
+import { dateLocale, t } from '@/src/i18n';
 import { hapticError, hapticLight, hapticSuccess } from '@/src/lib/haptics';
 import { APP_HREFS } from '@/src/linking/appHrefs';
 import { useThemeColors } from '@/src/theme/useThemeColors';
-import { dateLocale, t } from '@/src/i18n';
 
 function StatusBadge({ status }: { status: string }) {
   let bg = 'bg-border-strong/80 border border-border-strong/50';
@@ -230,14 +230,10 @@ export default function HealthSyncSettingsScreen() {
     setSyncError(null);
     try {
       const result = await runHealthSyncPass({ force: true });
-      setNoDataHint(resolveEnableSyncOutcome(result, Platform.OS).hint);
-      const failed =
-        result.wellnessFailed > 0 ||
-        result.workoutsFailed > 0 ||
-        result.wellnessPassError ||
-        result.workoutPassError;
-      if (failed) {
-        setSyncError(t('Some health data could not be synced. Check Sync history to retry.'));
+      const failure = manualSyncError(result);
+      setNoDataHint(failure ? null : resolveEnableSyncOutcome(result, Platform.OS).hint);
+      if (failure) {
+        setSyncError(failure);
         hapticError();
       } else {
         hapticSuccess();
