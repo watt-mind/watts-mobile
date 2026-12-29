@@ -16,6 +16,7 @@ import { useLocalToday } from '@/src/hooks/useLocalToday';
 import { t } from '@/src/i18n';
 import { confirmWrite, matchesFields } from '@/src/lib/confirmWrite';
 import { localDateFromYmd, localDateKey } from '@/src/lib/date';
+import { matchingBlocks, type NewBlock } from '@/src/lib/pendingCreations';
 
 import {
   abandonPlan,
@@ -519,16 +520,14 @@ export function useBlockMutations() {
   const confirm = (planId: string, change: (blocks: PlanBlockApi[]) => PlanBlockApi[]) =>
     confirmActivePlan(queryClient, planId, (plan) => withBlocks(plan, change));
 
-  type NewBlock = { planId: string; input: BlockCreateInput; previous: string[] };
-  const findBlock = async (id: string, { planId, input, previous }: NewBlock) => {
+  const findBlock = async (id: string, entry: NewBlock) => {
+    const { planId } = entry;
     const { plan } = await fetchActivePlan();
     if (plan?.id !== planId) throw uncertainEntry();
     // Older servers ignore creationId. An existing identical block cannot be the receipt.
     const exact = plan.blocks?.find((block) => block.id === id);
     if (exact) return exact;
-    const matches =
-      plan.blocks?.filter((block) => !previous.includes(block.id) && matchesFields(block, input)) ??
-      [];
+    const matches = matchingBlocks(entry, plan.blocks ?? []);
     if (matches.length > 1) throw uncertainEntry();
     return matches[0];
   };

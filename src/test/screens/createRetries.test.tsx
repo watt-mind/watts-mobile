@@ -8,7 +8,8 @@ import { useCreateGoalMutation } from '@/src/features/goals/useGoals';
 import { useCreateBodyMeasurement } from '@/src/features/measurements/useMeasurements';
 import { useQuickAddHydration } from '@/src/features/nutrition/useNutrition';
 import { useCreatePlannedWorkoutMutation } from '@/src/features/plans/usePlans';
-import { clearPendingCreations } from '@/src/lib/pendingCreations';
+import { useCreateJourneyEvent } from '@/src/features/recovery/useRecovery';
+import { clearPendingCreations, reserveCreation } from '@/src/lib/pendingCreations';
 import { createAppQueryClient } from '@/src/query/queryClient';
 const apiFetch = vi.hoisted(() => vi.fn());
 vi.mock('@/src/api/client', () => ({ apiFetch }));
@@ -174,4 +175,55 @@ it('stops reporting failure when another screen confirms the drink', async () =>
     });
   });
   await waitFor(() => expect(result.current.isError).toBe(false));
+});
+
+it('recognizes only a new matching block when a server assigns its own ID', async () => {
+  const client = createAppQueryClient();
+  const input = { name: 'Base', type: 'BASE', primaryFocus: 'Ride', durationWeeks: 3 };
+  const attempt = {
+    kind: 'block',
+    key: 'test',
+    id: 'local',
+    entry: { planId: 'p', input, previous: ['old'] },
+  };
+  await reserveCreation(attempt);
+  const read = (ids: string[]) =>
+    client.fetchQuery({
+      queryKey: ['plans', 'active'],
+      staleTime: 0,
+      queryFn: async () => ({ plan: { id: 'p', blocks: ids.map((id) => ({ ...input, id })) } }),
+    });
+  await read(['old']);
+  expect((await reserveCreation({ ...attempt, id: 'next' })).id).toBe('local');
+  await read(['old', 'new']);
+  expect((await reserveCreation({ ...attempt, id: 'next' })).id).toBe('next');
+  await clearPendingCreations();
+});
+
+it('allows different symptoms at the same instant without moving their time', async () => {
+  const client = createAppQueryClient();
+  const { result } = renderHook(useCreateJourneyEvent, {
+    wrapper: ({ children }: { children: ReactNode }) => (
+      <QueryClientProvider client={client}>{children}</QueryClientProvider>
+    ),
+  });
+  client.setQueryData(['recovery-context', 7], []);
+  const payload = {
+    timestamp: '2027-01-03T08:00:00.999Z',
+    eventType: 'SYMPTOM' as const,
+    category: 'FATIGUE' as const,
+    severity: 4,
+  };
+  apiFetch
+    .mockReset()
+    .mockImplementation(async (_path, init) =>
+      Response.json({ id: JSON.parse(init.body).creationId }),
+    );
+  await act(async () => {
+    await result.current.mutateAsync({ ...payload, description: 'First' });
+    await result.current.mutateAsync({ ...payload, description: 'Second' });
+  });
+  const requests = apiFetch.mock.calls.map(([, init]) => JSON.parse(init.body));
+  expect(requests.map((r) => r.timestamp)).toEqual([payload.timestamp, payload.timestamp]);
+  expect(requests[0].creationId).not.toBe(requests[1].creationId);
 });

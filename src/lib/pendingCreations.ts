@@ -4,6 +4,14 @@ import {
   assertAuthSessionCurrent,
   getAuthSessionGeneration,
 } from '@/src/auth/authSessionGeneration';
+import type {
+  ActivePlanResponse,
+  BlockCreateInput,
+  PlanBlockApi,
+} from '@/src/features/plans/types';
+import type { JourneyEventPayload, RecoveryContextItem } from '@/src/features/recovery/types';
+
+import { matchesFields } from './confirmWrite';
 
 const STORAGE = 'watts.pendingCreations.v1';
 export type Creation = { id: string; kind: string; key: string; entry: object };
@@ -73,8 +81,38 @@ export function retireCreation(id: string) {
   });
 }
 
+// Older servers assign their own IDs to blocks and symptoms.
+export type NewBlock = { planId: string; input: BlockCreateInput; previous: string[] };
+
+export function matchingBlocks({ previous, input }: NewBlock, blocks: PlanBlockApi[]) {
+  return blocks.filter((block) => !previous.includes(block.id) && matchesFields(block, input));
+}
+
+export function matchingSymptoms(original: JourneyEventPayload, items: RecoveryContextItem[]) {
+  return items.filter(
+    (item) =>
+      item.kind === 'journey_event' &&
+      item.startAt === original.timestamp &&
+      item.category === original.category &&
+      item.metadata?.eventType === original.eventType &&
+      item.severity === original.severity &&
+      (item.description ?? '') === (original.description ?? ''),
+  );
+}
+
+function legacyReceipt({ kind, entry }: Creation, key: readonly unknown[], data: unknown) {
+  if (kind === 'symptom' && key[0] === 'recovery-context' && Array.isArray(data))
+    return matchingSymptoms(entry as JourneyEventPayload, data).length === 1;
+  if (kind === 'block' && key[0] === 'plans' && key[1] === 'active') {
+    const { plan } = data as ActivePlanResponse;
+    const block = entry as NewBlock;
+    return plan?.id === block.planId && matchingBlocks(block, plan.blocks ?? []).length === 1;
+  }
+  return false;
+}
+
 // Only network results count. An optimistic write or restored snapshot is not a receipt.
-export function observeCreations(data: unknown) {
+export function observeCreations(data: unknown, { queryKey }: { queryKey: readonly unknown[] }) {
   if (empty || !data || typeof data !== 'object') return;
   void change((rows) => {
     if (!rows.length) return;
@@ -88,6 +126,7 @@ export function observeCreations(data: unknown) {
       }
     }
     visit(data);
-    for (let i = rows.length - 1; i >= 0; i--) if (ids.has(rows[i]!.id)) rows.splice(i, 1);
+    for (let i = rows.length - 1; i >= 0; i--)
+      if (ids.has(rows[i]!.id) || legacyReceipt(rows[i]!, queryKey, data)) rows.splice(i, 1);
   }).catch(() => {});
 }
