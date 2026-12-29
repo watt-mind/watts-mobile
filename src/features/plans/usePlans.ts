@@ -3,7 +3,7 @@ import { randomUUID } from 'expo-crypto';
 import { useState } from 'react';
 import { Alert } from 'react-native';
 
-import { friendlyError, httpStatus, isReachabilityError } from '@/src/api/errors';
+import { ApiError, friendlyError, httpStatus, isReachabilityError } from '@/src/api/errors';
 import { fetchPlannedForActivityGlance, fetchPlannedWorkout } from '@/src/features/activity/api';
 import {
   ACTIVE_PLAN_QUERY_KEY,
@@ -296,19 +296,29 @@ export async function fetchPlannedDay(id: string): Promise<string | null> {
   return localDateKey(stored?.date as string | undefined);
 }
 
-/**
- * Saves an edit that can include a new day. When the answer is lost, repeating the edit is refused
- * because the workout already left its old day: on the day that was asked for, the move is done.
- */
 async function saveScheduleEdit(id: string, input: PlannedWorkoutPatchInput) {
   try {
     return await patchPlannedWorkout(id, input);
   } catch (error) {
-    if (!input.date || !(httpStatus(error) === 409 || isReachabilityError(error))) throw error;
+    if (!(httpStatus(error) === 409 || isReachabilityError(error))) throw error;
     const stored = await fetchPlannedWorkout(id).catch(() => null);
-    if (!stored || localDateKey(stored.date as string | undefined) !== input.date) throw error;
-    const { date: _date, sourceDate: _sourceDate, ...others } = input;
-    if (Object.keys(others).length > 0) return patchPlannedWorkout(id, others);
+    if (!stored || (input.date && localDateKey(stored.date as string | undefined) !== input.date))
+      throw error;
+    // A move may have arrived before a newer edit. Only the athlete can authorize overwriting it.
+    if (
+      Object.entries(input).some(
+        ([field, value]) =>
+          field !== 'sourceDate' &&
+          field !== 'date' &&
+          value !== undefined &&
+          stored[field] !== value,
+      )
+    ) {
+      throw new ApiError(
+        'This session has changed. Check the current schedule and try again.',
+        409,
+      );
+    }
     return { workout: stored as { completionStatus?: string | null; category?: string | null } };
   }
 }

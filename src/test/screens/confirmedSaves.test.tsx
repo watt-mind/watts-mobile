@@ -32,7 +32,10 @@ import {
   NUTRITION_SETTINGS_KEY,
   useSaveNutritionSettings,
 } from '@/src/features/nutrition/useNutritionSettings';
-import { useMovePlannedMutation } from '@/src/features/plans/usePlans';
+import {
+  useMovePlannedMutation,
+  usePatchPlannedWorkoutMutation,
+} from '@/src/features/plans/usePlans';
 import { usePatchAthleteMetrics } from '@/src/features/profile/useProfile';
 import { RECOVERY_CONTEXT_KEY, useUpdateJourneyEvent } from '@/src/features/recovery/useRecovery';
 import { createAppQueryClient } from '@/src/query/queryClient';
@@ -344,3 +347,22 @@ it('refreshes linked goals and events after moving an imported race', async () =
   );
   for (const key of keys) expect(client.getQueryState(key)?.isInvalidated).toBe(true);
 });
+
+it.each(['Web', 'Phone'])(
+  'does not replay the title after a lost combined edit (%s)',
+  async (title) => {
+    apiFetch
+      .mockRejectedValueOnce(new TypeError('Network request failed'))
+      .mockResolvedValueOnce(json({ date: '2027-01-05', title }));
+    const { result } = renderHook(() => usePatchPlannedWorkoutMutation(), { wrapper });
+    await act(async () => {
+      const saving = result.current.mutateAsync({
+        id: 'p',
+        input: { date: '2027-01-05', sourceDate: '2027-01-03', title: 'Phone' },
+      });
+      if (title === 'Web') await expect(saving).rejects.toMatchObject({ status: 409 });
+      else await expect(saving).resolves.toMatchObject({ workout: { title } });
+    });
+    expect(apiFetch.mock.calls.filter(([, init]) => init?.method)).toHaveLength(1);
+  },
+);

@@ -56,6 +56,7 @@ type Props = {
 
 function Field({
   label,
+  disabled,
   value,
   onChangeText,
   placeholder,
@@ -65,6 +66,7 @@ function Field({
   error,
 }: {
   label: string;
+  disabled: boolean;
   value: string;
   onChangeText: (v: string) => void;
   placeholder?: string;
@@ -78,6 +80,7 @@ function Field({
     <View className="mb-3">
       <Text className="mb-1 text-sm font-medium text-text-muted">{label}</Text>
       <TextInput
+        editable={!disabled}
         testID={testID}
         accessibilityLabel={label}
         className={`rounded-xl border bg-card px-3 py-2.5 text-text-primary ${
@@ -199,6 +202,7 @@ function EditorBody({ context, onClose }: { context: CreateMode | EditMode; onCl
               const selected = form.dateKey === day;
               return (
                 <AnimatedPressable
+                  disabled={busy}
                   key={day}
                   hitSlop={8}
                   accessibilityRole="radio"
@@ -232,6 +236,7 @@ function EditorBody({ context, onClose }: { context: CreateMode | EditMode; onCl
       ) : null}
 
       <Field
+        disabled={busy}
         label={t('Title')}
         value={form.title}
         onChangeText={(title) => {
@@ -249,6 +254,7 @@ function EditorBody({ context, onClose }: { context: CreateMode | EditMode; onCl
           const selected = form.type === option.value;
           return (
             <AnimatedPressable
+              disabled={busy}
               key={option.value}
               hitSlop={8}
               accessibilityRole="radio"
@@ -284,6 +290,7 @@ function EditorBody({ context, onClose }: { context: CreateMode | EditMode; onCl
       <View className="flex-row gap-2">
         <View className="flex-1">
           <Field
+            disabled={busy}
             label={t('Duration (min)')}
             value={form.durationMinutes}
             onChangeText={(durationMinutes) => {
@@ -297,6 +304,7 @@ function EditorBody({ context, onClose }: { context: CreateMode | EditMode; onCl
         </View>
         <View className="flex-1">
           <Field
+            disabled={busy}
             label={t('TSS (optional)')}
             value={form.tss}
             onChangeText={(tss) => {
@@ -311,6 +319,7 @@ function EditorBody({ context, onClose }: { context: CreateMode | EditMode; onCl
       </View>
 
       <Field
+        disabled={busy}
         label={t('Description (optional)')}
         value={form.description}
         onChangeText={(description) => setForm((prev) => ({ ...prev, description }))}
