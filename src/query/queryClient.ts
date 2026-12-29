@@ -12,6 +12,7 @@ import {
   getAuthSessionGeneration,
   isAuthSessionCurrent,
 } from '@/src/auth/authSessionGeneration';
+import { observeCreations } from '@/src/lib/pendingCreations';
 
 import { dependentKeys } from './dependencies';
 
@@ -84,6 +85,7 @@ export function createAppQueryClient(): QueryClient {
     defaultOptions: APP_QUERY_DEFAULTS,
     mutationCache: createMutationCache(),
     queryCache: new QueryCache({
+      onSuccess: observeCreations,
       onError(error, query) {
         const status = httpStatus(error);
         // Keep temporary failures readable offline. A removed record must stay

@@ -58,10 +58,7 @@ export async function createGoal(input: CreateGoalInput): Promise<GoalApi> {
   return json.goal ?? (json as GoalApi);
 }
 
-export async function patchGoal(
-  id: string,
-  patch: Partial<Pick<CreateGoalInput, 'title' | 'targetDate' | 'metric' | 'targetValue'>>,
-): Promise<GoalApi> {
+export async function patchGoal(id: string, patch: Partial<CreateGoalInput>): Promise<GoalApi> {
   const response = await apiFetch(`/api/goals/${encodeURIComponent(id)}`, {
     method: 'PATCH',
     headers: { 'Content-Type': 'application/json' },

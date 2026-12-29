@@ -1,4 +1,5 @@
 import { apiFetch } from '@/src/api/client';
+import { ApiError } from '@/src/api/errors';
 
 import { filterActiveToday, parseRecoveryContextList } from './mapRecovery';
 import type { JourneyEventPayload, RecoveryContextItem } from './types';
@@ -28,14 +29,19 @@ export async function fetchActiveRecoveryToday(days = 7): Promise<RecoveryContex
 }
 
 /** Resolves to the id of the new event, or null when the answer doesn't have it. */
-export async function createJourneyEvent(payload: JourneyEventPayload): Promise<string | null> {
+export async function createJourneyEvent(
+  payload: JourneyEventPayload & { creationId?: string },
+): Promise<string | null> {
   const response = await apiFetch('/api/recovery-context/journey', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(payload),
   });
   if (!response.ok) {
-    throw new Error(await readErrorMessage(response, `Failed to log event (${response.status})`));
+    throw new ApiError(
+      await readErrorMessage(response, `Failed to log event (${response.status})`),
+      response.status,
+    );
   }
   const body = (await response.json().catch(() => null)) as { id?: unknown } | null;
   return typeof body?.id === 'string' ? body.id : null;

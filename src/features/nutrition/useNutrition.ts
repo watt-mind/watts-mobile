@@ -206,7 +206,9 @@ export function useNextFuelingWindowQuery(options?: { enabled?: boolean }) {
 
 export function useQuickAddHydration() {
   const queryClient = useQueryClient();
-  const submit = useEntryWithId(quickAddHydration);
+  const submit = useEntryWithId('water', (entry: Parameters<typeof quickAddHydration>[0], id) =>
+    quickAddHydration({ ...entry, id }),
+  );
   return useMutation({
     mutationFn: submit,
     onSuccess: (waterMl, { date }) => {

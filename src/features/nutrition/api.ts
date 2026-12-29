@@ -222,8 +222,9 @@ export async function quickAddHydration(payload: HydrationQuickAddPayload): Prom
     body: JSON.stringify(payload),
   });
   if (!response.ok) {
-    throw new Error(
+    throw new ApiError(
       await readErrorMessage(response, `Failed to add hydration (${response.status})`),
+      response.status,
     );
   }
   const body = (await response.json().catch(() => null)) as { totalWaterMl?: unknown } | null;

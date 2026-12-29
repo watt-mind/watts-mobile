@@ -1,6 +1,4 @@
 /* Hallmark · genre: modern-minimal · design-system: docs/DESIGN.md · designed-as-app */
-import { dependentKeys } from '@/src/query/dependencies';
-import { refreshQueries } from '@/src/query/refreshQueries';
 import { useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { RefreshControl, ScrollView, Text, View } from 'react-native';
@@ -13,8 +11,10 @@ import { PlanTrainingSegment } from '@/src/features/plans/PlanTrainingSegment';
 import { useActivePlanQuery } from '@/src/features/plans/usePlans';
 import { useOfflineCached } from '@/src/hooks/useOfflineCached';
 import { useTabScrollPadding } from '@/src/hooks/useTabScrollPadding';
-import { hapticLight } from '@/src/lib/haptics';
 import { t } from '@/src/i18n';
+import { hapticLight } from '@/src/lib/haptics';
+import { dependentKeys } from '@/src/query/dependencies';
+import { refreshQueries } from '@/src/query/refreshQueries';
 
 type PlanSegment = 'training' | 'nutrition';
 

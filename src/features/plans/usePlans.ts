@@ -1,6 +1,4 @@
 import { type QueryClient, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { randomUUID } from 'expo-crypto';
-import { useState } from 'react';
 import { Alert } from 'react-native';
 
 import { ApiError, friendlyError, httpStatus, isReachabilityError } from '@/src/api/errors';
@@ -13,7 +11,7 @@ import {
   PLAN_WEEK_SESSIONS_QUERY_KEY,
 } from '@/src/features/activity/plannedCaches';
 import { useAthleteProfileQuery } from '@/src/features/profile/useProfile';
-import { useEntryWithId } from '@/src/hooks/useEntryWithId';
+import { changedFields, uncertainEntry, useEntryWithId } from '@/src/hooks/useEntryWithId';
 import { useLocalToday } from '@/src/hooks/useLocalToday';
 import { t } from '@/src/i18n';
 import { confirmWrite, matchesFields } from '@/src/lib/confirmWrite';
@@ -380,7 +378,23 @@ export function useMovePlannedMutation() {
 
 export function useCreatePlannedWorkoutMutation() {
   const queryClient = useQueryClient();
-  const submit = useEntryWithId<PlannedWorkoutWriteInput, unknown>(createPlannedWorkout);
+  const submit = useEntryWithId(
+    'workout',
+    (input: PlannedWorkoutWriteInput, id) => createPlannedWorkout({ ...input, id }),
+    {
+      related: (a, b) => a.title === b.title,
+      async resolve(id, original, input, check) {
+        const stored = await fetchPlannedWorkout(id).catch((error) => {
+          if (httpStatus(error) !== 404) throw error;
+        });
+        check();
+        if (!stored) return;
+        const sourceDate = localDateKey(stored.date as string);
+        if (!sourceDate) throw uncertainEntry();
+        return saveScheduleEdit(id, { ...changedFields(original, input), sourceDate });
+      },
+    },
+  );
   return useMutation({
     mutationFn: submit,
     onSuccess: (created) => {
@@ -505,58 +519,52 @@ export function useBlockMutations() {
   const confirm = (planId: string, change: (blocks: PlanBlockApi[]) => PlanBlockApi[]) =>
     confirmActivePlan(queryClient, planId, (plan) => withBlocks(plan, change));
 
-  const [submitBlock] = useState(() => {
-    let pending: { key: string; creationId: string; previous: Set<string> } | undefined;
-    return async ({ planId, input }: { planId: string; input: BlockCreateInput }) => {
-      const key = JSON.stringify([planId, input]);
-      const active = queryClient.getQueryData<ActivePlanResponse>(ACTIVE_PLAN_QUERY_KEY)?.plan;
-      const retry = pending?.key === key ? pending : undefined;
-      const attempt = retry ?? {
-        key,
-        creationId: randomUUID(),
-        previous: new Set(active?.blocks?.map((block) => block.id)),
-      };
-      // Older servers ignore creationId. Only a new block can be the result of this request.
-      const reconcile = async () => {
-        const { plan } = await fetchActivePlan();
-        if (plan?.id !== planId) throw new Error('Active plan changed');
-        return plan.blocks?.find(
-          (block) =>
-            block.id === attempt.creationId ||
-            (!attempt.previous.has(block.id) &&
-              Object.entries(input).every(
-                ([field, value]) =>
-                  value === undefined || block[field as keyof PlanBlockApi] === value,
-              )),
-        );
-      };
-      if (retry) {
-        const found = await reconcile();
-        if (found) {
-          pending = undefined;
-          return found;
-        }
-      }
-      pending = attempt;
-      try {
-        const saved = await createPlanBlock(planId, { ...input, creationId: attempt.creationId });
-        pending = undefined;
-        return saved;
-      } catch (error) {
-        if (!isReachabilityError(error)) {
-          pending = undefined;
-          throw error;
-        }
-        const found = await reconcile().catch(() => undefined);
-        if (!found) throw error;
-        pending = undefined;
-        return found;
-      }
-    };
-  });
+  type NewBlock = { planId: string; input: BlockCreateInput; previous: string[] };
+  const findBlock = async (id: string, { planId, input, previous }: NewBlock) => {
+    const { plan } = await fetchActivePlan();
+    if (plan?.id !== planId) throw uncertainEntry();
+    // Older servers ignore creationId. An existing identical block cannot be the receipt.
+    const exact = plan.blocks?.find((block) => block.id === id);
+    if (exact) return exact;
+    const matches =
+      plan.blocks?.filter((block) => !previous.includes(block.id) && matchesFields(block, input)) ??
+      [];
+    if (matches.length > 1) throw uncertainEntry();
+    return matches[0];
+  };
+  const submitBlock = useEntryWithId(
+    'block',
+    (entry: NewBlock, id) =>
+      confirmWrite(
+        () => createPlanBlock(entry.planId, { ...entry.input, creationId: id }),
+        () => findBlock(id, entry),
+      ),
+    {
+      key: ({ planId, input }) => [planId, input],
+      verifyRetry: true,
+      related: (a, b) => a.planId === b.planId,
+      async resolve(id, original, entry, check) {
+        if (entry.planId !== original.planId) throw uncertainEntry();
+        const block = await findBlock(id, original);
+        check();
+        if (!block) return;
+        const patch = changedFields(original.input, entry.input);
+        if (Object.keys(patch).length) await patchPlanBlock(entry.planId, block.id, patch);
+        return { ...block, ...patch };
+      },
+    },
+  );
   const create = useMutation({
     onError: refreshUncertainPlan(queryClient),
-    mutationFn: submitBlock,
+    mutationFn: ({ planId, input }: { planId: string; input: BlockCreateInput }) =>
+      submitBlock({
+        planId,
+        input,
+        previous:
+          queryClient
+            .getQueryData<ActivePlanResponse>(ACTIVE_PLAN_QUERY_KEY)
+            ?.plan?.blocks?.map((b) => b.id) ?? [],
+      }),
     onSuccess: (created, { planId }) => {
       const added = created as PlanBlockApi | null;
       return confirm(planId, (blocks) =>

@@ -2576,5 +2576,8 @@
   "This session has changed. Check the current schedule and try again.": "Deze training is gewijzigd. Controleer het huidige schema en probeer het opnieuw.",
   "A calendar note cannot be completed or skipped.": "Je kunt een agendanotitie niet voltooien of overslaan.",
   "Notes": "Notities",
-  "Some check-in values were not saved": "Sommige check-inwaarden zijn niet opgeslagen"
+  "Some check-in values were not saved": "Sommige check-inwaarden zijn niet opgeslagen",
+  "Check the previous entry before saving your changes.": "Controleer de vorige invoer voordat je de wijzigingen opslaat.",
+  "An earlier save is unconfirmed. Change that entry or add a new one?": "Een eerdere opslag is niet bevestigd. Wil je die invoer wijzigen of een nieuwe toevoegen?",
+  "Save as new": "Als nieuw opslaan"
 }

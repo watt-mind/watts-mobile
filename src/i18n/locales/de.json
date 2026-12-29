@@ -2576,5 +2576,8 @@
   "This session has changed. Check the current schedule and try again.": "Diese Einheit hat sich geändert. Prüfe den aktuellen Plan und versuche es erneut.",
   "A calendar note cannot be completed or skipped.": "Eine Kalendernotiz kannst du weder abschließen noch überspringen.",
   "Notes": "Notizen",
-  "Some check-in values were not saved": "Einige Check-in-Werte wurden nicht gespeichert"
+  "Some check-in values were not saved": "Einige Check-in-Werte wurden nicht gespeichert",
+  "Check the previous entry before saving your changes.": "Prüfe den vorherigen Eintrag, bevor du deine Änderungen speicherst.",
+  "An earlier save is unconfirmed. Change that entry or add a new one?": "Eine frühere Speicherung wurde nicht bestätigt. Diesen Eintrag ändern oder einen neuen hinzufügen?",
+  "Save as new": "Als neu speichern"
 }

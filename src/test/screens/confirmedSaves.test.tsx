@@ -7,8 +7,8 @@ const { apiFetch } = vi.hoisted(() => ({ apiFetch: vi.fn() }));
 vi.mock('@/src/api/client', () => ({ apiFetch }));
 
 import {
-  plannedDetailQueryKey,
   confirmPlannedChange,
+  plannedDetailQueryKey,
   plannedFuelingQueryKey,
   UPCOMING_PLANNED_QUERY_KEY,
 } from '@/src/features/activity/plannedCaches';
@@ -43,8 +43,8 @@ import {
 } from '@/src/features/nutrition/useNutritionSettings';
 import {
   useMovePlannedMutation,
-  usePatchWeekMutation,
   usePatchPlannedWorkoutMutation,
+  usePatchWeekMutation,
 } from '@/src/features/plans/usePlans';
 import { usePatchAthleteMetrics } from '@/src/features/profile/useProfile';
 import { RECOVERY_CONTEXT_KEY, useUpdateJourneyEvent } from '@/src/features/recovery/useRecovery';

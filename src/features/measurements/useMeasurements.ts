@@ -1,7 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useState } from 'react';
 
-import { entryRetry } from '@/src/lib/entryRetry';
+import { uncertainEntry, useEntryWithId } from '@/src/hooks/useEntryWithId';
 import { dependentKeys } from '@/src/query/dependencies';
 import { confirmSave } from '@/src/query/refreshQueries';
 
@@ -20,11 +19,28 @@ export function useBodyMeasurementsQuery(options?: { enabled?: boolean }) {
 }
 
 export function useCreateBodyMeasurement() {
-  const [submit] = useState(() => entryRetry<CreateBodyMeasurementPayload>());
+  const submit = useEntryWithId(
+    'measurement',
+    (entry: CreateBodyMeasurementPayload, id) => createBodyMeasurement({ ...entry, entryId: id }),
+    {
+      key: ({ recordedAt, ...entry }) => entry,
+      related: (a, b) => a.metricKey === b.metricKey,
+      async resolve(id, original, input, check) {
+        const { items } = await fetchBodyMeasurements(500);
+        check();
+        const saved = items.find((item) => item.sourceRefId === id);
+        if (!saved) {
+          if (items.length >= 500) throw uncertainEntry();
+          return;
+        }
+        if (saved.metricKey !== input.metricKey) throw uncertainEntry();
+        return createBodyMeasurement({ ...input, recordedAt: original.recordedAt }, saved.id);
+      },
+    },
+  );
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: ({ recordedAt, ...entry }: CreateBodyMeasurementPayload) =>
-      submit(entry, (entryId) => ({ ...entry, recordedAt, entryId }), createBodyMeasurement),
+    mutationFn: submit,
     onSuccess: (created) => {
       void confirmSave(queryClient, dependentKeys('weight'), () => {
         if (!created) return;

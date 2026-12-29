@@ -2577,5 +2577,8 @@
   "This session has changed. Check the current schedule and try again.": "Cette séance a changé. Vérifiez le calendrier actuel et réessayez.",
   "A calendar note cannot be completed or skipped.": "Vous ne pouvez ni terminer ni ignorer une note du calendrier.",
   "Notes": "Notes",
-  "Some check-in values were not saved": "Certaines valeurs du check-in n’ont pas été enregistrées"
+  "Some check-in values were not saved": "Certaines valeurs du check-in n’ont pas été enregistrées",
+  "Check the previous entry before saving your changes.": "Vérifiez la saisie précédente avant d’enregistrer vos modifications.",
+  "An earlier save is unconfirmed. Change that entry or add a new one?": "Un enregistrement précédent reste sans confirmation. Modifier cette entrée ou en ajouter une autre ?",
+  "Save as new": "Enregistrer séparément"
 }

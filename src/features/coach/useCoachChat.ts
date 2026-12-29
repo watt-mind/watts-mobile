@@ -1,10 +1,10 @@
-import { getAuthSessionGeneration, isAuthSessionCurrent } from '@/src/auth/authSessionGeneration';
 import { useChat } from '@ai-sdk/react';
 import { useQueryClient } from '@tanstack/react-query';
 import { DefaultChatTransport, generateId } from 'ai';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import { friendlyError } from '@/src/api/errors';
+import { getAuthSessionGeneration, isAuthSessionCurrent } from '@/src/auth/authSessionGeneration';
 import { getInstanceUrl } from '@/src/config/instance';
 import { currentProfileDay } from '@/src/features/profile/profileDay';
 import { filterActiveToday } from '@/src/features/recovery/mapRecovery';

@@ -119,6 +119,7 @@ export type NutritionUploadPayload = {
 };
 
 export type HydrationQuickAddPayload = {
+  id?: string;
   date: string;
   volumeMl: number;
 };

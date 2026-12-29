@@ -1,0 +1,93 @@
+import AsyncStorage from '@react-native-async-storage/async-storage';
+
+import {
+  assertAuthSessionCurrent,
+  getAuthSessionGeneration,
+} from '@/src/auth/authSessionGeneration';
+
+const STORAGE = 'watts.pendingCreations.v1';
+export type Creation = { id: string; kind: string; key: string; entry: object };
+let queue = Promise.resolve();
+let empty = false;
+
+// Persist before sending. A second sheet can submit while a refresh is retiring an ID.
+function change<T>(update: (rows: Creation[]) => T) {
+  const session = getAuthSessionGeneration();
+  const task = queue.then(async () => {
+    const raw = await AsyncStorage.getItem(STORAGE);
+    assertAuthSessionCurrent(session);
+    const rows: Creation[] = raw ? JSON.parse(raw) : [];
+    const result = update(rows);
+    const next = rows.length ? JSON.stringify(rows) : null;
+    if (raw !== next) {
+      if (next) await AsyncStorage.setItem(STORAGE, next);
+      else await AsyncStorage.removeItem(STORAGE);
+    }
+    empty = !rows.length;
+    return result;
+  });
+  queue = task.then(
+    () => {},
+    () => {},
+  );
+  return task;
+}
+
+export function clearPendingCreations() {
+  const task = queue.then(() => AsyncStorage.removeItem(STORAGE));
+  queue = task.catch(() => {});
+  return task;
+}
+
+export function findCreation(kind: string, key: string, related: (row: Creation) => boolean) {
+  return change((rows) => {
+    const candidates = rows.filter((row) => row.kind === kind);
+    if (candidates.some((row) => row.key === key)) return;
+    return candidates.filter(related);
+  });
+}
+
+export function reserveCreation(proposed: Creation) {
+  empty = false;
+  return change((rows) => {
+    const existing = rows.find((row) => row.kind === proposed.kind && row.key === proposed.key);
+    if (existing) return existing;
+    rows.push(proposed);
+    return proposed;
+  });
+}
+
+export function reviseCreation(attempt: Creation) {
+  return change((rows) => {
+    const index = rows.findIndex((row) => row.id === attempt.id);
+    if (index < 0) return false;
+    rows[index] = attempt;
+    return true;
+  });
+}
+
+export function retireCreation(id: string) {
+  return change((rows) => {
+    const index = rows.findIndex((row) => row.id === id);
+    if (index >= 0) rows.splice(index, 1);
+  });
+}
+
+// Only network results count. An optimistic write or restored snapshot is not a receipt.
+export function observeCreations(data: unknown) {
+  if (empty || !data || typeof data !== 'object') return;
+  void change((rows) => {
+    if (!rows.length) return;
+    const ids = new Set<string>();
+    function visit(value: unknown) {
+      if (!value || typeof value !== 'object') return;
+      for (const [key, child] of Object.entries(value)) {
+        if (typeof child === 'string' && ['id', 'sourceRecordId', 'sourceRefId'].includes(key))
+          ids.add(child);
+        else if (typeof child === 'object') visit(child);
+      }
+    }
+    visit(data);
+    for (let i = rows.length - 1; i >= 0; i--) if (ids.has(rows[i]!.id)) rows.splice(i, 1);
+  }).catch(() => {});
+}

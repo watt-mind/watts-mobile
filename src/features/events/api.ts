@@ -40,12 +40,21 @@ export async function fetchEvent(id: string): Promise<EventApi> {
   return (await res.json()) as EventApi;
 }
 
-export async function createEvent(input: CreateEventInput): Promise<EventApi> {
-  const response = await apiFetch('/api/events', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(input),
-  });
+export async function createEvent(input: CreateEventInput, id?: string): Promise<EventApi> {
+  return saveEvent({ ...input, id });
+}
+export async function saveEvent(
+  input: CreateEventInput & { id?: string; updatedAt?: string },
+  existingId?: string,
+): Promise<EventApi> {
+  const response = await apiFetch(
+    existingId ? '/api/events/' + encodeURIComponent(existingId) : '/api/events',
+    {
+      method: existingId ? 'PUT' : 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(input),
+    },
+  );
   if (!response.ok) {
     const body = await readErrorBody(response);
     throw new ApiError(

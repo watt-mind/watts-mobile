@@ -2640,5 +2640,8 @@
   "This session has changed. Check the current schedule and try again.": "Тренировка изменилась. Проверьте текущее расписание и повторите попытку.",
   "A calendar note cannot be completed or skipped.": "Заметку в календаре нельзя отметить как выполненную или пропущенную.",
   "Notes": "Заметки",
-  "Some check-in values were not saved": "Некоторые значения чек-ина не сохранены"
+  "Some check-in values were not saved": "Некоторые значения чек-ина не сохранены",
+  "Check the previous entry before saving your changes.": "Проверьте предыдущую запись, прежде чем сохранять изменения.",
+  "An earlier save is unconfirmed. Change that entry or add a new one?": "Нет подтверждения предыдущего сохранения. Изменить ту запись или добавить новую?",
+  "Save as new": "Сохранить как новую"
 }

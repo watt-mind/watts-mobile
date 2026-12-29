@@ -1,4 +1,5 @@
 import { apiFetch } from '@/src/api/client';
+import { ApiError } from '@/src/api/errors';
 
 import { parseBodyMeasurementsResponse, parseMeasurementEntry } from './mapMeasurements';
 import type {
@@ -30,15 +31,22 @@ export async function fetchBodyMeasurements(limit = 50): Promise<BodyMeasurement
 /** Resolves to the saved entry, or null when the answer doesn't have it. */
 export async function createBodyMeasurement(
   payload: CreateBodyMeasurementPayload,
+  existingId?: string,
 ): Promise<BodyMeasurementEntry | null> {
-  const response = await apiFetch('/api/body-measurements', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(payload),
-  });
+  const response = await apiFetch(
+    existingId
+      ? '/api/body-measurements/' + encodeURIComponent(existingId)
+      : '/api/body-measurements',
+    {
+      method: existingId ? 'PATCH' : 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    },
+  );
   if (!response.ok) {
-    throw new Error(
+    throw new ApiError(
       await readErrorMessage(response, `Failed to save measurement (${response.status})`),
+      response.status,
     );
   }
   const body = (await response.json().catch(() => null)) as { entry?: unknown } | null;

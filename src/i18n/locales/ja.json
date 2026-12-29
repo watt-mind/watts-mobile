@@ -2544,5 +2544,8 @@
   "This session has changed. Check the current schedule and try again.": "このトレーニングは変更されました。最新の予定を確認して、もう一度お試しください。",
   "A calendar note cannot be completed or skipped.": "カレンダーのメモを完了にしたりスキップしたりすることはできません。",
   "Notes": "メモ",
-  "Some check-in values were not saved": "チェックインの一部の値が保存されませんでした"
+  "Some check-in values were not saved": "チェックインの一部の値が保存されませんでした",
+  "Check the previous entry before saving your changes.": "変更を保存する前に、前の記録を確認してください。",
+  "An earlier save is unconfirmed. Change that entry or add a new one?": "前回の保存を確認できませんでした。その記録を変更しますか、それとも新しく追加しますか？",
+  "Save as new": "新規保存"
 }

@@ -24,6 +24,7 @@ export type EventGoalApi = {
 };
 
 export type EventApi = {
+  updatedAt?: string;
   id: string;
   title?: string | null;
   date?: string | Date | null;

@@ -1,5 +1,4 @@
 /* Hallmark · genre: modern-minimal · design-system: docs/DESIGN.md · designed-as-app */
-import { useAnnounce } from '@/src/hooks/useAnnounce';
 import { useRouter } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { Alert, Pressable, Text, TextInput, View } from 'react-native';
@@ -7,20 +6,19 @@ import { Alert, Pressable, Text, TextInput, View } from 'react-native';
 import { friendlyError } from '@/src/api/errors';
 import { useAuth } from '@/src/auth/AuthContext';
 import { showActionSheet } from '@/src/components/ActionSheet';
-import { Button } from '@/src/components/Button';
 import { AppIcon } from '@/src/components/AppIcon';
+import { Button } from '@/src/components/Button';
 import { Spinner } from '@/src/components/Spinner';
 import { openInstanceWeb } from '@/src/features/account/openInstanceWeb';
 import { useAthleteProfileQuery } from '@/src/features/profile/useProfile';
+import { useAnnounce } from '@/src/hooks/useAnnounce';
+import { useLargeText } from '@/src/hooks/useLargeText';
+import { dateLocale, localizeDecimal, t, tn, tTerm } from '@/src/i18n';
+import { localDateFromYmd, localDateYmd } from '@/src/lib/date';
 import { hapticError, hapticLight, hapticSuccess } from '@/src/lib/haptics';
 import { useThemeColors } from '@/src/theme/useThemeColors';
 
 import { EditNutritionItemSheet } from './EditNutritionItemSheet';
-import { NutritionMacroExplainSheet } from './NutritionMacroExplainSheet';
-import { localDateFromYmd, localDateYmd } from '@/src/lib/date';
-import { hydrationPresetVolumes } from './mapNutritionSettings';
-import { DEFAULT_QUICK_ADD_VOLUMES } from './nutritionSettingsTypes';
-import { useSelectedDay } from './useSelectedDay';
 import {
   apiMealTypeLabel,
   canExplainMetric,
@@ -34,23 +32,25 @@ import {
   quickLogHasContent,
   quickLogValidationError,
 } from './mapNutrition';
+import { hydrationPresetVolumes } from './mapNutritionSettings';
+import { NutritionMacroExplainSheet } from './NutritionMacroExplainSheet';
+import { DEFAULT_QUICK_ADD_VOLUMES } from './nutritionSettingsTypes';
+import {
+  type MacroExplainLabel,
+  MEAL_OPTIONS,
+  type MealSlot,
+  type NutritionLoggedItem,
+  type NutritionQuickLogForm,
+} from './types';
+import { useLogNutritionItem } from './useLogNutritionItem';
 import {
   useDeleteNutritionItem,
   usePatchNutritionNotes,
   useQuickAddHydration,
   useTodayNutritionQuery,
 } from './useNutrition';
-import { useLogNutritionItem } from './useLogNutritionItem';
 import { useNutritionSettingsQuery } from './useNutritionSettings';
-import {
-  MEAL_OPTIONS,
-  type MacroExplainLabel,
-  type MealSlot,
-  type NutritionLoggedItem,
-  type NutritionQuickLogForm,
-} from './types';
-import { dateLocale, localizeDecimal, t, tn, tTerm } from '@/src/i18n';
-import { useLargeText } from '@/src/hooks/useLargeText';
+import { useSelectedDay } from './useSelectedDay';
 
 const COLLAPSED_ENTRIES = 3;
 

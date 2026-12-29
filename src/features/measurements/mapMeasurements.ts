@@ -1,5 +1,6 @@
-import type { DistanceUnits, WeightUnits } from '@/src/features/profile/types';
 import { LBS_TO_KG } from '@/src/features/profile/mapProfile';
+import type { DistanceUnits, WeightUnits } from '@/src/features/profile/types';
+import { dateLocale, localizeDecimal, t } from '@/src/i18n';
 import { measurementRange, rangeInUnit, rangeMessage } from '@/src/lib/bodyRanges';
 import { parseDecimal } from '@/src/lib/parseDecimal';
 
@@ -11,7 +12,6 @@ import type {
   CreateBodyMeasurementPayload,
   MeasurementFormValues,
 } from './types';
-import { dateLocale, localizeDecimal, t } from '@/src/i18n';
 
 const CM_PER_INCH = 2.54;
 
@@ -65,6 +65,7 @@ export function parseMeasurementEntry(raw: unknown): BodyMeasurementEntry | null
     unit: asCanonicalUnit(r.unit),
     recordedAt: r.recordedAt,
     source: typeof r.source === 'string' ? r.source : 'unknown',
+    ...(typeof r.sourceRefId === 'string' ? { sourceRefId: r.sourceRefId } : {}),
     sourceRefType: typeof r.sourceRefType === 'string' ? r.sourceRefType : null,
     notes: typeof r.notes === 'string' ? r.notes : null,
   };

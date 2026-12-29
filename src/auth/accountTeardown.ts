@@ -28,6 +28,10 @@ const LOCAL_STEPS: Step[] = [
     run: async () => (await import('@/src/features/watch/watchSync')).disableWatchWorkouts(),
   },
   {
+    label: 'pending creations',
+    run: async () => (await import('@/src/lib/pendingCreations')).clearPendingCreations(),
+  },
+  {
     label: 'offline check-ins',
     run: async () =>
       (await import('@/src/features/log/offlineWellnessQueue')).clearPendingWellnessCheckin(),

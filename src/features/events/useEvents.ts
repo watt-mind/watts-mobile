@@ -1,13 +1,14 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
+import { httpStatus } from '@/src/api/errors';
 import { useAthleteToday } from '@/src/features/profile/useAthleteToday';
 import { syncWatchWorkouts } from '@/src/features/watch/watchSync';
-import { useEntryWithId } from '@/src/hooks/useEntryWithId';
+import { changedFields, useEntryWithId } from '@/src/hooks/useEntryWithId';
 import { localDateFromYmd } from '@/src/lib/date';
 import { dependentKeys } from '@/src/query/dependencies';
 import { confirmSave } from '@/src/query/refreshQueries';
 
-import { createEvent, fetchEvent, fetchEvents } from './api';
+import { createEvent, fetchEvent, fetchEvents, saveEvent } from './api';
 import { mapEventDetail, mapUpcomingEvents } from './mapEvents';
 import type { EventApi } from './types';
 
@@ -19,7 +20,28 @@ export function eventDetailQueryKey(id: string) {
 
 export function useCreateEventMutation() {
   const queryClient = useQueryClient();
-  const submit = useEntryWithId(createEvent);
+  const submit = useEntryWithId('event', createEvent, {
+    related: (a, b) => a.date === b.date,
+    async resolve(id, original, input, check) {
+      const event = await fetchEvent(id).catch((error) => {
+        if (httpStatus(error) !== 404) throw error;
+      });
+      check();
+      if (!event) return;
+      const patch = changedFields(original, input);
+      const saved = Object.fromEntries(Object.entries(event).filter(([, value]) => value != null));
+      return saveEvent(
+        {
+          ...saved,
+          title: event.title ?? input.title,
+          date: typeof event.date === 'string' ? event.date.slice(0, 10) : input.date,
+          ...patch,
+          updatedAt: event.updatedAt,
+        },
+        id,
+      );
+    },
+  });
   return useMutation({
     mutationFn: submit,
     onSuccess: (created) => {
