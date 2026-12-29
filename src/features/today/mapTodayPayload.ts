@@ -1,15 +1,16 @@
 import { isPlannedSettled, mapCompletionLabel } from '@/src/features/activity/mapActivity';
+import { isPlannedNote } from '@/src/features/activity/plannedNote';
+import { t, tn } from '@/src/i18n';
 import { localDateKey } from '@/src/lib/date';
 
 import { mapRecommendationDrivers } from './mapRecommendationDrivers';
 import type {
   ActivityRecommendationApi,
-  RecoverySentiment,
   RecommendationDetailViewModel,
+  RecoverySentiment,
   TodayRecoveryStrip,
   TodayViewModel,
 } from './types';
-import { t, tn } from '@/src/i18n';
 
 /** Visual category for the Today recommendation hero accent. */
 export type HeroTone = 'train' | 'rest' | 'modify';
@@ -292,6 +293,7 @@ const EMPTY_RECOVERY: TodayRecoveryStrip = {
  * longer today's session, and accepting would change it where it is now.
  */
 function plannedMovedAway(raw: ActivityRecommendationApi): boolean {
+  if (raw.plannedWorkout && isPlannedNote(raw.plannedWorkout)) return true;
   const adviceDay = localDateKey(raw.date);
   const plannedDay = localDateKey(raw.plannedWorkout?.date);
   return adviceDay != null && plannedDay != null && adviceDay !== plannedDay;

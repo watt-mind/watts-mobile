@@ -1,6 +1,7 @@
 /* Hallmark · genre: modern-minimal · design-system: docs/DESIGN.md · designed-as-app
  * pre-emit critique: P5 H4 E5 S4 R5 V4 — title → note → season → Adjust → week → sessions
  */
+import { isPlannedNote } from '@/src/features/activity/plannedNote';
 import { useAnnounce } from '@/src/hooks/useAnnounce';
 import { useQueryClient } from '@tanstack/react-query';
 import { router, type Href } from 'expo-router';
@@ -115,12 +116,7 @@ type MoveUndo = {
 
 /** Generating replaces an existing structure and uses the allowance, so only offer it without one. */
 function needsStructure(item: PlannedListItem): boolean {
-  return (
-    !item.hasStructure &&
-    item.type?.toLowerCase() !== 'rest' &&
-    item.type !== 'Note' &&
-    item.category !== 'Note'
-  );
+  return !item.hasStructure && item.type?.toLowerCase() !== 'rest' && !isPlannedNote(item);
 }
 
 function weekContainsTodaySafe(weekMeta: PlanWeekShell | null | undefined, today: string): boolean {

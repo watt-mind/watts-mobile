@@ -1,3 +1,4 @@
+import { isPlannedNote } from './plannedNote';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import type { DistanceUnits } from '@/src/features/profile/types';
@@ -60,6 +61,7 @@ export function useUpcomingPlannedQuery() {
   const today = useLocalToday(useAthleteProfileQuery().data?.timezone);
   return useQuery({
     queryKey: [...UPCOMING_PLANNED_QUERY_KEY, today] as const,
+    select: (rows) => rows.filter((item) => !isPlannedNote(item)),
     queryFn: () =>
       fetchUpcomingPlanned({
         limit: UPCOMING_PLANNED_LIMIT,

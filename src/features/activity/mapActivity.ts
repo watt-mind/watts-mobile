@@ -1,7 +1,24 @@
-import { formatCadence } from './cadence';
-import { primaryStep, cycling, ownsFtp } from './workoutTargets';
 import { distanceUnitLabel, temperatureUnitLabel } from '@/src/features/profile/mapProfile';
+import { dateLocale, localizeDecimal, t, tn, tTerm } from '@/src/i18n';
+import { instantDateKey, localDateFromYmd, localDateKey } from '@/src/lib/date';
+import { mpsToPaceLabel, type PaceUnit, paceUnitSuffix } from '@/src/lib/pace';
 
+import { formatCadence } from './cadence';
+import { isPlannedNote } from './plannedNote';
+import {
+  buildStructureChartBlocks,
+  type ChartTargetRefs,
+  emptyChartRefs,
+  hasStructuredWorkoutPreviewData,
+  paceToMps,
+  refsFromAthlete,
+  refsFromSnapshot,
+  resolveChartStepIntensity,
+  type StructureChartBlock,
+  unitsLookLikePercentFtp,
+  zoneIndexFromIntensity,
+  type ZoneProfileSnapshot,
+} from './structureIntensity';
 import type {
   ActivityAnalysis,
   ActivityListItem,
@@ -27,23 +44,7 @@ import type {
   WorkoutListItemApi,
   WorkoutSummaryApi,
 } from './types';
-import {
-  buildStructureChartBlocks,
-  emptyChartRefs,
-  hasStructuredWorkoutPreviewData,
-  paceToMps,
-  refsFromAthlete,
-  refsFromSnapshot,
-  resolveChartStepIntensity,
-  unitsLookLikePercentFtp,
-  zoneIndexFromIntensity,
-  type ChartTargetRefs,
-  type StructureChartBlock,
-  type ZoneProfileSnapshot,
-} from './structureIntensity';
-import { instantDateKey, localDateFromYmd, localDateKey } from '@/src/lib/date';
-import { mpsToPaceLabel, paceUnitSuffix, type PaceUnit } from '@/src/lib/pace';
-import { localizeDecimal, dateLocale, t, tTerm, tn } from '@/src/i18n';
+import { cycling, ownsFtp, primaryStep } from './workoutTargets';
 
 export type { ChartTargetRefs, StructureChartBlock };
 export {
@@ -1023,6 +1024,7 @@ export function mapPlannedListItem(
   return {
     id: raw.id,
     title: raw.title?.trim() || t('Planned workout'),
+    ...(isPlannedNote(raw) ? { isNote: true } : raw.isNote === false ? { isNote: false } : {}),
     ...(raw.category != null ? { category: raw.category } : {}),
     ...(raw.isDoneElsewhere != null ? { isDoneElsewhere: raw.isDoneElsewhere } : {}),
     date: raw.date ? String(raw.date) : null,
@@ -1666,7 +1668,7 @@ export function mapPlannedDetail(
         ? raw.fuelingStrategy.trim()
         : null,
     linkedCompleted: mapLinkedCompleted(raw),
-    complianceActionable: !terminal,
+    complianceActionable: !terminal && !base.isNote,
   };
 }
 

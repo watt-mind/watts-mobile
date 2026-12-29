@@ -41,6 +41,10 @@ function planned(
 }
 
 describe('activityGlance', () => {
+  it('does not count a note as a planned training day', () => {
+    const note = { ...planned({ date: '2026-07-15' }), isNote: true };
+    expect(computeActivityGlance([], [note], new Date(2026, 6, 15, 12)).plannedDayCount).toBe(0);
+  });
   it('builds twelve Monday-start weeks ending two weeks after current', () => {
     // Wednesday 2026-07-15 → current Monday 2026-07-13
     const now = new Date(2026, 6, 15, 12, 0, 0);

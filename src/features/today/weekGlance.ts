@@ -1,12 +1,13 @@
 import { buildComplianceIndex } from '@/src/features/activity/compliance';
+import { isPlannedNote } from '@/src/features/activity/plannedNote';
 import type { ActivityListItem, PlannedListItem } from '@/src/features/activity/types';
+import { dateLocale, t } from '@/src/i18n';
 import {
   instantDateKey,
   localDateFromYmd,
   localDateKey,
   weekRangeContaining,
 } from '@/src/lib/date';
-import { dateLocale, t } from '@/src/i18n';
 
 export type WeekDayBar = {
   /** Local YYYY-MM-DD */
@@ -111,12 +112,7 @@ export function computeWeekGlance(
   const { forPlanned } = buildComplianceIndex(recent, planned, now, timeZone);
   let plannedTss = 0;
   for (const item of planned ?? []) {
-    if (
-      item.completionStatus === 'SKIPPED' ||
-      item.type === 'Rest' ||
-      item.type === 'Note' ||
-      item.category === 'Note'
-    )
+    if (item.completionStatus === 'SKIPPED' || item.type === 'Rest' || isPlannedNote(item))
       continue;
     const key = localDateKey(item.date);
     if (!key || !keySet.has(key)) continue;
