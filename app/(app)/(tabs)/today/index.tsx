@@ -1,5 +1,7 @@
 import { friendlyError, httpStatus } from '@/src/api/errors';
 /* Hallmark · genre: modern-minimal · design-system: docs/DESIGN.md · designed-as-app */
+import { dependentKeys } from '@/src/query/dependencies';
+import { refreshQueries } from '@/src/query/refreshQueries';
 import { useQueryClient } from '@tanstack/react-query';
 import { type Href, router } from 'expo-router';
 import { type ReactNode, useEffect, useRef, useState } from 'react';
@@ -35,7 +37,6 @@ import { isDailyCheckinCompleted } from '@/src/features/log/isDailyCheckinComple
 import { useDailyCheckinQuery } from '@/src/features/log/useDailyCheckin';
 import { FuelStateDecisionLink } from '@/src/features/nutrition/FuelStateDecisionLink';
 import { NutritionGlance } from '@/src/features/nutrition/NutritionGlance';
-import { useTodayNutritionQuery } from '@/src/features/nutrition/useNutrition';
 import { TrainingLoadGlance } from '@/src/features/performance/TrainingLoadGlance';
 import { pmcQueryKey } from '@/src/features/performance/usePmc';
 import { PlanProposalCard } from '@/src/features/plans/PlanProposalCard';
@@ -237,7 +238,7 @@ export default function TodayScreen() {
   const athleteDay = useLocalToday(profileQuery.data?.timezone);
   const dailyCheckinQuery = useDailyCheckinQuery();
   const nutritionEnabled = isNutritionTrackingEnabled(profileQuery.data);
-  const nutritionQuery = useTodayNutritionQuery(athleteDay, { enabled: nutritionEnabled });
+
   const { isSuccess: integrationsReady, connectedCount } = useIntegrationStatus();
   const { preferences: healthSyncPrefs } = useHealthSyncPreferences();
   const { data: activation } = useActivationStatus();
@@ -610,7 +611,7 @@ export default function TodayScreen() {
         queryClient.invalidateQueries({ queryKey: pmcQueryKey(90) }),
         queryClient.invalidateQueries({ queryKey: monthlyComparisonQueryKey('all') }),
         queryClient.invalidateQueries({ queryKey: ['stats', 'monthly-comparison'] }),
-        ...(nutritionEnabled ? [nutritionQuery.refetch()] : []),
+        refreshQueries(queryClient, ...dependentKeys('todayCards')),
       ]);
     } finally {
       setManualRefreshing(false);

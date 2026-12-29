@@ -27,6 +27,8 @@ const race = [['events'], ...goal, ...schedule];
 const activity = [['activity'], ['performance'], ['profile', 'dashboard'], ...goal, ...schedule];
 const profile = [['profile'], ...weight, ...thresholds, ...activity, ...race];
 const dependencies = {
+  todayCards: [['events', 'list'], ['nutrition'], ['activation'], ['integrations']],
+  planTab: [['plans'], ['nutrition'], ['activation'], ['profile', 'athlete']],
   goal,
   race,
   thresholds,
