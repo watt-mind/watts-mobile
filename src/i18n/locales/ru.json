@@ -2636,5 +2636,7 @@
   "{cadence} spm": "{cadence} шаг/мин",
   "{cadence} strokes/min": "{cadence} гребков/мин",
   "Checked your profile.": "Профиль просмотрен.",
-  "Completed {label}.": "Выполнено действие «{label}»."
+  "Completed {label}.": "Выполнено действие «{label}».",
+  "This session has changed. Check the current schedule and try again.": "Тренировка изменилась. Проверьте текущее расписание и повторите попытку.",
+  "A calendar note cannot be completed or skipped.": "Заметку в календаре нельзя отметить как выполненную или пропущенную."
 }

@@ -165,6 +165,21 @@ describe('refusalMessage', () => {
   afterEach(() => activateLocale('en', 'en-US'));
   const unknown = new ApiError('A week has only 168 hours.', 400);
 
+  it('explains changed schedules and notes in the app language', () => {
+    activateLocale('de', 'de-DE');
+    expect(
+      refusalMessage(
+        new ApiError(
+          'This workout was rescheduled in the meantime. Check its new time and try again.',
+          409,
+        ),
+        'Fehler',
+      ),
+    ).toBe(t('This session has changed. Check the current schedule and try again.'));
+    expect(
+      friendlyError(new ApiError('A calendar note cannot be completed or skipped.', 409), 'Fehler'),
+    ).toBe(t('A calendar note cannot be completed or skipped.'));
+  });
   it('shows what the server says is wrong', () => {
     expect(refusalMessage(unknown, 'Could not save')).toBe('A week has only 168 hours.');
     expect(refusalMessage(new ApiError('Bad Request', 400), 'Could not save')).toBe(

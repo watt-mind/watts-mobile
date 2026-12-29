@@ -2573,5 +2573,7 @@
   "{cadence} spm": "{cadence} pasos/min",
   "{cadence} strokes/min": "{cadence} ciclos/min",
   "Checked your profile.": "Consulté tu perfil.",
-  "Completed {label}.": "Se completó {label}."
+  "Completed {label}.": "Se completó {label}.",
+  "This session has changed. Check the current schedule and try again.": "Esta sesión ha cambiado. Revisa el calendario actual y vuelve a intentarlo.",
+  "A calendar note cannot be completed or skipped.": "No puedes completar ni omitir una nota del calendario."
 }

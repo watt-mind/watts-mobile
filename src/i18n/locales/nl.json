@@ -2572,5 +2572,7 @@
   "{cadence} spm": "{cadence} stappen/min",
   "{cadence} strokes/min": "{cadence} slagen/min",
   "Checked your profile.": "Ik heb je profiel bekeken.",
-  "Completed {label}.": "{label} voltooid."
+  "Completed {label}.": "{label} voltooid.",
+  "This session has changed. Check the current schedule and try again.": "Deze training is gewijzigd. Controleer het huidige schema en probeer het opnieuw.",
+  "A calendar note cannot be completed or skipped.": "Je kunt een agendanotitie niet voltooien of overslaan."
 }
