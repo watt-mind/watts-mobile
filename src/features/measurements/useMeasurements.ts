@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { uncertainEntry, useEntryWithId } from '@/src/hooks/useEntryWithId';
+import { localDateYmd } from '@/src/lib/date';
 import { dependentKeys } from '@/src/query/dependencies';
 import { confirmSave, refreshOnUncertainSave } from '@/src/query/refreshQueries';
 
@@ -23,7 +24,8 @@ export function useCreateBodyMeasurement() {
     'measurement',
     (entry: CreateBodyMeasurementPayload, id) => createBodyMeasurement({ ...entry, entryId: id }),
     {
-      key: ({ recordedAt, ...entry }) => entry,
+      staysOpen: true,
+      key: ({ recordedAt, ...entry }) => [localDateYmd(new Date(recordedAt ?? Date.now())), entry],
       related: (a, b) => a.metricKey === b.metricKey,
       async resolve(id, original, input, check) {
         const { items } = await fetchBodyMeasurements(500);

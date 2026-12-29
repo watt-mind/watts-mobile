@@ -28,7 +28,12 @@ export function useCreateEventMutation() {
       });
       check();
       if (!event) return;
-      const patch = changedFields(original, input);
+      const patch = Object.fromEntries(
+        Object.entries(changedFields(original, input)).map(([field, value]) => [
+          field,
+          value ?? '',
+        ]),
+      );
       const saved = Object.fromEntries(Object.entries(event).filter(([, value]) => value != null));
       return saveEvent(
         {

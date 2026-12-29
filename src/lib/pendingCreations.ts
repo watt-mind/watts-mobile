@@ -14,9 +14,23 @@ import type { JourneyEventPayload, RecoveryContextItem } from '@/src/features/re
 import { matchesFields } from './confirmWrite';
 
 const STORAGE = 'watts.pendingCreations.v1';
-export type Creation = { id: string; kind: string; key: string; entry: object };
+/** After that, a similar entry is more likely a new one than a retry. */
+export const RETRY_MS = 60 * 60 * 1000;
+export type Creation = { id: string; kind: string; key: string; entry: object; at: number };
+/** Requests under way, with the form that sent each. The same entry elsewhere is a second one. */
+const underWay = new Map<string, object>();
 let queue = Promise.resolve();
 let empty = false;
+
+function readRows(raw: string | null): Creation[] {
+  try {
+    const rows: unknown = JSON.parse(raw ?? '[]');
+    if (!Array.isArray(rows)) return [];
+    return rows.filter((row) => Math.abs(Date.now() - row?.at) < RETRY_MS);
+  } catch {
+    return [];
+  }
+}
 
 // Persist before sending. A second sheet can submit while a refresh is retiring an ID.
 function change<T>(update: (rows: Creation[]) => T) {
@@ -24,7 +38,7 @@ function change<T>(update: (rows: Creation[]) => T) {
   const task = queue.then(async () => {
     const raw = await AsyncStorage.getItem(STORAGE);
     assertAuthSessionCurrent(session);
-    const rows: Creation[] = raw ? JSON.parse(raw) : [];
+    const rows = readRows(raw);
     const result = update(rows);
     const next = rows.length ? JSON.stringify(rows) : null;
     if (raw !== next) {
@@ -47,22 +61,32 @@ export function clearPendingCreations() {
   return task;
 }
 
-export function findCreation(kind: string, key: string, related: (row: Creation) => boolean) {
+/** Unconfirmed entries that the new one may be meant to correct, unless it repeats one of them. */
+export function findCreations(kind: string, key: string, related: (row: Creation) => boolean) {
   return change((rows) => {
-    const candidates = rows.filter((row) => row.kind === kind);
-    if (candidates.some((row) => row.key === key)) return;
-    return candidates.filter(related);
+    const candidates = rows.filter((row) => row.kind === kind && !underWay.has(row.id));
+    return candidates.some((row) => row.key === key) ? [] : candidates.filter(related);
   });
 }
 
-export function reserveCreation(proposed: Creation) {
+/** Stores the attempt, or finds the one that it repeats. Call `endCreation` after the request. */
+export function reserveCreation(attempt: Creation, form: object) {
   empty = false;
   return change((rows) => {
-    const existing = rows.find((row) => row.kind === proposed.kind && row.key === proposed.key);
-    if (existing) return existing;
-    rows.push(proposed);
-    return proposed;
+    let row = rows.find(({ id }) => id === attempt.id);
+    row ??= rows.find(
+      ({ id, kind, key }) =>
+        kind === attempt.kind && key === attempt.key && (underWay.get(id) ?? form) === form,
+    );
+    if (!row) rows.push((row = { ...attempt }));
+    row.at = Date.now();
+    underWay.set(row.id, form);
+    return row;
   });
+}
+
+export function endCreation(id: string) {
+  underWay.delete(id);
 }
 
 export function reviseCreation(attempt: Creation) {
@@ -74,10 +98,9 @@ export function reviseCreation(attempt: Creation) {
   });
 }
 
-export function retireCreation(id: string) {
+export function retireCreations(...ids: string[]) {
   return change((rows) => {
-    const index = rows.findIndex((row) => row.id === id);
-    if (index >= 0) rows.splice(index, 1);
+    for (let i = rows.length - 1; i >= 0; i--) if (ids.includes(rows[i]!.id)) rows.splice(i, 1);
   });
 }
 

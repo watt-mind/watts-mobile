@@ -80,7 +80,9 @@ export function useCreateJourneyEvent() {
         }
         await updateJourneyEvent(
           saved.sourceRecordId,
-          saved.supportsPartialEdit ? changedFields(original, input) : input,
+          saved.supportsPartialEdit
+            ? (changedFields(original, input) as Partial<JourneyEventPayload>)
+            : { ...input, description: input.description ?? null },
         );
         return saved.sourceRecordId;
       },

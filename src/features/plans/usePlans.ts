@@ -273,18 +273,7 @@ export function useReplanStructureMutation() {
   return useMutation({
     onError: refreshUncertainPlan(queryClient),
     mutationFn: ({ planId, blocks }: { planId: string; blocks: ReplanBlockInput[] }) =>
-      savePlanChange(
-        () => replanStructure(planId, blocks),
-        (plan) =>
-          plan?.id === planId &&
-          plan.blocks?.length === blocks.length &&
-          blocks.every((block) =>
-            matchesFields(
-              plan.blocks?.find((b) => b.order === block.order),
-              block,
-            ),
-          ),
-      ),
+      replanStructure(planId, blocks),
     onSuccess: async () => {
       await invalidatePlannedWorkoutCaches(queryClient);
     },
@@ -392,7 +381,8 @@ export function useCreatePlannedWorkoutMutation() {
         if (!stored) return;
         const sourceDate = localDateKey(stored.date as string);
         if (!sourceDate) throw uncertainEntry();
-        return saveScheduleEdit(id, { ...changedFields(original, input), sourceDate });
+        const patch = changedFields(original, input) as PlannedWorkoutPatchInput;
+        return saveScheduleEdit(id, { ...patch, sourceDate });
       },
     },
   );
@@ -541,13 +531,14 @@ export function useBlockMutations() {
     {
       key: ({ planId, input }) => [planId, input],
       verifyRetry: true,
+      staysOpen: true,
       related: (a, b) => a.planId === b.planId,
       async resolve(id, original, entry, check) {
         if (entry.planId !== original.planId) throw uncertainEntry();
         const block = await findBlock(id, original);
         check();
         if (!block) return;
-        const patch = changedFields(original.input, entry.input);
+        const patch = changedFields(original.input, entry.input) as BlockPatchInput;
         if (Object.keys(patch).length) await patchPlanBlock(entry.planId, block.id, patch);
         return { ...block, ...patch };
       },

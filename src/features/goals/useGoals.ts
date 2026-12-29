@@ -26,9 +26,11 @@ export function useCreateGoalMutation() {
       async resolve(id, original, input, check) {
         const goals = await fetchGoals();
         check();
-        if (goals.some((goal) => goal.id === id))
-          return patchGoal(id, changedFields(original, input));
-        return undefined;
+        if (!goals.some((goal) => goal.id === id)) return undefined;
+        const patch = changedFields(original, input);
+        // The server takes this only as true.
+        if (!patch.raceTypeChosen) delete patch.raceTypeChosen;
+        return patchGoal(id, patch as Partial<CreateGoalInput>);
       },
     },
   );

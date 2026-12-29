@@ -11,9 +11,11 @@ import {
 import { t } from '@/src/i18n';
 import {
   type Creation,
-  findCreation,
+  endCreation,
+  findCreations,
   reserveCreation,
-  retireCreation,
+  RETRY_MS,
+  retireCreations,
   reviseCreation,
 } from '@/src/lib/pendingCreations';
 
@@ -23,12 +25,17 @@ export function uncertainEntry() {
   });
 }
 
+/** Fields that the athlete emptied are null, so that they are cleared on the server too. */
 export function changedFields<T extends object>(before: T, after: T) {
+  const fields = Object.keys({ ...before, ...after });
   return Object.fromEntries(
-    Object.entries(after).filter(
-      ([field, value]) => JSON.stringify(value) !== JSON.stringify(Reflect.get(before, field)),
-    ),
-  ) as Partial<T>;
+    fields
+      .map((field) => [field, Reflect.get(after, field) ?? null] as const)
+      .filter(
+        ([field, value]) =>
+          JSON.stringify(value) !== JSON.stringify(Reflect.get(before, field) ?? null),
+      ),
+  ) as { [K in keyof T]?: T[K] | null };
 }
 
 type Options<T, R> = {
@@ -36,6 +43,8 @@ type Options<T, R> = {
   resolve?: (id: string, original: T, input: T, check: () => void) => Promise<R | undefined>;
   related?: (original: T, input: T) => boolean;
   verifyRetry?: boolean;
+  /** The form stays on screen for the next entry, so other values need not be a correction. */
+  staysOpen?: boolean;
 };
 
 function chooseEntry(previous: Creation): Promise<Creation | undefined> {
@@ -64,52 +73,66 @@ export function useEntryWithId<T extends object, R>(
     const check = () => assertAuthSessionCurrent(session);
     check();
     const key = hashKey([options.key?.(input) ?? input]);
-    const proposed = { kind, key, entry: input, id: randomUUID() };
-    let prior = options.resolve && form.current?.key !== key ? form.current : undefined;
-    if (!prior && options.related && !form.current) {
-      const matches = await findCreation(
+    const proposed = { kind, key, entry: input, id: randomUUID(), at: Date.now() };
+    const last = options.resolve && form.current;
+    let prior: Creation | undefined;
+    if (last && !options.staysOpen) prior = last;
+    else if (last && last.key === key && Date.now() - last.at < RETRY_MS) prior = last;
+    else if (options.related) {
+      const matches = await findCreations(
         kind,
         key,
         (row) => !!options.related?.(row.entry as T, input),
       );
       check();
-      if (matches && matches.length > 1) throw uncertainEntry();
-      if (matches?.[0]) prior = await chooseEntry(matches[0]);
-      check();
+      const newest = matches.at(-1);
+      if (newest) {
+        prior = await chooseEntry(newest);
+        check();
+        // Asked once is enough.
+        if (!prior) await retireCreations(...matches.map((row) => row.id));
+      }
     }
-    let attempt = prior ?? (await reserveCreation(proposed));
-    check();
+    let attempt = await reserveCreation(prior ?? proposed, form);
     const { id } = attempt;
-    const original = attempt.entry as T;
-    const changed = attempt.key !== key;
-    form.current = attempt;
-    let result: R | undefined;
-    if (options.resolve && (changed || (attempt !== proposed && options.verifyRetry))) {
-      result = await options.resolve(id, original, input, check);
+    try {
       check();
-      if (result === undefined && changed) {
-        attempt = { ...proposed, id };
-        if (!(await reviseCreation(attempt))) throw uncertainEntry();
+      const original = attempt.entry as T;
+      const changed = attempt.key !== key;
+      const isRetry = id !== proposed.id;
+      form.current = attempt;
+      let result: R | undefined;
+      let isMissing = !isRetry;
+      if (options.resolve && isRetry && (changed || options.verifyRetry)) {
+        result = await options.resolve(id, original, input, check);
         check();
-        form.current = attempt;
-      }
-    }
-    if (result === undefined) {
-      try {
-        result = await send(attempt.entry as T, id);
-      } catch (error) {
-        check();
-        const status = httpStatus(error);
-        if (status && status >= 400 && status < 500 && status !== 408 && attempt === proposed) {
-          await retireCreation(id);
-          form.current = undefined;
+        isMissing = result === undefined;
+        if (isMissing && changed) {
+          attempt = { ...proposed, id };
+          if (!(await reviseCreation(attempt))) throw uncertainEntry();
+          check();
+          form.current = attempt;
         }
-        throw error;
       }
+      if (result === undefined) {
+        try {
+          result = await send(attempt.entry as T, id);
+        } catch (error) {
+          check();
+          const status = httpStatus(error);
+          if (status && status >= 400 && status < 500 && status !== 408 && isMissing) {
+            await retireCreations(id);
+            form.current = undefined;
+          }
+          throw error;
+        }
+      }
+      check();
+      form.current = undefined;
+      await retireCreations(id);
+      return result;
+    } finally {
+      endCreation(id);
     }
-    check();
-    form.current = undefined;
-    await retireCreation(id);
-    return result;
   };
 }

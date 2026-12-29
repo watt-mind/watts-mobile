@@ -1,7 +1,9 @@
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, renderHook, waitFor } from '@testing-library/react';
 import type { ReactNode } from 'react';
-import { expect, it, vi } from 'vitest';
+import { Alert } from 'react-native';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { useCreateEventMutation } from '@/src/features/events/useEvents';
 import { useCreateGoalMutation } from '@/src/features/goals/useGoals';
@@ -117,38 +119,184 @@ it('carries a missing receipt across clients and retires it only on a server rea
   await clearPendingCreations();
 });
 
-it('keeps the original measurement time when a retry corrects its value', async () => {
-  const client = createAppQueryClient();
-  const { result } = renderHook(useCreateBodyMeasurement, {
+const answer = (label: string) =>
+  vi
+    .spyOn(Alert, 'alert')
+    .mockImplementation((_title, _text, buttons) =>
+      buttons?.find((button) => button.text === label)?.onPress?.(),
+    );
+
+function render<T>(hook: () => T, client = createAppQueryClient()) {
+  return renderHook(hook, {
     wrapper: ({ children }: { children: ReactNode }) => (
       <QueryClientProvider client={client}>{children}</QueryClientProvider>
     ),
-  });
+  }).result;
+}
+
+describe('measurements', () => {
   const input = {
-    recordedAt: '2027-01-03T08:00:00Z',
+    recordedAt: '2027-01-03T12:00:00Z',
     metricKey: 'waist',
     unit: 'cm' as const,
     value: 80,
   };
-  let sourceRefId = '';
-  apiFetch
-    .mockReset()
-    .mockImplementationOnce(async (_path, init) => {
-      sourceRefId = JSON.parse(init.body).entryId;
-      throw new TypeError('timeout');
-    })
-    .mockImplementationOnce(async () =>
-      Response.json({ items: [{ ...input, id: 'saved', sourceRefId }] }),
-    )
-    .mockResolvedValueOnce(Response.json({ success: true }));
-  await act(async () => {
-    await expect(result.current.mutateAsync(input)).rejects.toThrow('timeout');
-    await result.current.mutateAsync({ ...input, recordedAt: '2027-01-03T08:02:00Z', value: 82 });
+  let sent: { method: string; body: Record<string, unknown> }[] = [];
+  let items: object[] = [];
+  let isOffline = false;
+
+  beforeEach(async () => {
+    vi.useFakeTimers({ toFake: ['Date'], now: Date.parse(input.recordedAt) });
+    await clearPendingCreations();
+    sent = [];
+    items = [];
+    isOffline = true;
+    apiFetch.mockReset().mockImplementation(async (_path, init) => {
+      if (!init?.method) return Response.json({ items });
+      sent.push({ method: init.method, body: JSON.parse(init.body) });
+      if (isOffline) throw new TypeError('timeout');
+      return Response.json({ success: true });
+    });
   });
-  const [path, init] = apiFetch.mock.calls[2]!;
-  expect(path).toBe('/api/body-measurements/saved');
-  expect(init.method).toBe('PATCH');
-  expect(JSON.parse(init.body)).toMatchObject({ value: 82, recordedAt: input.recordedAt });
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.restoreAllMocks();
+  });
+
+  const fail = (result: { current: ReturnType<typeof useCreateBodyMeasurement> }, value = 80) =>
+    act(async () => {
+      await expect(result.current.mutateAsync({ ...input, value })).rejects.toThrow('timeout');
+    });
+  const refresh = (client: ReturnType<typeof createAppQueryClient>) =>
+    client.fetchQuery({ queryKey: ['body-measurements'], queryFn: async () => ({ items }) });
+
+  it('corrects the unconfirmed value with its original time when asked to', async () => {
+    const alert = answer('Save changes');
+    const result = render(useCreateBodyMeasurement);
+    await fail(result);
+    isOffline = false;
+    items = [{ ...input, id: 'saved', sourceRefId: sent[0]!.body.entryId }];
+    await act(async () => {
+      await result.current.mutateAsync({
+        ...input,
+        recordedAt: '2027-01-03T12:02:00Z',
+        value: 82,
+      });
+    });
+    expect(alert).toHaveBeenCalledTimes(1);
+    expect(sent[1]).toMatchObject({
+      method: 'PATCH',
+      body: { value: 82, recordedAt: input.recordedAt },
+    });
+  });
+
+  it('adds the next value once a refresh has shown the first one', async () => {
+    const client = createAppQueryClient();
+    const alert = answer('Save changes');
+    const result = render(useCreateBodyMeasurement, client);
+    await fail(result);
+    isOffline = false;
+    items = [{ ...input, id: 'saved', sourceRefId: sent[0]!.body.entryId }];
+    await refresh(client);
+    const next = { ...input, recordedAt: '2027-01-04T12:00:00Z', value: 81 };
+    await act(async () => {
+      await result.current.mutateAsync(next);
+    });
+    expect(alert).not.toHaveBeenCalled();
+    expect(sent[1]).toMatchObject({ method: 'POST', body: next });
+    expect(sent[1]!.body.entryId).not.toBe(sent[0]!.body.entryId);
+  });
+
+  it('saves the same value and another metric under their own day', async () => {
+    await fail(render(useCreateBodyMeasurement));
+    isOffline = false;
+    vi.setSystemTime(Date.parse('2027-01-04T12:00:00Z'));
+    const next = { ...input, recordedAt: '2027-01-04T12:00:00Z' };
+    const result = render(useCreateBodyMeasurement);
+    await act(async () => {
+      await result.current.mutateAsync(next);
+      await result.current.mutateAsync({ ...next, metricKey: 'hips' });
+    });
+    expect(sent.slice(1).map(({ body }) => [body.metricKey, body.recordedAt])).toEqual([
+      ['waist', next.recordedAt],
+      ['hips', next.recordedAt],
+    ]);
+  });
+
+  it('asks once about abandoned attempts and never blocks a new entry', async () => {
+    const alert = answer('Save as new');
+    await fail(render(useCreateBodyMeasurement), 80);
+    await fail(render(useCreateBodyMeasurement), 81);
+    isOffline = false;
+    const result = render(useCreateBodyMeasurement);
+    await act(async () => {
+      await result.current.mutateAsync({ ...input, value: 82 });
+      await result.current.mutateAsync({ ...input, value: 83 });
+    });
+    expect(alert).toHaveBeenCalledTimes(2);
+    expect(sent.map(({ body }) => body.value)).toEqual([80, 81, 82, 83]);
+  });
+
+  it('saves although the stored attempts are damaged', async () => {
+    await AsyncStorage.setItem('watts.pendingCreations.v1', '{broken');
+    isOffline = false;
+    const result = render(useCreateBodyMeasurement);
+    await act(async () => {
+      await result.current.mutateAsync(input);
+    });
+    expect(sent).toHaveLength(1);
+  });
+});
+
+it('repeats an event that a refresh has confirmed, and clears what was emptied', async () => {
+  const client = createAppQueryClient();
+  const result = render(useCreateEventMutation, client);
+  const input = { date: '2027-05-01', title: 'Race', location: 'Wrong town' };
+  const posts: Record<string, unknown>[] = [];
+  apiFetch.mockReset().mockImplementation(async (_path, init) => {
+    if (!init?.method) return Response.json({ ...input, id: posts[0]!.id });
+    const body = JSON.parse(init.body);
+    posts.push(body);
+    if (posts.length < 3) throw new TypeError('timeout');
+    return Response.json({ event: body });
+  });
+  const fail = () =>
+    act(async () => {
+      await expect(result.current.mutateAsync(input)).rejects.toThrow('timeout');
+    });
+  await fail();
+  await client.fetchQuery({
+    queryKey: ['events', 'list'],
+    queryFn: async () => [{ ...input, id: posts[0]!.id }],
+  });
+  await fail();
+  expect(posts[1]!.id).toBe(posts[0]!.id);
+  await act(async () => {
+    await result.current.mutateAsync({ date: input.date, title: input.title });
+  });
+  expect(posts[2]).toMatchObject({ title: 'Race', location: '' });
+});
+
+it('counts the same glass from two screens at once twice', async () => {
+  const today = render(useQuickAddHydration);
+  const nutrition = render(useQuickAddHydration);
+  const input = { date: '2027-01-05', volumeMl: 250 };
+  const ids: string[] = [];
+  let finish = () => {};
+  const slow = new Promise<void>((resolve) => (finish = resolve));
+  apiFetch.mockReset().mockImplementation(async (_path, init) => {
+    ids.push(JSON.parse(init.body).id);
+    await slow;
+    return Response.json({ totalWaterMl: 500 });
+  });
+  await act(async () => {
+    const first = today.current.mutateAsync(input);
+    const second = nutrition.current.mutateAsync(input);
+    await vi.waitFor(() => expect(ids).toHaveLength(2));
+    finish();
+    await Promise.all([first, second]);
+  });
+  expect(ids[0]).not.toBe(ids[1]);
 });
 
 it('stops reporting failure when another screen confirms the drink', async () => {
@@ -185,8 +333,10 @@ it('recognizes only a new matching block when a server assigns its own ID', asyn
     key: 'test',
     id: 'local',
     entry: { planId: 'p', input, previous: ['old'] },
+    at: Date.now(),
   };
-  await reserveCreation(attempt);
+  const form = {};
+  await reserveCreation(attempt, form);
   const read = (ids: string[]) =>
     client.fetchQuery({
       queryKey: ['plans', 'active'],
@@ -194,9 +344,9 @@ it('recognizes only a new matching block when a server assigns its own ID', asyn
       queryFn: async () => ({ plan: { id: 'p', blocks: ids.map((id) => ({ ...input, id })) } }),
     });
   await read(['old']);
-  expect((await reserveCreation({ ...attempt, id: 'next' })).id).toBe('local');
+  expect((await reserveCreation({ ...attempt, id: 'next' }, form)).id).toBe('local');
   await read(['old', 'new']);
-  expect((await reserveCreation({ ...attempt, id: 'next' })).id).toBe('next');
+  expect((await reserveCreation({ ...attempt, id: 'next' }, form)).id).toBe('next');
   await clearPendingCreations();
 });
 
