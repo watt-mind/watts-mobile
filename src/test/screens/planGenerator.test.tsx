@@ -592,3 +592,22 @@ it('takes a failed activation back with the review', async () => {
   expect(screen.queryByText('First ride')).toBeNull();
   expect(screen.queryByTestId('plan-generator-retry')).toBeNull();
 });
+
+it('finishes activation after losing the answer for the now active draft', async () => {
+  const answers = apiFetch.getMockImplementation()!;
+  apiFetch.mockImplementation(async (path: string, init?: { method?: string }) => {
+    if (path === '/api/plans/active') return json({ plan: { id: 'p1' } });
+    if (path.endsWith('/activate')) return new Response('{}', { status: 500 });
+    if (path === '/api/plans/initialize') {
+      const weeks = [{ id: 'w', workouts: [{ title: 'First ride' }] }];
+      return json({ planId: 'p1', plan: { id: 'p1', blocks: [{ id: 'b', weeks }] } });
+    }
+    return answers(path, init);
+  });
+  await startGenerating();
+  generate();
+  await screen.findByText('First ride');
+  fireEvent.click(screen.getByTestId('plan-generator-activate'));
+  await waitFor(() => expect(onActivated).toHaveBeenCalledWith('p1'));
+  expect(writes().filter((path) => path.endsWith('/activate'))).toHaveLength(1);
+});

@@ -6,7 +6,7 @@ import { useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Alert, Text, TextInput, View } from 'react-native';
 
-import { friendlyError } from '@/src/api/errors';
+import { friendlyError, isReachabilityError } from '@/src/api/errors';
 import { AnimatedPressable } from '@/src/components/AnimatedPressable';
 import { Button } from '@/src/components/Button';
 import { Skeleton } from '@/src/components/Skeleton';
@@ -702,7 +702,16 @@ export function PlanGeneratorPanel({
     setBusy(true);
     setLastFailure(null);
     try {
-      const activation = await activatePlan(draft.planId, draft.startsOn ?? undefined);
+      const activation = await activatePlan(draft.planId, draft.startsOn ?? undefined).catch(
+        async (error) => {
+          if (
+            isReachabilityError(error) &&
+            (await fetchActivePlan().catch(() => null))?.plan?.id === draft.planId
+          )
+            return {};
+          throw error;
+        },
+      );
       void confirmSave(queryClient, [DRAFT_QUERY_KEY], () =>
         queryClient.setQueryData(DRAFT_QUERY_KEY, null),
       );
