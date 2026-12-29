@@ -1,5 +1,4 @@
 /* Hallmark · genre: modern-minimal · design-system: docs/DESIGN.md · designed-as-app */
-import { useAnnounce } from '@/src/hooks/useAnnounce';
 import { useRouter } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { Alert, Pressable, Text, TextInput, View } from 'react-native';
@@ -7,18 +6,19 @@ import { Alert, Pressable, Text, TextInput, View } from 'react-native';
 import { friendlyError } from '@/src/api/errors';
 import { useAuth } from '@/src/auth/AuthContext';
 import { showActionSheet } from '@/src/components/ActionSheet';
-import { Button } from '@/src/components/Button';
 import { AppIcon } from '@/src/components/AppIcon';
+import { Button } from '@/src/components/Button';
 import { Spinner } from '@/src/components/Spinner';
 import { openInstanceWeb } from '@/src/features/account/openInstanceWeb';
 import { useAthleteProfileQuery } from '@/src/features/profile/useProfile';
+import { useAnnounce } from '@/src/hooks/useAnnounce';
+import { useLargeText } from '@/src/hooks/useLargeText';
+import { dateLocale, localizeDecimal, t, tn, tTerm } from '@/src/i18n';
+import { localDateFromYmd, localDateYmd } from '@/src/lib/date';
 import { hapticError, hapticLight, hapticSuccess } from '@/src/lib/haptics';
 import { useThemeColors } from '@/src/theme/useThemeColors';
 
 import { EditNutritionItemSheet } from './EditNutritionItemSheet';
-import { NutritionMacroExplainSheet } from './NutritionMacroExplainSheet';
-import { localDateFromYmd, localDateYmd } from '@/src/lib/date';
-import { useSelectedDay } from './useSelectedDay';
 import {
   apiMealTypeLabel,
   canExplainMetric,
@@ -32,23 +32,25 @@ import {
   quickLogHasContent,
   quickLogValidationError,
 } from './mapNutrition';
+import { hydrationPresetVolumes } from './mapNutritionSettings';
+import { NutritionMacroExplainSheet } from './NutritionMacroExplainSheet';
+import { DEFAULT_QUICK_ADD_VOLUMES } from './nutritionSettingsTypes';
+import {
+  type MacroExplainLabel,
+  MEAL_OPTIONS,
+  type MealSlot,
+  type NutritionLoggedItem,
+  type NutritionQuickLogForm,
+} from './types';
+import { useLogNutritionItem } from './useLogNutritionItem';
 import {
   useDeleteNutritionItem,
   usePatchNutritionNotes,
   useQuickAddHydration,
   useTodayNutritionQuery,
 } from './useNutrition';
-import { useLogNutritionItem } from './useLogNutritionItem';
 import { useNutritionSettingsQuery } from './useNutritionSettings';
-import {
-  MEAL_OPTIONS,
-  type MacroExplainLabel,
-  type MealSlot,
-  type NutritionLoggedItem,
-  type NutritionQuickLogForm,
-} from './types';
-import { dateLocale, localizeDecimal, t, tn, tTerm } from '@/src/i18n';
-import { useLargeText } from '@/src/hooks/useLargeText';
+import { useSelectedDay } from './useSelectedDay';
 
 const COLLAPSED_ENTRIES = 3;
 
@@ -139,8 +141,6 @@ function DayNotesEditor({
     </View>
   );
 }
-
-const HYDRATION_BUTTONS = [{ ml: 250 }, { ml: 500 }, { ml: 750 }, { ml: 1000 }];
 
 const MEAL_ICONS: Record<MealSlot, { label: string; icon: string }> = {
   BREAKFAST: { label: t('Breakfast'), icon: '🥣' },
@@ -302,8 +302,8 @@ export function NutritionSection({ entriesMode = 'full' }: NutritionSectionProps
   });
 
   const { data: today, isLoading, isError, error, refetch } = useTodayNutritionQuery(selectedDate);
-  // Ready by the time a meal is logged for an earlier day.
-  useNutritionSettingsQuery({ enabled: !isToday });
+  const settings = useNutritionSettingsQuery();
+  const presets = hydrationPresetVolumes(settings.data?.quickAddVolumes, DEFAULT_QUICK_ADD_VOLUMES);
   const logMutation = useLogNutritionItem();
   const hydrationMutation = useQuickAddHydration();
   const deleteItem = useDeleteNutritionItem();
@@ -312,7 +312,10 @@ export function NutritionSection({ entriesMode = 'full' }: NutritionSectionProps
   const [formError, setFormError] = useState<string | null>(null);
   /** The day of the last meal, which its confirmation belongs to. */
   const [savedDay, setSavedDay] = useState<string | null>(null);
-  const [hydrationError, setHydrationError] = useState<string | null>(null);
+  const hydrationError =
+    hydrationMutation.isError && hydrationMutation.variables.date === selectedDate
+      ? friendlyError(hydrationMutation.error, t('Hydration save failed'))
+      : null;
   const [hydrationSaved, setHydrationSaved] = useState<{ date: string; volumeMl: number } | null>(
     null,
   );
@@ -381,15 +384,14 @@ export function NutritionSection({ entriesMode = 'full' }: NutritionSectionProps
 
   const onHydration = async (volumeMl: number) => {
     hapticLight();
-    setHydrationError(null);
     setHydrationSaved(null);
     const date = dayOfChange();
     try {
       await hydrationMutation.mutateAsync({ date, volumeMl });
       hapticSuccess();
       setHydrationSaved({ date, volumeMl });
-    } catch (err) {
-      setHydrationError(friendlyError(err, t('Hydration save failed')));
+    } catch {
+      hapticError();
     }
   };
 
@@ -777,18 +779,16 @@ export function NutritionSection({ entriesMode = 'full' }: NutritionSectionProps
         </View>
 
         <View className="mt-3 flex-row flex-wrap gap-2">
-          {HYDRATION_BUTTONS.map((btn) => (
+          {presets.map((ml) => (
             <Pressable
-              key={btn.ml}
+              key={ml}
               accessibilityRole="button"
-              accessibilityLabel={t('Add {fluid} hydration', { fluid: formatFluid(btn.ml) })}
+              accessibilityLabel={t('Add {fluid} hydration', { fluid: formatFluid(ml) })}
               className="min-w-[45%] flex-1 flex-row items-center justify-center gap-1.5 rounded-xl border border-border-strong bg-surface py-2.5 active:opacity-80"
-              onPress={() => void onHydration(btn.ml)}
+              onPress={() => void onHydration(ml)}
               disabled={hydrationMutation.isPending}
             >
-              <Text className="text-xs font-semibold text-text-primary">
-                +{formatFluid(btn.ml)}
-              </Text>
+              <Text className="text-xs font-semibold text-text-primary">+{formatFluid(ml)}</Text>
             </Pressable>
           ))}
         </View>

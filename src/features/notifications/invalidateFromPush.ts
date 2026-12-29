@@ -1,3 +1,4 @@
+import { dependentKeys } from '@/src/query/dependencies';
 import { type RefreshClient, refreshQueries } from '@/src/query/refreshQueries';
 
 /** Extract a workout id from push `path`/`url` or explicit extra fields. */
@@ -41,7 +42,7 @@ export async function invalidateQueriesForPush(
   queryClient: RefreshClient,
   data: Record<string, unknown> | undefined | null,
 ): Promise<void> {
-  const queryKeys: string[][] = [['notifications', 'inbox']];
+  const queryKeys: (readonly unknown[])[] = [['notifications', 'inbox']];
 
   if (data?.type === 'RECOMMENDATION_READY') queryKeys.push(['today']);
   // A suggested change of the plan arrives as a coach message that opens Today.
@@ -56,9 +57,18 @@ export async function invalidateQueriesForPush(
     } catch {
       /* Keep the literal path segment. */
     }
-    if (match[1] === 'planned') queryKeys.push(['activity', 'planned', id]);
-    else if (match[1] === 'events') queryKeys.push(['events', 'detail', id]);
-    else queryKeys.push(['goals', 'list']);
+    const change = match[1] === 'planned' ? 'schedule' : match[1] === 'events' ? 'race' : 'goal';
+    for (const key of dependentKeys(change)) {
+      if (key[0] === 'activity' && key[1] === 'planned' && change === 'schedule')
+        queryKeys.push([...key, id]);
+      else if (
+        !queryKeys.some(
+          (existing) =>
+            existing.length === key.length && key.every((part, i) => part === existing[i]),
+        )
+      )
+        queryKeys.push(key);
+    }
     break;
   }
   const workoutId = workoutIdFromPushData(data);

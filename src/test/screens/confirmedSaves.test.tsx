@@ -7,7 +7,9 @@ const { apiFetch } = vi.hoisted(() => ({ apiFetch: vi.fn() }));
 vi.mock('@/src/api/client', () => ({ apiFetch }));
 
 import {
+  confirmPlannedChange,
   plannedDetailQueryKey,
+  plannedFuelingQueryKey,
   UPCOMING_PLANNED_QUERY_KEY,
 } from '@/src/features/activity/plannedCaches';
 import {
@@ -19,9 +21,12 @@ import { useCreateEventMutation } from '@/src/features/events/useEvents';
 import { GOALS_LIST_KEY } from '@/src/features/goals/goalCache';
 import { useCreateGoalMutation } from '@/src/features/goals/useGoals';
 import { OfflineWellnessFlush } from '@/src/features/log/OfflineWellnessFlush';
-import { enqueueWellnessCheckin } from '@/src/features/log/offlineWellnessQueue';
+import {
+  clearPendingWellnessCheckin,
+  enqueueWellnessCheckin,
+} from '@/src/features/log/offlineWellnessQueue';
 import { DAILY_CHECKIN_QUERY_KEY, useSubmitDailyCheckin } from '@/src/features/log/useDailyCheckin';
-import { useSaveWellnessCheckin } from '@/src/features/log/useLog';
+import { useSaveWellnessCheckin, useTodayWellnessQuery } from '@/src/features/log/useLog';
 import {
   useBodyMeasurementsQuery,
   useCreateBodyMeasurement,
@@ -33,6 +38,7 @@ import type { NutritionDayTotals } from '@/src/features/nutrition/types';
 import {
   useDeleteNutritionItem,
   usePatchNutritionItem,
+  usePatchNutritionNotes,
   useTodayNutritionQuery,
 } from '@/src/features/nutrition/useNutrition';
 import {
@@ -42,6 +48,7 @@ import {
 import {
   useMovePlannedMutation,
   usePatchPlannedWorkoutMutation,
+  usePatchWeekMutation,
 } from '@/src/features/plans/usePlans';
 import { usePatchAthleteMetrics } from '@/src/features/profile/useProfile';
 import { RECOVERY_CONTEXT_KEY, useUpdateJourneyEvent } from '@/src/features/recovery/useRecovery';
@@ -491,4 +498,105 @@ it('removes a refused optimistic value even if no value was accepted', async () 
   render(<OfflineWellnessFlush />, { wrapper });
   await waitFor(() => expect(client.getQueryState(key)?.isInvalidated).toBe(true));
   expect(client.getQueryData(key)).toMatchObject({ weight: null, mood: 2 });
+});
+
+it('forgets a confirmed deletion before the next offline launch', async () => {
+  const client = createAppQueryClient();
+  const keys = [plannedDetailQueryKey('gone'), plannedFuelingQueryKey('gone')];
+  for (const queryKey of keys) client.setQueryData(queryKey, { id: 'gone' });
+  await confirmPlannedChange(client, 'gone', null);
+  for (const key of keys) expect(client.getQueryState(key)).toBeUndefined();
+});
+
+it('honours a reconnect while the previous check-in upload is failing', async () => {
+  await enqueueWellnessCheckin({ date: '2027-01-02', weight: 69 });
+  let fail!: (e: Error) => void;
+  apiFetch
+    .mockReturnValueOnce(
+      new Promise((_, reject) => {
+        fail = reject;
+      }),
+    )
+    .mockResolvedValue(json({}));
+  render(<OfflineWellnessFlush />, { wrapper });
+  await waitFor(() => expect(apiFetch).toHaveBeenCalledTimes(1));
+  await act(async () => onlineManager.setOnline(false));
+  await act(async () => onlineManager.setOnline(true));
+  fail(new TypeError('Network request failed'));
+  await waitFor(() => expect(apiFetch).toHaveBeenCalledTimes(2));
+});
+
+it('confirms a week off after losing the answer and refreshes the schedule', async () => {
+  client.setQueryData(UPCOMING_PLANNED_QUERY_KEY, []);
+  apiFetch.mockRejectedValueOnce(new TypeError('timeout')).mockResolvedValueOnce(
+    json({
+      plan: { blocks: [{ weeks: [{ id: 'week', volumeTargetMinutes: 0, tssTarget: 0 }] }] },
+    }),
+  );
+  const { result } = renderHook(usePatchWeekMutation, { wrapper });
+  await act(async () => {
+    await result.current.mutateAsync({
+      weekId: 'week',
+      input: { volumeTargetMinutes: 0, tssTarget: 0 },
+    });
+  });
+  expect(client.getQueryState(UPCOMING_PLANNED_QUERY_KEY)?.isInvalidated).toBe(true);
+});
+
+it('settles an unanswered FTP change and updates power targets', async () => {
+  const key = plannedDetailQueryKey('ride');
+  client.setQueryData(key, {});
+  apiFetch
+    .mockRejectedValueOnce(new TypeError('timeout'))
+    .mockResolvedValueOnce(json({ profile: { ftp: 250 } }));
+  const { result } = renderHook(usePatchAthleteMetrics, { wrapper });
+  await act(async () => {
+    expect((await result.current.mutateAsync({ ftp: 250 })).ftp).toBe(250);
+  });
+  expect(client.getQueryState(key)?.isInvalidated).toBe(true);
+});
+
+it.each(['notes', 'presets'])('refreshes nutrition after a lost %s answer', async (kind) => {
+  const key = kind === 'notes' ? ['nutrition', 'day', '2028-01-02'] : NUTRITION_SETTINGS_KEY;
+  client.setQueryData(key, {});
+  apiFetch.mockRejectedValueOnce(new TypeError('Network request failed'));
+  const { result } = renderHook(
+    () => ({ notes: usePatchNutritionNotes(), presets: useSaveNutritionSettings() }),
+    { wrapper },
+  );
+  await act(async () => {
+    await expect(
+      kind === 'notes'
+        ? result.current.notes.mutateAsync({ nutritionId: 'day', notes: 'Long ride' })
+        : result.current.presets.mutateAsync({ quickAddVolumes: [300, 500, 700] }),
+    ).rejects.toThrow();
+  });
+  expect(client.getQueryState(key)?.isInvalidated).toBe(true);
+});
+
+it.each([69, null])('verifies a lost check-in answer before queueing weight %s', async (weight) => {
+  const date = '2028-02-21';
+  client.setQueryData(['body-measurements'], { items: [] });
+  apiFetch
+    .mockRejectedValueOnce(new TypeError('Network request failed'))
+    .mockResolvedValueOnce(json([{ date, id: 'day', weight }]));
+  const { result } = renderHook(useSaveWellnessCheckin, { wrapper });
+  await act(async () => {
+    await expect(result.current.mutateAsync({ date, weight })).resolves.toEqual({
+      queuedOffline: false,
+    });
+  });
+  expect(client.getQueryState(['body-measurements'])?.isInvalidated).toBe(true);
+});
+
+it('keeps unsent fields over a later answer that only has the other fields', async () => {
+  const date = new Date().toISOString().slice(0, 10);
+  await enqueueWellnessCheckin({ date, weight: 69 });
+  try {
+    apiFetch.mockResolvedValueOnce(json([{ date, id: 'day', mood: 3, weight: 70 }]));
+    const { result } = renderHook(() => useTodayWellnessQuery('UTC'), { wrapper });
+    await waitFor(() => expect(result.current.data).toMatchObject({ mood: 3, weight: 69 }));
+  } finally {
+    await clearPendingWellnessCheckin();
+  }
 });

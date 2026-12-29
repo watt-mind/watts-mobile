@@ -63,7 +63,10 @@ export async function patchUnitsLocale(patch: UnitsLocalePatch): Promise<Athlete
     body: JSON.stringify(patch),
   });
   if (!response.ok) {
-    throw new Error(await readErrorMessage(response, `Failed to save units (${response.status})`));
+    throw new ApiError(
+      await readErrorMessage(response, `Failed to save units (${response.status})`),
+      response.status,
+    );
   }
   const json = await response.json();
   return parseAthleteProfile(json);

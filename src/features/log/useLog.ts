@@ -2,12 +2,14 @@ import { onlineManager, useMutation, useQuery, useQueryClient } from '@tanstack/
 
 import { isReachabilityError } from '@/src/api/errors';
 import { useLocalToday } from '@/src/hooks/useLocalToday';
+import { matchesFields } from '@/src/lib/confirmWrite';
 import { dependentKeys } from '@/src/query/dependencies';
 import { confirmSave } from '@/src/query/refreshQueries';
 
 import { fetchTodayWellness, saveWellnessCheckin } from './api';
 import {
   enqueueWellnessCheckin,
+  loadPendingWellnessCheckins,
   retireSupersededWellness,
   wellnessQueueSession,
   wellnessQueueTimestamp,
@@ -41,7 +43,13 @@ export function useTodayWellnessQuery(timeZone?: string | null) {
   const today = useLocalToday(timeZone);
   return useQuery({
     queryKey: [...TODAY_WELLNESS_KEY, today],
-    queryFn: () => fetchTodayWellness(today),
+    queryFn: async () => {
+      const saved = await fetchTodayWellness(today);
+      const pending = (await loadPendingWellnessCheckins()).find(
+        (entry) => entry.payload.date === today,
+      );
+      return pending ? { ...(saved ?? emptyWellnessDay(today)), ...pending.payload } : saved;
+    },
   });
 }
 
@@ -66,9 +74,16 @@ export function useSaveWellnessCheckin() {
         try {
           await saveWellnessCheckin(payload);
         } catch (err) {
-          // Network blip with a still-"online" manager — queue instead of losing the field check-in.
-          if (isReachabilityError(err)) return queue();
-          throw err;
+          if (!isReachabilityError(err)) throw err;
+          assertSameAccount(session === wellnessQueueSession());
+          if (!onlineManager.isOnline()) return queue();
+          // Replaying an already saved clear could erase a later measurement.
+          const saved = await fetchTodayWellness(payload.date).catch(() => undefined);
+          assertSameAccount(session === wellnessQueueSession());
+          const { date: _date, ...values } = payload;
+          const alreadyEmpty =
+            saved === null && Object.values(values).every((value) => value == null);
+          if (!alreadyEmpty && !matchesFields(saved, payload)) return queue();
         }
         await retireSupersededWellness(payload, startedAt, session);
         return { queuedOffline: false };

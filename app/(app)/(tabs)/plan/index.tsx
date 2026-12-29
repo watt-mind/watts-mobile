@@ -6,14 +6,15 @@ import { RefreshControl, ScrollView, Text, View } from 'react-native';
 import { AnimatedPressable } from '@/src/components/AnimatedPressable';
 import { OfflineBanner } from '@/src/components/OfflineBanner';
 import { useActivationStatus } from '@/src/features/activation/useActivationStatus';
-import { NUTRITION_PLAN_KEY } from '@/src/features/nutrition/useNutrition';
 import { PlanNutritionSegment } from '@/src/features/plans/PlanNutritionSegment';
 import { PlanTrainingSegment } from '@/src/features/plans/PlanTrainingSegment';
-import { PLAN_WEEK_SESSIONS_QUERY_KEY, useActivePlanQuery } from '@/src/features/plans/usePlans';
+import { useActivePlanQuery } from '@/src/features/plans/usePlans';
 import { useOfflineCached } from '@/src/hooks/useOfflineCached';
 import { useTabScrollPadding } from '@/src/hooks/useTabScrollPadding';
-import { hapticLight } from '@/src/lib/haptics';
 import { t } from '@/src/i18n';
+import { hapticLight } from '@/src/lib/haptics';
+import { dependentKeys } from '@/src/query/dependencies';
+import { refreshQueries } from '@/src/query/refreshQueries';
 
 type PlanSegment = 'training' | 'nutrition';
 
@@ -78,11 +79,7 @@ export default function PlanTabScreen() {
   const refetchAll = async () => {
     setRefreshing(true);
     try {
-      await Promise.all([
-        plan.refetch(),
-        queryClient.invalidateQueries({ queryKey: PLAN_WEEK_SESSIONS_QUERY_KEY }),
-        queryClient.invalidateQueries({ queryKey: NUTRITION_PLAN_KEY }),
-      ]);
+      await refreshQueries(queryClient, ...dependentKeys('planTab'));
     } finally {
       setRefreshing(false);
     }

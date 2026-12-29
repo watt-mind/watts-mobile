@@ -1,6 +1,4 @@
 import { type QueryClient, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { randomUUID } from 'expo-crypto';
-import { useState } from 'react';
 import { Alert } from 'react-native';
 
 import { ApiError, friendlyError, httpStatus, isReachabilityError } from '@/src/api/errors';
@@ -13,10 +11,12 @@ import {
   PLAN_WEEK_SESSIONS_QUERY_KEY,
 } from '@/src/features/activity/plannedCaches';
 import { useAthleteProfileQuery } from '@/src/features/profile/useProfile';
-import { useEntryWithId } from '@/src/hooks/useEntryWithId';
+import { changedFields, uncertainEntry, useEntryWithId } from '@/src/hooks/useEntryWithId';
 import { useLocalToday } from '@/src/hooks/useLocalToday';
 import { t } from '@/src/i18n';
+import { confirmWrite, matchesFields } from '@/src/lib/confirmWrite';
 import { localDateFromYmd, localDateKey } from '@/src/lib/date';
+import { matchingBlocks, type NewBlock } from '@/src/lib/pendingCreations';
 
 import {
   abandonPlan,
@@ -220,9 +220,24 @@ function withBlocks(
   return { ...plan, blocks: plan.blocks && change(plan.blocks) };
 }
 
+function refreshUncertainPlan(client: QueryClient) {
+  return (error: unknown) => {
+    if (isReachabilityError(error)) void invalidatePlannedWorkoutCaches(client);
+  };
+}
+function savePlanChange(
+  write: () => Promise<unknown>,
+  matches: (plan: ActivePlanApi | null) => boolean,
+) {
+  return confirmWrite(write, async () =>
+    matches((await fetchActivePlan()).plan) ? { success: true } : undefined,
+  );
+}
+
 export function useAdaptPlanMutation() {
   const queryClient = useQueryClient();
   return useMutation({
+    onError: refreshUncertainPlan(queryClient),
     mutationFn: ({
       planId,
       adaptationType,
@@ -241,7 +256,12 @@ export function useAdaptPlanMutation() {
 export function useAbandonPlanMutation() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (planId: string) => abandonPlan(planId),
+    onError: refreshUncertainPlan(queryClient),
+    mutationFn: (planId: string) =>
+      savePlanChange(
+        () => abandonPlan(planId),
+        (plan) => plan === null,
+      ),
     onSuccess: (_data, planId) => {
       void confirmActivePlan(queryClient, planId, () => null);
     },
@@ -251,6 +271,7 @@ export function useAbandonPlanMutation() {
 export function useReplanStructureMutation() {
   const queryClient = useQueryClient();
   return useMutation({
+    onError: refreshUncertainPlan(queryClient),
     mutationFn: ({ planId, blocks }: { planId: string; blocks: ReplanBlockInput[] }) =>
       replanStructure(planId, blocks),
     onSuccess: async () => {
@@ -262,8 +283,15 @@ export function useReplanStructureMutation() {
 export function usePatchWeekMutation() {
   const queryClient = useQueryClient();
   return useMutation({
+    onError: refreshUncertainPlan(queryClient),
     mutationFn: ({ weekId, input }: { weekId: string; input: WeekTuneInput }) =>
-      patchPlanWeek(weekId, input),
+      savePlanChange(
+        () => patchPlanWeek(weekId, input),
+        (plan) =>
+          !!plan?.blocks?.some((block) =>
+            block.weeks?.some((week) => week.id === weekId && matchesFields(week, input)),
+          ),
+      ),
     onSuccess: (_data, { weekId, input }) => {
       // An omitted target was not saved. JSON leaves these out in the same way.
       const saved = JSON.parse(JSON.stringify(input)) as WeekTuneInput;
@@ -294,12 +322,6 @@ function confirmEdit(
     reopened ? { ...changes, completionStatus: 'PENDING' } : changes,
     ['EVENT', 'RACE_A', 'RACE_B', 'RACE_C'].includes(response?.workout?.category ?? ''),
   );
-}
-
-/** The day a planned workout has on the server now, or null when that can't be read. */
-export async function fetchPlannedDay(id: string): Promise<string | null> {
-  const stored = await fetchPlannedWorkout(id).catch(() => null);
-  return localDateKey(stored?.date as string | undefined);
 }
 
 async function saveScheduleEdit(id: string, input: PlannedWorkoutPatchInput) {
@@ -346,7 +368,24 @@ export function useMovePlannedMutation() {
 
 export function useCreatePlannedWorkoutMutation() {
   const queryClient = useQueryClient();
-  const submit = useEntryWithId<PlannedWorkoutWriteInput, unknown>(createPlannedWorkout);
+  const submit = useEntryWithId(
+    'workout',
+    (input: PlannedWorkoutWriteInput, id) => createPlannedWorkout({ ...input, id }),
+    {
+      related: (a, b) => a.title === b.title,
+      async resolve(id, original, input, check) {
+        const stored = await fetchPlannedWorkout(id).catch((error) => {
+          if (httpStatus(error) !== 404) throw error;
+        });
+        check();
+        if (!stored) return;
+        const sourceDate = localDateKey(stored.date as string);
+        if (!sourceDate) throw uncertainEntry();
+        const patch = changedFields(original, input) as PlannedWorkoutPatchInput;
+        return saveScheduleEdit(id, { ...patch, sourceDate });
+      },
+    },
+  );
   return useMutation({
     mutationFn: submit,
     onSuccess: (created) => {
@@ -371,7 +410,21 @@ export function usePatchPlannedWorkoutMutation() {
 export function useDeletePlannedWorkoutMutation() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (id: string) => deletePlannedWorkout(id),
+    mutationFn: (id: string) =>
+      confirmWrite(
+        async () => {
+          await deletePlannedWorkout(id);
+          return true;
+        },
+        async () => {
+          try {
+            await fetchPlannedWorkout(id);
+          } catch (error) {
+            if ([404, 410].includes(httpStatus(error) ?? 0)) return true;
+          }
+          return undefined;
+        },
+      ),
     onError: (error, id) => {
       if (isReachabilityError(error) || httpStatus(error) === 404)
         void invalidatePlannedWorkoutCaches(queryClient, id);
@@ -385,6 +438,7 @@ export function useDeletePlannedWorkoutMutation() {
 export function useGenerateStructureMutation() {
   const queryClient = useQueryClient();
   return useMutation({
+    onError: refreshUncertainPlan(queryClient),
     mutationFn: ({
       plannedWorkoutId,
       signal,
@@ -420,6 +474,7 @@ export function useGenerateWeekStructuresMutation() {
 export function useGenerateAiWeekMutation() {
   const queryClient = useQueryClient();
   return useMutation({
+    onError: refreshUncertainPlan(queryClient),
     mutationFn: ({
       blockId,
       weekId,
@@ -440,6 +495,7 @@ export function useGenerateAiWeekMutation() {
 export function useGenerateBlockMutation() {
   const queryClient = useQueryClient();
   return useMutation({
+    onError: refreshUncertainPlan(queryClient),
     mutationFn: ({ blockId, signal }: { blockId: string; signal?: AbortSignal }) =>
       generateTrainingBlock(blockId, { signal }),
     onSuccess: async () => {
@@ -454,57 +510,51 @@ export function useBlockMutations() {
   const confirm = (planId: string, change: (blocks: PlanBlockApi[]) => PlanBlockApi[]) =>
     confirmActivePlan(queryClient, planId, (plan) => withBlocks(plan, change));
 
-  const [submitBlock] = useState(() => {
-    let pending: { key: string; creationId: string; previous: Set<string> } | undefined;
-    return async ({ planId, input }: { planId: string; input: BlockCreateInput }) => {
-      const key = JSON.stringify([planId, input]);
-      const active = queryClient.getQueryData<ActivePlanResponse>(ACTIVE_PLAN_QUERY_KEY)?.plan;
-      const retry = pending?.key === key ? pending : undefined;
-      const attempt = retry ?? {
-        key,
-        creationId: randomUUID(),
-        previous: new Set(active?.blocks?.map((block) => block.id)),
-      };
-      // Older servers ignore creationId. Only a new block can be the result of this request.
-      const reconcile = async () => {
-        const { plan } = await fetchActivePlan();
-        if (plan?.id !== planId) throw new Error('Active plan changed');
-        return plan.blocks?.find(
-          (block) =>
-            block.id === attempt.creationId ||
-            (!attempt.previous.has(block.id) &&
-              Object.entries(input).every(
-                ([field, value]) =>
-                  value === undefined || block[field as keyof PlanBlockApi] === value,
-              )),
-        );
-      };
-      if (retry) {
-        const found = await reconcile();
-        if (found) {
-          pending = undefined;
-          return found;
-        }
-      }
-      pending = attempt;
-      try {
-        const saved = await createPlanBlock(planId, { ...input, creationId: attempt.creationId });
-        pending = undefined;
-        return saved;
-      } catch (error) {
-        if (!isReachabilityError(error)) {
-          pending = undefined;
-          throw error;
-        }
-        const found = await reconcile().catch(() => undefined);
-        if (!found) throw error;
-        pending = undefined;
-        return found;
-      }
-    };
-  });
+  const findBlock = async (id: string, entry: NewBlock) => {
+    const { planId } = entry;
+    const { plan } = await fetchActivePlan();
+    if (plan?.id !== planId) throw uncertainEntry();
+    // Older servers ignore creationId. An existing identical block cannot be the receipt.
+    const exact = plan.blocks?.find((block) => block.id === id);
+    if (exact) return exact;
+    const matches = matchingBlocks(entry, plan.blocks ?? []);
+    if (matches.length > 1) throw uncertainEntry();
+    return matches[0];
+  };
+  const submitBlock = useEntryWithId(
+    'block',
+    (entry: NewBlock, id) =>
+      confirmWrite(
+        () => createPlanBlock(entry.planId, { ...entry.input, creationId: id }),
+        () => findBlock(id, entry),
+      ),
+    {
+      key: ({ planId, input }) => [planId, input],
+      verifyRetry: true,
+      staysOpen: true,
+      related: (a, b) => a.planId === b.planId,
+      async resolve(id, original, entry, check) {
+        if (entry.planId !== original.planId) throw uncertainEntry();
+        const block = await findBlock(id, original);
+        check();
+        if (!block) return;
+        const patch = changedFields(original.input, entry.input) as BlockPatchInput;
+        if (Object.keys(patch).length) await patchPlanBlock(entry.planId, block.id, patch);
+        return { ...block, ...patch };
+      },
+    },
+  );
   const create = useMutation({
-    mutationFn: submitBlock,
+    onError: refreshUncertainPlan(queryClient),
+    mutationFn: ({ planId, input }: { planId: string; input: BlockCreateInput }) =>
+      submitBlock({
+        planId,
+        input,
+        previous:
+          queryClient
+            .getQueryData<ActivePlanResponse>(ACTIVE_PLAN_QUERY_KEY)
+            ?.plan?.blocks?.map((b) => b.id) ?? [],
+      }),
     onSuccess: (created, { planId }) => {
       const added = created as PlanBlockApi | null;
       return confirm(planId, (blocks) =>
@@ -513,6 +563,7 @@ export function useBlockMutations() {
     },
   });
   const patch = useMutation({
+    onError: refreshUncertainPlan(queryClient),
     mutationFn: ({
       planId,
       blockId,
@@ -521,21 +572,46 @@ export function useBlockMutations() {
       planId: string;
       blockId: string;
       input: BlockPatchInput;
-    }) => patchPlanBlock(planId, blockId, input),
+    }) =>
+      savePlanChange(
+        () => patchPlanBlock(planId, blockId, input),
+        (plan) =>
+          plan?.id === planId &&
+          matchesFields(
+            plan.blocks?.find((b) => b.id === blockId),
+            input,
+          ),
+      ),
     onSuccess: (_data, { planId, blockId, input }) =>
       confirm(planId, (blocks) =>
         blocks.map((block) => (block.id === blockId ? { ...block, ...input } : block)),
       ),
   });
   const remove = useMutation({
+    onError: refreshUncertainPlan(queryClient),
     mutationFn: ({ planId, blockId }: { planId: string; blockId: string }) =>
-      deletePlanBlock(planId, blockId),
+      savePlanChange(
+        () => deletePlanBlock(planId, blockId),
+        (plan) =>
+          plan?.id === planId && !!plan.blocks && !plan.blocks.some((b) => b.id === blockId),
+      ),
     onSuccess: (_data, { planId, blockId }) =>
       confirm(planId, (blocks) => blocks.filter((block) => block.id !== blockId)),
   });
   const reorder = useMutation({
+    onError: refreshUncertainPlan(queryClient),
     mutationFn: ({ planId, blocks }: { planId: string; blocks: { id: string; order: number }[] }) =>
-      reorderPlanBlocks(planId, blocks),
+      savePlanChange(
+        () => reorderPlanBlocks(planId, blocks),
+        (plan) =>
+          plan?.id === planId &&
+          blocks.every((block) =>
+            matchesFields(
+              plan.blocks?.find((b) => b.id === block.id),
+              block,
+            ),
+          ),
+      ),
     onSuccess: (_data, { planId, blocks: orders }) =>
       confirm(planId, (blocks) => {
         const order = new Map(orders.map((item) => [item.id, item.order]));

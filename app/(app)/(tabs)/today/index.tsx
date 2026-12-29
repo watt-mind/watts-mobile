@@ -35,7 +35,6 @@ import { isDailyCheckinCompleted } from '@/src/features/log/isDailyCheckinComple
 import { useDailyCheckinQuery } from '@/src/features/log/useDailyCheckin';
 import { FuelStateDecisionLink } from '@/src/features/nutrition/FuelStateDecisionLink';
 import { NutritionGlance } from '@/src/features/nutrition/NutritionGlance';
-import { useTodayNutritionQuery } from '@/src/features/nutrition/useNutrition';
 import { TrainingLoadGlance } from '@/src/features/performance/TrainingLoadGlance';
 import { pmcQueryKey } from '@/src/features/performance/usePmc';
 import { PlanProposalCard } from '@/src/features/plans/PlanProposalCard';
@@ -96,6 +95,8 @@ import { localDateFromYmd, localDateKey } from '@/src/lib/date';
 import { hapticError, hapticLight, hapticSuccess } from '@/src/lib/haptics';
 import { humanizeWorkoutType } from '@/src/lib/humanizeWorkoutType';
 import { APP_HREFS } from '@/src/linking/appHrefs';
+import { dependentKeys } from '@/src/query/dependencies';
+import { refreshQueries } from '@/src/query/refreshQueries';
 import { useThemeColors } from '@/src/theme/useThemeColors';
 
 type RequestState = 'idle' | 'generating' | 'error' | 'quota';
@@ -237,7 +238,7 @@ export default function TodayScreen() {
   const athleteDay = useLocalToday(profileQuery.data?.timezone);
   const dailyCheckinQuery = useDailyCheckinQuery();
   const nutritionEnabled = isNutritionTrackingEnabled(profileQuery.data);
-  const nutritionQuery = useTodayNutritionQuery(athleteDay, { enabled: nutritionEnabled });
+
   const { isSuccess: integrationsReady, connectedCount } = useIntegrationStatus();
   const { preferences: healthSyncPrefs } = useHealthSyncPreferences();
   const { data: activation } = useActivationStatus();
@@ -610,7 +611,7 @@ export default function TodayScreen() {
         queryClient.invalidateQueries({ queryKey: pmcQueryKey(90) }),
         queryClient.invalidateQueries({ queryKey: monthlyComparisonQueryKey('all') }),
         queryClient.invalidateQueries({ queryKey: ['stats', 'monthly-comparison'] }),
-        ...(nutritionEnabled ? [nutritionQuery.refetch()] : []),
+        refreshQueries(queryClient, ...dependentKeys('todayCards')),
       ]);
     } finally {
       setManualRefreshing(false);

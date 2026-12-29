@@ -18,6 +18,7 @@ export type BodyMeasurementEntry = {
   recordedAt: string;
   source: string;
   /** What the value was taken from; 'wellness' values belong to a day, not to a moment. */
+  sourceRefId?: string;
   sourceRefType?: string | null;
   notes: string | null;
 };

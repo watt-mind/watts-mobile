@@ -1,10 +1,12 @@
 import { type QueryClient, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { useAthleteProfileQuery } from '@/src/features/profile/useProfile';
+import { changedFields, uncertainEntry, useEntryWithId } from '@/src/hooks/useEntryWithId';
 import { useLocalToday } from '@/src/hooks/useLocalToday';
 import { t } from '@/src/i18n';
+import { matchingSymptoms } from '@/src/lib/pendingCreations';
 import { dependentKeys } from '@/src/query/dependencies';
-import { confirmSave } from '@/src/query/refreshQueries';
+import { confirmSave, refreshOnUncertainSave } from '@/src/query/refreshQueries';
 
 import {
   createJourneyEvent,
@@ -60,8 +62,46 @@ function showEvents(
 
 export function useCreateJourneyEvent() {
   const queryClient = useQueryClient();
+  const submit = useEntryWithId(
+    'symptom',
+    (entry: JourneyEventPayload, creationId) => createJourneyEvent({ ...entry, creationId }),
+    {
+      related: (a, b) => a.timestamp === b.timestamp,
+      async resolve(id, original, input, check) {
+        const items = await fetchRecoveryContext(RECOVERY_HISTORY_DAYS);
+        check();
+        const matches = matchingSymptoms(original, items);
+        const exact = items.find((item) => item.sourceRecordId === id);
+        if (!exact && matches.length > 1) throw uncertainEntry();
+        const saved = exact ?? matches[0];
+        if (!saved) {
+          if (Date.parse(original.timestamp) < Date.now() - 89 * 86400000) throw uncertainEntry();
+          return;
+        }
+        await updateJourneyEvent(
+          saved.sourceRecordId,
+          saved.supportsPartialEdit
+            ? (changedFields(original, input) as Partial<JourneyEventPayload>)
+            : { ...input, description: input.description ?? null },
+        );
+        return saved.sourceRecordId;
+      },
+    },
+  );
   return useMutation({
-    mutationFn: (payload: JourneyEventPayload) => createJourneyEvent(payload),
+    mutationFn: (payload: JourneyEventPayload) => {
+      // Older servers deduplicate by exact timestamp. Keep deliberate repeats within the chosen second.
+      const entries = queryClient
+        .getQueriesData<RecoveryContextItem[]>({ queryKey: ['recovery-context'] })
+        .flatMap(([, items]) => items ?? []);
+      let timestamp = payload.timestamp;
+      while (matchingSymptoms({ ...payload, timestamp }, entries).length) {
+        const next = Date.parse(timestamp) + 1;
+        if (next > Date.now() || next % 1000 === 0) break;
+        timestamp = new Date(next).toISOString();
+      }
+      return submit({ ...payload, timestamp });
+    },
     onSuccess: (id, payload) => {
       showEvents(queryClient, (items) => (id ? withJourneyEvent(items, id, payload) : items));
     },
@@ -71,6 +111,7 @@ export function useCreateJourneyEvent() {
 export function useUpdateJourneyEvent() {
   const queryClient = useQueryClient();
   return useMutation({
+    onError: refreshOnUncertainSave(queryClient, ...dependentKeys('recovery')),
     mutationFn: async ({
       id,
       payload,
@@ -113,6 +154,7 @@ export function useUpdateJourneyEvent() {
 export function useDeleteJourneyEvent() {
   const queryClient = useQueryClient();
   return useMutation({
+    onError: refreshOnUncertainSave(queryClient, ...dependentKeys('recovery')),
     mutationFn: (id: string) => deleteJourneyEvent(id),
     onSuccess: (_result, id) => {
       showEvents(queryClient, (items) => withoutJourneyEvent(items, id));

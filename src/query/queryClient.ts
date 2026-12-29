@@ -12,6 +12,7 @@ import {
   getAuthSessionGeneration,
   isAuthSessionCurrent,
 } from '@/src/auth/authSessionGeneration';
+import { observeCreations } from '@/src/lib/pendingCreations';
 
 import { dependentKeys } from './dependencies';
 
@@ -84,23 +85,29 @@ export function createAppQueryClient(): QueryClient {
     defaultOptions: APP_QUERY_DEFAULTS,
     mutationCache: createMutationCache(),
     queryCache: new QueryCache({
+      onSuccess: observeCreations,
       onError(error, query) {
         const status = httpStatus(error);
         // Keep temporary failures readable offline. A removed record must stay
         // unavailable even if the next refresh fails to reach the server.
-        if (
-          query.meta?.detail &&
-          (status === 404 || status === 410) &&
-          query.state.data !== undefined
-        ) {
-          query.setState({ data: undefined, dataUpdatedAt: 0 });
+        if (query.meta?.detail && (status === 404 || status === 410)) {
+          if (query.state.data !== undefined) query.setState({ data: undefined, dataUpdatedAt: 0 });
           // The lists that led here still show it.
-          const lists = dependentKeys(query.queryKey[0] === 'events' ? 'race' : 'activity');
+          const lists = dependentKeys(
+            query.queryKey[0] === 'events'
+              ? 'race'
+              : query.queryKey[1] === 'planned'
+                ? 'schedule'
+                : 'activity',
+          );
           for (const queryKey of lists) {
-            void client.invalidateQueries({
-              queryKey,
-              predicate: ({ queryHash }) => queryHash !== query.queryHash,
-            });
+            void client.invalidateQueries(
+              {
+                queryKey,
+                predicate: (candidate) => !candidate.meta?.detail,
+              },
+              { cancelRefetch: false },
+            );
           }
         }
       },

@@ -111,7 +111,10 @@ export function confirmPlannedChange(
     queryClient,
     id,
     () => {
-      if (change) {
+      if (!change) {
+        queryClient.removeQueries({ queryKey: plannedDetailQueryKey(id) });
+        queryClient.removeQueries({ queryKey: plannedFuelingQueryKey(id) });
+      } else {
         queryClient.setQueryData<PlannedDetail>(
           plannedDetailQueryKey(id),
           (detail) =>

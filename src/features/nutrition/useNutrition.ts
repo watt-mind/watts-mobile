@@ -1,9 +1,16 @@
-import { type QueryClient, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import {
+  focusManager,
+  type QueryClient,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from '@tanstack/react-query';
+import { useEffect, useRef, useState } from 'react';
 
 import type { NutritionPlanApi, NutritionPlanMealApi } from '@/src/features/plans/types';
 import { useAthleteToday } from '@/src/features/profile/useAthleteToday';
 import { useEntryWithId } from '@/src/hooks/useEntryWithId';
-import { confirmSave, refreshQueries } from '@/src/query/refreshQueries';
+import { confirmSave, refreshOnUncertainSave, refreshQueries } from '@/src/query/refreshQueries';
 
 import {
   fetchLoggedNutritionDateKeys,
@@ -155,6 +162,7 @@ export function useDeleteNutritionItem() {
 export function usePatchNutritionNotes() {
   const queryClient = useQueryClient();
   return useMutation({
+    onError: refreshOnUncertainSave(queryClient, ['nutrition']),
     mutationFn: ({ nutritionId, notes }: { nutritionId: string; notes: string | null }) =>
       patchNutritionNotes(nutritionId, notes),
     onSuccess: (_day, { nutritionId, notes }) => {
@@ -168,17 +176,43 @@ export function usePatchNutritionNotes() {
 }
 
 export function useNextFuelingWindowQuery(options?: { enabled?: boolean }) {
-  return useQuery({
+  const query = useQuery({
     queryKey: NEXT_FUELING_WINDOW_KEY,
     queryFn: fetchNextFuelingWindow,
     enabled: options?.enabled ?? true,
   });
+  const { refetch } = query;
+  const [now, setNow] = useState(Date.now);
+  const end = Date.parse(query.data?.endTime ?? '');
+  const enabled = options?.enabled ?? true;
+  useEffect(() => {
+    if (!enabled || !Number.isFinite(end)) return;
+    const expire = () => {
+      const current = Date.now();
+      if (current < end) return;
+      setNow(current);
+      void refetch({ cancelRefetch: false });
+    };
+    const timer = setTimeout(expire, Math.max(0, end - Date.now()));
+    const off = focusManager.subscribe((focused) => {
+      if (focused) expire();
+    });
+    return () => {
+      clearTimeout(timer);
+      off();
+    };
+  }, [enabled, end, refetch]);
+  return end <= now ? { ...query, data: null } : query;
 }
 
 export function useQuickAddHydration() {
   const queryClient = useQueryClient();
-  const submit = useEntryWithId(quickAddHydration);
-  return useMutation({
+  const sent = useRef<string | null>(null);
+  const submit = useEntryWithId('water', (entry: Parameters<typeof quickAddHydration>[0], id) => {
+    sent.current = id;
+    return quickAddHydration({ ...entry, id });
+  });
+  const mutation = useMutation({
     mutationFn: submit,
     onSuccess: (waterMl, { date }) => {
       confirmDays(
@@ -188,6 +222,29 @@ export function useQuickAddHydration() {
       );
     },
   });
+  const { isError, variables, reset } = mutation;
+  useEffect(() => {
+    if (!isError || !variables || !sent.current) return;
+    const id = sent.current;
+    const check = () => {
+      const day = queryClient.getQueryData<NutritionDayTotals>([
+        'nutrition',
+        'day',
+        variables.date,
+      ]);
+      if (day?.items?.some((item) => item.id === id)) reset();
+    };
+    check();
+    return queryClient.getQueryCache().subscribe((event) => {
+      if (
+        event.type === 'updated' &&
+        event.action.type === 'success' &&
+        event.query.queryKey[0] === 'nutrition'
+      )
+        check();
+    });
+  }, [isError, variables, reset, queryClient]);
+  return mutation;
 }
 
 export function useNutritionGlanceLoggedDaysQuery(
@@ -229,6 +286,7 @@ export function useNutritionGroceryQuery(
 export function useGenerateNutritionPlanDraft() {
   const queryClient = useQueryClient();
   return useMutation({
+    onError: refreshOnUncertainSave(queryClient, NUTRITION_PLAN_KEY, NUTRITION_GROCERY_KEY),
     mutationFn: ({ startDate, endDate }: { startDate: string; endDate: string }) =>
       generateNutritionPlanDraft(startDate, endDate),
     onSuccess: async () => {
@@ -240,6 +298,7 @@ export function useGenerateNutritionPlanDraft() {
 export function useRegenerateDayFuelingPlan() {
   const queryClient = useQueryClient();
   return useMutation({
+    onError: refreshOnUncertainSave(queryClient, ['nutrition']),
     mutationFn: (date: string) => regenerateDayFuelingPlan(date),
     onSuccess: async () => {
       await refreshQueries(queryClient, NUTRITION_PLAN_KEY);
@@ -261,6 +320,7 @@ function withMealAction(
 export function usePatchNutritionPlanMeal() {
   const queryClient = useQueryClient();
   return useMutation({
+    onError: refreshOnUncertainSave(queryClient, ['nutrition']),
     mutationFn: ({
       mealId,
       action,
@@ -293,6 +353,7 @@ export function useMealRecommendations() {
 export function useLockNutritionPlanMeal() {
   const queryClient = useQueryClient();
   return useMutation({
+    onError: refreshOnUncertainSave(queryClient, ['nutrition']),
     mutationFn: (input: {
       date: string;
       windowType: string;
@@ -310,7 +371,7 @@ export function useLockNutritionPlanMeal() {
 export function useNutritionStrategyQuery(options: { enabled?: boolean } = {}) {
   const today = useAthleteToday();
   return useQuery({
-    queryKey: NUTRITION_STRATEGY_KEY,
+    queryKey: [...NUTRITION_STRATEGY_KEY, today],
     queryFn: fetchNutritionStrategy,
     select: (payload) => mapNutritionStrategy(payload, today),
     enabled: options.enabled ?? true,
@@ -318,8 +379,9 @@ export function useNutritionStrategyQuery(options: { enabled?: boolean } = {}) {
 }
 
 export function useNutritionExtendedWaveQuery(options: { enabled?: boolean } = {}) {
+  const today = useAthleteToday();
   return useQuery({
-    queryKey: [...NUTRITION_EXTENDED_WAVE_KEY, MOBILE_ENERGY_HORIZON_DAYS_AHEAD] as const,
+    queryKey: [...NUTRITION_EXTENDED_WAVE_KEY, MOBILE_ENERGY_HORIZON_DAYS_AHEAD, today] as const,
     queryFn: () => fetchNutritionExtendedWave(MOBILE_ENERGY_HORIZON_DAYS_AHEAD),
     select: mapEnergyHorizonPoints,
     enabled: options.enabled ?? true,
@@ -327,9 +389,11 @@ export function useNutritionExtendedWaveQuery(options: { enabled?: boolean } = {
 }
 
 export function useNutritionActiveFeedQuery(options: { enabled?: boolean } = {}) {
+  const today = useAthleteToday();
   return useQuery({
-    queryKey: NUTRITION_ACTIVE_FEED_KEY,
+    queryKey: [...NUTRITION_ACTIVE_FEED_KEY, today],
     queryFn: fetchNutritionActiveFeed,
+    refetchInterval: 5 * 60_000,
     select: mapActiveFuelFeed,
     enabled: options.enabled ?? true,
   });
@@ -338,6 +402,7 @@ export function useNutritionActiveFeedQuery(options: { enabled?: boolean } = {})
 export function useResetNutritionHydrationMutation() {
   const queryClient = useQueryClient();
   return useMutation({
+    onError: refreshOnUncertainSave(queryClient, ['nutrition']),
     mutationFn: () => resetNutritionHydration(),
     onSuccess: async () => {
       await refreshQueries(queryClient, ['nutrition']);

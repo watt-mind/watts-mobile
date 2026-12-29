@@ -1,9 +1,9 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useState } from 'react';
 
-import { entryRetry } from '@/src/lib/entryRetry';
+import { uncertainEntry, useEntryWithId } from '@/src/hooks/useEntryWithId';
+import { localDateYmd } from '@/src/lib/date';
 import { dependentKeys } from '@/src/query/dependencies';
-import { confirmSave } from '@/src/query/refreshQueries';
+import { confirmSave, refreshOnUncertainSave } from '@/src/query/refreshQueries';
 
 import { createBodyMeasurement, fetchBodyMeasurements, softDeleteBodyMeasurement } from './api';
 import { withMeasurement, withoutMeasurement } from './mapMeasurements';
@@ -20,11 +20,29 @@ export function useBodyMeasurementsQuery(options?: { enabled?: boolean }) {
 }
 
 export function useCreateBodyMeasurement() {
-  const [submit] = useState(() => entryRetry<CreateBodyMeasurementPayload>());
+  const submit = useEntryWithId(
+    'measurement',
+    (entry: CreateBodyMeasurementPayload, id) => createBodyMeasurement({ ...entry, entryId: id }),
+    {
+      staysOpen: true,
+      key: ({ recordedAt, ...entry }) => [localDateYmd(new Date(recordedAt ?? Date.now())), entry],
+      related: (a, b) => a.metricKey === b.metricKey,
+      async resolve(id, original, input, check) {
+        const { items } = await fetchBodyMeasurements(500);
+        check();
+        const saved = items.find((item) => item.sourceRefId === id);
+        if (!saved) {
+          if (items.length >= 500) throw uncertainEntry();
+          return;
+        }
+        if (saved.metricKey !== input.metricKey) throw uncertainEntry();
+        return createBodyMeasurement({ ...input, recordedAt: original.recordedAt }, saved.id);
+      },
+    },
+  );
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: ({ recordedAt, ...entry }: CreateBodyMeasurementPayload) =>
-      submit(entry, (entryId) => ({ ...entry, recordedAt, entryId }), createBodyMeasurement),
+    mutationFn: submit,
     onSuccess: (created) => {
       void confirmSave(queryClient, dependentKeys('weight'), () => {
         if (!created) return;
@@ -40,6 +58,7 @@ export function useCreateBodyMeasurement() {
 export function useSoftDeleteBodyMeasurement() {
   const queryClient = useQueryClient();
   return useMutation({
+    onError: refreshOnUncertainSave(queryClient, ...dependentKeys('weight')),
     mutationFn: (id: string) => softDeleteBodyMeasurement(id),
     onSuccess: (_result, id) => {
       void confirmSave(queryClient, dependentKeys('weight'), () =>

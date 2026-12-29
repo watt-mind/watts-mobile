@@ -1,15 +1,17 @@
 /* Hallmark · genre: modern-minimal · design-system: docs/DESIGN.md · designed-as-app
  * pre-emit critique: P4 H4 E5 S4 R5 V4 — sheet form, chip rows, shared create/edit
  */
-import { useRef, useState } from 'react';
+import { useState } from 'react';
 import { Text, TextInput, View } from 'react-native';
 
 import { httpStatus, refusalMessage } from '@/src/api/errors';
 import { AnimatedPressable } from '@/src/components/AnimatedPressable';
 import { BottomSheet } from '@/src/components/BottomSheet';
 import { Button } from '@/src/components/Button';
+import { fetchPlannedWorkout } from '@/src/features/activity/api';
 import { announceIfRepeated, useAnnounce } from '@/src/hooks/useAnnounce';
 import { t } from '@/src/i18n';
+import { localDateKey } from '@/src/lib/date';
 import { hapticError, hapticLight, hapticSuccess } from '@/src/lib/haptics';
 import { useThemeColors } from '@/src/theme/useThemeColors';
 
@@ -23,11 +25,7 @@ import {
   sessionSportLabel,
   validateSessionEditorForm,
 } from './sessionEditor';
-import {
-  fetchPlannedDay,
-  useCreatePlannedWorkoutMutation,
-  usePatchPlannedWorkoutMutation,
-} from './usePlans';
+import { useCreatePlannedWorkoutMutation, usePatchPlannedWorkoutMutation } from './usePlans';
 
 type CreateMode = {
   mode: 'create';
@@ -115,7 +113,8 @@ function EditorBody({ context, onClose }: { context: CreateMode | EditMode; onCl
   );
   const [form, setForm] = useState<SessionEditorForm>(initial);
   /** The day the workout is moved from. Someone else can move it while this form is open. */
-  const sourceDay = useRef(initial.dateKey);
+  const [baseline, setBaseline] = useState(initial);
+  const [checking, setChecking] = useState(false);
   const sportChoices = sessionSportChoices(initial.type);
   const [fieldErrors, setFieldErrors] = useState<
     Partial<Record<'title' | 'type' | 'durationMinutes' | 'dateKey' | 'tss', string>>
@@ -129,7 +128,7 @@ function EditorBody({ context, onClose }: { context: CreateMode | EditMode; onCl
     context.mode === 'create'
       ? context.weekDayKeys
       : (context.weekDayKeys ?? (context.dateKey ? [context.dateKey] : []));
-  const busy = createMutation.isPending || patchMutation.isPending;
+  const busy = checking || createMutation.isPending || patchMutation.isPending;
 
   const setType = (type: string) => {
     hapticLight();
@@ -164,14 +163,14 @@ function EditorBody({ context, onClose }: { context: CreateMode | EditMode; onCl
         });
       } else {
         // Sparse patch: only fields the athlete saw and changed (CW-486).
-        const input = buildSessionEditorPatch(initial, result.payload);
+        const input = buildSessionEditorPatch(baseline, result.payload);
         if (Object.keys(input).length === 0) {
           onClose();
           return;
         }
         await patchMutation.mutateAsync({
           id: context.plannedId,
-          input: input.date ? { ...input, sourceDate: sourceDay.current } : input,
+          input: input.date ? { ...input, sourceDate: baseline.dateKey } : input,
         });
       }
       hapticSuccess();
@@ -180,7 +179,24 @@ function EditorBody({ context, onClose }: { context: CreateMode | EditMode; onCl
       hapticError();
       setError(refusalMessage(err, t('Could not save session')));
       if (context.mode === 'edit' && httpStatus(err) === 409) {
-        sourceDay.current = (await fetchPlannedDay(context.plannedId)) ?? sourceDay.current;
+        setChecking(true);
+        const stored = await fetchPlannedWorkout(context.plannedId).catch(() => null);
+        const dateKey = localDateKey(stored?.date as string | undefined);
+        if (stored && dateKey) {
+          const latest = sessionEditorFormFromValues({ ...context, ...stored, dateKey });
+          // Only rebase fields we tried to save. A concurrent change to an untouched field must survive.
+          const edited = buildSessionEditorPatch(initial, result.payload);
+          setBaseline({
+            ...initial,
+            dateKey,
+            ...(edited.title !== undefined && { title: latest.title }),
+            ...(edited.type !== undefined && { type: latest.type }),
+            ...(edited.description !== undefined && { description: latest.description }),
+            ...(edited.durationSec !== undefined && { durationMinutes: latest.durationMinutes }),
+            ...(edited.tss !== undefined && { tss: latest.tss }),
+          });
+        }
+        setChecking(false);
       }
     }
   };

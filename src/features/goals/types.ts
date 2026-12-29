@@ -56,6 +56,7 @@ export type GoalDetail = GoalGlance & {
 };
 
 export type CreateGoalInput = {
+  id?: string;
   type: GoalType;
   title: string;
   targetDate?: string;

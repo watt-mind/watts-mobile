@@ -1,8 +1,10 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
+import { isReachabilityError } from '@/src/api/errors';
 import { syncWatchWorkouts } from '@/src/features/watch/watchSync';
+import { confirmWrite, matchesFields } from '@/src/lib/confirmWrite';
 import { dependentKeys } from '@/src/query/dependencies';
-import { confirmSave } from '@/src/query/refreshQueries';
+import { confirmSave, refreshQueries } from '@/src/query/refreshQueries';
 
 import {
   fetchAiSettingsLite,
@@ -14,7 +16,7 @@ import {
   patchCoachLanguage,
   patchUnitsLocale,
 } from './api';
-import { mergeSavedProfile } from './mapProfile';
+import { LBS_TO_KG, mergeSavedProfile } from './mapProfile';
 import { ATHLETE_PROFILE_KEY } from './profileDay';
 import type {
   AiSettingsLite,
@@ -36,18 +38,38 @@ export function useAthleteProfileQuery() {
   });
 }
 
+function profileWrite(
+  write: () => Promise<AthleteProfile>,
+  patch: AthleteMetricsPatch | UnitsLocalePatch | { language: string },
+) {
+  return confirmWrite(write, async () => {
+    const stored = await fetchAthleteProfile();
+    const expected = { ...patch };
+    if ('weight' in expected && expected.weight != null && expected.weightUnits === 'Pounds')
+      expected.weight *= LBS_TO_KG;
+    return matchesFields({ ...stored, weight: stored.weightKg }, expected) ? stored : undefined;
+  });
+}
+function metricKeys(patch: AthleteMetricsPatch) {
+  const thresholds = 'ftp' in patch || 'lthr' in patch || 'maxHr' in patch;
+  if (thresholds) void syncWatchWorkouts();
+  return thresholds
+    ? 'weight' in patch
+      ? dependentKeys('thresholds', 'weight')
+      : dependentKeys('thresholds')
+    : dependentKeys('weight');
+}
+
 export function usePatchAthleteMetrics() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (patch: AthleteMetricsPatch) => patchAthleteMetrics(patch),
+    mutationFn: (patch: AthleteMetricsPatch) =>
+      profileWrite(() => patchAthleteMetrics(patch), patch),
+    onError: (error, patch) => {
+      if (isReachabilityError(error)) void refreshQueries(queryClient, ...metricKeys(patch));
+    },
     onSuccess: (profile, patch) => {
-      const thresholds = 'ftp' in patch || 'lthr' in patch || 'maxHr' in patch;
-      if (thresholds) void syncWatchWorkouts();
-      const keys = thresholds
-        ? 'weight' in patch
-          ? dependentKeys('thresholds', 'weight')
-          : dependentKeys('thresholds')
-        : dependentKeys('weight');
+      const keys = metricKeys(patch);
       void confirmSave(queryClient, keys, () =>
         queryClient.setQueryData<AthleteProfile>(ATHLETE_PROFILE_KEY, (cached) =>
           mergeSavedProfile(cached, profile),
@@ -60,15 +82,15 @@ export function usePatchAthleteMetrics() {
 export function usePatchUnitsLocale() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (patch: UnitsLocalePatch) => patchUnitsLocale(patch),
+    mutationFn: (patch: UnitsLocalePatch) => profileWrite(() => patchUnitsLocale(patch), patch),
+    onError: (error) => {
+      if (isReachabilityError(error)) void refreshQueries(queryClient, ...dependentKeys('units'));
+    },
     onSuccess: (profile) => {
-      void confirmSave(
-        queryClient,
-        [ATHLETE_PROFILE_KEY, ['activity'], ['today'], ['nutrition']],
-        () =>
-          queryClient.setQueryData<AthleteProfile>(ATHLETE_PROFILE_KEY, (cached) =>
-            mergeSavedProfile(cached, profile),
-          ),
+      void confirmSave(queryClient, dependentKeys('units'), () =>
+        queryClient.setQueryData<AthleteProfile>(ATHLETE_PROFILE_KEY, (cached) =>
+          mergeSavedProfile(cached, profile),
+        ),
       );
     },
   });
@@ -77,7 +99,11 @@ export function usePatchUnitsLocale() {
 export function usePatchCoachLanguage() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: patchCoachLanguage,
+    mutationFn: (language: string) =>
+      profileWrite(() => patchCoachLanguage(language), { language }),
+    onError: (error) => {
+      if (isReachabilityError(error)) void refreshQueries(queryClient, ATHLETE_PROFILE_KEY);
+    },
     onSuccess: (profile) => {
       void confirmSave(queryClient, [ATHLETE_PROFILE_KEY], () =>
         queryClient.setQueryData<AthleteProfile>(ATHLETE_PROFILE_KEY, (cached) =>
