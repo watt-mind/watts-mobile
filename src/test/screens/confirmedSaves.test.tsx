@@ -366,3 +366,58 @@ it.each(['Web', 'Phone'])(
     expect(apiFetch.mock.calls.filter(([, init]) => init?.method)).toHaveLength(1);
   },
 );
+
+import { refreshToolChanges } from '@/src/features/coach/toolChanges';
+it('refreshes finished coach writes once, including recovered tool results', () => {
+  const invalidate = vi.spyOn(client, 'invalidateQueries');
+  const rows = [
+    {
+      id: 'm',
+      role: 'tool',
+      parts: [
+        'log_nutrition_meal',
+        'log_hydration_intake',
+        'record_wellness_event',
+        'update_training_availability',
+        'get_current_time',
+        'recommend_workout',
+      ].map((toolName) => ({
+        type: 'tool-' + toolName,
+        state: 'output-available',
+        output: { ok: true },
+        toolCallId: toolName,
+      })),
+    },
+  ];
+  refreshToolChanges(client, 'room', rows);
+  refreshToolChanges(client, 'room', rows);
+  const keys = invalidate.mock.calls.map(([filter]) => filter?.queryKey);
+  expect(keys.filter((key) => key?.[0] === 'nutrition')).toHaveLength(1);
+  expect(keys).toEqual(expect.arrayContaining([['recovery-context'], ['plans', 'availability']]));
+  expect(keys).not.toContainEqual([]);
+  refreshToolChanges(client, 'room', [
+    {
+      id: 'analysis',
+      role: 'tool',
+      parts: [{ type: 'tool-result', toolName: 'analyze_activity', toolCallId: 'analysis' }],
+    },
+  ]);
+  expect(invalidate).toHaveBeenCalledWith({ queryKey: ['activity'] });
+  refreshToolChanges(client, 'room', [
+    {
+      id: 'threshold',
+      role: 'tool',
+      parts: [{ type: 'tool-result', toolName: 'accept_recommendation', toolCallId: 'threshold' }],
+    },
+  ]);
+  expect(invalidate).toHaveBeenCalledWith({ queryKey: ['profile'] });
+  expect(invalidate).toHaveBeenCalledWith({ queryKey: ['plans'] });
+  refreshToolChanges(client, 'room', [
+    {
+      id: 'new',
+      role: 'tool',
+      parts: [{ type: 'tool-result', toolName: 'save_new_data', toolCallId: 'new' }],
+    },
+  ]);
+  expect(invalidate).toHaveBeenCalledWith({ queryKey: [] });
+});

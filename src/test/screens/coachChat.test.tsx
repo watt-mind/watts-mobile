@@ -1,3 +1,4 @@
+vi.mock('@/src/features/watch/watchSync', () => ({ syncWatchWorkouts: vi.fn() }));
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, fireEvent, render, renderHook, screen } from '@testing-library/react';
 import type { ReactNode } from 'react';

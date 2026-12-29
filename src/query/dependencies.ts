@@ -22,9 +22,31 @@ const schedule = [
 ];
 // Creating a race can remove generated sessions on its day.
 const race = [['events'], ...goal, ...schedule];
-const dependencies = { goal, race, thresholds, wellness, weight, recovery, schedule };
+const activity = [['activity'], ['performance'], ['profile', 'dashboard'], ...goal, ...schedule];
+const profile = [['profile'], ...weight, ...thresholds, ...activity, ...race];
+const dependencies = {
+  goal,
+  race,
+  thresholds,
+  wellness,
+  weight,
+  recovery,
+  schedule,
+  activity,
+  profile,
+  fueling,
+  availability: [['plans', 'availability']],
+  all: [[]],
+};
+export type Change = keyof typeof dependencies;
 
-export function dependentKeys(...changes: (keyof typeof dependencies)[]): QueryKey[] {
+export function dependentKeys(...changes: Change[]): QueryKey[] {
   const keys = changes.flatMap((change) => dependencies[change]);
-  return [...new Map(keys.map((key) => [JSON.stringify(key), key])).values()];
+  const unique = [...new Map(keys.map((key) => [JSON.stringify(key), key])).values()];
+  return unique.filter(
+    (key) =>
+      !unique.some(
+        (prefix) => prefix.length < key.length && prefix.every((part, i) => key[i] === part),
+      ),
+  );
 }

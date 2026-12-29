@@ -4,14 +4,15 @@ import { DefaultChatTransport, generateId } from 'ai';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import { friendlyError } from '@/src/api/errors';
-import { parseQuotaError, type QuotaInfo } from '@/src/features/subscriptions/quota';
 import { getInstanceUrl } from '@/src/config/instance';
 import { currentProfileDay } from '@/src/features/profile/profileDay';
-import type { RecoveryContextItem } from '@/src/features/recovery/types';
 import { filterActiveToday } from '@/src/features/recovery/mapRecovery';
+import type { RecoveryContextItem } from '@/src/features/recovery/types';
 import { RECOVERY_CONTEXT_KEY } from '@/src/features/recovery/useRecovery';
+import { parseQuotaError, type QuotaInfo } from '@/src/features/subscriptions/quota';
 import type { TodayViewModel } from '@/src/features/today/types';
 import { todayQueryKey } from '@/src/features/today/useToday';
+import { t } from '@/src/i18n';
 
 import {
   createChatRoom,
@@ -29,25 +30,26 @@ import { captureChatPhoto, pickChatImagesFromLibrary } from './attachments';
 import { CHAT_ROOMS_QUERY_KEY, chatMessagesQueryKey } from './chatQueryKeys';
 import {
   activeTurns,
+  type AwaitedTurn,
   dropStaleStatus,
   isTurnKnown,
   readTurns,
-  type AwaitedTurn,
 } from './chatTurns';
 import { coachChatFetch, resolveChatMessagesApiUrl } from './coachFetch';
 import {
+  type Composer,
+  dropFailures,
   EMPTY_COMPOSER,
+  type FailedSend,
   feedbackOnSendStart,
   noteFailure,
   returnToComposer,
-  dropFailures,
-  type Composer,
-  type FailedSend,
 } from './composerState';
 import {
   answeredApprovalIds,
   applyAssistantTextDelta,
   applyTurnStatus,
+  displayMessageText,
   extractPendingApprovals,
   hydrateCoachMessages,
   isActiveTurnStatus,
@@ -55,16 +57,15 @@ import {
   markFailedApprovals,
   mergeLoadedMessages,
   messageText,
-  displayMessageText,
   restartTurn,
   upsertChatMessage,
   visibleCoachMessages,
 } from './mapMessages';
 import {
   coalescePendingLoad,
+  type MessageLoadRequest,
   resolveFollowUpLoad,
   shouldApplyMessageLoad,
-  type MessageLoadRequest,
 } from './messageLoadCoalesce';
 import { createOutgoingMessage, isSameDiscussion, isSameMessage } from './outgoingMessage';
 import { buildCoachSeedContext, buildSessionCoachSeedContext, withSeedPrefix } from './seedContext';
@@ -72,6 +73,7 @@ import type { SessionDiscussContext } from './sessionDiscussStore';
 import { decideSessionOpen, findRoomById } from './sessionPolicy';
 import { shouldApplyStreamCallback } from './streamGeneration';
 import { classifyApprovalFailure, isQuotaRefusal } from './toolApproval';
+import { refreshToolChanges } from './toolChanges';
 import {
   findFailedApprovals,
   findRecoverableTurn,
@@ -86,14 +88,13 @@ import {
   shouldPollTurn,
   shouldStopTurnPolling,
 } from './turnPolling';
-import { nextReconnectDelayMs, shouldGiveUpReconnect, WS_CONNECT_TIMEOUT_MS } from './wsReconnect';
 import type {
   ChatRoomSummary,
   CoachUIMessage,
   PendingAttachment,
   StoredChatMessage,
 } from './types';
-import { t } from '@/src/i18n';
+import { nextReconnectDelayMs, shouldGiveUpReconnect, WS_CONNECT_TIMEOUT_MS } from './wsReconnect';
 
 const POLL_GRACE_MS = 15000;
 const WS_PING_MS = 30000;
@@ -647,6 +648,7 @@ export function useCoachChat(options: UseCoachChatOptions = {}): UseCoachChatRes
           rows: loaded,
           more: prefix.length ? page.more : newest.length >= 50,
         };
+        refreshToolChanges(queryClient, targetId, newest);
         queryClient.setQueryData(chatMessagesQueryKey(targetId), loaded);
         const transformed = hydrateCoachMessages(loaded);
         const merged = mergeLoadedMessages(messagesRef.current, transformed);
