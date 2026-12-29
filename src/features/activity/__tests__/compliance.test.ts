@@ -34,6 +34,17 @@ function plan(partial: Partial<PlannedListItem> & { id: string; date: string }):
 describe('buildComplianceIndex', () => {
   const now = new Date(2026, 6, 19, 12, 0, 0);
 
+  it('reserves sessions linked outside the visible activity window', () => {
+    const date = '2026-07-18';
+    const linked = {
+      ...plan({ id: 'p', date, completionStatus: 'COMPLETED' }),
+      isDoneElsewhere: true,
+    };
+    const index = buildComplianceIndex([act({ id: 'a', date })], [linked], now);
+    expect(index.forPlanned.get('p')).toBe('done');
+    expect(index.forActivity.has('a')).toBe(false);
+  });
+
   describe('with a long recording of the short, completed session', () => {
     const morning = plan({
       id: 'morning',

@@ -127,7 +127,10 @@ export function buildComplianceIndex(
       for (const activity of openActs) {
         if (forActivity.has(activity.id)) continue;
         const match = candidates.find(
-          (p) => !forPlanned.has(p.id) && pairQuality(activity, p, timeZone) === quality,
+          (p) =>
+            !p.isDoneElsewhere &&
+            !forPlanned.has(p.id) &&
+            pairQuality(activity, p, timeZone) === quality,
         );
         if (!match) continue;
         forActivity.set(activity.id, quality);
