@@ -1,7 +1,7 @@
-import { useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
+import { type QueryClient, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Alert } from 'react-native';
 
-import { friendlyError, httpStatus } from '@/src/api/errors';
+import { friendlyError, httpStatus, isReachabilityError } from '@/src/api/errors';
 import { fetchPlannedForActivityGlance } from '@/src/features/activity/api';
 import {
   ACTIVE_PLAN_QUERY_KEY,
@@ -31,14 +31,14 @@ import {
   generateWorkoutStructure,
   movePlannedWorkout,
   patchPlanBlock,
-  patchPlanWeek,
   patchPlannedWorkout,
-  reorderPlanBlocks,
-  replanStructure,
-  startTrainingBlock,
+  patchPlanWeek,
   type PlanActivation,
   type PlannedWorkoutPatchInput,
   type PlannedWorkoutWriteInput,
+  reorderPlanBlocks,
+  replanStructure,
+  startTrainingBlock,
 } from './api';
 import { mapActivePlanShell } from './mapActivePlan';
 import type {
@@ -285,6 +285,7 @@ function confirmEdit(
     client,
     id,
     reopened ? { ...changes, completionStatus: 'PENDING' } : changes,
+    ['EVENT', 'RACE_A', 'RACE_B', 'RACE_C'].includes(response?.workout?.category ?? ''),
   );
 }
 
@@ -295,7 +296,8 @@ export function useMovePlannedMutation() {
       movePlannedWorkout(id, date, sourceDate),
     onSuccess: (data, { id, ...input }) => confirmEdit(queryClient, id, input, data),
     onError: (error, { id }) => {
-      if (httpStatus(error) === 409) void invalidatePlannedWorkoutCaches(queryClient, id);
+      if (httpStatus(error) === 409 || isReachabilityError(error))
+        void invalidatePlannedWorkoutCaches(queryClient, id);
     },
   });
 }
@@ -318,7 +320,8 @@ export function usePatchPlannedWorkoutMutation() {
       patchPlannedWorkout(id, input),
     onSuccess: (data, { id, input }) => confirmEdit(queryClient, id, input, data),
     onError: (error, { id }) => {
-      if (httpStatus(error) === 409) void invalidatePlannedWorkoutCaches(queryClient, id);
+      if (httpStatus(error) === 409 || isReachabilityError(error))
+        void invalidatePlannedWorkoutCaches(queryClient, id);
     },
   });
 }
@@ -327,6 +330,10 @@ export function useDeletePlannedWorkoutMutation() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (id: string) => deletePlannedWorkout(id),
+    onError: (error, id) => {
+      if (isReachabilityError(error) || httpStatus(error) === 404)
+        void invalidatePlannedWorkoutCaches(queryClient, id);
+    },
     onSuccess: (_data, id) => {
       void confirmPlannedChange(queryClient, id, null);
     },

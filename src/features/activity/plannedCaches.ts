@@ -3,12 +3,13 @@ import type { QueryClient } from '@tanstack/react-query';
 import type { ActivePlanResponse } from '@/src/features/plans/types';
 import { mapTodayPayload } from '@/src/features/today/mapTodayPayload';
 import {
-  TODAY_QUERY_KEY,
   type ActivityRecommendationApi,
+  TODAY_QUERY_KEY,
   type TodayViewModel,
 } from '@/src/features/today/types';
 import { syncWatchWorkouts } from '@/src/features/watch/watchSync';
 import { localDateKey } from '@/src/lib/date';
+import { dependentKeys } from '@/src/query/dependencies';
 import { confirmSave, refreshQueries } from '@/src/query/refreshQueries';
 
 import { mapCompletionLabel, mapPlannedListItem } from './mapActivity';
@@ -43,7 +44,12 @@ export async function invalidatePlannedWorkoutCaches(
   queryClient: QueryClient,
   id?: string,
   showSaved: () => void = () => {},
+  race = false,
 ): Promise<void> {
+  if (race) {
+    void syncWatchWorkouts();
+    return confirmSave(queryClient, dependentKeys('race'), showSaved);
+  }
   const keys = [
     TODAY_QUERY_KEY,
     UPCOMING_PLANNED_QUERY_KEY,
@@ -94,60 +100,66 @@ export function confirmPlannedChange(
   queryClient: QueryClient,
   id: string,
   change: PlannedChange | null,
+  race = false,
 ): Promise<void> {
   const completionStatus = change?.completionStatus;
   const apiChange = change && {
     ...change,
     ...(completionStatus ? { completed: completionStatus === 'COMPLETED' } : {}),
   };
-  return invalidatePlannedWorkoutCaches(queryClient, id, () => {
-    if (change) {
-      queryClient.setQueryData<PlannedDetail>(
-        plannedDetailQueryKey(id),
-        (detail) =>
-          detail && {
-            ...detail,
-            ...change,
-            ...(completionStatus
-              ? {
-                  completionLabel: mapCompletionLabel(completionStatus),
-                  complianceActionable: completionStatus === 'PENDING' && !detail.isNote,
-                }
-              : {}),
-          },
-      );
-    }
-    for (const queryKey of PLANNED_LIST_KEYS) {
-      queryClient.setQueriesData<PlannedListItem[]>({ queryKey }, (rows) =>
-        Array.isArray(rows) ? changeRow(rows, id, change) : rows,
-      );
-    }
-    queryClient.setQueriesData<TodayViewModel>({ queryKey: TODAY_QUERY_KEY }, (today) => {
-      const raw = today?.raw as ActivityRecommendationApi | null | undefined;
-      if (raw?.plannedWorkout?.id !== id) return today;
-      return mapTodayPayload({
-        ...raw,
-        plannedWorkout: apiChange && { ...raw.plannedWorkout, ...apiChange },
-      });
-    });
-    queryClient.setQueryData<ActivePlanResponse>(ACTIVE_PLAN_QUERY_KEY, (active) =>
-      active?.plan?.blocks
-        ? {
-            ...active,
-            plan: {
-              ...active.plan,
-              blocks: active.plan.blocks.map((block) => ({
-                ...block,
-                weeks: block.weeks?.map((week) => ({
-                  ...week,
-                  workouts: week.workouts && changeRow(week.workouts, id, apiChange),
-                })),
-              })),
+  return invalidatePlannedWorkoutCaches(
+    queryClient,
+    id,
+    () => {
+      if (change) {
+        queryClient.setQueryData<PlannedDetail>(
+          plannedDetailQueryKey(id),
+          (detail) =>
+            detail && {
+              ...detail,
+              ...change,
+              ...(completionStatus
+                ? {
+                    completionLabel: mapCompletionLabel(completionStatus),
+                    complianceActionable: completionStatus === 'PENDING' && !detail.isNote,
+                  }
+                : {}),
             },
-          }
-        : active,
-    );
-  });
+        );
+      }
+      for (const queryKey of PLANNED_LIST_KEYS) {
+        queryClient.setQueriesData<PlannedListItem[]>({ queryKey }, (rows) =>
+          Array.isArray(rows) ? changeRow(rows, id, change) : rows,
+        );
+      }
+      queryClient.setQueriesData<TodayViewModel>({ queryKey: TODAY_QUERY_KEY }, (today) => {
+        const raw = today?.raw as ActivityRecommendationApi | null | undefined;
+        if (raw?.plannedWorkout?.id !== id) return today;
+        return mapTodayPayload({
+          ...raw,
+          plannedWorkout: apiChange && { ...raw.plannedWorkout, ...apiChange },
+        });
+      });
+      queryClient.setQueryData<ActivePlanResponse>(ACTIVE_PLAN_QUERY_KEY, (active) =>
+        active?.plan?.blocks
+          ? {
+              ...active,
+              plan: {
+                ...active.plan,
+                blocks: active.plan.blocks.map((block) => ({
+                  ...block,
+                  weeks: block.weeks?.map((week) => ({
+                    ...week,
+                    workouts: week.workouts && changeRow(week.workouts, id, apiChange),
+                  })),
+                })),
+              },
+            }
+          : active,
+      );
+    },
+    race,
+  );
 }
 
 /** Shows a workout that was just added in the lists of its days. */

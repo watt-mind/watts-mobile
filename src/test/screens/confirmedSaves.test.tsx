@@ -1,4 +1,4 @@
-import { onlineManager, QueryClientProvider, type QueryClient } from '@tanstack/react-query';
+import { onlineManager, type QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, renderHook, waitFor } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
@@ -13,16 +13,15 @@ import {
 import { useCompletePlannedWorkout } from '@/src/features/activity/useActivity';
 import { useCreateEventMutation } from '@/src/features/events/useEvents';
 import { useCreateGoalMutation } from '@/src/features/goals/useGoals';
-import { useSaveWellnessCheckin } from '@/src/features/log/useLog';
-import { useMovePlannedMutation } from '@/src/features/plans/usePlans';
-import { usePatchAthleteMetrics } from '@/src/features/profile/useProfile';
 import { DAILY_CHECKIN_QUERY_KEY, useSubmitDailyCheckin } from '@/src/features/log/useDailyCheckin';
+import { useSaveWellnessCheckin } from '@/src/features/log/useLog';
 import {
   useBodyMeasurementsQuery,
   useCreateBodyMeasurement,
 } from '@/src/features/measurements/useMeasurements';
 import { toSavedItemValues } from '@/src/features/nutrition/editNutritionItemForm';
 import { pickTodayNutrition } from '@/src/features/nutrition/mapNutrition';
+import { DEFAULT_NUTRITION_SETTINGS_FORM } from '@/src/features/nutrition/nutritionSettingsTypes';
 import type { NutritionDayTotals } from '@/src/features/nutrition/types';
 import {
   useDeleteNutritionItem,
@@ -33,7 +32,8 @@ import {
   NUTRITION_SETTINGS_KEY,
   useSaveNutritionSettings,
 } from '@/src/features/nutrition/useNutritionSettings';
-import { DEFAULT_NUTRITION_SETTINGS_FORM } from '@/src/features/nutrition/nutritionSettingsTypes';
+import { useMovePlannedMutation } from '@/src/features/plans/usePlans';
+import { usePatchAthleteMetrics } from '@/src/features/profile/useProfile';
 import { RECOVERY_CONTEXT_KEY, useUpdateJourneyEvent } from '@/src/features/recovery/useRecovery';
 import { createAppQueryClient } from '@/src/query/queryClient';
 
@@ -199,7 +199,7 @@ it('refreshes weight goals on a measurement save', async () => {
   expect(client.getQueryState(GOALS_LIST_KEY)?.isInvalidated).toBe(true);
 });
 
-import { useAcceptRecommendation, todayQueryKey } from '@/src/features/today/useToday';
+import { todayQueryKey, useAcceptRecommendation } from '@/src/features/today/useToday';
 it('invalidates an outdated recommendation', async () => {
   client.setQueryData(todayQueryKey(), {});
   apiFetch.mockResolvedValueOnce(new Response('{}', { status: 409 }));
@@ -299,3 +299,28 @@ it.each([true, false])(
     expect(apiFetch.mock.calls.some(([, init]) => !init?.method)).toBe(true);
   },
 );
+
+it('reconciles an unconfirmed move without sending a second write', async () => {
+  const key = plannedDetailQueryKey('p');
+  client.setQueryData(key, { id: 'p', date: '2027-01-03' });
+  apiFetch.mockRejectedValueOnce(new TypeError('Network request failed'));
+  const { result } = renderHook(() => useMovePlannedMutation(), { wrapper });
+  await act(async () => {
+    await expect(
+      result.current.mutateAsync({ id: 'p', sourceDate: '2027-01-03', date: '2027-01-05' }),
+    ).rejects.toThrow();
+  });
+  expect(client.getQueryState(key)?.isInvalidated).toBe(true);
+  expect(apiFetch).toHaveBeenCalledTimes(1);
+});
+
+it('refreshes linked goals and events after moving an imported race', async () => {
+  const keys = [GOALS_LIST_KEY, ['events', 'list'], plannedDetailQueryKey('removed')];
+  for (const key of keys) client.setQueryData(key, {});
+  answerWrites({ workout: { category: 'RACE_A' } });
+  const { result } = renderHook(() => useMovePlannedMutation(), { wrapper });
+  await act(() =>
+    result.current.mutateAsync({ id: 'p', sourceDate: '2027-01-03', date: '2027-01-05' }),
+  );
+  for (const key of keys) expect(client.getQueryState(key)?.isInvalidated).toBe(true);
+});
