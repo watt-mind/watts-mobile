@@ -21,9 +21,12 @@ import { useCreateEventMutation } from '@/src/features/events/useEvents';
 import { GOALS_LIST_KEY } from '@/src/features/goals/goalCache';
 import { useCreateGoalMutation } from '@/src/features/goals/useGoals';
 import { OfflineWellnessFlush } from '@/src/features/log/OfflineWellnessFlush';
-import { enqueueWellnessCheckin } from '@/src/features/log/offlineWellnessQueue';
+import {
+  clearPendingWellnessCheckin,
+  enqueueWellnessCheckin,
+} from '@/src/features/log/offlineWellnessQueue';
 import { DAILY_CHECKIN_QUERY_KEY, useSubmitDailyCheckin } from '@/src/features/log/useDailyCheckin';
-import { useSaveWellnessCheckin } from '@/src/features/log/useLog';
+import { useSaveWellnessCheckin, useTodayWellnessQuery } from '@/src/features/log/useLog';
 import {
   useBodyMeasurementsQuery,
   useCreateBodyMeasurement,
@@ -569,4 +572,31 @@ it.each(['notes', 'presets'])('refreshes nutrition after a lost %s answer', asyn
     ).rejects.toThrow();
   });
   expect(client.getQueryState(key)?.isInvalidated).toBe(true);
+});
+
+it.each([69, null])('verifies a lost check-in answer before queueing weight %s', async (weight) => {
+  const date = '2028-02-21';
+  client.setQueryData(['body-measurements'], { items: [] });
+  apiFetch
+    .mockRejectedValueOnce(new TypeError('Network request failed'))
+    .mockResolvedValueOnce(json([{ date, id: 'day', weight }]));
+  const { result } = renderHook(useSaveWellnessCheckin, { wrapper });
+  await act(async () => {
+    await expect(result.current.mutateAsync({ date, weight })).resolves.toEqual({
+      queuedOffline: false,
+    });
+  });
+  expect(client.getQueryState(['body-measurements'])?.isInvalidated).toBe(true);
+});
+
+it('keeps unsent fields over a later answer that only has the other fields', async () => {
+  const date = new Date().toISOString().slice(0, 10);
+  await enqueueWellnessCheckin({ date, weight: 69 });
+  try {
+    apiFetch.mockResolvedValueOnce(json([{ date, id: 'day', mood: 3, weight: 70 }]));
+    const { result } = renderHook(() => useTodayWellnessQuery('UTC'), { wrapper });
+    await waitFor(() => expect(result.current.data).toMatchObject({ mood: 3, weight: 69 }));
+  } finally {
+    await clearPendingWellnessCheckin();
+  }
 });
