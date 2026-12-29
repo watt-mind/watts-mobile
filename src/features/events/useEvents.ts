@@ -22,14 +22,14 @@ export function useCreateEventMutation() {
   const queryClient = useQueryClient();
   const submit = useEntryWithId('event', createEvent, {
     related: (a, b) => a.date === b.date,
-    async resolve(id, original, input, check) {
+    async resolve(id, versions, input, check) {
       const event = await fetchEvent(id).catch((error) => {
         if (httpStatus(error) !== 404) throw error;
       });
       check();
       if (!event) return;
       const patch = Object.fromEntries(
-        Object.entries(changedFields(original, input)).map(([field, value]) => [
+        Object.entries(changedFields(versions, input)).map(([field, value]) => [
           field,
           value ?? '',
         ]),

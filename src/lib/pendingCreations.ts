@@ -16,7 +16,21 @@ import { matchesFields } from './confirmWrite';
 const STORAGE = 'watts.pendingCreations.v1';
 /** After that, a similar entry is more likely a new one than a retry. */
 export const RETRY_MS = 60 * 60 * 1000;
-export type Creation = { id: string; kind: string; key: string; entry: object; at: number };
+export type Creation = {
+  id: string;
+  kind: string;
+  key: string;
+  entry: object;
+  at: number;
+  /** What the form sent before it was corrected. The server may have any of these. */
+  earlier?: object[];
+};
+
+/** Everything that was sent for this entry, oldest first. */
+export function versionsOf<T extends object>({ earlier = [], entry }: Creation): T[] {
+  return [...earlier, entry] as T[];
+}
+
 /** Requests under way, with the form that sent each. The same entry elsewhere is a second one. */
 const underWay = new Map<string, object>();
 let queue = Promise.resolve();
@@ -107,29 +121,38 @@ export function retireCreations(...ids: string[]) {
 // Older servers assign their own IDs to blocks and symptoms.
 export type NewBlock = { planId: string; input: BlockCreateInput; previous: string[] };
 
-export function matchingBlocks({ previous, input }: NewBlock, blocks: PlanBlockApi[]) {
-  return blocks.filter((block) => !previous.includes(block.id) && matchesFields(block, input));
-}
-
-export function matchingSymptoms(original: JourneyEventPayload, items: RecoveryContextItem[]) {
-  return items.filter(
-    (item) =>
-      item.kind === 'journey_event' &&
-      item.startAt === original.timestamp &&
-      item.category === original.category &&
-      item.metadata?.eventType === original.eventType &&
-      item.severity === original.severity &&
-      (item.description ?? '') === (original.description ?? ''),
+export function matchingBlocks(versions: NewBlock[], blocks: PlanBlockApi[]) {
+  // Later versions may already have seen the new block.
+  const previous = versions[0]?.previous ?? [];
+  return blocks.filter(
+    (block) =>
+      !previous.includes(block.id) && versions.some(({ input }) => matchesFields(block, input)),
   );
 }
 
-function legacyReceipt({ kind, entry }: Creation, key: readonly unknown[], data: unknown) {
-  if (kind === 'symptom' && key[0] === 'recovery-context' && Array.isArray(data))
-    return matchingSymptoms(entry as JourneyEventPayload, data).length === 1;
-  if (kind === 'block' && key[0] === 'plans' && key[1] === 'active') {
+export function matchingSymptoms(versions: JourneyEventPayload[], items: RecoveryContextItem[]) {
+  return items.filter((item) =>
+    versions.some(
+      (original) =>
+        item.kind === 'journey_event' &&
+        item.startAt === original.timestamp &&
+        item.category === original.category &&
+        item.metadata?.eventType === original.eventType &&
+        item.severity === original.severity &&
+        (item.description ?? '') === (original.description ?? ''),
+    ),
+  );
+}
+
+function legacyReceipt(row: Creation, key: readonly unknown[], data: unknown) {
+  if (row.kind === 'symptom' && key[0] === 'recovery-context' && Array.isArray(data))
+    return matchingSymptoms(versionsOf(row), data).length === 1;
+  if (row.kind === 'block' && key[0] === 'plans' && key[1] === 'active') {
     const { plan } = data as ActivePlanResponse;
-    const block = entry as NewBlock;
-    return plan?.id === block.planId && matchingBlocks(block, plan.blocks ?? []).length === 1;
+    const versions = versionsOf<NewBlock>(row);
+    return (
+      plan?.id === versions[0]?.planId && matchingBlocks(versions, plan?.blocks ?? []).length === 1
+    );
   }
   return false;
 }

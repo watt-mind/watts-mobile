@@ -23,13 +23,20 @@ export function useCreateGoalMutation() {
     (input: CreateGoalInput, id) => createGoal({ ...input, id }),
     {
       related: (a, b) => a.title === b.title,
-      async resolve(id, original, input, check) {
+      async resolve(id, versions, input, check) {
         const goals = await fetchGoals();
         check();
-        if (!goals.some((goal) => goal.id === id)) return undefined;
-        const patch = changedFields(original, input);
+        const saved = goals.find((goal) => goal.id === id);
+        if (!saved) return undefined;
+        const patch = changedFields(versions, input);
         // The server takes this only as true.
         if (!patch.raceTypeChosen) delete patch.raceTypeChosen;
+        if (patch.eventIds === null) {
+          // Null would keep the events chosen before. Empty would add the new race a second time.
+          const chosen = versions.flatMap((sent) => sent.eventIds ?? []);
+          if (saved.events?.some((event) => chosen.includes(event.id))) patch.eventIds = [];
+          else delete patch.eventIds;
+        }
         return patchGoal(id, patch as Partial<CreateGoalInput>);
       },
     },

@@ -373,7 +373,7 @@ export function useCreatePlannedWorkoutMutation() {
     (input: PlannedWorkoutWriteInput, id) => createPlannedWorkout({ ...input, id }),
     {
       related: (a, b) => a.title === b.title,
-      async resolve(id, original, input, check) {
+      async resolve(id, versions, input, check) {
         const stored = await fetchPlannedWorkout(id).catch((error) => {
           if (httpStatus(error) !== 404) throw error;
         });
@@ -381,7 +381,7 @@ export function useCreatePlannedWorkoutMutation() {
         if (!stored) return;
         const sourceDate = localDateKey(stored.date as string);
         if (!sourceDate) throw uncertainEntry();
-        const patch = changedFields(original, input) as PlannedWorkoutPatchInput;
+        const patch = changedFields(versions, input) as PlannedWorkoutPatchInput;
         return saveScheduleEdit(id, { ...patch, sourceDate });
       },
     },
@@ -510,14 +510,14 @@ export function useBlockMutations() {
   const confirm = (planId: string, change: (blocks: PlanBlockApi[]) => PlanBlockApi[]) =>
     confirmActivePlan(queryClient, planId, (plan) => withBlocks(plan, change));
 
-  const findBlock = async (id: string, entry: NewBlock) => {
-    const { planId } = entry;
+  const findBlock = async (id: string, versions: NewBlock[]) => {
+    const planId = versions[0]?.planId;
     const { plan } = await fetchActivePlan();
-    if (plan?.id !== planId) throw uncertainEntry();
+    if (!plan || plan.id !== planId) throw uncertainEntry();
     // Older servers ignore creationId. An existing identical block cannot be the receipt.
     const exact = plan.blocks?.find((block) => block.id === id);
     if (exact) return exact;
-    const matches = matchingBlocks(entry, plan.blocks ?? []);
+    const matches = matchingBlocks(versions, plan.blocks ?? []);
     if (matches.length > 1) throw uncertainEntry();
     return matches[0];
   };
@@ -526,19 +526,22 @@ export function useBlockMutations() {
     (entry: NewBlock, id) =>
       confirmWrite(
         () => createPlanBlock(entry.planId, { ...entry.input, creationId: id }),
-        () => findBlock(id, entry),
+        () => findBlock(id, [entry]),
       ),
     {
       key: ({ planId, input }) => [planId, input],
       verifyRetry: true,
       staysOpen: true,
       related: (a, b) => a.planId === b.planId,
-      async resolve(id, original, entry, check) {
-        if (entry.planId !== original.planId) throw uncertainEntry();
-        const block = await findBlock(id, original);
+      async resolve(id, versions, entry, check) {
+        if (entry.planId !== versions[0]?.planId) throw uncertainEntry();
+        const block = await findBlock(id, versions);
         check();
         if (!block) return;
-        const patch = changedFields(original.input, entry.input) as BlockPatchInput;
+        const patch = changedFields(
+          versions.map((sent) => sent.input),
+          entry.input,
+        ) as BlockPatchInput;
         if (Object.keys(patch).length) await patchPlanBlock(entry.planId, block.id, patch);
         return { ...block, ...patch };
       },

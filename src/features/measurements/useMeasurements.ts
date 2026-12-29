@@ -19,15 +19,16 @@ export function useBodyMeasurementsQuery(options?: { enabled?: boolean }) {
   });
 }
 
-export function useCreateBodyMeasurement() {
+export function useCreateBodyMeasurement(formId?: number) {
   const submit = useEntryWithId(
     'measurement',
     (entry: CreateBodyMeasurementPayload, id) => createBodyMeasurement({ ...entry, entryId: id }),
     {
       staysOpen: true,
+      formId,
       key: ({ recordedAt, ...entry }) => [localDateYmd(new Date(recordedAt ?? Date.now())), entry],
       related: (a, b) => a.metricKey === b.metricKey,
-      async resolve(id, original, input, check) {
+      async resolve(id, [original], input, check) {
         const { items } = await fetchBodyMeasurements(500);
         check();
         const saved = items.find((item) => item.sourceRefId === id);
@@ -36,7 +37,10 @@ export function useCreateBodyMeasurement() {
           return;
         }
         if (saved.metricKey !== input.metricKey) throw uncertainEntry();
-        return createBodyMeasurement({ ...input, recordedAt: original.recordedAt }, saved.id);
+        return createBodyMeasurement(
+          { ...input, recordedAt: original?.recordedAt ?? input.recordedAt },
+          saved.id,
+        );
       },
     },
   );
