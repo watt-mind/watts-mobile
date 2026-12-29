@@ -5,7 +5,7 @@ import {
   useQuery,
   useQueryClient,
 } from '@tanstack/react-query';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 import type { NutritionPlanApi, NutritionPlanMealApi } from '@/src/features/plans/types';
 import { useAthleteToday } from '@/src/features/profile/useAthleteToday';
@@ -207,10 +207,12 @@ export function useNextFuelingWindowQuery(options?: { enabled?: boolean }) {
 
 export function useQuickAddHydration() {
   const queryClient = useQueryClient();
-  const submit = useEntryWithId('water', (entry: Parameters<typeof quickAddHydration>[0], id) =>
-    quickAddHydration({ ...entry, id }),
-  );
-  return useMutation({
+  const sent = useRef<string | null>(null);
+  const submit = useEntryWithId('water', (entry: Parameters<typeof quickAddHydration>[0], id) => {
+    sent.current = id;
+    return quickAddHydration({ ...entry, id });
+  });
+  const mutation = useMutation({
     mutationFn: submit,
     onSuccess: (waterMl, { date }) => {
       confirmDays(
@@ -220,6 +222,29 @@ export function useQuickAddHydration() {
       );
     },
   });
+  const { isError, variables, reset } = mutation;
+  useEffect(() => {
+    if (!isError || !variables || !sent.current) return;
+    const id = sent.current;
+    const check = () => {
+      const day = queryClient.getQueryData<NutritionDayTotals>([
+        'nutrition',
+        'day',
+        variables.date,
+      ]);
+      if (day?.items?.some((item) => item.id === id)) reset();
+    };
+    check();
+    return queryClient.getQueryCache().subscribe((event) => {
+      if (
+        event.type === 'updated' &&
+        event.action.type === 'success' &&
+        event.query.queryKey[0] === 'nutrition'
+      )
+        check();
+    });
+  }, [isError, variables, reset, queryClient]);
+  return mutation;
 }
 
 export function useNutritionGlanceLoggedDaysQuery(

@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { act, renderHook } from '@testing-library/react';
+import { act, renderHook, waitFor } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { expect, it, vi } from 'vitest';
 
@@ -148,4 +148,30 @@ it('keeps the original measurement time when a retry corrects its value', async 
   expect(path).toBe('/api/body-measurements/saved');
   expect(init.method).toBe('PATCH');
   expect(JSON.parse(init.body)).toMatchObject({ value: 82, recordedAt: input.recordedAt });
+});
+
+it('stops reporting failure when another screen confirms the drink', async () => {
+  const client = createAppQueryClient();
+  const { result } = renderHook(useQuickAddHydration, {
+    wrapper: ({ children }: { children: ReactNode }) => (
+      <QueryClientProvider client={client}>{children}</QueryClientProvider>
+    ),
+  });
+  const date = '2027-01-03';
+  let id = '';
+  apiFetch.mockReset().mockImplementationOnce(async (_path, init) => {
+    id = JSON.parse(init.body).id;
+    throw new TypeError('timeout');
+  });
+  await act(async () => {
+    await expect(result.current.mutateAsync({ date, volumeMl: 250 })).rejects.toThrow('timeout');
+  });
+  await waitFor(() => expect(result.current.isError).toBe(true));
+  await act(async () => {
+    await client.fetchQuery({
+      queryKey: ['nutrition', 'day', date],
+      queryFn: async () => ({ date, items: [{ id }] }),
+    });
+  });
+  await waitFor(() => expect(result.current.isError).toBe(false));
 });

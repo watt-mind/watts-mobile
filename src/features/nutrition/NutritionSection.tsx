@@ -312,7 +312,10 @@ export function NutritionSection({ entriesMode = 'full' }: NutritionSectionProps
   const [formError, setFormError] = useState<string | null>(null);
   /** The day of the last meal, which its confirmation belongs to. */
   const [savedDay, setSavedDay] = useState<string | null>(null);
-  const [hydrationError, setHydrationError] = useState<string | null>(null);
+  const hydrationError =
+    hydrationMutation.isError && hydrationMutation.variables.date === selectedDate
+      ? friendlyError(hydrationMutation.error, t('Hydration save failed'))
+      : null;
   const [hydrationSaved, setHydrationSaved] = useState<{ date: string; volumeMl: number } | null>(
     null,
   );
@@ -381,15 +384,14 @@ export function NutritionSection({ entriesMode = 'full' }: NutritionSectionProps
 
   const onHydration = async (volumeMl: number) => {
     hapticLight();
-    setHydrationError(null);
     setHydrationSaved(null);
     const date = dayOfChange();
     try {
       await hydrationMutation.mutateAsync({ date, volumeMl });
       hapticSuccess();
       setHydrationSaved({ date, volumeMl });
-    } catch (err) {
-      setHydrationError(friendlyError(err, t('Hydration save failed')));
+    } catch {
+      hapticError();
     }
   };
 

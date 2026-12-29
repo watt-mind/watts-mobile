@@ -283,7 +283,7 @@ export function NutritionGlance() {
                     </Text>
                   </Pressable>
                 ))}
-                {hydrationAdd.isError ? (
+                {hydrationAdd.isError && hydrationAdd.variables.date === day ? (
                   <Text className="flex-1 text-xs text-danger" numberOfLines={1}>
                     {t('Couldn’t log fluid')}
                   </Text>

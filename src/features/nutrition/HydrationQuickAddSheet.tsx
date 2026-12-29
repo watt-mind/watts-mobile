@@ -45,12 +45,13 @@ export function HydrationQuickAddSheet({
   }, [settings?.quickAddVolumes]);
 
   const [lastAddedMl, setLastAddedMl] = useState<number | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const error = hydrationMutation.isError
+    ? friendlyError(hydrationMutation.error, t('Hydration failed'))
+    : null;
   useAnnounce(error);
 
   const handleAdd = async (volumeMl: number) => {
     hapticLight();
-    setError(null);
     try {
       await hydrationMutation.mutateAsync({ date: dayAtPress(), volumeMl });
       hapticSuccess();
@@ -59,9 +60,8 @@ export function HydrationQuickAddSheet({
         setLastAddedMl(null);
         onClose();
       }, 1200);
-    } catch (err) {
+    } catch {
       hapticError();
-      setError(friendlyError(err, t('Hydration failed')));
     }
   };
 
