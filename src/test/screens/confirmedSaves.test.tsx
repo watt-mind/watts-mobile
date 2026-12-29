@@ -421,3 +421,28 @@ it('refreshes finished coach writes once, including recovered tool results', () 
   ]);
   expect(invalidate).toHaveBeenCalledWith({ queryKey: [] });
 });
+
+import { mapTodayPayload } from '@/src/features/today/mapTodayPayload';
+it.each([503, 400])('settles accepted advice after status %i', async (status) => {
+  client.setQueryData(['activity', 'upcoming'], []);
+  apiFetch
+    .mockResolvedValueOnce(
+      new Response(
+        JSON.stringify({
+          message: status === 400 ? 'Recommendation already accepted' : 'Unavailable',
+        }),
+        { status },
+      ),
+    )
+    .mockResolvedValueOnce(new Response(JSON.stringify({ id: 'r', userAccepted: true })));
+  const { result } = renderHook(() => useAcceptRecommendation(vi.fn()), { wrapper });
+  await act(async () => {
+    await result.current.mutateAsync('r');
+  });
+  expect(client.getQueryState(['activity', 'upcoming'])?.isInvalidated).toBe(true);
+});
+it('does not offer to accept obsolete advice', () => {
+  const raw = { id: 'r', analysisJson: { suggested_modifications: { description: 'Run' } } };
+  expect(mapTodayPayload(raw).canAccept).toBe(true);
+  expect(mapTodayPayload({ ...raw, canAccept: false }).canAccept).toBe(false);
+});

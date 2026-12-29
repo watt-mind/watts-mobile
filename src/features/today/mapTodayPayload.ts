@@ -303,6 +303,7 @@ function plannedMovedAway(raw: ActivityRecommendationApi): boolean {
 function acceptable(raw: ActivityRecommendationApi): boolean {
   return (
     Boolean(raw.analysisJson?.suggested_modifications) &&
+    raw.canAccept !== false &&
     !raw.userAccepted &&
     !plannedMovedAway(raw) &&
     !(raw.plannedWorkout && isPlannedSettled(raw.plannedWorkout))

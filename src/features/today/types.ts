@@ -72,6 +72,7 @@ export type RecommendationRecoveryAnalysis = {
 };
 
 export type ActivityRecommendationApi = {
+  canAccept?: boolean;
   id: string;
   /** The calendar day the advice is for. */
   date?: string | null;
