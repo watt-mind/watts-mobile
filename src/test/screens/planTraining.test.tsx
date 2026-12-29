@@ -254,12 +254,24 @@ describe('the training plan', () => {
     it('skips it again', async () => {
       fireEvent.click(await move());
       await waitFor(() =>
-        expect(calls('POST')).toContainEqual(['/api/planned-workouts/s1/skip', undefined]),
+        expect(calls('POST')).toContainEqual([
+          '/api/planned-workouts/s1/skip',
+          { sourceDate: dayFromToday(1) },
+        ]),
       );
       expect(calls('PATCH').at(-1)).toEqual([
         '/api/planned-workouts/s1',
-        { date: dayFromToday(1) },
+        { date: dayFromToday(1), sourceDate: calls('PATCH')[0]![1].date },
       ]);
+    });
+
+    it('does not reapply a skip over a newer web schedule', async () => {
+      const undo = await move();
+      apiFetch.mockResolvedValueOnce(new Response('{}', { status: 409 }));
+      fireEvent.click(undo);
+      await waitFor(() => expect(calls('PATCH')).toHaveLength(2));
+      expect(calls('PATCH')[1]![1].sourceDate).toBe(calls('PATCH')[0]![1].date);
+      expect(calls('POST')).toEqual([]);
     });
 
     it('can be repeated when only the skip fails', async () => {

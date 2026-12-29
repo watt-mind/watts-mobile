@@ -1,10 +1,8 @@
 /* Hallmark · genre: modern-minimal · design-system: docs/DESIGN.md · designed-as-app
  * pre-emit critique: P5 H4 E5 S4 R5 V4 — title → note → season → Adjust → week → sessions
  */
-import { isPlannedNote } from '@/src/features/activity/plannedNote';
-import { useAnnounce } from '@/src/hooks/useAnnounce';
 import { useQueryClient } from '@tanstack/react-query';
-import { router, type Href } from 'expo-router';
+import { type Href, router } from 'expo-router';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Alert, Pressable, Text, TextInput, View } from 'react-native';
 
@@ -25,19 +23,26 @@ import {
 } from '@/src/features/activity/compliance';
 import { ComplianceMarkView } from '@/src/features/activity/ComplianceMark';
 import { formatDuration, isPlannedSettled } from '@/src/features/activity/mapActivity';
-import { invalidatePlannedWorkoutCaches } from '@/src/features/activity/plannedCaches';
+import {
+  confirmPlannedChange,
+  invalidatePlannedWorkoutCaches,
+} from '@/src/features/activity/plannedCaches';
+import { isPlannedNote } from '@/src/features/activity/plannedNote';
 import type { PlannedListItem } from '@/src/features/activity/types';
 import { useActivityGlanceWorkoutsQuery } from '@/src/features/activity/useActivity';
 import { useNutritionPlanQuery } from '@/src/features/nutrition/useNutrition';
 import { isNutritionTrackingEnabled } from '@/src/features/profile/mapProfile';
 import { useAthleteProfileQuery } from '@/src/features/profile/useProfile';
-import { humanizeWorkoutType } from '@/src/lib/humanizeWorkoutType';
+import { useAnnounce } from '@/src/hooks/useAnnounce';
+import { useLargeText } from '@/src/hooks/useLargeText';
+import { useLocalToday } from '@/src/hooks/useLocalToday';
+import { t, tn } from '@/src/i18n';
+import { localDateKey } from '@/src/lib/date';
 import { hapticError, hapticLight, hapticSuccess } from '@/src/lib/haptics';
+import { humanizeWorkoutType } from '@/src/lib/humanizeWorkoutType';
 import { parseNonNegativeDecimal } from '@/src/lib/parseDecimal';
 import { APP_HREFS } from '@/src/linking/appHrefs';
 import { useThemeColors } from '@/src/theme/useThemeColors';
-import { useLocalToday } from '@/src/hooks/useLocalToday';
-import { localDateKey } from '@/src/lib/date';
 
 import {
   defaultFocusOf,
@@ -71,8 +76,6 @@ import {
   usePlanWeekSessionsQuery,
   useReplanStructureMutation,
 } from './usePlans';
-import { t, tn } from '@/src/i18n';
-import { useLargeText } from '@/src/hooks/useLargeText';
 
 /** What the server takes for the targets of a week. */
 const MAX_WEEK_MINUTES = 7 * 24 * 60;
@@ -110,6 +113,8 @@ type MoveUndo = {
   id: string;
   title: string;
   previousDate: string;
+  destination: string;
+  movedBack?: boolean;
   /** Moving a skipped session plans it again, so undoing has to skip it again. */
   wasSkipped: boolean;
 };
@@ -739,15 +744,26 @@ export function PlanTrainingSegment({
               const undo = moveUndo;
               setMoveUndo(null);
               void runBusy(t('Undoing move'), async () => {
+                let movedBack = undo.movedBack;
                 try {
-                  await movePlanned.mutateAsync({ id: undo.id, date: undo.previousDate });
+                  if (!movedBack) {
+                    await movePlanned.mutateAsync({
+                      id: undo.id,
+                      date: undo.previousDate,
+                      sourceDate: undo.destination,
+                    });
+                    movedBack = true;
+                  }
                   if (undo.wasSkipped) {
-                    await skipPlannedWorkout(undo.id);
-                    await invalidatePlannedWorkoutCaches(queryClient, undo.id);
+                    await skipPlannedWorkout(undo.id, undo.previousDate);
+                    void confirmPlannedChange(queryClient, undo.id, {
+                      completionStatus: 'SKIPPED',
+                    });
                   }
                 } catch (err) {
-                  // Both steps can be repeated, also when only the second one failed.
-                  setMoveUndo(undo);
+                  if (err instanceof ApiError && err.status === 409) {
+                    if (movedBack) void invalidatePlannedWorkoutCaches(queryClient, undo.id);
+                  } else setMoveUndo({ ...undo, movedBack });
                   throw err;
                 }
               });
@@ -1171,22 +1187,27 @@ export function PlanTrainingSegment({
           label={t('Move')}
           disabled={Boolean(busyMsg)}
           onPress={() => {
-            if (!moveTarget || !moveDate) {
+            if (!moveTarget || !moveDate || !localDateKey(moveTarget.date)) {
               setActionError(t('Pick a day'));
               hapticError();
               return;
             }
-            const previousDate = localDateKey(moveTarget.date);
+            const previousDate = localDateKey(moveTarget.date)!;
             const target = moveTarget;
             const nextDate = moveDate;
             void runBusy(t('Moving workout'), async () => {
-              await movePlanned.mutateAsync({ id: target.id, date: nextDate });
+              await movePlanned.mutateAsync({
+                id: target.id,
+                date: nextDate,
+                sourceDate: previousDate,
+              });
               setMoveTarget(null);
               if (previousDate && previousDate !== nextDate) {
                 setMoveUndo({
                   id: target.id,
                   title: target.title,
                   previousDate,
+                  destination: nextDate,
                   wasSkipped: target.completionStatus === 'SKIPPED',
                 });
               }

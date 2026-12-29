@@ -14,6 +14,7 @@ import { useCompletePlannedWorkout } from '@/src/features/activity/useActivity';
 import { useCreateEventMutation } from '@/src/features/events/useEvents';
 import { useCreateGoalMutation } from '@/src/features/goals/useGoals';
 import { useSaveWellnessCheckin } from '@/src/features/log/useLog';
+import { useMovePlannedMutation } from '@/src/features/plans/usePlans';
 import { usePatchAthleteMetrics } from '@/src/features/profile/useProfile';
 import { DAILY_CHECKIN_QUERY_KEY, useSubmitDailyCheckin } from '@/src/features/log/useDailyCheckin';
 import {
@@ -253,3 +254,18 @@ it.each(['race', 'goal', 'ftp', 'wellness'] as const)(
     expect(apiFetch).toHaveBeenCalledTimes(1);
   },
 );
+
+it('shows a reopened ride even if every read after the move fails', async () => {
+  const key = plannedDetailQueryKey('p');
+  client.setQueryData(key, { id: 'p', completionStatus: 'SKIPPED', complianceActionable: false });
+  answerWrites({ workout: { completionStatus: 'PENDING' } });
+  const { result } = renderHook(() => useMovePlannedMutation(), { wrapper });
+  await act(() =>
+    result.current.mutateAsync({ id: 'p', sourceDate: '2027-01-03', date: '2027-01-05' }),
+  );
+  expect(client.getQueryData(key)).toMatchObject({
+    date: '2027-01-05',
+    completionStatus: 'PENDING',
+    complianceActionable: true,
+  });
+});

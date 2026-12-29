@@ -272,12 +272,30 @@ export function usePatchWeekMutation() {
   });
 }
 
+function confirmEdit(
+  client: QueryClient,
+  id: string,
+  input: PlannedWorkoutPatchInput,
+  response: Awaited<ReturnType<typeof patchPlannedWorkout>>,
+) {
+  const { sourceDate, ...changes } = input;
+  const status = response?.workout?.completionStatus;
+  const reopened = changes.date && sourceDate !== changes.date && status === 'PENDING';
+  void confirmPlannedChange(
+    client,
+    id,
+    reopened ? { ...changes, completionStatus: 'PENDING' } : changes,
+  );
+}
+
 export function useMovePlannedMutation() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: ({ id, date }: { id: string; date: string }) => movePlannedWorkout(id, date),
-    onSuccess: (_data, { id, date }) => {
-      void confirmPlannedChange(queryClient, id, { date });
+    mutationFn: ({ id, date, sourceDate }: { id: string; date: string; sourceDate: string }) =>
+      movePlannedWorkout(id, date, sourceDate),
+    onSuccess: (data, { id, ...input }) => confirmEdit(queryClient, id, input, data),
+    onError: (error, { id }) => {
+      if (httpStatus(error) === 409) void invalidatePlannedWorkoutCaches(queryClient, id);
     },
   });
 }
@@ -298,8 +316,9 @@ export function usePatchPlannedWorkoutMutation() {
   return useMutation({
     mutationFn: ({ id, input }: { id: string; input: PlannedWorkoutPatchInput }) =>
       patchPlannedWorkout(id, input),
-    onSuccess: (_data, { id, input }) => {
-      void confirmPlannedChange(queryClient, id, input);
+    onSuccess: (data, { id, input }) => confirmEdit(queryClient, id, input, data),
+    onError: (error, { id }) => {
+      if (httpStatus(error) === 409) void invalidatePlannedWorkoutCaches(queryClient, id);
     },
   });
 }

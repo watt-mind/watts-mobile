@@ -70,7 +70,7 @@ export type PlannedChange = {
   durationSec?: number;
   tss?: number | null;
   description?: string | null;
-  completionStatus?: 'COMPLETED' | 'SKIPPED';
+  completionStatus?: 'PENDING' | 'COMPLETED' | 'SKIPPED';
 };
 
 const PLANNED_LIST_KEYS = [
@@ -111,7 +111,7 @@ export function confirmPlannedChange(
             ...(completionStatus
               ? {
                   completionLabel: mapCompletionLabel(completionStatus),
-                  complianceActionable: false,
+                  complianceActionable: completionStatus === 'PENDING' && !detail.isNote,
                 }
               : {}),
           },

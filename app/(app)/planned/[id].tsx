@@ -1,17 +1,17 @@
 import { workoutFtp } from '@/src/features/activity/workoutTargets';
 /* Hallmark · genre: modern-minimal · design-system: docs/DESIGN.md · designed-as-app */
-import { useAnnounce } from '@/src/hooks/useAnnounce';
-import { Stack, useLocalSearchParams, router, type Href } from 'expo-router';
+import { type Href, router, Stack, useLocalSearchParams } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { Alert, Pressable, ScrollView, Text, View } from 'react-native';
 
 import { friendlyError } from '@/src/api/errors';
 import { useAuth } from '@/src/auth/AuthContext';
 import { Button } from '@/src/components/Button';
-import { HeroStatTiles, type HeroStat } from '@/src/components/HeroStatTiles';
+import { type HeroStat, HeroStatTiles } from '@/src/components/HeroStatTiles';
 import { OfflineBanner } from '@/src/components/OfflineBanner';
 import { DetailSkeleton } from '@/src/components/Skeleton';
 import { SportIcon } from '@/src/components/SportIcon';
+import { openInstanceWeb } from '@/src/features/account/openInstanceWeb';
 import { StructureProfile } from '@/src/features/activity/charts/StructureProfile';
 import {
   buildStructureChartBlocks,
@@ -24,9 +24,9 @@ import {
   plannedWorkoutWebPath,
   refsFromAthlete,
   refsFromSnapshot,
-  zoneIndexFromBandName,
   stepIntensity,
   withCurrentZones,
+  zoneIndexFromBandName,
 } from '@/src/features/activity/mapActivity';
 import {
   useCompletePlannedWorkout,
@@ -34,7 +34,6 @@ import {
   usePlannedFuelingQuery,
   useSkipPlannedWorkout,
 } from '@/src/features/activity/useActivity';
-import { openInstanceWeb } from '@/src/features/account/openInstanceWeb';
 import { openPlannedSessionDiscuss } from '@/src/features/coach/openSessionDiscuss';
 import { PlanSessionEditorSheet } from '@/src/features/plans/PlanSessionEditorSheet';
 import { useDeletePlannedWorkoutMutation } from '@/src/features/plans/usePlans';
@@ -42,13 +41,14 @@ import { isNutritionTrackingEnabled } from '@/src/features/profile/mapProfile';
 import { useAthleteProfileQuery } from '@/src/features/profile/useProfile';
 import { findSportProfile, paceUnitForSport } from '@/src/features/sports/mapSports';
 import { useSportProfilesQuery } from '@/src/features/sports/useSports';
+import { useAnnounce } from '@/src/hooks/useAnnounce';
 import { useOfflineCached } from '@/src/hooks/useOfflineCached';
+import { t } from '@/src/i18n';
+import { localDateKey } from '@/src/lib/date';
 import { humanizeWorkoutType } from '@/src/lib/humanizeWorkoutType';
 import { APP_HREFS } from '@/src/linking/appHrefs';
-import { localDateKey } from '@/src/lib/date';
 import { zoneColor } from '@/src/theme/colors';
 import { useThemeColors } from '@/src/theme/useThemeColors';
-import { t } from '@/src/i18n';
 
 function plannedHeroStats(data: {
   durationSec: number | null;
@@ -79,8 +79,8 @@ export default function PlannedWorkoutDetailScreen() {
     strategy: data?.fuelingStrategy,
     enabled: nutritionOn && Boolean(data),
   });
-  const completeMutation = useCompletePlannedWorkout(id);
-  const skipMutation = useSkipPlannedWorkout(id);
+  const completeMutation = useCompletePlannedWorkout(id, data?.date);
+  const skipMutation = useSkipPlannedWorkout(id, data?.date);
   const deleteMutation = useDeletePlannedWorkoutMutation();
   const { showCachedOffline, lastUpdatedLabel } = useOfflineCached({
     data,

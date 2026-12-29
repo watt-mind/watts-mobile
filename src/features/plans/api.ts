@@ -1,8 +1,9 @@
 import { apiFetch } from '@/src/api/client';
 import { ApiError, httpStatus } from '@/src/api/errors';
+import { t } from '@/src/i18n';
 import { ymdToLocalEndOfDayIso, ymdToLocalStartOfDayIso, ymdToWireDate } from '@/src/lib/wireDate';
 
-import { pollUntilDone, type JobPollOptions } from './jobPoller';
+import { type JobPollOptions, pollUntilDone } from './jobPoller';
 import type {
   ActivePlanApi,
   ActivePlanResponse,
@@ -15,7 +16,6 @@ import type {
   ReplanBlockInput,
   WeekTuneInput,
 } from './types';
-import { t } from '@/src/i18n';
 
 const PLAN_JOB_FAILURE = new Set([
   'FAILURE',
@@ -706,6 +706,7 @@ export type PlannedWorkoutWriteInput = {
 };
 
 export type PlannedWorkoutPatchInput = {
+  sourceDate?: string;
   date?: string;
   title?: string;
   type?: string;
@@ -754,7 +755,7 @@ export async function createPlannedWorkout(
 export async function patchPlannedWorkout(
   plannedWorkoutId: string,
   input: PlannedWorkoutPatchInput,
-): Promise<unknown> {
+): Promise<{ workout?: { completionStatus?: string | null; category?: string | null } }> {
   const body = Object.fromEntries(
     Object.entries(input).filter(([, value]) => value !== undefined),
   ) as PlannedWorkoutPatchInput;
@@ -790,8 +791,12 @@ export async function deletePlannedWorkout(plannedWorkoutId: string): Promise<vo
 }
 
 /** Move a planned workout by patching its date (YYYY-MM-DD or ISO). */
-export async function movePlannedWorkout(plannedWorkoutId: string, date: string): Promise<void> {
-  await patchPlannedWorkout(plannedWorkoutId, { date });
+export async function movePlannedWorkout(
+  plannedWorkoutId: string,
+  date: string,
+  sourceDate: string,
+) {
+  return patchPlannedWorkout(plannedWorkoutId, { date, sourceDate });
 }
 
 type PlanJobStatus = {

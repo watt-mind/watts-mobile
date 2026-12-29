@@ -10,12 +10,12 @@ import type {
   WorkoutStreamsApi,
 } from './chartTypes';
 import {
+  type DistanceDisplayUnits,
   mapFuelingPrepGlance,
   mapPlannedDetail,
   mapPlannedListItem,
   mapWorkoutListItem,
   mapWorkoutSummary,
-  type DistanceDisplayUnits,
 } from './mapActivity';
 import { mapActivityStreamCharts, mapPowerCurveCharts } from './mapCharts';
 import type {
@@ -249,40 +249,46 @@ export async function fetchPlannedWorkout(id: string): Promise<Record<string, un
 /** Mark planned workout completed. Requires Bearer `workout:write`. */
 export async function completePlannedWorkout(
   id: string,
-  options: { workoutId?: string } = {},
+  options: { workoutId?: string; sourceDate?: string } = {},
 ): Promise<void> {
   const response = await apiFetch(`/api/planned-workouts/${encodeURIComponent(id)}/complete`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({
       workoutId: options.workoutId ?? null,
+      sourceDate: options.sourceDate,
     }),
   });
   if (!response.ok) {
-    throw new Error(
+    throw new ApiError(
       await readErrorMessage(
         response,
         response.status === 403
           ? 'Completing a workout requires write permission. Sign out and sign in again.'
           : `Failed to complete workout (${response.status})`,
       ),
+      response.status,
     );
   }
 }
 
 /** Mark planned workout skipped. Requires Bearer `workout:write`. */
-export async function skipPlannedWorkout(id: string): Promise<void> {
+export async function skipPlannedWorkout(id: string, sourceDate?: string): Promise<void> {
   const response = await apiFetch(`/api/planned-workouts/${encodeURIComponent(id)}/skip`, {
     method: 'POST',
+    ...(sourceDate
+      ? { headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ sourceDate }) }
+      : {}),
   });
   if (!response.ok) {
-    throw new Error(
+    throw new ApiError(
       await readErrorMessage(
         response,
         response.status === 403
           ? 'Skipping a workout requires write permission. Sign out and sign in again.'
           : `Failed to skip workout (${response.status})`,
       ),
+      response.status,
     );
   }
 }
