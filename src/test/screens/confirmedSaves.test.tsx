@@ -524,13 +524,11 @@ it('honours a reconnect while the previous check-in upload is failing', async ()
 
 it('confirms a week off after losing the answer and refreshes the schedule', async () => {
   client.setQueryData(UPCOMING_PLANNED_QUERY_KEY, []);
-  apiFetch
-    .mockRejectedValueOnce(new TypeError('timeout'))
-    .mockResolvedValueOnce(
-      json({
-        plan: { blocks: [{ weeks: [{ id: 'week', volumeTargetMinutes: 0, tssTarget: 0 }] }] },
-      }),
-    );
+  apiFetch.mockRejectedValueOnce(new TypeError('timeout')).mockResolvedValueOnce(
+    json({
+      plan: { blocks: [{ weeks: [{ id: 'week', volumeTargetMinutes: 0, tssTarget: 0 }] }] },
+    }),
+  );
   const { result } = renderHook(usePatchWeekMutation, { wrapper });
   await act(async () => {
     await result.current.mutateAsync({
@@ -539,4 +537,17 @@ it('confirms a week off after losing the answer and refreshes the schedule', asy
     });
   });
   expect(client.getQueryState(UPCOMING_PLANNED_QUERY_KEY)?.isInvalidated).toBe(true);
+});
+
+it('settles an unanswered FTP change and updates power targets', async () => {
+  const key = plannedDetailQueryKey('ride');
+  client.setQueryData(key, {});
+  apiFetch
+    .mockRejectedValueOnce(new TypeError('timeout'))
+    .mockResolvedValueOnce(json({ profile: { ftp: 250 } }));
+  const { result } = renderHook(usePatchAthleteMetrics, { wrapper });
+  await act(async () => {
+    expect((await result.current.mutateAsync({ ftp: 250 })).ftp).toBe(250);
+  });
+  expect(client.getQueryState(key)?.isInvalidated).toBe(true);
 });
