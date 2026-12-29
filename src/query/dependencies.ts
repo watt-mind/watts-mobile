@@ -13,6 +13,8 @@ const thresholds = [
   ...fueling,
 ];
 const schedule = [
+  ['activity', 'recent'],
+  ['activity', 'glance', 'workouts'],
   ['plans'],
   ['activity', 'planned'],
   ['activity', 'upcoming'],

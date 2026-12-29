@@ -73,13 +73,19 @@ export async function refreshWhilePlanFills(
   const ids = jobIds ?? (jobId ? [jobId] : []);
   // The jobs may wait for each other at the server.
   const timeoutMs = PLAN_FILL_TIMEOUT_MS * ids.length;
+  let pending: ReturnType<typeof setTimeout> | undefined;
   const outcomes = await Promise.all(
     ids.map(async (id) => {
       const outcome = await followPlanJob(id, { pollMs: PLAN_FILL_POLL_MS, timeoutMs });
-      await invalidatePlannedWorkoutCaches(queryClient);
+      pending ??= setTimeout(() => {
+        pending = undefined;
+        void invalidatePlannedWorkoutCaches(queryClient);
+      }, 200);
       return outcome;
     }),
   );
+  if (pending !== undefined) clearTimeout(pending);
+  if (ids.length) await invalidatePlannedWorkoutCaches(queryClient);
   onJobsEnded?.(ids.filter((_, index) => outcomes[index] === 'failed'));
   // Older servers name only the first of the jobs, so the others can't be followed.
   if (jobIds && !outcomes.includes('unknown')) return;

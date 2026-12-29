@@ -154,3 +154,19 @@ describe('blocks without workouts', () => {
     expect(alert).not.toHaveBeenCalled();
   });
 });
+
+it('refreshes once for simultaneous job completions with no trailing duplicate', async () => {
+  apiFetch.mockImplementation(async () => new Response(JSON.stringify({ completed: true })));
+  const invalidate = vi.spyOn(client, 'invalidateQueries');
+  const done = refreshWhilePlanFills(client, { jobIds: ['a', 'b', 'c', 'd', 'e', 'f'] });
+  await vi.advanceTimersByTimeAsync(10000);
+  await done;
+  expect(
+    invalidate.mock.calls.filter(
+      ([filter]) =>
+        (filter?.queryKey?.[0] === 'plans' && filter.queryKey[1] === undefined) ||
+        filter?.queryKey === ACTIVE_PLAN_QUERY_KEY,
+    ),
+  ).toHaveLength(1);
+  invalidate.mockRestore();
+});
