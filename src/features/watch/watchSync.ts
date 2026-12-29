@@ -1,7 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
 import { watchWorkouts } from '@/src/features/watch/native';
-import { localDateYmd } from '@/src/lib/date';
+import { instantDateKey, shiftYmd } from '@/src/lib/date';
 import { settleWithin } from '@/src/lib/settleWithin';
 
 import { fetchWatchWorkouts } from './api';
@@ -77,12 +77,14 @@ async function save(next: Stored): Promise<void> {
   await AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(next));
 }
 
-function dayAhead(days: number): string {
-  const day = new Date();
-  // Noon: adding days across a clock change stays on the right date.
-  day.setHours(12, 0, 0, 0);
-  day.setDate(day.getDate() + days);
-  return localDateYmd(day);
+let athleteZone: string | null = null;
+
+/** Share the runner's calendar with syncs started from edits and the watch settings. */
+export function bindWatchCalendar(timeZone: string | null) {
+  athleteZone = timeZone;
+  return () => {
+    athleteZone = null;
+  };
 }
 
 /** Makes the workouts on the watch match the plan. Returns how many are there to do. */
@@ -159,8 +161,8 @@ async function runSync(): Promise<void> {
       setState({ status: 'denied', count: 0 });
       return;
     }
-    const today = dayAhead(0);
-    const planned = await fetchWatchWorkouts(today, dayAhead(DAYS_AHEAD));
+    const today = instantDateKey(new Date(), athleteZone)!;
+    const planned = await fetchWatchWorkouts(today, shiftYmd(today, DAYS_AHEAD));
     if (!isCurrent()) return;
     const written = reconcile(native, planned, today, isCurrent);
     writing = written;

@@ -462,8 +462,8 @@ export default function TodayScreen() {
   });
 
   useEffect(() => {
-    void syncTodayWidget(data);
-  }, [data]);
+    void syncTodayWidget(data, profileQuery.data?.timezone);
+  }, [data, profileQuery.data?.timezone]);
 
   const onAccept = async () => {
     if (!data?.recommendationId || !data.canAccept || actionsBusy) return;

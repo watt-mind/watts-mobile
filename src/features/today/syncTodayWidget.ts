@@ -2,8 +2,10 @@ import { Platform } from 'react-native';
 
 import { formatDuration } from '@/src/features/today/mapTodayPayload';
 import type { TodayViewModel } from '@/src/features/today/types';
-import { humanizeWorkoutType } from '@/src/lib/humanizeWorkoutType';
 import { t } from '@/src/i18n';
+import { instantDateKey, localDateFromYmd, localDateKey, recordingRange } from '@/src/lib/date';
+import { humanizeWorkoutType } from '@/src/lib/humanizeWorkoutType';
+
 import type { TodaySessionWidgetProps } from '../../../widgets/TodaySessionWidget';
 
 /** Back to the widget's own placeholder texts, so it shows nothing about the previous account. */
@@ -23,10 +25,13 @@ function emptyWidget(): TodaySessionWidgetProps {
 }
 
 /**
- * Push Today payload into the iOS home-screen widget (no-op on other platforms). At local
+ * Push Today payload into the iOS home-screen widget (no-op on other platforms). At the athlete’s
  * midnight the widget empties itself, so yesterday's session never stands under "Today".
  */
-export async function syncTodayWidget(data: TodayViewModel | undefined): Promise<void> {
+export async function syncTodayWidget(
+  data: TodayViewModel | undefined,
+  timeZone?: string | null,
+): Promise<void> {
   if (Platform.OS !== 'ios' || !data) return;
   try {
     const widget = (await import('../../../widgets/TodaySessionWidget')).default;
@@ -43,7 +48,14 @@ export async function syncTodayWidget(data: TodayViewModel | undefined): Promise
         ? t('Rest day')
         : '';
     const now = new Date();
-    const midnight = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
+    const day = instantDateKey(now, timeZone)!;
+    const represented = localDateKey((data.raw as { date?: string } | null)?.date ?? planned?.date);
+    if (represented && represented !== day) {
+      widget.updateSnapshot(emptyWidget());
+      return;
+    }
+    const date = localDateFromYmd(day);
+    const midnight = new Date(recordingRange(date, date, timeZone).last.getTime() + 1);
     const today: TodaySessionWidgetProps = {
       heading: t('TODAY'),
       actionLabel:

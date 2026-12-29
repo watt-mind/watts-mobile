@@ -31,6 +31,13 @@ describe('syncTodayWidget', () => {
     });
   });
 
+  it('uses the athlete’s next midnight across a clock change', async () => {
+    vi.setSystemTime(new Date('2027-03-14T05:30:00Z'));
+    await syncTodayWidget({ action: 'rest' } as TodayViewModel, 'America/New_York');
+    expect(widget.updateTimeline.mock.lastCall![0][1].date.toISOString()).toBe(
+      '2027-03-15T04:00:00.000Z',
+    );
+  });
   it('empties the widget at the next local midnight', async () => {
     const now = new Date(2026, 11, 31, 21, 30);
     vi.setSystemTime(now);
