@@ -491,7 +491,10 @@ export async function patchPlanWeek(weekId: string, input: WeekTuneInput): Promi
   return response.json();
 }
 
-export async function createPlanBlock(planId: string, input: BlockCreateInput): Promise<unknown> {
+export async function createPlanBlock(
+  planId: string,
+  input: BlockCreateInput & { creationId?: string },
+): Promise<unknown> {
   const response = await apiFetch(`/api/plans/${encodeURIComponent(planId)}/blocks`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },

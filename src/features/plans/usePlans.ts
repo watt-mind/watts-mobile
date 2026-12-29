@@ -1,4 +1,6 @@
 import { type QueryClient, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { randomUUID } from 'expo-crypto';
+import { useState } from 'react';
 import { Alert } from 'react-native';
 
 import { friendlyError, httpStatus, isReachabilityError } from '@/src/api/errors';
@@ -434,9 +436,57 @@ export function useBlockMutations() {
   const confirm = (planId: string, change: (blocks: PlanBlockApi[]) => PlanBlockApi[]) =>
     confirmActivePlan(queryClient, planId, (plan) => withBlocks(plan, change));
 
+  const [submitBlock] = useState(() => {
+    let pending: { key: string; creationId: string; previous: Set<string> } | undefined;
+    return async ({ planId, input }: { planId: string; input: BlockCreateInput }) => {
+      const key = JSON.stringify([planId, input]);
+      const active = queryClient.getQueryData<ActivePlanResponse>(ACTIVE_PLAN_QUERY_KEY)?.plan;
+      const retry = pending?.key === key ? pending : undefined;
+      const attempt = retry ?? {
+        key,
+        creationId: randomUUID(),
+        previous: new Set(active?.blocks?.map((block) => block.id)),
+      };
+      // Older servers ignore creationId. Only a new block can be the result of this request.
+      const reconcile = async () => {
+        const { plan } = await fetchActivePlan();
+        if (plan?.id !== planId) throw new Error('Active plan changed');
+        return plan.blocks?.find(
+          (block) =>
+            block.id === attempt.creationId ||
+            (!attempt.previous.has(block.id) &&
+              Object.entries(input).every(
+                ([field, value]) =>
+                  value === undefined || block[field as keyof PlanBlockApi] === value,
+              )),
+        );
+      };
+      if (retry) {
+        const found = await reconcile();
+        if (found) {
+          pending = undefined;
+          return found;
+        }
+      }
+      pending = attempt;
+      try {
+        const saved = await createPlanBlock(planId, { ...input, creationId: attempt.creationId });
+        pending = undefined;
+        return saved;
+      } catch (error) {
+        if (!isReachabilityError(error)) {
+          pending = undefined;
+          throw error;
+        }
+        const found = await reconcile().catch(() => undefined);
+        if (!found) throw error;
+        pending = undefined;
+        return found;
+      }
+    };
+  });
   const create = useMutation({
-    mutationFn: ({ planId, input }: { planId: string; input: BlockCreateInput }) =>
-      createPlanBlock(planId, input),
+    mutationFn: submitBlock,
     onSuccess: (created, { planId }) => {
       const added = created as PlanBlockApi | null;
       return confirm(planId, (blocks) =>

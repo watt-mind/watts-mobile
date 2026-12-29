@@ -112,3 +112,27 @@ it('shows the allowed length of a block instead of changing it', async () => {
   fireEvent.change(screen.getByLabelText('Duration weeks'), { target: { value: '12' } });
   await waitFor(() => expect(add().getAttribute('aria-disabled')).not.toBe('true'));
 });
+
+it('recognizes the added block when an older server loses the answer', async () => {
+  let saved: Record<string, unknown> | undefined;
+  apiFetch.mockImplementation(async (_path: string, init?: { method?: string; body: string }) => {
+    if (init?.method === 'POST') {
+      const { creationId, ...input } = JSON.parse(init.body);
+      expect(creationId).toBeTruthy();
+      saved = { ...input, id: 'server-id' };
+      throw new TypeError('Network request failed');
+    }
+    return Response.json({
+      plan: { ...plan, blocks: saved ? [...plan.blocks, saved] : plan.blocks },
+    });
+  });
+  render(
+    <QueryClientProvider client={new QueryClient()}>
+      <PlanBlocksScreen />
+    </QueryClientProvider>,
+  );
+  fireEvent.change(await screen.findByLabelText('Name'), { target: { value: 'Climbing' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Add block' }));
+  expect(await screen.findByText('Climbing')).toBeTruthy();
+  expect(screen.queryByDisplayValue('Climbing')).toBeNull();
+});
