@@ -1,14 +1,11 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
-
-import { onlineManager } from '@tanstack/react-query';
-
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { onlineManager } from '@tanstack/react-query';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { ApiError } from '@/src/api/errors';
 
 import { saveWellnessCheckin } from '../api';
 import {
-  MAX_PENDING_WELLNESS_CHECKINS,
   clearPendingWellnessCheckin,
   enqueueWellnessCheckin,
   flushPendingWellnessCheckin,
@@ -184,8 +181,8 @@ describe('offlineWellnessQueue', () => {
     expect(await loadPendingWellnessCheckins()).toEqual([]);
   });
 
-  it('caps the queue and drops the oldest entries first', async () => {
-    for (let index = 0; index < MAX_PENDING_WELLNESS_CHECKINS + 3; index += 1) {
+  it('keeps a full month offline', async () => {
+    for (let index = 0; index < 31; index += 1) {
       await enqueueWellnessCheckin({
         date: `2026-07-${String(index + 1).padStart(2, '0')}`,
         mood: 3,
@@ -193,8 +190,8 @@ describe('offlineWellnessQueue', () => {
     }
 
     const pending = await loadPendingWellnessCheckins();
-    expect(pending).toHaveLength(MAX_PENDING_WELLNESS_CHECKINS);
-    expect(pending[0]?.payload.date).toBe('2026-07-04');
+    expect(pending).toHaveLength(31);
+    expect(pending[0]?.payload.date).toBe('2026-07-01');
   });
 
   it('clears both the current and legacy storage slots', async () => {
@@ -277,7 +274,7 @@ describe('account changes and parallel saves', () => {
 });
 
 describe('a check-in the server does not accept', () => {
-  it('is dropped, so later days still sync', async () => {
+  it('is retained while later days sync', async () => {
     await clearPendingWellnessCheckin();
     vi.mocked(onlineManager.isOnline).mockReturnValue(true);
     await enqueueWellnessCheckin({ date: '2026-07-19', weight: 0 });
@@ -290,7 +287,7 @@ describe('a check-in the server does not accept', () => {
     expect(await flushPendingWellnessCheckin()).toBe(true);
 
     expect(saveWellnessCheckin).toHaveBeenLastCalledWith({ date: '2026-07-20', mood: 5 });
-    expect(await loadPendingWellnessCheckins()).toEqual([]);
+    expect((await loadPendingWellnessCheckin())?.payload.date).toBe('2026-07-19');
   });
 });
 
