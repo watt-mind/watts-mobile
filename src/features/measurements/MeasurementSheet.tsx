@@ -51,7 +51,8 @@ export function MeasurementSheet({ visible, onClose }: MeasurementSheetProps) {
   const theme = useThemeColors();
   const { data: profile } = useAthleteProfileQuery();
   const { data, isLoading: loadingMetrics } = useBodyMeasurementsQuery({ enabled: visible });
-  const createMutation = useCreateBodyMeasurement();
+  const [openings, setOpenings] = useState(0);
+  const createMutation = useCreateBodyMeasurement(openings);
 
   const weightUnits = profile?.weightUnits ?? 'Kilograms';
   const distanceUnits = profile?.distanceUnits ?? 'Kilometers';
@@ -70,6 +71,7 @@ export function MeasurementSheet({ visible, onClose }: MeasurementSheetProps) {
   if (visible !== prevVisible) {
     setPrevVisible(visible);
     if (visible) {
+      setOpenings((count) => count + 1);
       setActiveCategory('all');
       setForm(emptyMeasurementForm(DEFAULT_METRIC_KEY));
       setError(null);

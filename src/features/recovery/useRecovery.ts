@@ -67,21 +67,25 @@ export function useCreateJourneyEvent() {
     (entry: JourneyEventPayload, creationId) => createJourneyEvent({ ...entry, creationId }),
     {
       related: (a, b) => a.timestamp === b.timestamp,
-      async resolve(id, original, input, check) {
+      async resolve(id, versions, input, check) {
         const items = await fetchRecoveryContext(RECOVERY_HISTORY_DAYS);
         check();
-        const matches = matchingSymptoms(original, items);
+        const matches = matchingSymptoms(versions, items);
         const exact = items.find((item) => item.sourceRecordId === id);
         if (!exact && matches.length > 1) throw uncertainEntry();
         const saved = exact ?? matches[0];
         if (!saved) {
-          if (Date.parse(original.timestamp) < Date.now() - 89 * 86400000) throw uncertainEntry();
+          if (
+            Math.min(...versions.map((sent) => Date.parse(sent.timestamp))) <
+            Date.now() - 89 * 86400000
+          )
+            throw uncertainEntry();
           return;
         }
         await updateJourneyEvent(
           saved.sourceRecordId,
           saved.supportsPartialEdit
-            ? (changedFields(original, input) as Partial<JourneyEventPayload>)
+            ? (changedFields(versions, input) as Partial<JourneyEventPayload>)
             : { ...input, description: input.description ?? null },
         );
         return saved.sourceRecordId;
@@ -95,7 +99,7 @@ export function useCreateJourneyEvent() {
         .getQueriesData<RecoveryContextItem[]>({ queryKey: ['recovery-context'] })
         .flatMap(([, items]) => items ?? []);
       let timestamp = payload.timestamp;
-      while (matchingSymptoms({ ...payload, timestamp }, entries).length) {
+      while (matchingSymptoms([{ ...payload, timestamp }], entries).length) {
         const next = Date.parse(timestamp) + 1;
         if (next > Date.now() || next % 1000 === 0) break;
         timestamp = new Date(next).toISOString();

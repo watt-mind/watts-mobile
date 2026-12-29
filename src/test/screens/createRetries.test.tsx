@@ -6,10 +6,11 @@ import { Alert } from 'react-native';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { useCreateEventMutation } from '@/src/features/events/useEvents';
+import type { CreateGoalInput } from '@/src/features/goals/types';
 import { useCreateGoalMutation } from '@/src/features/goals/useGoals';
 import { useCreateBodyMeasurement } from '@/src/features/measurements/useMeasurements';
 import { useQuickAddHydration } from '@/src/features/nutrition/useNutrition';
-import { useCreatePlannedWorkoutMutation } from '@/src/features/plans/usePlans';
+import { useBlockMutations, useCreatePlannedWorkoutMutation } from '@/src/features/plans/usePlans';
 import { useCreateJourneyEvent } from '@/src/features/recovery/useRecovery';
 import { clearPendingCreations, reserveCreation } from '@/src/lib/pendingCreations';
 import { createAppQueryClient } from '@/src/query/queryClient';
@@ -223,6 +224,39 @@ describe('measurements', () => {
     ]);
   });
 
+  it('saves the same value again from a sheet that was opened again', async () => {
+    const client = createAppQueryClient();
+    const { result, rerender } = renderHook(({ opened }) => useCreateBodyMeasurement(opened), {
+      initialProps: { opened: 1 },
+      wrapper: ({ children }: { children: ReactNode }) => (
+        <QueryClientProvider client={client}>{children}</QueryClientProvider>
+      ),
+    });
+    await fail(result);
+    isOffline = false;
+    items = [{ ...input, id: 'saved', sourceRefId: sent[0]!.body.entryId }];
+    await refresh(client);
+    rerender({ opened: 2 });
+    await act(async () => {
+      await result.current.mutateAsync(input);
+    });
+    expect(sent[1]!.body.entryId).not.toBe(sent[0]!.body.entryId);
+  });
+
+  it('reports an entry that cannot be looked up only once', async () => {
+    answer('Save changes');
+    const result = render(useCreateBodyMeasurement);
+    await fail(result);
+    isOffline = false;
+    items = Array.from({ length: 500 }, (_, i) => ({ ...input, id: 'old' + i }));
+    await act(async () => {
+      const next = { ...input, value: 82 };
+      await expect(result.current.mutateAsync(next)).rejects.toThrow('Check the previous entry');
+      await result.current.mutateAsync(next);
+    });
+    expect(sent.at(-1)).toMatchObject({ method: 'POST', body: { value: 82 } });
+  });
+
   it('asks once about abandoned attempts and never blocks a new entry', async () => {
     const alert = answer('Save as new');
     await fail(render(useCreateBodyMeasurement), 80);
@@ -275,6 +309,162 @@ it('repeats an event that a refresh has confirmed, and clears what was emptied',
     await result.current.mutateAsync({ date: input.date, title: input.title });
   });
   expect(posts[2]).toMatchObject({ title: 'Race', location: '' });
+});
+
+describe('corrections whose answer was lost too', () => {
+  const ride = { date: '2027-01-03', title: 'Coffee', durationSec: 3600, type: 'Ride' };
+  let stored: Record<string, unknown> | undefined;
+  let losses = 0;
+  let posts = 0;
+
+  beforeEach(async () => {
+    await clearPendingCreations();
+    stored = undefined;
+    losses = 2;
+    posts = 0;
+    apiFetch.mockReset().mockImplementation(async (_path, init) => {
+      if (!init?.method) return Response.json(stored);
+      const { creationId, sourceDate, ...body } = JSON.parse(init.body);
+      if (init.method === 'POST') {
+        posts += 1;
+        stored = { ...body, id: creationId };
+      } else stored = { ...stored, ...body };
+      if (losses-- > 0) throw new TypeError('timeout');
+      return Response.json({ workout: stored });
+    });
+  });
+
+  async function loseTwo(result: { current: ReturnType<typeof useCreatePlannedWorkoutMutation> }) {
+    const server = apiFetch.getMockImplementation()!;
+    await act(async () => {
+      await expect(result.current.mutateAsync(ride)).rejects.toThrow('timeout');
+      // The check after the correction gets no answer either.
+      let reads = 0;
+      apiFetch.mockImplementation(async (path, init) => {
+        if (!init?.method && ++reads > 1) throw new TypeError('timeout');
+        return server(path, init);
+      });
+      await expect(result.current.mutateAsync({ ...ride, durationSec: 4500 })).rejects.toThrow(
+        'timeout',
+      );
+      apiFetch.mockImplementation(server);
+    });
+    expect(stored).toMatchObject({ durationSec: 4500 });
+  }
+
+  it('saves a value that was changed back', async () => {
+    const result = render(useCreatePlannedWorkoutMutation);
+    await loseTwo(result);
+    await act(async () => {
+      await result.current.mutateAsync(ride);
+    });
+    expect(stored).toMatchObject({ durationSec: 3600 });
+    expect(posts).toBe(1);
+  });
+
+  it('finds the corrected entry from a form that was opened again', async () => {
+    await loseTwo(render(useCreatePlannedWorkoutMutation));
+    const result = render(useCreatePlannedWorkoutMutation);
+    await act(async () => {
+      await result.current.mutateAsync({ ...ride, durationSec: 4500 });
+    });
+    expect(posts).toBe(1);
+  });
+
+  it.each([true, false])('adds a corrected block once, server knows ids: %s', async (knowsIds) => {
+    answer('Save changes');
+    const client = createAppQueryClient();
+    const result = render(useBlockMutations, client);
+    const input = { name: 'Build', type: 'BUILD', primaryFocus: 'Ride', durationWeeks: 2 };
+    const blocks: Record<string, unknown>[] = [];
+    apiFetch.mockReset().mockImplementation(async (_path, init) => {
+      if (!init?.method) return Response.json({ plan: { id: 'p', blocks } });
+      const { creationId, ...body } = JSON.parse(init.body);
+      if (init.method === 'POST') blocks.push({ ...body, id: knowsIds ? creationId : 'server' });
+      else Object.assign(blocks[0]!, body);
+      return Response.json(blocks.at(-1));
+    });
+    const server = apiFetch.getMockImplementation()!;
+    const offline = async (path: string, init?: { method?: string }) => {
+      if (init?.method) await server(path, init);
+      throw new TypeError('timeout');
+    };
+    const save = (durationWeeks: number) =>
+      result.current.create.mutateAsync({ planId: 'p', input: { ...input, durationWeeks } });
+    client.setQueryData(['plans', 'active'], { plan: { id: 'p', blocks: [] } });
+    await act(async () => {
+      apiFetch.mockImplementation(offline);
+      await expect(save(2)).rejects.toThrow('timeout');
+      apiFetch.mockImplementation(async (path, init) =>
+        init?.method ? offline(path, init) : server(path, init),
+      );
+      await expect(save(3)).rejects.toThrow('timeout');
+      apiFetch.mockImplementation(server);
+      await client.fetchQuery({
+        queryKey: ['plans', 'active'],
+        staleTime: 0,
+        queryFn: async () => ({ plan: { id: 'p', blocks: structuredClone(blocks) } }),
+      });
+      await save(3);
+    });
+    expect(blocks).toMatchObject([{ durationWeeks: 3 }]);
+  });
+});
+
+it('sends what belongs to a corrected goal: start value, and that the race type was picked', async () => {
+  const goal = { title: 'Goal', startValue: 50, targetValue: 60, metric: 'FTP' };
+  const race = { title: 'Goal', eventIds: ['race'], raceTypeChosen: true, eventType: 'Marathon' };
+  let id = '';
+  const patches: Record<string, unknown>[] = [];
+  apiFetch.mockReset().mockImplementation(async (_path, init) => {
+    if (!init?.method) return Response.json([{ id, title: 'Goal' }]);
+    const body = JSON.parse(init.body);
+    if (init.method === 'POST') {
+      id = body.id;
+      throw new TypeError('timeout');
+    }
+    patches.push(body);
+    return Response.json({ goal: { id, title: 'Goal' } });
+  });
+  for (const [first, change] of [
+    [{ ...goal, type: 'PERFORMANCE' as const }, { metric: 'VO2' }],
+    [{ ...race, type: 'EVENT' as const }, { eventType: 'Gravel' }],
+  ] as const) {
+    const result = render(useCreateGoalMutation);
+    await act(async () => {
+      await expect(result.current.mutateAsync(first as CreateGoalInput)).rejects.toThrow('timeout');
+      await result.current.mutateAsync({ ...first, ...change } as CreateGoalInput);
+    });
+  }
+  expect(patches).toEqual([
+    { metric: 'VO2', startValue: 50, currentValue: 50 },
+    { eventType: 'Gravel', raceTypeChosen: true },
+  ]);
+});
+
+it('unlinks the race of a goal when another race is entered instead', async () => {
+  const result = render(useCreateGoalMutation);
+  const goal = { type: 'EVENT' as const, title: 'Goal' };
+  let id = '';
+  const patches: Record<string, unknown>[] = [];
+  apiFetch.mockReset().mockImplementation(async (_path, init) => {
+    if (!init?.method) return Response.json([{ ...goal, id, events: [{ id: 'race' }] }]);
+    const body = JSON.parse(init.body);
+    if (init.method === 'POST') {
+      id = body.id;
+      throw new TypeError('timeout');
+    }
+    patches.push(body);
+    return Response.json({ goal: { ...goal, id } });
+  });
+  const eventData = { title: 'Other', date: '2027-06-01' };
+  await act(async () => {
+    await expect(
+      result.current.mutateAsync({ ...goal, eventIds: ['race'], eventId: 'race' }),
+    ).rejects.toThrow('timeout');
+    await result.current.mutateAsync({ ...goal, eventData });
+  });
+  expect(patches).toEqual([{ eventIds: [], eventId: null, eventData }]);
 });
 
 it('counts the same glass from two screens at once twice', async () => {
