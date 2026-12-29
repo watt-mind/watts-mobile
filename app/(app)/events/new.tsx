@@ -1,8 +1,7 @@
 /* Hallmark · genre: modern-minimal · macrostructure: Workbench · design-system: docs/DESIGN.md · designed-as-app
  * Events lite create — title + date + lite optionals.
  */
-import { useAnnounce } from '@/src/hooks/useAnnounce';
-import { router, Stack, type Href } from 'expo-router';
+import { type Href, router, Stack } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { ScrollView, Text, TextInput, View } from 'react-native';
 
@@ -10,7 +9,7 @@ import { isReachabilityError, refusalMessage } from '@/src/api/errors';
 import { AnimatedPressable } from '@/src/components/AnimatedPressable';
 import { Button } from '@/src/components/Button';
 import { DateYmdField } from '@/src/components/DateYmdField';
-import { announceRepeatedErrors, FieldError, fieldBorder } from '@/src/components/FieldError';
+import { announceRepeatedErrors, fieldBorder, FieldError } from '@/src/components/FieldError';
 import {
   buildCreateEventInput,
   defaultEventDateYmd,
@@ -22,13 +21,16 @@ import {
 import { formatClockTime } from '@/src/features/events/mapEvents';
 import type { EventPriority } from '@/src/features/events/types';
 import { useCreateEventMutation } from '@/src/features/events/useEvents';
+import { useAthleteToday } from '@/src/features/profile/useAthleteToday';
+import { useAnnounce } from '@/src/hooks/useAnnounce';
 import { useFormSave } from '@/src/hooks/useFormSave';
 import { useKeyboardOverlap } from '@/src/hooks/useKeyboardOverlap';
 import { useScrollToFocusedField } from '@/src/hooks/useScrollToFocusedField';
+import { t } from '@/src/i18n';
+import { localDateFromYmd } from '@/src/lib/date';
 import { hapticError, hapticLight, hapticSuccess } from '@/src/lib/haptics';
 import { APP_HREFS } from '@/src/linking/appHrefs';
 import { useThemeColors } from '@/src/theme/useThemeColors';
-import { t } from '@/src/i18n';
 
 export default function NewEventScreen() {
   const theme = useThemeColors();
@@ -37,7 +39,9 @@ export default function NewEventScreen() {
   const { containerRef, overlap } = useKeyboardOverlap();
   const { scrollRef, contentRef, scrollToFocused } = useScrollToFocusedField(overlap);
   const [title, setTitle] = useState('');
-  const [date, setDate] = useState(() => defaultEventDateYmd());
+  const today = useAthleteToday();
+  const [pickedDate, setDate] = useState<string | null>(null);
+  const date = pickedDate ?? defaultEventDateYmd(2, localDateFromYmd(today));
   const [type, setType] = useState('Ride');
   const [priority, setPriority] = useState<EventPriority | ''>('');
   const [location, setLocation] = useState('');
@@ -121,6 +125,7 @@ export default function NewEventScreen() {
 
               <View className="mt-4">
                 <DateYmdField
+                  minimumDate={localDateFromYmd(today)}
                   label={t('Date')}
                   value={date}
                   onChange={(ymd) => {

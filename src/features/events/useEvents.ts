@@ -1,7 +1,9 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+
+import { useAthleteToday } from '@/src/features/profile/useAthleteToday';
 import { syncWatchWorkouts } from '@/src/features/watch/watchSync';
 import { useEntryWithId } from '@/src/hooks/useEntryWithId';
-
+import { localDateFromYmd } from '@/src/lib/date';
 import { dependentKeys } from '@/src/query/dependencies';
 import { confirmSave } from '@/src/query/refreshQueries';
 
@@ -40,10 +42,11 @@ export function useCreateEventMutation() {
 }
 
 export function useUpcomingEventsQuery() {
+  const today = useAthleteToday();
   return useQuery({
     queryKey: EVENTS_QUERY_KEY,
     queryFn: fetchEvents,
-    select: (data) => mapUpcomingEvents(data),
+    select: (data) => mapUpcomingEvents(data, localDateFromYmd(today)),
     staleTime: 60_000,
   });
 }
@@ -59,11 +62,12 @@ export function useEventsListQuery(options?: { enabled?: boolean }) {
 }
 
 export function useEventDetailQuery(id: string | undefined) {
+  const today = useAthleteToday();
   return useQuery({
     queryKey: eventDetailQueryKey(id ?? ''),
     queryFn: () => fetchEvent(id!),
     enabled: Boolean(id),
-    select: (data) => mapEventDetail(data),
+    select: (data) => mapEventDetail(data, localDateFromYmd(today)),
     staleTime: 60_000,
   });
 }

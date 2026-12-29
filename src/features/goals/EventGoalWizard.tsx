@@ -1,8 +1,7 @@
 /* Hallmark · genre: modern-minimal · design-system: docs/DESIGN.md · designed-as-app
  * Web EventGoalWizard parity: type → events (EVENT) → configure → POST /api/goals
  */
-import { announceIfRepeated, useAnnounce } from '@/src/hooks/useAnnounce';
-import { router, type Href } from 'expo-router';
+import { type Href, router } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
 import { Text, TextInput, View } from 'react-native';
 
@@ -16,10 +15,13 @@ import { Skeleton } from '@/src/components/Skeleton';
 import { eventTypeLabel } from '@/src/features/events/mapEvents';
 import { useEventsListQuery } from '@/src/features/events/useEvents';
 import { weightUnitLabel } from '@/src/features/profile/mapProfile';
+import { useAthleteDayAtPress, useAthleteToday } from '@/src/features/profile/useAthleteToday';
 import { useAthleteProfileQuery } from '@/src/features/profile/useProfile';
 import { thresholdPaceHelperText } from '@/src/features/sports/mapSports';
-import { localDateFromYmd, localDateYmd } from '@/src/lib/date';
+import { announceIfRepeated, useAnnounce } from '@/src/hooks/useAnnounce';
 import { useFormSave } from '@/src/hooks/useFormSave';
+import { dateLocale, t, tn, tTerm } from '@/src/i18n';
+import { localDateFromYmd } from '@/src/lib/date';
 import { hapticError, hapticLight, hapticSuccess } from '@/src/lib/haptics';
 import { APP_HREFS } from '@/src/linking/appHrefs';
 import { useThemeColors } from '@/src/theme/useThemeColors';
@@ -31,7 +33,9 @@ import {
   convertGoalValues,
   emptyEventGoalWizardForm,
   EVENT_SUBTYPES,
+  type EventGoalWizardForm,
   GOAL_TYPE_OPTIONS,
+  type GoalFormError,
   goalMetricLabel,
   goalPaceUnit,
   isPaceMetric,
@@ -42,13 +46,10 @@ import {
   STORED_GOAL_UNITS,
   toggleEventId,
   validateEventGoalWizardForm,
-  type EventGoalWizardForm,
-  type GoalFormError,
 } from './eventGoalWizardModel';
 import { goalTypeIcon } from './mapGoals';
 import type { GoalApi, GoalType } from './types';
 import { useCreateGoalMutation } from './useGoals';
-import { dateLocale, t, tTerm, tn } from '@/src/i18n';
 
 type Step = 'type' | 'events' | 'configure';
 
@@ -114,7 +115,8 @@ export function EventGoalWizard({ testID = 'event-goal-wizard', onCreated, onCre
 
   const eventsQuery = useEventsListQuery({ enabled: form.type === 'EVENT' || step === 'events' });
   const { refetch: refetchEvents } = eventsQuery;
-  const todayKey = localDateYmd();
+  const todayKey = useAthleteToday();
+  const dayAtPress = useAthleteDayAtPress();
   /** Activation cannot open Events → New; allow title/date stub when calendar is empty. */
   const allowEventDataStub = onCreateEvent === null;
 
@@ -179,7 +181,7 @@ export function EventGoalWizard({ testID = 'event-goal-wizard', onCreated, onCre
   const onSubmit = async () => {
     const validation = validateEventGoalWizardForm(form, {
       allowEventDataStub,
-      today: todayKey,
+      today: dayAtPress(),
       units,
     });
     if (validation) {
@@ -419,6 +421,7 @@ export function EventGoalWizard({ testID = 'event-goal-wizard', onCreated, onCre
           </View>
 
           <DateYmdField
+            minimumDate={localDateFromYmd(todayKey)}
             label={t('Goal deadline')}
             value={form.targetDate}
             onChange={(targetDate) => patchForm({ targetDate })}

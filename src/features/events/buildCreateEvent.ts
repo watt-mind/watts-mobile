@@ -1,9 +1,9 @@
 import { addLocalMonthsYmd, isValidCalendarYmd } from '@/src/features/log/mapLogForm';
+import { t } from '@/src/i18n';
 import { parseClockTime } from '@/src/lib/clockTime';
 import { ymdToWireDate } from '@/src/lib/wireDate';
 
 import type { CreateEventInput, EventPriority } from './types';
-import { t } from '@/src/i18n';
 
 export type EventCreateFormValues = {
   title: string;
@@ -31,8 +31,8 @@ export const EVENT_PRIORITY_OPTIONS: { id: EventPriority | ''; label: string }[]
   { id: 'C', label: 'C' },
 ];
 
-export function defaultEventDateYmd(monthsAhead = 2): string {
-  return addLocalMonthsYmd(monthsAhead);
+export function defaultEventDateYmd(monthsAhead = 2, from?: Date): string {
+  return addLocalMonthsYmd(monthsAhead, from);
 }
 
 export type EventFormErrors = Partial<Record<'title' | 'date' | 'startTime', string>>;

@@ -2,6 +2,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 
+import { useEventDetailQuery, useUpcomingEventsQuery } from '@/src/features/events/useEvents';
 import { FuelStateDecisionLink } from '@/src/features/nutrition/FuelStateDecisionLink';
 import { HydrationQuickAddSheet } from '@/src/features/nutrition/HydrationQuickAddSheet';
 import { ComingUpStrip } from '@/src/features/today/coming-up-strip';
@@ -53,4 +54,35 @@ it('asks for the fuel state of the day of the profile', async () => {
   show(<FuelStateDecisionLink />);
   await waitFor(() => expect(apiFetch).toHaveBeenCalled());
   expect(apiFetch.mock.calls[0]![0]).toContain('2026-03-10');
+});
+
+it('uses the profile day on both race screens', async () => {
+  const race = { id: 'race', title: 'Spring', date: '2026-03-10' };
+  apiFetch.mockImplementation(async (path: string) => ({
+    ok: true,
+    json: async () => (path.endsWith('/race') ? race : [race]),
+  }));
+  function Race() {
+    const list = useUpcomingEventsQuery();
+    const detail = useEventDetailQuery('race');
+    return (
+      <span>
+        {list.data?.[0]?.daysUntil}/{detail.data?.daysUntil}
+      </span>
+    );
+  }
+  show(<Race />);
+  expect(await screen.findByText('0/0')).toBeTruthy();
+});
+it('dates a drink at the press before the midnight timer fires', async () => {
+  show(<HydrationQuickAddSheet visible onClose={() => {}} />);
+  const button = (await screen.findAllByText(/ml|oz/i))[0]!;
+  vi.setSystemTime(new Date('2026-03-11T12:00:01Z'));
+  fireEvent.click(button);
+  await waitFor(() =>
+    expect(apiFetch.mock.calls.some(([, init]) => init?.method === 'POST')).toBe(true),
+  );
+  expect(
+    JSON.parse(apiFetch.mock.calls.find(([, init]) => init?.method === 'POST')![1].body).date,
+  ).toBe('2026-03-11');
 });

@@ -1,7 +1,6 @@
 /* Hallmark · genre: modern-minimal · design-system: docs/DESIGN.md · designed-as-app
  * pre-emit critique: P5 H5 E5 S4 R5 V4 — goal → days → volume → sports → timeline → approach
  */
-import { useAnnounce } from '@/src/hooks/useAnnounce';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -12,18 +11,22 @@ import { AnimatedPressable } from '@/src/components/AnimatedPressable';
 import { Button } from '@/src/components/Button';
 import { Skeleton } from '@/src/components/Skeleton';
 import { SportIcon } from '@/src/components/SportIcon';
-import { localDateKey, localDateYmd, nextMondayYmd } from '@/src/lib/date';
 import { invalidatePlannedWorkoutCaches } from '@/src/features/activity/plannedCaches';
-import { confirmSave, refreshQueries } from '@/src/query/refreshQueries';
 import { useGoalsQuery, usePrimaryGoalQuery } from '@/src/features/goals/useGoals';
+import { useAthleteDayAtPress, useAthleteToday } from '@/src/features/profile/useAthleteToday';
+import { parseQuotaError } from '@/src/features/subscriptions/quota';
+import { useAnnounce } from '@/src/hooks/useAnnounce';
+import { t } from '@/src/i18n';
+import { localDateFromYmd, localDateKey, nextMondayYmd } from '@/src/lib/date';
 import { hapticError, hapticLight, hapticSuccess } from '@/src/lib/haptics';
+import { humanizeWorkoutType } from '@/src/lib/humanizeWorkoutType';
+import { confirmSave, refreshQueries } from '@/src/query/refreshQueries';
 import { blockTypeColor } from '@/src/theme/colors';
 import { useThemeColors } from '@/src/theme/useThemeColors';
 
-import { parseQuotaError } from '@/src/features/subscriptions/quota';
-
 import {
   activatePlan,
+  type AvailabilityDay,
   changeDraft,
   extractFirstWeekPreview,
   fetchActivePlan,
@@ -35,23 +38,22 @@ import {
   PlanConflictError,
   refetchDraft,
   saveAvailability,
-  type AvailabilityDay,
 } from './api';
 import { formatFullDayLabel, humanizeBlockType } from './formatPlanCopy';
 import {
+  addWeeksToYmd,
   clampDurationWeeks,
   clampVolumeHours,
   defaultSelectedGoalId,
   DURATION_WEEK_CHIPS,
   formatGenerateProgress,
   isPlanSpanValid,
-  addWeeksToYmd,
   mapPhaseGlance,
   mergeAvailability,
-  PLAN_STRATEGY_OPTIONS,
-  planWeeksThrough,
   type PhaseGlance,
+  PLAN_STRATEGY_OPTIONS,
   type PlanEndMode,
+  planWeeksThrough,
   recommendStrategy,
   RECOVERY_RHYTHM_OPTIONS,
   resolvePlanEndDateYmd,
@@ -61,7 +63,6 @@ import {
   VOLUME_HOUR_CHIPS,
   volumePreferenceFromHours,
 } from './planGeneratorHelpers';
-import { followActivation } from './usePlans';
 import { StrategySparkline } from './StrategySparkline';
 import type {
   PlanInitializeResult,
@@ -69,8 +70,7 @@ import type {
   PlanStrategy,
   StartingPhase,
 } from './types';
-import { t } from '@/src/i18n';
-import { humanizeWorkoutType } from '@/src/lib/humanizeWorkoutType';
+import { followActivation } from './usePlans';
 
 const DAY_LABELS = [t('Sun'), t('Mon'), t('Tue'), t('Wed'), t('Thu'), t('Fri'), t('Sat')];
 /** The weeks of the plan start on Monday. */
@@ -290,9 +290,11 @@ export function PlanGeneratorPanel({
   const days = useMemo(() => applyDayChanges(savedDays, dayChanges), [savedDays, dayChanges]);
   const draftQuery = useQuery({ queryKey: DRAFT_QUERY_KEY, queryFn: fetchDraftPlan });
   // Activation moves the start but not the weeks, so an old draft would begin in its middle.
+  const todayYmd = useAthleteToday();
+  const dayAtPress = useAthleteDayAtPress();
   const draftStart = localDateKey(draftQuery.data?.plan?.startDate);
   const canResumeDraft =
-    draftQuery.data != null && draftStart != null && draftStart > addWeeksToYmd(localDateYmd(), -1);
+    draftQuery.data != null && draftStart != null && draftStart > addWeeksToYmd(todayYmd, -1);
 
   const [volumeHours, setVolumeHours] = useState(6);
   const [sports, setSports] = useState<string[]>(['Ride']);
@@ -301,7 +303,8 @@ export function PlanGeneratorPanel({
   const [startingPhase, setStartingPhase] = useState<StartingPhase>('BASE');
   const [customInstructions, setCustomInstructions] = useState('');
   const [strategyRationale, setStrategyRationale] = useState<string | null>(null);
-  const [startYmd, setStartYmd] = useState(() => localDateYmd());
+  const [pickedStart, setStartYmd] = useState<string | null>(null);
+  const startYmd = pickedStart ?? todayYmd;
   /** Null until the athlete chooses; then a resumed draft keeps its own end. */
   const [preferDurationEnd, setPreferDurationEnd] = useState<boolean | null>(null);
   const [resumedEndYmd, setResumedEndYmd] = useState<string | null>(null);
@@ -411,8 +414,7 @@ export function PlanGeneratorPanel({
         ? t('heavier load')
         : t('balanced load');
 
-  const todayYmd = localDateYmd();
-  const mondayYmd = nextMondayYmd();
+  const mondayYmd = nextMondayYmd(localDateFromYmd(todayYmd));
 
   const showPlan = (result: PlanInitializeResult, startsOn: string | null) => {
     setDraft({
@@ -525,7 +527,12 @@ export function PlanGeneratorPanel({
   };
 
   /** Saves the schedule and creates the draft; null when cancelled before the server got to it. */
-  const createDraft = async (goal: string, endDate: string, signal: AbortSignal) => {
+  const createDraft = async (
+    goal: string,
+    startDate: string,
+    endDate: string,
+    signal: AbortSignal,
+  ) => {
     if (signal.aborted) return null;
     const hours = clampVolumeHours(volumeHours);
     // Saving replaces the whole schedule, so build on the one the server has now.
@@ -562,7 +569,7 @@ export function PlanGeneratorPanel({
     try {
       result = await initializePlan({
         goalId: goal,
-        startDate: startYmd,
+        startDate,
         endDate,
         ...(endMode === 'duration' ? { durationWeeks: clampDurationWeeks(durationWeeks) } : {}),
         volumeHours: hours,
@@ -584,12 +591,20 @@ export function PlanGeneratorPanel({
   const onGenerate = async () => {
     // Whatever button this came from, only complete inputs make a plan.
     if (!canGenerate || !selectedGoalId || !endYmd) return;
+    const start = pickedStart ?? dayAtPress();
+    const end = resolvePlanEndDateYmd({
+      mode: endMode,
+      startYmd: start,
+      goalEndYmd,
+      durationWeeks,
+    });
+    if (!end || !isPlanSpanValid(start, end, endMode)) return;
     onGenerateStart?.();
     await runWorking(
       async (signal) => {
-        const result = await changeDraft(() => createDraft(selectedGoalId, endYmd, signal));
+        const result = await changeDraft(() => createDraft(selectedGoalId, start, end, signal));
         if (!result || signal.aborted) return;
-        showPlan(result, startYmd);
+        showPlan(result, start);
         await previewFirstWeek(result, signal);
       },
       (err) => {
@@ -616,7 +631,8 @@ export function PlanGeneratorPanel({
 
   const resumeDraft = (result: PlanInitializeResult) => {
     const start = localDateKey(result.plan?.startDate);
-    const startsOn = start && start > localDateYmd() ? start : localDateYmd();
+    const current = dayAtPress();
+    const startsOn = start && start > current ? start : current;
     setLastFailure(null);
     // The form may be used to change this plan, so it has to start from the settings of the plan.
     const settings = settingsOfDraft(result.plan);
@@ -1146,7 +1162,7 @@ export function PlanGeneratorPanel({
                     testID={`plan-start-${opt.id === mondayYmd ? 'monday' : 'today'}`}
                     onPress={() => {
                       hapticLight();
-                      setStartYmd(opt.id);
+                      setStartYmd(opt.id === todayYmd ? null : opt.id);
                     }}
                     hitSlop={8}
                     accessibilityRole="button"
