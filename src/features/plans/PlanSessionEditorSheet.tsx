@@ -1,10 +1,10 @@
 /* Hallmark · genre: modern-minimal · design-system: docs/DESIGN.md · designed-as-app
  * pre-emit critique: P4 H4 E5 S4 R5 V4 — sheet form, chip rows, shared create/edit
  */
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Text, TextInput, View } from 'react-native';
 
-import { refusalMessage } from '@/src/api/errors';
+import { httpStatus, refusalMessage } from '@/src/api/errors';
 import { AnimatedPressable } from '@/src/components/AnimatedPressable';
 import { BottomSheet } from '@/src/components/BottomSheet';
 import { Button } from '@/src/components/Button';
@@ -23,7 +23,11 @@ import {
   sessionSportLabel,
   validateSessionEditorForm,
 } from './sessionEditor';
-import { useCreatePlannedWorkoutMutation, usePatchPlannedWorkoutMutation } from './usePlans';
+import {
+  fetchPlannedDay,
+  useCreatePlannedWorkoutMutation,
+  usePatchPlannedWorkoutMutation,
+} from './usePlans';
 
 type CreateMode = {
   mode: 'create';
@@ -107,6 +111,8 @@ function EditorBody({ context, onClose }: { context: CreateMode | EditMode; onCl
       : sessionEditorFormFromValues(context),
   );
   const [form, setForm] = useState<SessionEditorForm>(initial);
+  /** The day the workout is moved from. Someone else can move it while this form is open. */
+  const sourceDay = useRef(initial.dateKey);
   const sportChoices = sessionSportChoices(initial.type);
   const [fieldErrors, setFieldErrors] = useState<
     Partial<Record<'title' | 'type' | 'durationMinutes' | 'dateKey' | 'tss', string>>
@@ -162,7 +168,7 @@ function EditorBody({ context, onClose }: { context: CreateMode | EditMode; onCl
         }
         await patchMutation.mutateAsync({
           id: context.plannedId,
-          input: input.date ? { ...input, sourceDate: initial.dateKey } : input,
+          input: input.date ? { ...input, sourceDate: sourceDay.current } : input,
         });
       }
       hapticSuccess();
@@ -170,6 +176,9 @@ function EditorBody({ context, onClose }: { context: CreateMode | EditMode; onCl
     } catch (err) {
       hapticError();
       setError(refusalMessage(err, t('Could not save session')));
+      if (context.mode === 'edit' && httpStatus(err) === 409) {
+        sourceDay.current = (await fetchPlannedDay(context.plannedId)) ?? sourceDay.current;
+      }
     }
   };
 

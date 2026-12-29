@@ -663,7 +663,8 @@ export function NutritionSection({ entriesMode = 'full' }: NutritionSectionProps
             <View className="mt-3 gap-2">
               {visibleItems.map((item, index) => {
                 const key = item.id ?? `${item.mealType}-${index}-${item.name}`;
-                const canAct = Boolean(item.id);
+                const isDeleting = deleteItem.isPending && deleteItem.variables.itemId === item.id;
+                const canAct = Boolean(item.id) && !deleteItem.isPending;
                 const isDrink = isPlainDrink(item);
                 const name = itemDisplayName(item);
                 const total = isDrink
@@ -681,8 +682,9 @@ export function NutritionSection({ entriesMode = 'full' }: NutritionSectionProps
                       canAct ? `${name}, ${apiMealTypeLabel(item.mealType)}` : undefined
                     }
                     disabled={!canAct}
+                    accessibilityState={{ busy: isDeleting, disabled: !canAct }}
                     className={`rounded-xl border border-border bg-card px-3 py-3 ${
-                      canAct ? 'active:opacity-80' : 'opacity-80'
+                      isDeleting ? 'opacity-40' : canAct ? 'active:opacity-80' : 'opacity-80'
                     }`}
                     onPress={() => onEntryPress(item)}
                   >

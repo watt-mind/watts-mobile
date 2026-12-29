@@ -246,6 +246,22 @@ describe('wellness check-in', () => {
     );
   });
 
+  it('keeps the day it was opened for when it is saved after midnight', async () => {
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date(2026, 2, 10, 23, 59, 50) });
+    try {
+      api.saveCheckin.mockResolvedValue({ queuedOffline: false });
+      show(sheet({ initialValues: { ...emptyLogForm(), notes: 'Tired' } }));
+      type(/^Weight/, '71');
+      vi.setSystemTime(new Date(2026, 2, 11, 0, 0, 30));
+      press(/^Save/);
+      await waitFor(() =>
+        expect(api.saveCheckin).toHaveBeenLastCalledWith({ date: '2026-03-10', weight: 71 }),
+      );
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it('clears a saved weight', async () => {
     show(sheet({ initialValues: { ...emptyLogForm(), weight: '70' } }));
     // Weight is the last field with an Adjust button.

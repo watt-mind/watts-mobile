@@ -223,30 +223,55 @@ async function clearEntryIfUnchanged(
   });
 }
 
-/** Send what is queued for one day. Returns false when there was nothing (left) to send. */
-async function flushDay(date: string, session: string): Promise<boolean> {
+export type RefusedWellness = { date: string; fields: WellnessField[] };
+export type WellnessField = Exclude<keyof WellnessUploadPayload, 'date'>;
+
+/** Send a check-in and return the values that the server will never accept. */
+async function sendAcceptedValues(payload: WellnessUploadPayload): Promise<WellnessField[]> {
+  try {
+    await saveWellnessCheckin(payload);
+    return [];
+  } catch (error) {
+    if (!(error instanceof ApiError) || (error.status !== 400 && error.status !== 422)) throw error;
+  }
+  const { date, ...values } = payload;
+  const fields = Object.keys(values) as WellnessField[];
+  if (fields.length < 2) return fields;
+
+  // One bad value refuses the whole check-in: save the others without it.
+  const refused: WellnessField[] = [];
+  for (const field of fields) {
+    refused.push(...(await sendAcceptedValues({ date, [field]: values[field] })));
+  }
+  return refused;
+}
+
+/** Send what is queued for one day. Returns false when nothing was saved. */
+async function flushDay(
+  date: string,
+  session: string,
+  onRefused?: (refused: RefusedWellness) => void,
+): Promise<boolean> {
   // Read again: an online save may have replaced values while an earlier entry was sent.
   const entry = (await withQueue(readQueue)).find((item) => item.payload.date === date);
   if (!entry || session !== wellnessQueueSession()) return false;
-  try {
-    await saveWellnessCheckin(entry.payload);
-  } catch (error) {
-    if (error instanceof ApiError && (error.status === 400 || error.status === 422)) {
-      // Leave this day available for correction without blocking later days.
-      return false;
-    }
-    throw error;
-  }
+  const refused = await sendAcceptedValues(entry.payload);
   await clearEntryIfUnchanged(entry, session);
-  return true;
+  if (refused.length > 0 && session === wellnessQueueSession()) {
+    onRefused?.({ date, fields: refused });
+  }
+  return refused.length < Object.keys(entry.payload).length - 1;
 }
 
 /**
  * Flush every queued check-in, oldest first. Returns true if at least one
  * payload was synced. A failure part-way through keeps the un-synced entries
  * queued for the next attempt; it only rethrows when nothing synced at all.
+ * Values that the server refuses leave the queue and are reported to `onRefused`.
  */
-export async function flushPendingWellnessCheckin(): Promise<boolean> {
+export async function flushPendingWellnessCheckin(
+  onRefused?: (refused: RefusedWellness) => void,
+): Promise<boolean> {
   if (!onlineManager.isOnline()) return false;
   const session = wellnessQueueSession();
   const entries = await withQueue(readQueue);
@@ -255,7 +280,7 @@ export async function flushPendingWellnessCheckin(): Promise<boolean> {
   for (const { payload } of entries) {
     try {
       const sent = await withWellnessUpload(payload.date, session, () =>
-        flushDay(payload.date, session),
+        flushDay(payload.date, session, onRefused),
       );
       if (session !== wellnessQueueSession()) return synced || sent;
       synced ||= sent;

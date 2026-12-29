@@ -790,15 +790,6 @@ export async function deletePlannedWorkout(plannedWorkoutId: string): Promise<vo
   }
 }
 
-/** Move a planned workout by patching its date (YYYY-MM-DD or ISO). */
-export async function movePlannedWorkout(
-  plannedWorkoutId: string,
-  date: string,
-  sourceDate: string,
-) {
-  return patchPlannedWorkout(plannedWorkoutId, { date, sourceDate });
-}
-
 type PlanJobStatus = {
   status?: string;
   completed?: boolean;

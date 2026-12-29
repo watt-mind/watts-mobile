@@ -274,20 +274,43 @@ describe('account changes and parallel saves', () => {
 });
 
 describe('a check-in the server does not accept', () => {
-  it('is retained while later days sync', async () => {
+  it('saves its other values and reports the refused one', async () => {
     await clearPendingWellnessCheckin();
     vi.mocked(onlineManager.isOnline).mockReturnValue(true);
-    await enqueueWellnessCheckin({ date: '2026-07-19', weight: 0 });
+    await enqueueWellnessCheckin({ date: '2026-07-19', weight: 0, stress: 3 });
     await enqueueWellnessCheckin({ date: '2026-07-20', mood: 5 });
     vi.mocked(saveWellnessCheckin)
       .mockReset()
-      .mockRejectedValueOnce(new ApiError('Invalid', 400))
-      .mockResolvedValue(undefined);
+      .mockImplementation(async (payload) => {
+        if (payload.weight === 0) throw new ApiError('Invalid', 400);
+      });
+    const onRefused = vi.fn();
 
-    expect(await flushPendingWellnessCheckin()).toBe(true);
+    expect(await flushPendingWellnessCheckin(onRefused)).toBe(true);
+
+    expect(saveWellnessCheckin).toHaveBeenCalledWith({ date: '2026-07-19', stress: 3 });
+    expect(onRefused.mock.calls).toEqual([[{ date: '2026-07-19', fields: ['weight'] }]]);
 
     expect(saveWellnessCheckin).toHaveBeenLastCalledWith({ date: '2026-07-20', mood: 5 });
-    expect((await loadPendingWellnessCheckin())?.payload.date).toBe('2026-07-19');
+    expect(await loadPendingWellnessCheckins()).toEqual([]);
+  });
+
+  it('stays queued when the connection drops between its values', async () => {
+    await clearPendingWellnessCheckin();
+    vi.mocked(onlineManager.isOnline).mockReturnValue(true);
+    const payload = { date: '2026-07-19', weight: 0, stress: 3 };
+    await enqueueWellnessCheckin(payload);
+    vi.mocked(saveWellnessCheckin)
+      .mockReset()
+      .mockRejectedValueOnce(new ApiError('Invalid', 400))
+      .mockRejectedValue(new TypeError('Network request failed'));
+    const onRefused = vi.fn();
+
+    await expect(flushPendingWellnessCheckin(onRefused)).rejects.toThrow();
+
+    expect(onRefused).not.toHaveBeenCalled();
+    expect((await loadPendingWellnessCheckin())?.payload).toEqual(payload);
+    vi.mocked(saveWellnessCheckin).mockReset().mockResolvedValue(undefined);
   });
 });
 

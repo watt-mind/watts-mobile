@@ -1,12 +1,39 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, useRef, useState } from 'react';
-import { AppState } from 'react-native';
+import { Alert, AppState } from 'react-native';
 
+import { formatFullDayLabel } from '@/src/features/plans/formatPlanCopy';
 import { useIsOnline } from '@/src/hooks/useOfflineCached';
+import { t } from '@/src/i18n';
 import { dependentKeys } from '@/src/query/dependencies';
 import { refreshQueries } from '@/src/query/refreshQueries';
 
-import { flushPendingWellnessCheckin, loadPendingWellnessCheckin } from './offlineWellnessQueue';
+import {
+  flushPendingWellnessCheckin,
+  loadPendingWellnessCheckin,
+  type RefusedWellness,
+} from './offlineWellnessQueue';
+
+function tellRefused(refused: RefusedWellness[]) {
+  const labels = {
+    mood: t('Mood'),
+    stress: t('Stress'),
+    fatigue: t('Fatigue'),
+    soreness: t('Soreness'),
+    sleepHours: t('Sleep'),
+    weight: t('Weight'),
+    comments: t('Notes'),
+  };
+  Alert.alert(
+    t('Some check-in values were not saved'),
+    refused
+      .map(
+        ({ date, fields }) =>
+          `${formatFullDayLabel(date)}: ${fields.map((field) => labels[field]).join(', ')}`,
+      )
+      .join('\n'),
+  );
+}
 
 /** Flush queued wellness check-ins when connectivity returns or the app is opened again. */
 export function OfflineWellnessFlush() {
@@ -33,7 +60,12 @@ export function OfflineWellnessFlush() {
       try {
         const pending = await loadPendingWellnessCheckin();
         if (!pending || cancelled) return;
-        const synced = await flushPendingWellnessCheckin();
+        const refused: RefusedWellness[] = [];
+        const synced = await flushPendingWellnessCheckin((values) => refused.push(values)).finally(
+          () => {
+            if (refused.length > 0) tellRefused(refused);
+          },
+        );
         if (synced && !cancelled) {
           void refreshQueries(queryClient, ...dependentKeys('weight'));
         }

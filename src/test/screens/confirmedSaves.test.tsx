@@ -300,7 +300,7 @@ it.each([true, false])(
   },
 );
 
-it('reconciles an unconfirmed move without sending a second write', async () => {
+it('reads the schedule again after a move without an answer', async () => {
   const key = plannedDetailQueryKey('p');
   client.setQueryData(key, { id: 'p', date: '2027-01-03' });
   apiFetch.mockRejectedValueOnce(new TypeError('Network request failed'));
@@ -311,7 +311,27 @@ it('reconciles an unconfirmed move without sending a second write', async () => 
     ).rejects.toThrow();
   });
   expect(client.getQueryState(key)?.isInvalidated).toBe(true);
-  expect(apiFetch).toHaveBeenCalledTimes(1);
+  expect(apiFetch.mock.calls.filter(([, init]) => init?.method)).toHaveLength(1);
+});
+
+it.each([
+  ['the answer is lost', () => Promise.reject(new TypeError('Network request failed'))],
+  ['a repeated move is refused', async () => new Response('{}', { status: 409 })],
+])('takes a move as done when %s and the workout is on the new day', async (_, answer) => {
+  const key = plannedDetailQueryKey('p');
+  client.setQueryData(key, { id: 'p', date: '2027-01-03', completionStatus: 'SKIPPED' });
+  const stored = { id: 'p', date: '2027-01-05T00:00:00.000Z', completionStatus: 'PENDING' };
+  apiFetch.mockImplementation((_path: string, init?: { method?: string }) =>
+    init?.method ? answer() : Promise.resolve(new Response(JSON.stringify(stored))),
+  );
+  const { result } = renderHook(() => useMovePlannedMutation(), { wrapper });
+  await act(() =>
+    result.current.mutateAsync({ id: 'p', sourceDate: '2027-01-03', date: '2027-01-05' }),
+  );
+  expect(client.getQueryData(key)).toMatchObject({
+    date: '2027-01-05',
+    completionStatus: 'PENDING',
+  });
 });
 
 it('refreshes linked goals and events after moving an imported race', async () => {

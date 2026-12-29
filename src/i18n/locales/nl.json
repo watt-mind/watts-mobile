@@ -2574,5 +2574,7 @@
   "Checked your profile.": "Ik heb je profiel bekeken.",
   "Completed {label}.": "{label} voltooid.",
   "This session has changed. Check the current schedule and try again.": "Deze training is gewijzigd. Controleer het huidige schema en probeer het opnieuw.",
-  "A calendar note cannot be completed or skipped.": "Je kunt een agendanotitie niet voltooien of overslaan."
+  "A calendar note cannot be completed or skipped.": "Je kunt een agendanotitie niet voltooien of overslaan.",
+  "Notes": "Notities",
+  "Some check-in values were not saved": "Sommige check-inwaarden zijn niet opgeslagen"
 }

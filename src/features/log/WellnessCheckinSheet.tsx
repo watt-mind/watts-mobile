@@ -29,7 +29,7 @@ import {
 } from '@/src/features/log/wellnessLabels';
 import { WellnessScoreCard } from '@/src/features/log/WellnessScoreCard';
 import type { WeightUnits } from '@/src/features/profile/types';
-import { useAthleteDayAtPress, useAthleteToday } from '@/src/features/profile/useAthleteToday';
+import { useAthleteToday } from '@/src/features/profile/useAthleteToday';
 import { announceIfRepeated, useAnnounce } from '@/src/hooks/useAnnounce';
 import { useKeyboardSheetInset } from '@/src/hooks/useKeyboardSheetInset';
 import { useScrollToFocusedField } from '@/src/hooks/useScrollToFocusedField';
@@ -76,7 +76,6 @@ export function WellnessCheckinSheet({
   const [values, setValues] = useState<LogFormValues>(initialValues ?? emptyLogForm());
   const today = useAthleteToday();
   const day = selectedDay ?? today;
-  const dayAtPress = useAthleteDayAtPress();
   const [draft, setDraft] = useState<Draft>(() => ({
     id: 0,
     date: day,
@@ -222,7 +221,7 @@ export function WellnessCheckinSheet({
     const isSameForm = whileThisFormIsOpen();
     try {
       const result = await saveMutation.mutateAsync({
-        ...toWellnessPayload(edited, dayAtPress(), draft.units),
+        ...toWellnessPayload(edited, draft.date, draft.units),
         ...cleared,
       });
       if (!isSameForm()) return;

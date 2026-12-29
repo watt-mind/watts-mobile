@@ -2,7 +2,7 @@ import { type QueryClient, useMutation, useQuery, useQueryClient } from '@tansta
 import { Alert } from 'react-native';
 
 import { friendlyError, httpStatus, isReachabilityError } from '@/src/api/errors';
-import { fetchPlannedForActivityGlance } from '@/src/features/activity/api';
+import { fetchPlannedForActivityGlance, fetchPlannedWorkout } from '@/src/features/activity/api';
 import {
   ACTIVE_PLAN_QUERY_KEY,
   confirmPlannedChange,
@@ -14,7 +14,7 @@ import { useAthleteProfileQuery } from '@/src/features/profile/useProfile';
 import { useEntryWithId } from '@/src/hooks/useEntryWithId';
 import { useLocalToday } from '@/src/hooks/useLocalToday';
 import { t } from '@/src/i18n';
-import { localDateFromYmd } from '@/src/lib/date';
+import { localDateFromYmd, localDateKey } from '@/src/lib/date';
 
 import {
   abandonPlan,
@@ -29,7 +29,6 @@ import {
   generateTrainingBlock,
   generateWeekStructures,
   generateWorkoutStructure,
-  movePlannedWorkout,
   patchPlanBlock,
   patchPlannedWorkout,
   patchPlanWeek,
@@ -289,11 +288,34 @@ function confirmEdit(
   );
 }
 
+/** The day a planned workout has on the server now, or null when that can't be read. */
+export async function fetchPlannedDay(id: string): Promise<string | null> {
+  const stored = await fetchPlannedWorkout(id).catch(() => null);
+  return localDateKey(stored?.date as string | undefined);
+}
+
+/**
+ * Saves an edit that can include a new day. When the answer is lost, repeating the edit is refused
+ * because the workout already left its old day: on the day that was asked for, the move is done.
+ */
+async function saveScheduleEdit(id: string, input: PlannedWorkoutPatchInput) {
+  try {
+    return await patchPlannedWorkout(id, input);
+  } catch (error) {
+    if (!input.date || !(httpStatus(error) === 409 || isReachabilityError(error))) throw error;
+    const stored = await fetchPlannedWorkout(id).catch(() => null);
+    if (!stored || localDateKey(stored.date as string | undefined) !== input.date) throw error;
+    const { date: _date, sourceDate: _sourceDate, ...others } = input;
+    if (Object.keys(others).length > 0) return patchPlannedWorkout(id, others);
+    return { workout: stored as { completionStatus?: string | null; category?: string | null } };
+  }
+}
+
 export function useMovePlannedMutation() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: ({ id, date, sourceDate }: { id: string; date: string; sourceDate: string }) =>
-      movePlannedWorkout(id, date, sourceDate),
+      saveScheduleEdit(id, { date, sourceDate }),
     onSuccess: (data, { id, ...input }) => confirmEdit(queryClient, id, input, data),
     onError: (error, { id }) => {
       if (httpStatus(error) === 409 || isReachabilityError(error))
@@ -317,7 +339,7 @@ export function usePatchPlannedWorkoutMutation() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: ({ id, input }: { id: string; input: PlannedWorkoutPatchInput }) =>
-      patchPlannedWorkout(id, input),
+      saveScheduleEdit(id, input),
     onSuccess: (data, { id, input }) => confirmEdit(queryClient, id, input, data),
     onError: (error, { id }) => {
       if (httpStatus(error) === 409 || isReachabilityError(error))

@@ -274,6 +274,23 @@ describe('the training plan', () => {
       expect(calls('POST')).toEqual([]);
     });
 
+    it('still skips it when the answer to the move back is lost', async () => {
+      const undo = await move();
+      const answer = apiFetch.getMockImplementation()!;
+      apiFetch.mockImplementation(async (path: string, init?: { method?: string }) => {
+        if (init?.method === 'PATCH') throw new TypeError('Network request failed');
+        if (path === '/api/planned-workouts/s1') return json(session({}));
+        return answer(path, init);
+      });
+      fireEvent.click(undo);
+      await waitFor(() =>
+        expect(calls('POST')).toContainEqual([
+          '/api/planned-workouts/s1/skip',
+          { sourceDate: dayFromToday(1) },
+        ]),
+      );
+    });
+
     it('can be repeated when only the skip fails', async () => {
       const undo = await move();
       const answer = apiFetch.getMockImplementation()!;

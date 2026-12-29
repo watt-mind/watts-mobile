@@ -6,7 +6,7 @@ import { type Href, router } from 'expo-router';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Alert, Pressable, Text, TextInput, View } from 'react-native';
 
-import { ApiError, friendlyError, refusalMessage } from '@/src/api/errors';
+import { ApiError, friendlyError, httpStatus, refusalMessage } from '@/src/api/errors';
 import { showActionSheet } from '@/src/components/ActionSheet';
 import { AnimatedPressable } from '@/src/components/AnimatedPressable';
 import { AppIcon } from '@/src/components/AppIcon';
@@ -1196,11 +1196,17 @@ export function PlanTrainingSegment({
             const target = moveTarget;
             const nextDate = moveDate;
             void runBusy(t('Moving workout'), async () => {
-              await movePlanned.mutateAsync({
-                id: target.id,
-                date: nextDate,
-                sourceDate: previousDate,
-              });
+              try {
+                await movePlanned.mutateAsync({
+                  id: target.id,
+                  date: nextDate,
+                  sourceDate: previousDate,
+                });
+              } catch (err) {
+                // The sheet still has the old day, so another press could only fail again.
+                if (httpStatus(err) === 409) setMoveTarget(null);
+                throw err;
+              }
               setMoveTarget(null);
               if (previousDate && previousDate !== nextDate) {
                 setMoveUndo({
