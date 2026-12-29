@@ -990,7 +990,7 @@
   "Invite QR code": "招待用QRコード",
   "iOS shows the consent sheet only once, so Coach Watts cannot re-ask for access. To change what it can read, open Apple Health below and go to Profile → Apps → Coach Watts.": "iOSの同意画面は一度しか表示されないため、Coach Wattsはアクセスを再要求できません。読み取れる内容を変更するには、下の「Apple Healthを開く」から「プロフィール → アプリ → Coach Watts」に進んでください。",
   "Iron": "鉄",
-  "It is used only to create your recommendations, analyses, plans and chat replies.": "これらは、おすすめ、分析、プラン、チャット返信の作成にのみ使用されます。",
+  "It is used only to create your recommendations, analyses, plans and chat replies, and to check the quality of the replies. For that check, some chats are reviewed without your name with Claude, an AI service run by Anthropic.": "これらは、おすすめ、分析、プラン、チャット返信の作成と、返信の品質確認にのみ使用されます。品質確認のため、一部のチャットをお名前を除いたうえで、Anthropicが運営するAIサービス「Claude」で確認します。",
   "It was activated in the meantime, so no preview was generated.": "その間に有効化されたため、プレビューは生成されませんでした。",
   "Item / Description": "品目・説明",
   "Item Description (optional)": "品目の説明（任意）",

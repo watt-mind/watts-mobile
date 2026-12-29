@@ -996,7 +996,7 @@
   "Invite QR code": "Meghívó QR-kód",
   "iOS shows the consent sheet only once, so Coach Watts cannot re-ask for access. To change what it can read, open Apple Health below and go to Profile → Apps → Coach Watts.": "Az iOS csak egyszer jeleníti meg a hozzájárulási lapot, ezért a Coach Watts nem tud újra hozzáférést kérni. Az olvasható adatok módosításához nyisd meg lent az Apple Health appot, és lépj ide: Profil → Appok → Coach Watts.",
   "Iron": "Vas",
-  "It is used only to create your recommendations, analyses, plans and chat replies.": "Kizárólag az ajánlásaid, elemzéseid, terveid és csevegőválaszaid elkészítéséhez használjuk.",
+  "It is used only to create your recommendations, analyses, plans and chat replies, and to check the quality of the replies. For that check, some chats are reviewed without your name with Claude, an AI service run by Anthropic.": "Kizárólag az ajánlásaid, elemzéseid, terveid és csevegőválaszaid elkészítéséhez, valamint a válaszok minőségének ellenőrzéséhez használjuk. Ehhez egyes beszélgetéseket a neved nélkül átnézünk a Claude-dal, az Anthropic AI-szolgáltatásával.",
   "It was activated in the meantime, so no preview was generated.": "Közben aktiválták, ezért nem készült előnézet.",
   "Item / Description": "Étel / leírás",
   "Item Description (optional)": "Étel leírása (nem kötelező)",

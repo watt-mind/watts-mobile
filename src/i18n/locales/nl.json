@@ -996,7 +996,7 @@
   "Invite QR code": "QR-code voor uitnodiging",
   "iOS shows the consent sheet only once, so Coach Watts cannot re-ask for access. To change what it can read, open Apple Health below and go to Profile → Apps → Coach Watts.": "iOS toont het toestemmingsscherm maar één keer, dus Coach Watts kan niet opnieuw om toegang vragen. Wil je aanpassen wat de app mag lezen, open dan hieronder Apple Health en ga naar Profiel → Apps → Coach Watts.",
   "Iron": "IJzer",
-  "It is used only to create your recommendations, analyses, plans and chat replies.": "Ze worden alleen gebruikt om je adviezen, analyses, plannen en chatantwoorden te maken.",
+  "It is used only to create your recommendations, analyses, plans and chat replies, and to check the quality of the replies. For that check, some chats are reviewed without your name with Claude, an AI service run by Anthropic.": "Ze worden alleen gebruikt om je adviezen, analyses, plannen en chatantwoorden te maken en om de kwaliteit van de antwoorden te controleren. Voor die controle worden sommige chats zonder je naam bekeken met Claude, een AI-dienst van Anthropic.",
   "It was activated in the meantime, so no preview was generated.": "Het is intussen geactiveerd, dus er is geen voorbeeld gemaakt.",
   "Item / Description": "Product / omschrijving",
   "Item Description (optional)": "Omschrijving (optioneel)",

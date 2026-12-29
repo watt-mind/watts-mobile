@@ -19,5 +19,5 @@ export const AI_SHARED_DATA = [
 ] as const;
 
 export const AI_CONSENT_PURPOSE = t(
-  'It is used only to create your recommendations, analyses, plans and chat replies.',
+  'It is used only to create your recommendations, analyses, plans and chat replies, and to check the quality of the replies. For that check, some chats are reviewed without your name with Claude, an AI service run by Anthropic.',
 );
