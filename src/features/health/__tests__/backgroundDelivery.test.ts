@@ -19,11 +19,12 @@ vi.mock('@kingstinct/react-native-healthkit', () => health);
 vi.mock('expo-background-task', () => ({}));
 vi.mock('expo-task-manager', () => ({ isAvailableAsync: async () => false }));
 vi.mock('../orchestrator', () => ({ runHealthSyncPass }));
-
+vi.mock('../watermarks', () => ({ noteHealthKitChange: vi.fn() }));
 import {
   registerHealthSyncBackgroundTask,
   unregisterHealthSyncBackgroundTask,
 } from '../backgroundTask';
+import { noteHealthKitChange } from '../watermarks';
 
 describe('HealthKit changes', () => {
   beforeEach(async () => {
@@ -44,6 +45,7 @@ describe('HealthKit changes', () => {
     health.onChange();
     health.onChange();
     await vi.advanceTimersByTimeAsync(5000);
+    expect(noteHealthKitChange).toHaveBeenCalledWith('workout');
     expect(runHealthSyncPass).toHaveBeenCalledTimes(1);
   });
 

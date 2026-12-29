@@ -46,9 +46,9 @@ export async function invalidatePlannedWorkoutCaches(
   showSaved: () => void = () => {},
   race = false,
 ): Promise<void> {
-  if (race) {
+  if (race || !id) {
     void syncWatchWorkouts();
-    return confirmSave(queryClient, dependentKeys('race'), showSaved);
+    return confirmSave(queryClient, dependentKeys(race ? 'race' : 'schedule'), showSaved);
   }
   const keys = [
     TODAY_QUERY_KEY,
@@ -56,8 +56,8 @@ export async function invalidatePlannedWorkoutCaches(
     RECENT_ACTIVITY_QUERY_KEY,
     ACTIVITY_GLANCE_WORKOUTS_KEY,
     ACTIVITY_GLANCE_PLANNED_KEY,
-    id ? plannedDetailQueryKey(id) : PLANNED_DETAIL_QUERY_KEY,
-    id ? plannedFuelingQueryKey(id) : PLANNED_FUELING_QUERY_KEY,
+    plannedDetailQueryKey(id),
+    plannedFuelingQueryKey(id),
     ACTIVE_PLAN_QUERY_KEY,
     PLAN_WEEK_SESSIONS_QUERY_KEY,
     PLAN_PROPOSAL_QUERY_KEY,

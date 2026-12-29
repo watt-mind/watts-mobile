@@ -35,7 +35,7 @@ export async function fetchEvents(): Promise<EventApi[]> {
 export async function fetchEvent(id: string): Promise<EventApi> {
   const res = await apiFetch(`/api/events/${encodeURIComponent(id)}`);
   if (!res.ok) {
-    throw new Error(`Failed to load event (${res.status})`);
+    throw new ApiError(`Failed to load event (${res.status})`, res.status);
   }
   return (await res.json()) as EventApi;
 }

@@ -40,6 +40,7 @@ vi.mock('../api', () => ({ fetchWatchWorkouts }));
 
 import {
   _resetWatchSyncForTests,
+  bindWatchCalendar,
   disableWatchWorkouts,
   enableWatchWorkouts,
   getWatchSyncState,
@@ -71,6 +72,19 @@ describe('planned workouts on Apple Watch', () => {
     expect(native.getAuthorization).not.toHaveBeenCalled();
     expect(fetchWatchWorkouts).not.toHaveBeenCalled();
     expect(getWatchSyncState()).toMatchObject({ ready: true, enabled: false });
+  });
+
+  it('keeps completed sessions through the athlete’s day while travelling', async () => {
+    vi.setSystemTime(new Date('2027-03-15T02:00:00Z'));
+    const unbind = bindWatchCalendar('America/New_York');
+    try {
+      onWatch.set('a', { id: 'a', date: '2027-03-14', complete: true });
+      await enableWatchWorkouts();
+      expect(fetchWatchWorkouts).toHaveBeenCalledWith('2027-03-14', '2027-03-20');
+      expect(onWatch.has('a')).toBe(true);
+    } finally {
+      unbind();
+    }
   });
 
   it('sends the coming week and remembers the choice', async () => {

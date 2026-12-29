@@ -1,5 +1,5 @@
 import { onlineManager, type QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { act, renderHook, waitFor } from '@testing-library/react';
+import { act, render, renderHook, waitFor } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 
@@ -10,9 +10,16 @@ import {
   plannedDetailQueryKey,
   UPCOMING_PLANNED_QUERY_KEY,
 } from '@/src/features/activity/plannedCaches';
-import { useCompletePlannedWorkout } from '@/src/features/activity/useActivity';
+import {
+  useCompletePlannedWorkout,
+  usePlannedDetailQuery,
+} from '@/src/features/activity/useActivity';
+import { refreshToolChanges } from '@/src/features/coach/toolChanges';
 import { useCreateEventMutation } from '@/src/features/events/useEvents';
+import { GOALS_LIST_KEY } from '@/src/features/goals/goalCache';
 import { useCreateGoalMutation } from '@/src/features/goals/useGoals';
+import { OfflineWellnessFlush } from '@/src/features/log/OfflineWellnessFlush';
+import { enqueueWellnessCheckin } from '@/src/features/log/offlineWellnessQueue';
 import { DAILY_CHECKIN_QUERY_KEY, useSubmitDailyCheckin } from '@/src/features/log/useDailyCheckin';
 import { useSaveWellnessCheckin } from '@/src/features/log/useLog';
 import {
@@ -32,9 +39,14 @@ import {
   NUTRITION_SETTINGS_KEY,
   useSaveNutritionSettings,
 } from '@/src/features/nutrition/useNutritionSettings';
-import { useMovePlannedMutation } from '@/src/features/plans/usePlans';
+import {
+  useMovePlannedMutation,
+  usePatchPlannedWorkoutMutation,
+} from '@/src/features/plans/usePlans';
 import { usePatchAthleteMetrics } from '@/src/features/profile/useProfile';
 import { RECOVERY_CONTEXT_KEY, useUpdateJourneyEvent } from '@/src/features/recovery/useRecovery';
+import { mapTodayPayload } from '@/src/features/today/mapTodayPayload';
+import { todayQueryKey, useAcceptRecommendation } from '@/src/features/today/useToday';
 import { createAppQueryClient } from '@/src/query/queryClient';
 
 const json = (body: unknown) => new Response(JSON.stringify(body));
@@ -184,7 +196,6 @@ it('settles a completed workout without waiting for the refresh', async () => {
   ]);
 });
 
-import { GOALS_LIST_KEY } from '@/src/features/goals/goalCache';
 it('refreshes weight goals on a measurement save', async () => {
   client.setQueryData(GOALS_LIST_KEY, []);
   answerWrites({ success: true });
@@ -199,7 +210,6 @@ it('refreshes weight goals on a measurement save', async () => {
   expect(client.getQueryState(GOALS_LIST_KEY)?.isInvalidated).toBe(true);
 });
 
-import { todayQueryKey, useAcceptRecommendation } from '@/src/features/today/useToday';
 it('invalidates an outdated recommendation', async () => {
   client.setQueryData(todayQueryKey(), {});
   apiFetch.mockResolvedValueOnce(new Response('{}', { status: 409 }));
@@ -343,4 +353,142 @@ it('refreshes linked goals and events after moving an imported race', async () =
     result.current.mutateAsync({ id: 'p', sourceDate: '2027-01-03', date: '2027-01-05' }),
   );
   for (const key of keys) expect(client.getQueryState(key)?.isInvalidated).toBe(true);
+});
+
+it.each(['Web', 'Phone'])(
+  'does not replay the title after a lost combined edit (%s)',
+  async (title) => {
+    apiFetch
+      .mockRejectedValueOnce(new TypeError('Network request failed'))
+      .mockResolvedValueOnce(json({ date: '2027-01-05', title }));
+    const { result } = renderHook(() => usePatchPlannedWorkoutMutation(), { wrapper });
+    await act(async () => {
+      const saving = result.current.mutateAsync({
+        id: 'p',
+        input: { date: '2027-01-05', sourceDate: '2027-01-03', title: 'Phone' },
+      });
+      if (title === 'Web') await expect(saving).rejects.toMatchObject({ status: 409 });
+      else await expect(saving).resolves.toMatchObject({ workout: { title } });
+    });
+    expect(apiFetch.mock.calls.filter(([, init]) => init?.method)).toHaveLength(1);
+  },
+);
+
+it('keeps the connection error when a new title never arrived', async () => {
+  apiFetch
+    .mockRejectedValueOnce(new TypeError('Network request failed'))
+    .mockResolvedValueOnce(json({ date: '2027-01-05', title: 'Old' }));
+  const { result } = renderHook(() => usePatchPlannedWorkoutMutation(), { wrapper });
+  await act(async () => {
+    await expect(result.current.mutateAsync({ id: 'p', input: { title: 'New' } })).rejects.toThrow(
+      'Network request failed',
+    );
+  });
+});
+
+it('refreshes finished coach writes once, including recovered tool results', () => {
+  const invalidate = vi.spyOn(client, 'invalidateQueries');
+  const rows = [
+    {
+      id: 'm',
+      role: 'tool',
+      parts: [
+        'log_nutrition_meal',
+        'log_hydration_intake',
+        'record_wellness_event',
+        'update_training_availability',
+        'get_current_time',
+        'recommend_workout',
+      ].map((toolName) => ({
+        type: 'tool-' + toolName,
+        state: 'output-available',
+        output: { ok: true },
+        toolCallId: toolName,
+      })),
+    },
+  ];
+  refreshToolChanges(client, 'room', rows);
+  refreshToolChanges(client, 'room', rows);
+  const keys = invalidate.mock.calls.map(([filter]) => filter?.queryKey);
+  expect(keys.filter((key) => key?.[0] === 'nutrition')).toHaveLength(1);
+  expect(keys).toEqual(expect.arrayContaining([['recovery-context'], ['plans', 'availability']]));
+  expect(keys).not.toContainEqual([]);
+  refreshToolChanges(client, 'room', [
+    {
+      id: 'analysis',
+      role: 'tool',
+      parts: [{ type: 'tool-result', toolName: 'analyze_activity', toolCallId: 'analysis' }],
+    },
+  ]);
+  expect(invalidate).toHaveBeenCalledWith({ queryKey: ['activity'] });
+  refreshToolChanges(client, 'room', [
+    {
+      id: 'threshold',
+      role: 'tool',
+      parts: [{ type: 'tool-result', toolName: 'accept_recommendation', toolCallId: 'threshold' }],
+    },
+  ]);
+  expect(invalidate).toHaveBeenCalledWith({ queryKey: ['profile'] });
+  expect(invalidate).toHaveBeenCalledWith({ queryKey: ['plans'] });
+  refreshToolChanges(client, 'room', [
+    {
+      id: 'new',
+      role: 'tool',
+      parts: [{ type: 'tool-result', toolName: 'save_new_data', toolCallId: 'new' }],
+    },
+  ]);
+  expect(invalidate).toHaveBeenCalledWith({ queryKey: [] });
+});
+
+it.each([503, 400])('settles accepted advice after status %i', async (status) => {
+  client.setQueryData(['activity', 'upcoming'], []);
+  apiFetch
+    .mockResolvedValueOnce(
+      new Response(
+        JSON.stringify({
+          message: status === 400 ? 'Recommendation already accepted' : 'Unavailable',
+        }),
+        { status },
+      ),
+    )
+    .mockResolvedValueOnce(new Response(JSON.stringify({ id: 'r', userAccepted: true })));
+  const { result } = renderHook(() => useAcceptRecommendation(vi.fn()), { wrapper });
+  await act(async () => {
+    await result.current.mutateAsync('r');
+  });
+  expect(client.getQueryState(['activity', 'upcoming'])?.isInvalidated).toBe(true);
+});
+it('does not offer to accept obsolete advice', () => {
+  const raw = { id: 'r', analysisJson: { suggested_modifications: { description: 'Run' } } };
+  expect(mapTodayPayload(raw).canAccept).toBe(true);
+  expect(mapTodayPayload({ ...raw, canAccept: false }).canAccept).toBe(false);
+});
+
+it.each([404, 410, 503])(
+  'only drops the offline session on definitive removal (%i)',
+  async (status) => {
+    client.setDefaultOptions({ queries: { retry: false, staleTime: Infinity } });
+    const key = plannedDetailQueryKey('w');
+    client.setQueryData(key, { title: 'Intervals' });
+    client.setQueryData(['activity', 'upcoming'], []);
+    apiFetch.mockResolvedValueOnce(new Response('{}', { status }));
+    const { result } = renderHook(() => ({ ...usePlannedDetailQuery('w') }), { wrapper });
+    await act(async () => {
+      await result.current.refetch();
+    });
+    await waitFor(() => expect(result.current.isError).toBe(true));
+    expect(result.current.data?.title).toBe(status === 503 ? 'Intervals' : undefined);
+    expect(client.getQueryState(['activity', 'upcoming'])?.isInvalidated).toBe(status !== 503);
+  },
+);
+
+it('removes a refused optimistic value even if no value was accepted', async () => {
+  const date = '2027-01-03';
+  const key = ['wellness', 'today', date];
+  client.setQueryData(key, { date, weight: 800, mood: 2 });
+  await enqueueWellnessCheckin({ date, weight: 800 });
+  apiFetch.mockResolvedValueOnce(new Response('{}', { status: 422 }));
+  render(<OfflineWellnessFlush />, { wrapper });
+  await waitFor(() => expect(client.getQueryState(key)?.isInvalidated).toBe(true));
+  expect(client.getQueryData(key)).toMatchObject({ weight: null, mood: 2 });
 });

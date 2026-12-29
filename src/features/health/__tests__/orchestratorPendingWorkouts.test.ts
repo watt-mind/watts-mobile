@@ -63,7 +63,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 
 import { _resetSyncLedgerForTests, getLedgerItem } from '../ledger';
 import { workoutLedgerId } from '../ledgerHelpers';
-import { runHealthSyncPass } from '../orchestrator';
+import { runHealthSyncPass, subscribeToHealthUploads } from '../orchestrator';
 import { _resetWatermarksForTests } from '../watermarks';
 
 const SESSION = {
@@ -93,6 +93,8 @@ describe('workout uploads that come back queued (CW-463)', () => {
       remoteWorkoutId: undefined,
     });
 
+    const notify = vi.fn();
+    const unsubscribe = subscribeToHealthUploads(notify);
     const first = await runHealthSyncPass();
     expect(first.workoutsSynced).toBe(1);
     expect(first.workoutsPending).toBe(0);
@@ -107,7 +109,24 @@ describe('workout uploads that come back queued (CW-463)', () => {
     // A later pass must not upload it again.
     uploadPlatformWorkout.mockClear();
     await runHealthSyncPass();
+    unsubscribe();
+    expect(notify).toHaveBeenCalledExactlyOnceWith({ workouts: true, wellness: false });
     expect(uploadPlatformWorkout).not.toHaveBeenCalled();
+  });
+
+  it('sends an older workout that was deleted on the web again only with Resync all', async () => {
+    const startedAt = new Date(Date.now() - 9 * 24 * 60 * 60 * 1000).toISOString();
+    readPlatformWorkouts.mockResolvedValue([{ ...SESSION, startedAt }]);
+    uploadPlatformWorkout.mockResolvedValue({
+      queued: false,
+      duplicate: false,
+      remoteWorkoutId: 'w1',
+    });
+    await runHealthSyncPass();
+    await runHealthSyncPass({ force: true });
+    expect(uploadPlatformWorkout).toHaveBeenCalledTimes(1);
+    await runHealthSyncPass({ fullResync: true });
+    expect(uploadPlatformWorkout).toHaveBeenCalledTimes(2);
   });
 
   it('abandons a workout the server keeps queueing without an id so the watermark can advance', async () => {

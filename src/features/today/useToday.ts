@@ -1,6 +1,6 @@
-import { httpStatus } from '@/src/api/errors';
-import { useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
+import { type QueryClient, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
+import { httpStatus, isReachabilityError } from '@/src/api/errors';
 import { fetchPlannedWorkoutDetail } from '@/src/features/activity/api';
 import { invalidatePlannedWorkoutCaches } from '@/src/features/activity/plannedCaches';
 import { followPlanJob } from '@/src/features/plans/api';
@@ -10,13 +10,18 @@ import { useAthleteProfileQuery } from '@/src/features/profile/useProfile';
 import { useLocalToday } from '@/src/hooks/useLocalToday';
 import { refreshQueries } from '@/src/query/refreshQueries';
 
-import { generateAdHocWorkout, type AdHocWorkoutRequest } from './adHocApi';
-import { acceptRecommendation, fetchTodayView, generateTodayRecommendation } from './api';
+import { type AdHocWorkoutRequest, generateAdHocWorkout } from './adHocApi';
+import {
+  acceptRecommendation,
+  type AcceptResult,
+  fetchTodayView,
+  generateTodayRecommendation,
+} from './api';
 import { mapTodayPayload, unfinishedAnalysis } from './mapTodayPayload';
 import {
+  type ActivityRecommendationApi,
   TODAY_QUERY_KEY,
   todayQueryKey,
-  type ActivityRecommendationApi,
   type TodayViewModel,
 } from './types';
 export { TODAY_QUERY_KEY, todayQueryKey };
@@ -82,12 +87,44 @@ export function useAcceptRecommendation(onStructureFailed: (plannedId: string) =
   const queryClient = useQueryClient();
 
   return useMutation({
-    onError: (error) => {
-      if (httpStatus(error) === 409) void refreshQueries(queryClient, TODAY_QUERY_KEY);
+    onError: (error, id) => {
+      if (httpStatus(error) !== 409) {
+        if (isReachabilityError(error)) void invalidatePlannedWorkoutCaches(queryClient);
+        return;
+      }
+      // Older servers omit canAccept. Retire only the exact suggestion they just refused.
+      void invalidatePlannedWorkoutCaches(queryClient).then(() => {
+        queryClient.setQueriesData<TodayViewModel>(
+          { queryKey: TODAY_QUERY_KEY, type: 'active' },
+          (today) => {
+            if (
+              today?.recommendationId !== id ||
+              !today.canAccept ||
+              (today.raw as ActivityRecommendationApi | null)?.canAccept !== undefined
+            )
+              return undefined;
+            return { ...today, canAccept: false };
+          },
+        );
+      });
     },
     mutationFn: async (id: string) => {
-      const { structureGeneration, structureJobId, plannedWorkoutId } =
-        await acceptRecommendation(id);
+      const { structureGeneration, structureJobId, plannedWorkoutId } = await acceptRecommendation(
+        id,
+      ).catch(async (error): Promise<AcceptResult> => {
+        if (
+          httpStatus(error) === 400 &&
+          error instanceof Error &&
+          /recommendation already accepted/i.test(error.message)
+        )
+          return {};
+        if (isReachabilityError(error)) {
+          const today = await fetchTodayView().catch(() => null);
+          if (today?.recommendationId === id && today.userAccepted)
+            return { plannedWorkoutId: today.plannedWorkout?.id };
+        }
+        throw error;
+      });
       const refreshed = invalidatePlannedWorkoutCaches(queryClient, undefined, () =>
         queryClient.setQueriesData<TodayViewModel>({ queryKey: TODAY_QUERY_KEY }, (today) =>
           today?.raw && today.recommendationId === id

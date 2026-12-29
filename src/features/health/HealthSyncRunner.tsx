@@ -7,7 +7,7 @@ import { dependentKeys } from '@/src/query/dependencies';
 import { refreshQueries } from '@/src/query/refreshQueries';
 
 import { canReadHealthDataNow, registerHealthSyncBackgroundTask } from './backgroundTask';
-import { runHealthSyncPass, subscribeToWellnessUploads } from './orchestrator';
+import { runHealthSyncPass, subscribeToHealthUploads } from './orchestrator';
 import { loadHealthSyncPreferences } from './syncPreferences';
 
 /**
@@ -20,8 +20,14 @@ export function HealthSyncRunner() {
   const client = useQueryClient();
   useEffect(
     () =>
-      subscribeToWellnessUploads(() => {
-        void refreshQueries(client, ...dependentKeys('weight'));
+      subscribeToHealthUploads(({ wellness, workouts }) => {
+        void refreshQueries(
+          client,
+          ...dependentKeys(
+            ...(wellness ? ['weight' as const] : []),
+            ...(workouts ? ['activity' as const] : []),
+          ),
+        );
       }),
     [client],
   );

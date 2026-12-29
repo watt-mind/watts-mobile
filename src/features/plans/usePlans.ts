@@ -1,7 +1,9 @@
 import { type QueryClient, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { randomUUID } from 'expo-crypto';
+import { useState } from 'react';
 import { Alert } from 'react-native';
 
-import { friendlyError, httpStatus, isReachabilityError } from '@/src/api/errors';
+import { ApiError, friendlyError, httpStatus, isReachabilityError } from '@/src/api/errors';
 import { fetchPlannedForActivityGlance, fetchPlannedWorkout } from '@/src/features/activity/api';
 import {
   ACTIVE_PLAN_QUERY_KEY,
@@ -71,13 +73,19 @@ export async function refreshWhilePlanFills(
   const ids = jobIds ?? (jobId ? [jobId] : []);
   // The jobs may wait for each other at the server.
   const timeoutMs = PLAN_FILL_TIMEOUT_MS * ids.length;
+  let pending: ReturnType<typeof setTimeout> | undefined;
   const outcomes = await Promise.all(
     ids.map(async (id) => {
       const outcome = await followPlanJob(id, { pollMs: PLAN_FILL_POLL_MS, timeoutMs });
-      await invalidatePlannedWorkoutCaches(queryClient);
+      pending ??= setTimeout(() => {
+        pending = undefined;
+        void invalidatePlannedWorkoutCaches(queryClient);
+      }, 200);
       return outcome;
     }),
   );
+  if (pending !== undefined) clearTimeout(pending);
+  if (ids.length) await invalidatePlannedWorkoutCaches(queryClient);
   onJobsEnded?.(ids.filter((_, index) => outcomes[index] === 'failed'));
   // Older servers name only the first of the jobs, so the others can't be followed.
   if (jobIds && !outcomes.includes('unknown')) return;
@@ -294,19 +302,31 @@ export async function fetchPlannedDay(id: string): Promise<string | null> {
   return localDateKey(stored?.date as string | undefined);
 }
 
-/**
- * Saves an edit that can include a new day. When the answer is lost, repeating the edit is refused
- * because the workout already left its old day: on the day that was asked for, the move is done.
- */
 async function saveScheduleEdit(id: string, input: PlannedWorkoutPatchInput) {
   try {
     return await patchPlannedWorkout(id, input);
   } catch (error) {
-    if (!input.date || !(httpStatus(error) === 409 || isReachabilityError(error))) throw error;
+    if (!(httpStatus(error) === 409 || isReachabilityError(error))) throw error;
     const stored = await fetchPlannedWorkout(id).catch(() => null);
-    if (!stored || localDateKey(stored.date as string | undefined) !== input.date) throw error;
-    const { date: _date, sourceDate: _sourceDate, ...others } = input;
-    if (Object.keys(others).length > 0) return patchPlannedWorkout(id, others);
+    if (!stored || (input.date && localDateKey(stored.date as string | undefined) !== input.date))
+      throw error;
+    // A move may have arrived before a newer edit. Only the athlete can authorize overwriting it.
+    if (
+      Object.entries(input).some(
+        ([field, value]) =>
+          field !== 'sourceDate' &&
+          field !== 'date' &&
+          value !== undefined &&
+          stored[field] !== value,
+      )
+    ) {
+      // Without a move that shows that the edit arrived, it most likely did not.
+      if (!input.date) throw error;
+      throw new ApiError(
+        'This session has changed. Check the current schedule and try again.',
+        409,
+      );
+    }
     return { workout: stored as { completionStatus?: string | null; category?: string | null } };
   }
 }
@@ -318,7 +338,7 @@ export function useMovePlannedMutation() {
       saveScheduleEdit(id, { date, sourceDate }),
     onSuccess: (data, { id, ...input }) => confirmEdit(queryClient, id, input, data),
     onError: (error, { id }) => {
-      if (httpStatus(error) === 409 || isReachabilityError(error))
+      if ([404, 409, 410].includes(httpStatus(error) ?? 0) || isReachabilityError(error))
         void invalidatePlannedWorkoutCaches(queryClient, id);
     },
   });
@@ -342,7 +362,7 @@ export function usePatchPlannedWorkoutMutation() {
       saveScheduleEdit(id, input),
     onSuccess: (data, { id, input }) => confirmEdit(queryClient, id, input, data),
     onError: (error, { id }) => {
-      if (httpStatus(error) === 409 || isReachabilityError(error))
+      if ([404, 409, 410].includes(httpStatus(error) ?? 0) || isReachabilityError(error))
         void invalidatePlannedWorkoutCaches(queryClient, id);
     },
   });
@@ -434,9 +454,57 @@ export function useBlockMutations() {
   const confirm = (planId: string, change: (blocks: PlanBlockApi[]) => PlanBlockApi[]) =>
     confirmActivePlan(queryClient, planId, (plan) => withBlocks(plan, change));
 
+  const [submitBlock] = useState(() => {
+    let pending: { key: string; creationId: string; previous: Set<string> } | undefined;
+    return async ({ planId, input }: { planId: string; input: BlockCreateInput }) => {
+      const key = JSON.stringify([planId, input]);
+      const active = queryClient.getQueryData<ActivePlanResponse>(ACTIVE_PLAN_QUERY_KEY)?.plan;
+      const retry = pending?.key === key ? pending : undefined;
+      const attempt = retry ?? {
+        key,
+        creationId: randomUUID(),
+        previous: new Set(active?.blocks?.map((block) => block.id)),
+      };
+      // Older servers ignore creationId. Only a new block can be the result of this request.
+      const reconcile = async () => {
+        const { plan } = await fetchActivePlan();
+        if (plan?.id !== planId) throw new Error('Active plan changed');
+        return plan.blocks?.find(
+          (block) =>
+            block.id === attempt.creationId ||
+            (!attempt.previous.has(block.id) &&
+              Object.entries(input).every(
+                ([field, value]) =>
+                  value === undefined || block[field as keyof PlanBlockApi] === value,
+              )),
+        );
+      };
+      if (retry) {
+        const found = await reconcile();
+        if (found) {
+          pending = undefined;
+          return found;
+        }
+      }
+      pending = attempt;
+      try {
+        const saved = await createPlanBlock(planId, { ...input, creationId: attempt.creationId });
+        pending = undefined;
+        return saved;
+      } catch (error) {
+        if (!isReachabilityError(error)) {
+          pending = undefined;
+          throw error;
+        }
+        const found = await reconcile().catch(() => undefined);
+        if (!found) throw error;
+        pending = undefined;
+        return found;
+      }
+    };
+  });
   const create = useMutation({
-    mutationFn: ({ planId, input }: { planId: string; input: BlockCreateInput }) =>
-      createPlanBlock(planId, input),
+    mutationFn: submitBlock,
     onSuccess: (created, { planId }) => {
       const added = created as PlanBlockApi | null;
       return confirm(planId, (blocks) =>

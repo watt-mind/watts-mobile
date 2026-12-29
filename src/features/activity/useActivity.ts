@@ -116,6 +116,7 @@ export function useActivitySummaryQuery(id: string | undefined) {
   const profileQuery = useAthleteProfileQuery();
   const distanceUnits: DistanceUnits = profileQuery.data?.distanceUnits ?? 'Kilometers';
   return useQuery({
+    meta: { detail: true },
     queryKey: activityDetailQueryKey(id ?? '', distanceUnits),
     queryFn: () => fetchActivitySummary(id!, distanceUnits),
     enabled: Boolean(id),
@@ -159,6 +160,7 @@ export function useActivityPowerCurveQuery(id: string | undefined) {
 
 export function usePlannedDetailQuery(id: string | undefined) {
   return useQuery({
+    meta: { detail: true },
     queryKey: plannedDetailQueryKey(id ?? ''),
     queryFn: () => fetchPlannedWorkoutDetail(id!),
     enabled: Boolean(id),

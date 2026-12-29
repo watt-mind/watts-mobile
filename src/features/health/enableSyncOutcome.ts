@@ -1,5 +1,6 @@
-import type { SyncPassResult } from './orchestrator';
 import { t } from '@/src/i18n';
+
+import type { SyncPassResult } from './orchestrator';
 
 /**
  * What the athlete is told after a sync pass that was triggered by flipping a
@@ -60,4 +61,20 @@ export function resolveEnableSyncOutcome(
     noDataFound: true,
     hint: platformOS === 'ios' ? NO_DATA_HINT_IOS : NO_DATA_HINT_ANDROID,
   };
+}
+
+export function manualSyncError(result: SyncPassResult): string | null {
+  if (result.skipped || result.signedOutMidPass)
+    return result.reason === 'offline'
+      ? t('Check your connection and try again.')
+      : t('Health sync failed');
+  if (
+    result.wellnessFailed ||
+    result.workoutsFailed ||
+    result.workoutsAbandoned ||
+    result.wellnessPassError ||
+    result.workoutPassError
+  )
+    return t('Some health data could not be synced. Check Sync history to retry.');
+  return null;
 }

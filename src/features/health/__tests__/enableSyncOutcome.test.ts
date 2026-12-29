@@ -1,10 +1,11 @@
 import { describe, expect, it } from 'vitest';
 
 import {
+  type EnableSyncOutcomeInput,
+  manualSyncError,
   NO_DATA_HINT_ANDROID,
   NO_DATA_HINT_IOS,
   resolveEnableSyncOutcome,
-  type EnableSyncOutcomeInput,
 } from '../enableSyncOutcome';
 
 /** A pass that ran to completion and read at least one usable sample. */
@@ -71,4 +72,12 @@ describe('resolveEnableSyncOutcome', () => {
   it('falls back to the non-iOS hint for any other platform', () => {
     expect(resolveEnableSyncOutcome(FOUND_NOTHING, 'web').hint).toBe(NO_DATA_HINT_ANDROID);
   });
+});
+
+it('explains skipped and failed manual syncs without claiming success', () => {
+  const check = (pass: Partial<Parameters<typeof manualSyncError>[0]>) =>
+    manualSyncError(pass as Parameters<typeof manualSyncError>[0]);
+  expect(check({ skipped: true, reason: 'offline' })).toContain('connection');
+  expect(check({ workoutPassError: true })).toContain('retry');
+  expect(check({ workoutsSynced: 1 })).toBeNull();
 });

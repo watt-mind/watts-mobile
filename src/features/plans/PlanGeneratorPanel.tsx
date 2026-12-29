@@ -6,7 +6,7 @@ import { useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Alert, Text, TextInput, View } from 'react-native';
 
-import { friendlyError } from '@/src/api/errors';
+import { friendlyError, isReachabilityError } from '@/src/api/errors';
 import { AnimatedPressable } from '@/src/components/AnimatedPressable';
 import { Button } from '@/src/components/Button';
 import { Skeleton } from '@/src/components/Skeleton';
@@ -702,7 +702,16 @@ export function PlanGeneratorPanel({
     setBusy(true);
     setLastFailure(null);
     try {
-      const activation = await activatePlan(draft.planId, draft.startsOn ?? undefined);
+      const activate = () => activatePlan(draft.planId, draft.startsOn ?? undefined);
+      const activation = await activate().catch(async (error) => {
+        const isActive =
+          isReachabilityError(error) &&
+          (await fetchActivePlan().catch(() => null))?.plan?.id === draft.planId;
+        if (!isActive) throw error;
+        void invalidatePlannedWorkoutCaches(queryClient);
+        // Repeating it does what is still missing and names the jobs to follow.
+        return activate();
+      });
       void confirmSave(queryClient, [DRAFT_QUERY_KEY], () =>
         queryClient.setQueryData(DRAFT_QUERY_KEY, null),
       );

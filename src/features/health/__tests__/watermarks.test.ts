@@ -1,10 +1,13 @@
-import { beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { LOOKBACK_DAYS, WATERMARK_OVERLAP_MS } from '../types';
 import {
   _resetWatermarksForTests,
   getRewindCount,
   getWatermark,
+  isWideReadDue,
+  markWideRead,
+  noteHealthKitChange,
   resolveReadWindow,
   rewindWatermark,
   setWatermark,
@@ -52,5 +55,52 @@ describe('rewindWatermark', () => {
     expect((await getWatermark('workout', 'health_connect'))?.lastReadThrough).toBe(
       '2026-07-17T08:00:00.000Z',
     );
+  });
+});
+
+describe('wide reads for data that arrives late', () => {
+  const HOUR = 60 * 60 * 1000;
+  const isDue = (options = { foreground: true }) => isWideReadDue('wellness', 'healthkit', options);
+  const finish = (startedAt = Date.now()) => markWideRead('wellness', 'healthkit', startedAt);
+
+  beforeEach(async () => {
+    _resetWatermarksForTests();
+    vi.useFakeTimers();
+    await setWatermark('wellness', new Date().toISOString(), 'healthkit');
+    await finish();
+  });
+  afterEach(() => vi.useRealTimers());
+
+  it('happen once a day, and six hours after the last one when something changed', async () => {
+    vi.advanceTimersByTime(5 * HOUR);
+    await noteHealthKitChange('wellness');
+    expect(await isDue()).toBe(false);
+    _resetWatermarksForTests();
+    vi.advanceTimersByTime(HOUR);
+    expect(await isDue()).toBe(true);
+    await finish();
+    vi.advanceTimersByTime(23 * HOUR);
+    expect(await isDue()).toBe(false);
+    vi.advanceTimersByTime(HOUR);
+    expect(await isDue()).toBe(true);
+  });
+
+  it('are repeated when interrupted, also for what changed meanwhile', async () => {
+    vi.advanceTimersByTime(24 * HOUR);
+    const startedAt = Date.now();
+    expect(await isDue()).toBe(true);
+    expect(await isDue()).toBe(true);
+    vi.advanceTimersByTime(1000);
+    await noteHealthKitChange('wellness');
+    await finish(startedAt);
+    vi.advanceTimersByTime(6 * HOUR);
+    expect(await isDue()).toBe(true);
+  });
+
+  it('wait until the app is open, unless asked for by hand', async () => {
+    vi.advanceTimersByTime(24 * HOUR);
+    expect(await isDue({ foreground: false })).toBe(false);
+    await finish();
+    expect(await isWideReadDue('wellness', 'healthkit', { force: true })).toBe(true);
   });
 });
