@@ -1,5 +1,6 @@
 import type { QueryKey } from '@tanstack/react-query';
 
+import { isReachabilityError } from '@/src/api/errors';
 import { settleWithin } from '@/src/lib/settleWithin';
 
 const REFRESH_LIMIT_MS = 10_000;
@@ -38,4 +39,10 @@ export function confirmSave(
   for (const queryKey of queryKeys) void client.cancelQueries({ queryKey });
   showSaved();
   return refreshQueries(client, ...queryKeys);
+}
+
+export function refreshOnUncertainSave(client: RefreshClient, ...keys: QueryKey[]) {
+  return (error: unknown) => {
+    if (isReachabilityError(error)) void refreshQueries(client, ...keys);
+  };
 }

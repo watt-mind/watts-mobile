@@ -35,6 +35,7 @@ import type { NutritionDayTotals } from '@/src/features/nutrition/types';
 import {
   useDeleteNutritionItem,
   usePatchNutritionItem,
+  usePatchNutritionNotes,
   useTodayNutritionQuery,
 } from '@/src/features/nutrition/useNutrition';
 import {
@@ -548,6 +549,24 @@ it('settles an unanswered FTP change and updates power targets', async () => {
   const { result } = renderHook(usePatchAthleteMetrics, { wrapper });
   await act(async () => {
     expect((await result.current.mutateAsync({ ftp: 250 })).ftp).toBe(250);
+  });
+  expect(client.getQueryState(key)?.isInvalidated).toBe(true);
+});
+
+it.each(['notes', 'presets'])('refreshes nutrition after a lost %s answer', async (kind) => {
+  const key = kind === 'notes' ? ['nutrition', 'day', '2028-01-02'] : NUTRITION_SETTINGS_KEY;
+  client.setQueryData(key, {});
+  apiFetch.mockRejectedValueOnce(new TypeError('Network request failed'));
+  const { result } = renderHook(
+    () => ({ notes: usePatchNutritionNotes(), presets: useSaveNutritionSettings() }),
+    { wrapper },
+  );
+  await act(async () => {
+    await expect(
+      kind === 'notes'
+        ? result.current.notes.mutateAsync({ nutritionId: 'day', notes: 'Long ride' })
+        : result.current.presets.mutateAsync({ quickAddVolumes: [300, 500, 700] }),
+    ).rejects.toThrow();
   });
   expect(client.getQueryState(key)?.isInvalidated).toBe(true);
 });

@@ -5,7 +5,7 @@ import { changedFields, uncertainEntry, useEntryWithId } from '@/src/hooks/useEn
 import { useLocalToday } from '@/src/hooks/useLocalToday';
 import { t } from '@/src/i18n';
 import { dependentKeys } from '@/src/query/dependencies';
-import { confirmSave } from '@/src/query/refreshQueries';
+import { confirmSave, refreshOnUncertainSave } from '@/src/query/refreshQueries';
 
 import {
   createJourneyEvent,
@@ -122,6 +122,7 @@ export function useCreateJourneyEvent() {
 export function useUpdateJourneyEvent() {
   const queryClient = useQueryClient();
   return useMutation({
+    onError: refreshOnUncertainSave(queryClient, ...dependentKeys('recovery')),
     mutationFn: async ({
       id,
       payload,
@@ -164,6 +165,7 @@ export function useUpdateJourneyEvent() {
 export function useDeleteJourneyEvent() {
   const queryClient = useQueryClient();
   return useMutation({
+    onError: refreshOnUncertainSave(queryClient, ...dependentKeys('recovery')),
     mutationFn: (id: string) => deleteJourneyEvent(id),
     onSuccess: (_result, id) => {
       showEvents(queryClient, (items) => withoutJourneyEvent(items, id));

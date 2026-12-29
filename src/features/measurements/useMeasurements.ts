@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { uncertainEntry, useEntryWithId } from '@/src/hooks/useEntryWithId';
 import { dependentKeys } from '@/src/query/dependencies';
-import { confirmSave } from '@/src/query/refreshQueries';
+import { confirmSave, refreshOnUncertainSave } from '@/src/query/refreshQueries';
 
 import { createBodyMeasurement, fetchBodyMeasurements, softDeleteBodyMeasurement } from './api';
 import { withMeasurement, withoutMeasurement } from './mapMeasurements';
@@ -56,6 +56,7 @@ export function useCreateBodyMeasurement() {
 export function useSoftDeleteBodyMeasurement() {
   const queryClient = useQueryClient();
   return useMutation({
+    onError: refreshOnUncertainSave(queryClient, ...dependentKeys('weight')),
     mutationFn: (id: string) => softDeleteBodyMeasurement(id),
     onSuccess: (_result, id) => {
       void confirmSave(queryClient, dependentKeys('weight'), () =>

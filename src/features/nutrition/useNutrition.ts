@@ -10,7 +10,7 @@ import { useEffect, useState } from 'react';
 import type { NutritionPlanApi, NutritionPlanMealApi } from '@/src/features/plans/types';
 import { useAthleteToday } from '@/src/features/profile/useAthleteToday';
 import { useEntryWithId } from '@/src/hooks/useEntryWithId';
-import { confirmSave, refreshQueries } from '@/src/query/refreshQueries';
+import { confirmSave, refreshOnUncertainSave, refreshQueries } from '@/src/query/refreshQueries';
 
 import {
   fetchLoggedNutritionDateKeys,
@@ -162,6 +162,7 @@ export function useDeleteNutritionItem() {
 export function usePatchNutritionNotes() {
   const queryClient = useQueryClient();
   return useMutation({
+    onError: refreshOnUncertainSave(queryClient, ['nutrition']),
     mutationFn: ({ nutritionId, notes }: { nutritionId: string; notes: string | null }) =>
       patchNutritionNotes(nutritionId, notes),
     onSuccess: (_day, { nutritionId, notes }) => {
@@ -260,6 +261,7 @@ export function useNutritionGroceryQuery(
 export function useGenerateNutritionPlanDraft() {
   const queryClient = useQueryClient();
   return useMutation({
+    onError: refreshOnUncertainSave(queryClient, NUTRITION_PLAN_KEY, NUTRITION_GROCERY_KEY),
     mutationFn: ({ startDate, endDate }: { startDate: string; endDate: string }) =>
       generateNutritionPlanDraft(startDate, endDate),
     onSuccess: async () => {
@@ -271,6 +273,7 @@ export function useGenerateNutritionPlanDraft() {
 export function useRegenerateDayFuelingPlan() {
   const queryClient = useQueryClient();
   return useMutation({
+    onError: refreshOnUncertainSave(queryClient, ['nutrition']),
     mutationFn: (date: string) => regenerateDayFuelingPlan(date),
     onSuccess: async () => {
       await refreshQueries(queryClient, NUTRITION_PLAN_KEY);
@@ -292,6 +295,7 @@ function withMealAction(
 export function usePatchNutritionPlanMeal() {
   const queryClient = useQueryClient();
   return useMutation({
+    onError: refreshOnUncertainSave(queryClient, ['nutrition']),
     mutationFn: ({
       mealId,
       action,
@@ -324,6 +328,7 @@ export function useMealRecommendations() {
 export function useLockNutritionPlanMeal() {
   const queryClient = useQueryClient();
   return useMutation({
+    onError: refreshOnUncertainSave(queryClient, ['nutrition']),
     mutationFn: (input: {
       date: string;
       windowType: string;
@@ -372,6 +377,7 @@ export function useNutritionActiveFeedQuery(options: { enabled?: boolean } = {})
 export function useResetNutritionHydrationMutation() {
   const queryClient = useQueryClient();
   return useMutation({
+    onError: refreshOnUncertainSave(queryClient, ['nutrition']),
     mutationFn: () => resetNutritionHydration(),
     onSuccess: async () => {
       await refreshQueries(queryClient, ['nutrition']);
