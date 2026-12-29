@@ -8,7 +8,7 @@ Once you're set up, the daily field loop keeps you moving:
 • Connect — sync your Coach Watts account and, optionally, Apple Health and your favorite fitness apps
 • Notifications — timely reminders that keep your plan on track
 
-Coach Watts uses Google Gemini for its AI answers. The app asks for your permission before it shares data, and you can withdraw it at any time.
+Coach Watts uses Google Gemini and Microsoft Azure OpenAI for its AI answers. The app asks for your permission before it shares data, and you can withdraw it at any time.
 
 Coach Watts mobile is a companion to the full Coach Watts web platform at coachwatts.com, where deeper plan editing, analytics, and coaching tools live. Sign in securely using your existing Coach Watts account (or create one) via browser-based sign-in — no passwords are stored in the app.
 

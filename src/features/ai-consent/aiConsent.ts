@@ -15,7 +15,7 @@ import { fetchAccountAiConsent, saveAccountAiConsent } from './aiConsentApi';
  * Bump the version whenever the provider or the shared data categories change,
  * so everyone is asked again.
  */
-export const AI_CONSENT_VERSION = 1;
+export const AI_CONSENT_VERSION = 2;
 
 const STORAGE_PREFIX = 'watts.aiConsent.';
 /** The account last seen on this device, for starts and background work that can't ask the server. */

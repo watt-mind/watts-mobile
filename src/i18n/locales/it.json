@@ -364,7 +364,7 @@
   "Coach Watts provides general fitness guidance, not medical advice. Consult a healthcare provider for medical concerns.": "Coach Watts fornisce indicazioni generali sul fitness, non consigli medici. Per problemi di salute consulta un medico.",
   "Coach Watts returned an incomplete session — please try again": "Coach Watts ha restituito una sessione incompleta: riprova",
   "Coach Watts sign-in is not configured correctly — contact support": "L’accesso a Coach Watts non è configurato correttamente: contatta l’assistenza",
-  "Coach Watts uses {provider}, an AI service run by Google, to write your coaching. To do that, we send it personal data from your account.": "Coach Watts usa {provider}, un servizio di IA gestito da Google, per scrivere il tuo coaching. Per farlo, gli inviamo dati personali del tuo account.",
+  "Coach Watts uses AI services run by Google and Microsoft to write your coaching: {provider}. To do that, we send them personal data from your account.": "Coach Watts usa servizi di IA gestiti da Google e Microsoft per scrivere il tuo coaching: {provider}. Per farlo, inviamo loro dati personali del tuo account.",
   "Coach Watts Web": "Coach Watts Web",
   "Coach Watts web": "Coach Watts web",
   "Coach Watts Workout": "Allenamento Coach Watts",

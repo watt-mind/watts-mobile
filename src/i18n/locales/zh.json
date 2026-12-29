@@ -363,7 +363,7 @@
   "Coach Watts provides general fitness guidance, not medical advice. Consult a healthcare provider for medical concerns.": "Coach Watts 提供一般性运动健身指导，而非医疗建议。如有健康问题，请咨询医疗专业人员。",
   "Coach Watts returned an incomplete session — please try again": "Coach Watts 返回的会话不完整，请重试",
   "Coach Watts sign-in is not configured correctly — contact support": "Coach Watts 登录配置有误，请联系支持",
-  "Coach Watts uses {provider}, an AI service run by Google, to write your coaching. To do that, we send it personal data from your account.": "Coach Watts 使用 {provider}（由 Google 运营的 AI 服务）来生成你的训练指导。为此，我们会将你账户中的个人数据发送给它。",
+  "Coach Watts uses AI services run by Google and Microsoft to write your coaching: {provider}. To do that, we send them personal data from your account.": "Coach Watts 使用由 Google 和 Microsoft 运营的 AI 服务（{provider}）来生成你的训练指导。为此，我们会将你账户中的个人数据发送给它们。",
   "Coach Watts Web": "Coach Watts 网页版",
   "Coach Watts web": "Coach Watts 网页版",
   "Coach Watts Workout": "Coach Watts 训练",

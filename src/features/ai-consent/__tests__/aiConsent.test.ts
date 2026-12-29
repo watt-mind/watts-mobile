@@ -130,7 +130,7 @@ describe('aiConsent', () => {
 });
 
 describe('aiConsent and the account', () => {
-  const V = '1';
+  const V = '2';
 
   beforeEach(() => {
     store.clear();
@@ -243,6 +243,14 @@ describe('aiConsent and the account', () => {
     answer({ granted: false, version: V });
     await sync;
     expect(m.getAiConsentState(A)).toBe('granted');
+  });
+
+  it('asks again when the account only agreed to an earlier list of AI providers', async () => {
+    const m = await freshModule();
+    account.fetchAccountAiConsent.mockResolvedValue({ granted: true, version: '1' });
+    await m.syncAiConsent(A);
+    expect(m.getAiConsentState(A)).toBe('missing');
+    expect(account.saveAccountAiConsent).not.toHaveBeenCalled();
   });
 
   it('stops background uploads after a withdrawal on another device', async () => {

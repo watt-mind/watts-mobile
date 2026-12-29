@@ -13,7 +13,7 @@ Spanish also fills Apple's Spanish (Mexico), which serves Latin America, and Goo
 
 - `pnpm store:texts check` checks that every text exists and fits. The test suite runs it.
 - Apple counts keywords in bytes, so a Russian letter costs two and a Japanese or Chinese character three. Separate keywords with a comma and no space, and leave out words from the name and subtitle, which Apple searches anyway.
-- No prices, no plan names and no medical claims. Keep the lines about Google Gemini and about not being a medical device in every language.
+- No prices, no plan names and no medical claims. Keep the lines about Google Gemini and Microsoft Azure OpenAI and about not being a medical device in every language.
 
 ## Upload
 

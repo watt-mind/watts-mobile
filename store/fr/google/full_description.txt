@@ -22,7 +22,7 @@ Demandez à votre coach comment réaliser une séance, gérer votre allure, plan
 • JOURNAL DE NUTRITION ET DE RAVITAILLEMENT
 Estimez rapidement vos apports en glucides et en énergie pour vos séances clés et au quotidien.
 
-Coach Watts utilise Google Gemini pour ses réponses IA. L’application vous demande votre autorisation avant de partager des données, et vous pouvez la retirer à tout moment.
+Coach Watts utilise Google Gemini et Microsoft Azure OpenAI pour ses réponses IA. L’application vous demande votre autorisation avant de partager des données, et vous pouvez la retirer à tout moment.
 
 Périmètre de l’application : les analyses approfondies, les modèles de plan personnalisés et la gestion d’équipe se trouvent sur le web, sur coachwatts.com.
 

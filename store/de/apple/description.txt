@@ -8,7 +8,7 @@ Nach der Einrichtung begleitet dich die App durch den Tag:
 • Verbinden – synchronisiere dein Coach-Watts-Konto und auf Wunsch Apple Health und deine liebsten Fitness-Apps
 • Mitteilungen – Erinnerungen zur richtigen Zeit, damit du deinem Plan treu bleibst
 
-Coach Watts nutzt Google Gemini für seine KI-Antworten. Die App bittet dich um Erlaubnis, bevor sie Daten weitergibt, und du kannst die Erlaubnis jederzeit widerrufen.
+Coach Watts nutzt Google Gemini und Microsoft Azure OpenAI für seine KI-Antworten. Die App bittet dich um Erlaubnis, bevor sie Daten weitergibt, und du kannst die Erlaubnis jederzeit widerrufen.
 
 Die App ergänzt die Web-Plattform auf coachwatts.com. Dort findest du mehr Möglichkeiten zum Bearbeiten deines Plans, ausführliche Analysen und weitere Coaching-Werkzeuge. Melde dich sicher über den Browser mit deinem Coach-Watts-Konto an oder erstelle ein neues. Die App speichert keine Passwörter.
 

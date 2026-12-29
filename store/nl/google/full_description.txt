@@ -22,7 +22,7 @@ Stel je coach vragen over het uitvoeren van een training, je tempo-indeling, je 
 • VOEDINGSLOG
 Schat snel in hoeveel koolhydraten en energie je binnenkrijgt bij belangrijke trainingen en op gewone dagen.
 
-Coach Watts gebruikt Google Gemini voor de AI-antwoorden. De app vraagt je toestemming voordat er gegevens worden gedeeld, en je kunt die toestemming altijd intrekken.
+Coach Watts gebruikt Google Gemini en Microsoft Azure OpenAI voor de AI-antwoorden. De app vraagt je toestemming voordat er gegevens worden gedeeld, en je kunt die toestemming altijd intrekken.
 
 Wat je op het web vindt: uitgebreide analyses, eigen plansjablonen en teambeheer staan op coachwatts.com.
 

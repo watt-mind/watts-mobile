@@ -22,7 +22,7 @@ Chiedi al tuo coach come svolgere un allenamento, gestire il ritmo, pianificare 
 • DIARIO DI NUTRIZIONE E ALIMENTAZIONE
 Stima rapidamente i carboidrati e l’energia che assumi negli allenamenti chiave e nella vita di tutti i giorni.
 
-Coach Watts usa Google Gemini per le risposte dell’IA. L’app chiede il tuo permesso prima di condividere i dati e puoi revocarlo in qualsiasi momento.
+Coach Watts usa Google Gemini e Microsoft Azure OpenAI per le risposte dell’IA. L’app chiede il tuo permesso prima di condividere i dati e puoi revocarlo in qualsiasi momento.
 
 Cosa trovi sul web: analisi approfondite, modelli di piano personalizzati e gestione dei team sono su coachwatts.com.
 

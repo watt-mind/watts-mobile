@@ -364,7 +364,7 @@
   "Coach Watts provides general fitness guidance, not medical advice. Consult a healthcare provider for medical concerns.": "A Coach Watts általános edzési útmutatást ad, nem orvosi tanácsot. Egészségügyi panasz esetén fordulj orvoshoz.",
   "Coach Watts returned an incomplete session — please try again": "A Coach Watts hiányos munkamenetet adott vissza – próbáld újra",
   "Coach Watts sign-in is not configured correctly — contact support": "A Coach Watts bejelentkezés nincs megfelelően beállítva – fordulj az ügyfélszolgálathoz",
-  "Coach Watts uses {provider}, an AI service run by Google, to write your coaching. To do that, we send it personal data from your account.": "A Coach Watts a(z) {provider} nevű, a Google által üzemeltetett AI-szolgáltatást használja az edzői tartalmak megírásához. Ehhez személyes adatokat küldünk neki a fiókodból.",
+  "Coach Watts uses AI services run by Google and Microsoft to write your coaching: {provider}. To do that, we send them personal data from your account.": "A Coach Watts a Google és a Microsoft által üzemeltetett AI-szolgáltatásokat használja az edzői tartalmak megírásához: {provider}. Ehhez személyes adatokat küldünk nekik a fiókodból.",
   "Coach Watts Web": "Coach Watts web",
   "Coach Watts web": "Coach Watts web",
   "Coach Watts Workout": "Coach Watts edzés",

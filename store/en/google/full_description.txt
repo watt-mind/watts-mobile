@@ -22,7 +22,7 @@ Ask your coach questions about workout execution, pacing strategies, nutritional
 • NUTRITION & FUELING LOG
 Quickly estimate carbohydrate and energy intake for key workouts and daily nutrition context.
 
-Coach Watts uses Google Gemini for its AI answers. The app asks for your permission before it shares data, and you can withdraw it at any time.
+Coach Watts uses Google Gemini and Microsoft Azure OpenAI for its AI answers. The app asks for your permission before it shares data, and you can withdraw it at any time.
 
 Companion scope note: Deep analytics, custom plan templates, and team management are managed on the web surface at coachwatts.com.
 

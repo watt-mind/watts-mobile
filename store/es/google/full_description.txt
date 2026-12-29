@@ -22,7 +22,7 @@ Pregunta a tu entrenador cómo ejecutar un entrenamiento, qué estrategia de rit
 • REGISTRO DE NUTRICIÓN
 Calcula de forma rápida y aproximada los carbohidratos y la energía que tomas en los entrenamientos clave y en el día a día.
 
-Coach Watts usa Google Gemini para sus respuestas de IA. La app te pide permiso antes de compartir datos y puedes retirarlo en cualquier momento.
+Coach Watts usa Google Gemini y Microsoft Azure OpenAI para sus respuestas de IA. La app te pide permiso antes de compartir datos y puedes retirarlo en cualquier momento.
 
 Alcance de la app: los análisis en profundidad, las plantillas de planes personalizadas y la gestión de equipos están en la web, en coachwatts.com.
 

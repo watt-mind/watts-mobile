@@ -22,7 +22,7 @@ Frag deinen Coach, wie du ein Workout am besten umsetzt, dir das Tempo einteilst
 • ERNÄHRUNG UND VERPFLEGUNG
 Schätze schnell ab, wie viele Kohlenhydrate und wie viel Energie du bei wichtigen Workouts und im Alltag zu dir nimmst.
 
-Coach Watts nutzt Google Gemini für seine KI-Antworten. Die App bittet dich um Erlaubnis, bevor sie Daten weitergibt, und du kannst die Erlaubnis jederzeit widerrufen.
+Coach Watts nutzt Google Gemini und Microsoft Azure OpenAI für seine KI-Antworten. Die App bittet dich um Erlaubnis, bevor sie Daten weitergibt, und du kannst die Erlaubnis jederzeit widerrufen.
 
 Umfang der App: Ausführliche Analysen, eigene Planvorlagen und die Teamverwaltung findest du im Web auf coachwatts.com.
 
