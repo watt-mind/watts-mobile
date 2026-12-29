@@ -2,6 +2,7 @@ import { onlineManager, useMutation, useQuery, useQueryClient } from '@tanstack/
 
 import { isReachabilityError } from '@/src/api/errors';
 import { useLocalToday } from '@/src/hooks/useLocalToday';
+import { dependentKeys } from '@/src/query/dependencies';
 import { confirmSave } from '@/src/query/refreshQueries';
 
 import { fetchTodayWellness, saveWellnessCheckin } from './api';
@@ -85,7 +86,11 @@ export function useSaveWellnessCheckin() {
         void queryClient.cancelQueries({ queryKey: TODAY_WELLNESS_KEY });
         showSaved();
       } else {
-        void confirmSave(queryClient, [TODAY_WELLNESS_KEY], showSaved);
+        void confirmSave(
+          queryClient,
+          dependentKeys('weight' in payload ? 'weight' : 'wellness'),
+          showSaved,
+        );
       }
     },
   });

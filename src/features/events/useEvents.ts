@@ -1,6 +1,8 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { syncWatchWorkouts } from '@/src/features/watch/watchSync';
 import { useEntryWithId } from '@/src/hooks/useEntryWithId';
 
+import { dependentKeys } from '@/src/query/dependencies';
 import { confirmSave } from '@/src/query/refreshQueries';
 
 import { createEvent, fetchEvent, fetchEvents } from './api';
@@ -20,7 +22,8 @@ export function useCreateEventMutation() {
     mutationFn: submit,
     onSuccess: (created) => {
       const id = created?.id;
-      const keys = id ? [EVENTS_QUERY_KEY, eventDetailQueryKey(id)] : [EVENTS_QUERY_KEY];
+      void syncWatchWorkouts();
+      const keys = dependentKeys('race');
       void confirmSave(queryClient, keys, () => {
         if (!id) return;
         queryClient.setQueryData<EventApi>(eventDetailQueryKey(id), created);

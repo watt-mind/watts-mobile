@@ -3,9 +3,9 @@ import { useEffect, useRef, useState } from 'react';
 import { AppState } from 'react-native';
 
 import { useIsOnline } from '@/src/hooks/useOfflineCached';
+import { dependentKeys } from '@/src/query/dependencies';
 import { refreshQueries } from '@/src/query/refreshQueries';
 
-import { TODAY_WELLNESS_KEY } from './useLog';
 import { flushPendingWellnessCheckin, loadPendingWellnessCheckin } from './offlineWellnessQueue';
 
 /** Flush queued wellness check-ins when connectivity returns or the app is opened again. */
@@ -35,7 +35,7 @@ export function OfflineWellnessFlush() {
         if (!pending || cancelled) return;
         const synced = await flushPendingWellnessCheckin();
         if (synced && !cancelled) {
-          await refreshQueries(queryClient, TODAY_WELLNESS_KEY);
+          void refreshQueries(queryClient, ...dependentKeys('weight'));
         }
       } catch (error) {
         console.warn('Failed to flush offline wellness check-in', error);

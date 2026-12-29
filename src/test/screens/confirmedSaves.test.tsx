@@ -11,6 +11,10 @@ import {
   UPCOMING_PLANNED_QUERY_KEY,
 } from '@/src/features/activity/plannedCaches';
 import { useCompletePlannedWorkout } from '@/src/features/activity/useActivity';
+import { useCreateEventMutation } from '@/src/features/events/useEvents';
+import { useCreateGoalMutation } from '@/src/features/goals/useGoals';
+import { useSaveWellnessCheckin } from '@/src/features/log/useLog';
+import { usePatchAthleteMetrics } from '@/src/features/profile/useProfile';
 import { DAILY_CHECKIN_QUERY_KEY, useSubmitDailyCheckin } from '@/src/features/log/useDailyCheckin';
 import {
   useBodyMeasurementsQuery,
@@ -200,3 +204,52 @@ it('invalidates an outdated recommendation', async () => {
   });
   expect(client.getQueryState(todayQueryKey())?.isInvalidated).toBe(true);
 });
+
+it.each(['race', 'goal', 'ftp', 'wellness'] as const)(
+  'marks all inactive views stale after saving %s',
+  async (kind) => {
+    const keys = {
+      race: [
+        ['plans', 'week-sessions'],
+        ['activity', 'upcoming'],
+      ],
+      goal: [
+        ['events', 'list'],
+        ['plans', 'active'],
+      ],
+      ftp: [plannedDetailQueryKey('p'), ['profile', 'sport-settings']],
+      wellness: [
+        ['profile', 'dashboard'],
+        ['wellness', 'trend'],
+        ['body-measurements'],
+        ['nutrition', 'settings'],
+      ],
+    }[kind];
+    for (const key of keys) client.setQueryData(key, {});
+    answerWrites({ goal: { id: 'g' }, event: { id: 'e' }, profile: { ftp: 220 } });
+    const { result } = renderHook(
+      () => ({
+        race: useCreateEventMutation(),
+        goal: useCreateGoalMutation(),
+        ftp: usePatchAthleteMetrics(),
+        wellness: useSaveWellnessCheckin(),
+      }),
+      { wrapper },
+    );
+    const date = '2027-01-03';
+    await act(async () => {
+      const save = result.current;
+      if (kind === 'race') await save.race.mutateAsync({ date, title: 'Spring' });
+      if (kind === 'goal')
+        await save.goal.mutateAsync({
+          type: 'EVENT',
+          title: 'Spring',
+          eventData: { date, title: 'Spring' },
+        });
+      if (kind === 'ftp') await save.ftp.mutateAsync({ ftp: 220 });
+      if (kind === 'wellness') await save.wellness.mutateAsync({ date, weight: 75 });
+    });
+    for (const key of keys) expect(client.getQueryState(key)?.isInvalidated).toBe(true);
+    expect(apiFetch).toHaveBeenCalledTimes(1);
+  },
+);

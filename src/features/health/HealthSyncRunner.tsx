@@ -1,10 +1,13 @@
+import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, useRef } from 'react';
 import { AppState, type AppStateStatus } from 'react-native';
 
 import { useAuth } from '@/src/auth/AuthContext';
+import { dependentKeys } from '@/src/query/dependencies';
+import { refreshQueries } from '@/src/query/refreshQueries';
 
 import { canReadHealthDataNow, registerHealthSyncBackgroundTask } from './backgroundTask';
-import { runHealthSyncPass } from './orchestrator';
+import { runHealthSyncPass, subscribeToWellnessUploads } from './orchestrator';
 import { loadHealthSyncPreferences } from './syncPreferences';
 
 /**
@@ -14,6 +17,14 @@ import { loadHealthSyncPreferences } from './syncPreferences';
 export function HealthSyncRunner() {
   const { status } = useAuth();
   const lastRun = useRef(0);
+  const client = useQueryClient();
+  useEffect(
+    () =>
+      subscribeToWellnessUploads(() => {
+        void refreshQueries(client, ...dependentKeys('weight'));
+      }),
+    [client],
+  );
 
   useEffect(() => {
     if (status !== 'authenticated') return;

@@ -3,14 +3,17 @@ import { Platform } from 'react-native';
 
 import { loadTokens } from '@/src/auth/tokenStorage';
 import { isCurrentAccountGranted } from '@/src/features/ai-consent/aiConsent';
+import { t } from '@/src/i18n';
+import { localDateYmd } from '@/src/lib/date';
 import { createKeyedSingleFlight } from '@/src/lib/keyedSingleFlight';
 
 import { workoutFitFingerprint } from './buildMinimalFit';
 import { fetchRemoteWorkoutsForMatch } from './fetchRemoteWorkouts';
+import { getLedgerItem, loadSyncLedger, saveLedgerItem } from './ledger';
 import {
   beginLedgerAttempt,
-  completeLedgerPending,
   completeLedgerFailure,
+  completeLedgerPending,
   completeLedgerSuccess,
   isProvenByCopy,
   isUploadUnconfirmed,
@@ -20,8 +23,6 @@ import {
   wellnessLedgerId,
   workoutLedgerId,
 } from './ledgerHelpers';
-import { getLedgerItem, loadSyncLedger, saveLedgerItem } from './ledger';
-import { localDateYmd } from '@/src/lib/date';
 import {
   mapSampleToWellnessPayload,
   sampleHasMetrics,
@@ -43,7 +44,6 @@ import type {
 import { LOOKBACK_DAYS } from './types';
 import { uploadWellnessPayload } from './uploadWellness';
 import { uploadPlatformWorkout } from './uploadWorkout';
-import { decideWorkoutUpload, MAX_AUTO_SYNC_ATTEMPTS } from './workoutUploadDecision';
 import {
   clearWatermarks,
   getRewindCount,
@@ -51,7 +51,7 @@ import {
   rewindWatermark,
   setWatermark,
 } from './watermarks';
-import { t } from '@/src/i18n';
+import { decideWorkoutUpload, MAX_AUTO_SYNC_ATTEMPTS } from './workoutUploadDecision';
 
 type PassRequest = { force: boolean; fullResync: boolean };
 type SyncPass = { request: PassRequest; generation: number; promise: Promise<SyncPassResult> };
@@ -546,10 +546,24 @@ async function advanceWatermark(
   await setWatermark(kind, readThrough, platform);
 }
 
+const wellnessListeners = new Set<() => void>();
+export function subscribeToWellnessUploads(listener: () => void) {
+  wellnessListeners.add(listener);
+  return () => {
+    wellnessListeners.delete(listener);
+  };
+}
+
 function startPass(request: PassRequest, generation: number): Promise<SyncPassResult> {
-  const promise = performHealthSyncPass(request, generation).finally(() => {
-    inFlight = null;
-  });
+  const promise = performHealthSyncPass(request, generation)
+    .then((result) => {
+      if (result.wellnessSynced && isHealthSyncGenerationCurrent(generation))
+        wellnessListeners.forEach((notify) => notify());
+      return result;
+    })
+    .finally(() => {
+      inFlight = null;
+    });
   inFlight = { request, generation, promise };
   return promise;
 }
@@ -866,6 +880,8 @@ async function retryLedgerItemImpl(id: string): Promise<void> {
       throw await failLedgerItemWith(item, t('No on-device metrics for that day'), generation);
     }
     const status = await syncWellnessSample(sample, true, generation);
+    if (status === 'synced' && isHealthSyncGenerationCurrent(generation))
+      wellnessListeners.forEach((notify) => notify());
     if (status === 'failed') await throwLedgerFailure(id);
     return;
   }

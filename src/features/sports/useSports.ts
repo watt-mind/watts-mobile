@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
-import { ATHLETE_PROFILE_KEY } from '@/src/features/profile/useProfile';
+import { syncWatchWorkouts } from '@/src/features/watch/watchSync';
+import { dependentKeys } from '@/src/query/dependencies';
 import { confirmSave } from '@/src/query/refreshQueries';
 
 import { fetchSportProfiles, patchSportProfileThresholds } from './api';
@@ -21,7 +22,8 @@ export function usePatchSportThresholds() {
     mutationFn: ({ profile, patch }: { profile: SportProfile; patch: SportThresholdPatch }) =>
       patchSportProfileThresholds(profile, patch),
     onSuccess: (profiles) => {
-      void confirmSave(queryClient, [SPORT_PROFILES_KEY, ATHLETE_PROFILE_KEY, ['today']], () =>
+      void syncWatchWorkouts();
+      void confirmSave(queryClient, dependentKeys('thresholds'), () =>
         queryClient.setQueryData(SPORT_PROFILES_KEY, profiles),
       );
     },
