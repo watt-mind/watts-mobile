@@ -6,6 +6,7 @@ import { Alert } from 'react-native';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { useCreateEventMutation } from '@/src/features/events/useEvents';
+import type { CreateGoalInput } from '@/src/features/goals/types';
 import { useCreateGoalMutation } from '@/src/features/goals/useGoals';
 import { useCreateBodyMeasurement } from '@/src/features/measurements/useMeasurements';
 import { useQuickAddHydration } from '@/src/features/nutrition/useNutrition';
@@ -242,6 +243,20 @@ describe('measurements', () => {
     expect(sent[1]!.body.entryId).not.toBe(sent[0]!.body.entryId);
   });
 
+  it('reports an entry that cannot be looked up only once', async () => {
+    answer('Save changes');
+    const result = render(useCreateBodyMeasurement);
+    await fail(result);
+    isOffline = false;
+    items = Array.from({ length: 500 }, (_, i) => ({ ...input, id: 'old' + i }));
+    await act(async () => {
+      const next = { ...input, value: 82 };
+      await expect(result.current.mutateAsync(next)).rejects.toThrow('Check the previous entry');
+      await result.current.mutateAsync(next);
+    });
+    expect(sent.at(-1)).toMatchObject({ method: 'POST', body: { value: 82 } });
+  });
+
   it('asks once about abandoned attempts and never blocks a new entry', async () => {
     const alert = answer('Save as new');
     await fail(render(useCreateBodyMeasurement), 80);
@@ -394,6 +409,37 @@ describe('corrections whose answer was lost too', () => {
     });
     expect(blocks).toMatchObject([{ durationWeeks: 3 }]);
   });
+});
+
+it('sends what belongs to a corrected goal: start value, and that the race type was picked', async () => {
+  const goal = { title: 'Goal', startValue: 50, targetValue: 60, metric: 'FTP' };
+  const race = { title: 'Goal', eventIds: ['race'], raceTypeChosen: true, eventType: 'Marathon' };
+  let id = '';
+  const patches: Record<string, unknown>[] = [];
+  apiFetch.mockReset().mockImplementation(async (_path, init) => {
+    if (!init?.method) return Response.json([{ id, title: 'Goal' }]);
+    const body = JSON.parse(init.body);
+    if (init.method === 'POST') {
+      id = body.id;
+      throw new TypeError('timeout');
+    }
+    patches.push(body);
+    return Response.json({ goal: { id, title: 'Goal' } });
+  });
+  for (const [first, change] of [
+    [{ ...goal, type: 'PERFORMANCE' as const }, { metric: 'VO2' }],
+    [{ ...race, type: 'EVENT' as const }, { eventType: 'Gravel' }],
+  ] as const) {
+    const result = render(useCreateGoalMutation);
+    await act(async () => {
+      await expect(result.current.mutateAsync(first as CreateGoalInput)).rejects.toThrow('timeout');
+      await result.current.mutateAsync({ ...first, ...change } as CreateGoalInput);
+    });
+  }
+  expect(patches).toEqual([
+    { metric: 'VO2', startValue: 50, currentValue: 50 },
+    { eventType: 'Gravel', raceTypeChosen: true },
+  ]);
 });
 
 it('unlinks the race of a goal when another race is entered instead', async () => {

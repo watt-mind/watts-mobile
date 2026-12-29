@@ -29,8 +29,17 @@ export function useCreateGoalMutation() {
         const saved = goals.find((goal) => goal.id === id);
         if (!saved) return undefined;
         const patch = changedFields(versions, input);
-        // The server takes this only as true.
-        if (!patch.raceTypeChosen) delete patch.raceTypeChosen;
+        // The server only takes the race type over to the event together with this.
+        delete patch.raceTypeChosen;
+        if ('eventType' in patch || (patch.eventIds && input.raceTypeChosen)) {
+          patch.eventType = input.eventType ?? null;
+          if (input.eventType) patch.raceTypeChosen = true;
+        }
+        // With a new metric the server replaces a typed start value unless it gets it again.
+        if (input.startValue != null && ('metric' in patch || 'startValue' in patch)) {
+          patch.startValue = input.startValue;
+          patch.currentValue = input.currentValue ?? input.startValue;
+        }
         if (patch.eventIds === null) {
           // Null would keep the events chosen before. Empty would add the new race a second time.
           const chosen = versions.flatMap((sent) => sent.eventIds ?? []);

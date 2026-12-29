@@ -20,10 +20,13 @@ import {
   versionsOf,
 } from '@/src/lib/pendingCreations';
 
+class UncertainEntryError extends Error {
+  readonly userFacing = true;
+}
+
+/** Thrown once: the next save counts as a new entry. */
 export function uncertainEntry() {
-  return Object.assign(new Error(t('Check the previous entry before saving your changes.')), {
-    userFacing: true,
-  });
+  return new UncertainEntryError(t('Check the previous entry before saving your changes.'));
 }
 
 /**
@@ -141,6 +144,13 @@ export function useEntryWithId<T extends object, R>(
       form.current = undefined;
       await retireCreations(id);
       return result;
+    } catch (error) {
+      // The athlete has been told to check it, so it must not stop the next save as well.
+      if (error instanceof UncertainEntryError) {
+        form.current = undefined;
+        await retireCreations(id);
+      }
+      throw error;
     } finally {
       endCreation(id);
     }
