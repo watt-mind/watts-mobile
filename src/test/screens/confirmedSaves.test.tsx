@@ -43,6 +43,7 @@ import {
 } from '@/src/features/nutrition/useNutritionSettings';
 import {
   useMovePlannedMutation,
+  usePatchWeekMutation,
   usePatchPlannedWorkoutMutation,
 } from '@/src/features/plans/usePlans';
 import { usePatchAthleteMetrics } from '@/src/features/profile/useProfile';
@@ -519,4 +520,23 @@ it('honours a reconnect while the previous check-in upload is failing', async ()
   await act(async () => onlineManager.setOnline(true));
   fail(new TypeError('Network request failed'));
   await waitFor(() => expect(apiFetch).toHaveBeenCalledTimes(2));
+});
+
+it('confirms a week off after losing the answer and refreshes the schedule', async () => {
+  client.setQueryData(UPCOMING_PLANNED_QUERY_KEY, []);
+  apiFetch
+    .mockRejectedValueOnce(new TypeError('timeout'))
+    .mockResolvedValueOnce(
+      json({
+        plan: { blocks: [{ weeks: [{ id: 'week', volumeTargetMinutes: 0, tssTarget: 0 }] }] },
+      }),
+    );
+  const { result } = renderHook(usePatchWeekMutation, { wrapper });
+  await act(async () => {
+    await result.current.mutateAsync({
+      weekId: 'week',
+      input: { volumeTargetMinutes: 0, tssTarget: 0 },
+    });
+  });
+  expect(client.getQueryState(UPCOMING_PLANNED_QUERY_KEY)?.isInvalidated).toBe(true);
 });
