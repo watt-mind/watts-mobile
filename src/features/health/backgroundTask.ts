@@ -1,7 +1,7 @@
 import { AppState, Platform } from 'react-native';
 
-import { HEALTHKIT_BACKGROUND_DELIVERY_TYPES } from './syncPermissions';
 import type { SyncDiagnosticScope } from './syncDiagnostics';
+import { HEALTHKIT_BACKGROUND_DELIVERY_TYPES } from './syncPermissions';
 
 export const HEALTH_SYNC_TASK = 'COACH_WATTS_HEALTH_SYNC';
 
@@ -259,6 +259,7 @@ async function registerHealthKitBackgroundDelivery(): Promise<void> {
     }
     hkObserverRemovers = [];
 
+    const changed = new Set<'wellness' | 'workout'>();
     const schedulePass = () => {
       cancelScheduledHealthKitPass();
       // Woken in the background, iOS gives the app only a few seconds.
@@ -268,6 +269,9 @@ async function registerHealthKitBackgroundDelivery(): Promise<void> {
         void (async () => {
           if (!(await canReadHealthDataNow())) return;
           const { runHealthSyncPass } = await import('./orchestrator');
+          const { noteHealthKitChange } = await import('./watermarks');
+          for (const kind of changed) await noteHealthKitChange(kind);
+          changed.clear();
           await runHealthSyncPass();
         })().catch((err) => logErrorToSentry(err, 'HealthKit change sync error'));
       }, delayMs);
@@ -276,6 +280,7 @@ async function registerHealthKitBackgroundDelivery(): Promise<void> {
     for (const typeId of HEALTHKIT_BACKGROUND_DELIVERY_TYPES) {
       try {
         const sub = HK.subscribeToChanges(typeId, () => {
+          changed.add(typeId === 'HKWorkoutTypeIdentifier' ? 'workout' : 'wellness');
           schedulePass();
         });
         hkObserverRemovers.push(sub);

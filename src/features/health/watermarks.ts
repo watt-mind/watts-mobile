@@ -6,7 +6,8 @@ import { LOOKBACK_DAYS, WATERMARK_OVERLAP_MS } from './types';
 
 const STORAGE_KEY = 'watts.health.watermarks.v1';
 
-type WatermarkStore = Partial<Record<`${HealthPlatform}:${SyncLedgerKind}`, SyncWatermark>>;
+type HealthMark = SyncWatermark & { changed?: boolean; reconciledAt?: number };
+type WatermarkStore = Partial<Record<`${HealthPlatform}:${SyncLedgerKind}`, HealthMark>>;
 
 let memory: WatermarkStore = {};
 let hydrated = false;
@@ -56,7 +57,7 @@ async function persist(): Promise<void> {
 export async function getWatermark(
   kind: SyncLedgerKind,
   source: HealthPlatform = currentPlatform() ?? 'healthkit',
-): Promise<SyncWatermark | undefined> {
+): Promise<HealthMark | undefined> {
   await ensureHydrated();
   return memory[key(source, kind)];
 }
@@ -67,7 +68,8 @@ export async function setWatermark(
   source: HealthPlatform = currentPlatform() ?? 'healthkit',
 ): Promise<void> {
   await ensureHydrated();
-  memory[key(source, kind)] = { source, kind, lastReadThrough };
+  const previous = memory[key(source, kind)];
+  memory[key(source, kind)] = { ...previous, source, kind, lastReadThrough };
   await persist();
 }
 
@@ -89,6 +91,26 @@ export async function rewindWatermark(
   if (!mark) return;
   const covered = new Date(mark.lastReadThrough).getTime() - WATERMARK_OVERLAP_MS;
   if (to.getTime() < covered) await setWatermark(kind, to.toISOString(), source);
+}
+
+// Observer events give a type but no dates. Keep a trailing change across restarts
+// so frequent heart rate samples need at most one wider read per six hours.
+export async function noteHealthKitChange(kind: SyncLedgerKind) {
+  const mark = await getWatermark(kind, 'healthkit');
+  if (!mark || mark.changed) return;
+  mark.changed = true;
+  await persist();
+}
+
+export async function reconcileHealthKitWindow(kind: SyncLedgerKind) {
+  const mark = await getWatermark(kind, 'healthkit');
+  if (!mark) return;
+  const now = Date.now();
+  const elapsed = now - (mark.reconciledAt ?? 0);
+  if (elapsed >= 0 && elapsed < (mark.changed ? WATERMARK_OVERLAP_MS : 24 * 60 * 60 * 1000)) return;
+  mark.changed = false;
+  mark.reconciledAt = now;
+  await setWatermark(kind, lookbackStartDate(LOOKBACK_DAYS).toISOString(), 'healthkit');
 }
 
 export async function clearWatermarks(): Promise<void> {
@@ -114,6 +136,7 @@ export async function resolveReadWindow(
   const source = currentPlatform();
   if (!source) return { lookbackDays };
 
+  if (source === 'healthkit') await reconcileHealthKitWindow(kind);
   const mark = await getWatermark(kind, source);
   if (!mark?.lastReadThrough) {
     return { lookbackDays };

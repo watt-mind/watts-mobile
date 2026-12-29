@@ -1,10 +1,12 @@
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { LOOKBACK_DAYS, WATERMARK_OVERLAP_MS } from '../types';
 import {
   _resetWatermarksForTests,
   getRewindCount,
   getWatermark,
+  noteHealthKitChange,
+  reconcileHealthKitWindow,
   resolveReadWindow,
   rewindWatermark,
   setWatermark,
@@ -53,4 +55,27 @@ describe('rewindWatermark', () => {
       '2026-07-17T08:00:00.000Z',
     );
   });
+});
+
+it('bounds HealthKit backfills and keeps a trailing change after restart', async () => {
+  vi.useFakeTimers();
+  try {
+    const update = () => setWatermark('wellness', new Date().toISOString(), 'healthkit');
+    const read = async () =>
+      new Date((await getWatermark('wellness', 'healthkit'))!.lastReadThrough).getTime();
+    await update();
+    await noteHealthKitChange('wellness');
+    await reconcileHealthKitWindow('wellness');
+    expect(await read()).toBeLessThan(Date.now() - 4 * 86400000);
+    await update();
+    await noteHealthKitChange('wellness');
+    await reconcileHealthKitWindow('wellness');
+    expect(await read()).toBe(Date.now());
+    _resetWatermarksForTests();
+    vi.advanceTimersByTime(WATERMARK_OVERLAP_MS);
+    await reconcileHealthKitWindow('wellness');
+    expect(await read()).toBeLessThan(Date.now() - 4 * 86400000);
+  } finally {
+    vi.useRealTimers();
+  }
 });
