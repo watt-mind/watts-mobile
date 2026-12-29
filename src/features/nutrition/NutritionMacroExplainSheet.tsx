@@ -4,6 +4,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { AppIcon, type IconName } from '@/src/components/AppIcon';
 import { Button } from '@/src/components/Button';
+import { t, tTerm } from '@/src/i18n';
 import { PAGE_SHEET_EDGES } from '@/src/lib/pageSheetEdges';
 import type { ThemeColors } from '@/src/theme/colors';
 import { NutritionAccentClasses } from '@/src/theme/nutritionAccents';
@@ -13,7 +14,6 @@ import { buildMacroExplainModel } from './macroExplain';
 import { goalProgressPct } from './mapNutrition';
 import type { MacroExplainLabel, NutritionDayTotals } from './types';
 import { useNutritionSettingsQuery } from './useNutritionSettings';
-import { t, tTerm } from '@/src/i18n';
 
 const ACCENT: Record<
   MacroExplainLabel,
@@ -62,9 +62,10 @@ export function NutritionMacroExplainSheet({
   const model = buildMacroExplainModel({
     label,
     day,
-    weightKg: weightKg ?? settings?.weightKg ?? null,
+    weightKg,
     settings: settings
       ? {
+          weightKg: settings.weightKg,
           bmr: settings.bmr ?? undefined,
           activityLevel: settings.activityLevel,
           baseCaloriesMode: settings.baseCaloriesMode,

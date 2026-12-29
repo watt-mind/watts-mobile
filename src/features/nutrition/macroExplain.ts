@@ -6,14 +6,15 @@
  * calorie rows still use fuelingPlan.dailyTotals as the primary source.
  */
 
+import { localizeDecimal, t, tTerm } from '@/src/i18n';
+
+import { GOAL_PROFILE_OPTIONS, PAL_MULTIPLIERS } from './nutritionSettingsOptions';
 import type {
   FuelingPlanAnalysis,
   FuelingPlanWindow,
   MacroExplainLabel,
   NutritionDayTotals,
 } from './types';
-import { GOAL_PROFILE_OPTIONS, PAL_MULTIPLIERS } from './nutritionSettingsOptions';
-import { localizeDecimal, t, tTerm } from '@/src/i18n';
 
 export type MacroExplainRow = {
   label: string;
@@ -34,6 +35,7 @@ export type MacroExplainModel = {
 
 /** Optional nutrition-settings slice when a Bearer path becomes available. */
 export type MacroExplainSettings = {
+  weightKg?: number | null;
   bmr?: number;
   activityLevel?: string;
   baseCaloriesMode?: 'AUTO' | 'MANUAL_NON_EXERCISE';
@@ -391,7 +393,8 @@ export function buildMacroExplainModel(input: {
   weightKg?: number | null;
   settings?: MacroExplainSettings | null;
 }): MacroExplainModel {
-  const { label, day, weightKg = null, settings = null } = input;
+  const { label, day, settings = null } = input;
+  const weightKg = settings?.weightKg ?? input.weightKg ?? null;
   const { actual, target, unit } = metricActualTarget(day, label);
   const fuelState = day.fuelState ?? day.fuelingPlan?.dailyTotals.fuelState ?? 1;
 

@@ -124,6 +124,16 @@ describe('buildMacroExplainModel — macros', () => {
     expect(model.rows.find((r) => r.label === 'Progress Today')?.value).toBe('360g remaining');
   });
 
+  it('uses the weight behind the nutrition target before the manual profile value', () => {
+    const model = buildMacroExplainModel({
+      label: 'Protein',
+      day: dayWithPlan(),
+      weightKg: 80,
+      settings: { weightKg: 70 },
+    });
+    expect(model.rows.map((row) => row.value)).toContain('70.0 kg');
+  });
+
   it('reports grams above target when intake exceeds the goal', () => {
     const model = buildMacroExplainModel({
       label: 'Protein',
