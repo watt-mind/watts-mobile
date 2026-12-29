@@ -1,3 +1,4 @@
+import { getAuthSessionGeneration, isAuthSessionCurrent } from '@/src/auth/authSessionGeneration';
 import { useChat } from '@ai-sdk/react';
 import { useQueryClient } from '@tanstack/react-query';
 import { DefaultChatTransport, generateId } from 'ai';
@@ -168,6 +169,15 @@ type UseCoachChatResult = {
 
 export function useCoachChat(options: UseCoachChatOptions = {}): UseCoachChatResult {
   const queryClient = useQueryClient();
+  const session = useRef(getAuthSessionGeneration()).current;
+  const refreshRoomTools = useCallback(
+    async (room: string) => {
+      if (!isAuthSessionCurrent(session)) return;
+      const rows = await fetchChatMessages(room).catch(() => null);
+      if (rows && isAuthSessionCurrent(session)) refreshToolChanges(queryClient, room, rows);
+    },
+    [queryClient, session],
+  );
   const targetRoomId = options.targetRoomId ?? null;
 
   const [roomId, setRoomId] = useState<string | null>(null);
@@ -625,6 +635,8 @@ export function useCoachChat(options: UseCoachChatOptions = {}): UseCoachChatRes
             full = older.length >= 50;
           }
         }
+        if (!isAuthSessionCurrent(session)) return false;
+        refreshToolChanges(queryClient, targetId, newest);
         if (
           !shouldApplyMessageLoad({
             isActive: activeRef.current,
@@ -648,7 +660,7 @@ export function useCoachChat(options: UseCoachChatOptions = {}): UseCoachChatRes
           rows: loaded,
           more: prefix.length ? page.more : newest.length >= 50,
         };
-        refreshToolChanges(queryClient, targetId, newest);
+
         queryClient.setQueryData(chatMessagesQueryKey(targetId), loaded);
         const transformed = hydrateCoachMessages(loaded);
         const merged = mergeLoadedMessages(messagesRef.current, transformed);
@@ -712,7 +724,7 @@ export function useCoachChat(options: UseCoachChatOptions = {}): UseCoachChatRes
         }
       }
     },
-    [queryClient, settleApprovals, settleFailedSends, updateApprovalAnswers],
+    [queryClient, session, settleApprovals, settleFailedSends, updateApprovalAnswers],
   );
 
   useEffect(() => {
@@ -984,7 +996,19 @@ export function useCoachChat(options: UseCoachChatOptions = {}): UseCoachChatRes
         }
 
         const currentRoom = roomIdRef.current;
-        if (!currentRoom || data.roomId !== currentRoom) return;
+        if (!isAuthSessionCurrent(session)) return;
+        if (data.roomId && data.type === 'chat_message_upsert' && data.message)
+          refreshToolChanges(queryClient, data.roomId, [data.message]);
+        if (!currentRoom || data.roomId !== currentRoom) {
+          if (
+            data.roomId &&
+            data.type === 'chat_turn_status' &&
+            data.status &&
+            isTerminalTurnStatus(data.status)
+          )
+            void refreshRoomTools(data.roomId);
+          return;
+        }
 
         if (
           data.type === 'chat_assistant_text_delta' &&
@@ -1048,7 +1072,15 @@ export function useCoachChat(options: UseCoachChatOptions = {}): UseCoachChatRes
     socket.onerror = () => {
       socket.close();
     };
-  }, [needsServer, readCurrentTurns, scheduleReconnect, updateApprovalAnswers]);
+  }, [
+    needsServer,
+    queryClient,
+    readCurrentTurns,
+    refreshRoomTools,
+    scheduleReconnect,
+    session,
+    updateApprovalAnswers,
+  ]);
 
   useEffect(() => {
     restartTurnPollingRef.current = restartTurnPolling;
@@ -1607,11 +1639,13 @@ export function useCoachChat(options: UseCoachChatOptions = {}): UseCoachChatRes
           reason: approval.reason,
         });
         approvalInFlight.current.delete(approval.approvalId);
-        if (roomIdRef.current === currentRoomId) {
+        if (!isAuthSessionCurrent(session)) return;
+        if (activeRef.current && roomIdRef.current === currentRoomId) {
           await loadMessages(currentRoomId, { silent: true });
-        }
+        } else await refreshRoomTools(currentRoomId);
       } catch (err) {
         approvalInFlight.current.delete(approval.approvalId);
+        if (!isAuthSessionCurrent(session)) return;
         const failure = classifyApprovalFailure(err, {
           rejected: friendlyError(err, t('Tool approval failed')),
           unknown: lostApprovalMessage(),
@@ -1621,6 +1655,8 @@ export function useCoachChat(options: UseCoachChatOptions = {}): UseCoachChatRes
           // The server answered and refused, so nothing ran: give the card back.
           setSubmittedApprovalIds((prev) => prev.filter((id) => id !== approval.approvalId));
         } else {
+          if (!activeRef.current || roomIdRef.current !== currentRoomId)
+            void refreshRoomTools(currentRoomId);
           unconfirmedApprovals.current.set(approval.approvalId, {
             roomId: currentRoomId,
             lostAt: Date.now(),
@@ -1647,7 +1683,7 @@ export function useCoachChat(options: UseCoachChatOptions = {}): UseCoachChatRes
         setSendError(failure.message);
       }
     },
-    [loadMessages, restartTurnPolling, setAwaitingTurn],
+    [loadMessages, refreshRoomTools, restartTurnPolling, session, setAwaitingTurn],
   );
 
   const recoverTurn = useCallback(

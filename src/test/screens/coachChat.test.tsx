@@ -1035,3 +1035,35 @@ it('includes the recommendation and symptoms from the same athlete day in a new 
   expect(sent).toContain('Fatigue');
   expect(sent).not.toContain('Cramp');
 });
+
+it('refreshes a finished approval after switching rooms without displaying its messages', async () => {
+  const client = new QueryClient();
+  client.setQueryData(['nutrition', 'day'], {});
+  const { result } = renderHook(() => useCoachChat({ targetRoomId: 'a' }), {
+    wrapper: ({ children }) => (
+      <QueryClientProvider client={client}>{children}</QueryClientProvider>
+    ),
+  });
+  await pass(50);
+  let finish!: () => void;
+  api.submitChatToolApproval.mockReturnValueOnce(
+    new Promise<void>((resolve) => {
+      finish = resolve;
+    }),
+  );
+  const pending = result.current.submitToolApproval({ approvalId: 'c1', approved: true });
+  await act(() => result.current.selectRoom('b'));
+  history.a = [
+    {
+      ...row('result', 'tool', ''),
+      parts: [{ type: 'tool-result', toolCallId: 'c1', toolName: 'log_nutrition_meal' }],
+    },
+    row('done', 'assistant', 'Logged'),
+  ];
+  await act(async () => {
+    finish();
+    await pending;
+  });
+  expect(client.getQueryState(['nutrition', 'day'])?.isInvalidated).toBe(true);
+  expect(texts(result)).not.toContain('Logged');
+});
