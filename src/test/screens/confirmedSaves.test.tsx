@@ -8,6 +8,8 @@ vi.mock('@/src/api/client', () => ({ apiFetch }));
 
 import {
   plannedDetailQueryKey,
+  confirmPlannedChange,
+  plannedFuelingQueryKey,
   UPCOMING_PLANNED_QUERY_KEY,
 } from '@/src/features/activity/plannedCaches';
 import {
@@ -491,4 +493,12 @@ it('removes a refused optimistic value even if no value was accepted', async () 
   render(<OfflineWellnessFlush />, { wrapper });
   await waitFor(() => expect(client.getQueryState(key)?.isInvalidated).toBe(true));
   expect(client.getQueryData(key)).toMatchObject({ weight: null, mood: 2 });
+});
+
+it('forgets a confirmed deletion before the next offline launch', async () => {
+  const client = createAppQueryClient();
+  const keys = [plannedDetailQueryKey('gone'), plannedFuelingQueryKey('gone')];
+  for (const queryKey of keys) client.setQueryData(queryKey, { id: 'gone' });
+  await confirmPlannedChange(client, 'gone', null);
+  for (const key of keys) expect(client.getQueryState(key)).toBeUndefined();
 });

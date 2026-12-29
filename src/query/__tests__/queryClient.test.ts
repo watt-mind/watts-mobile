@@ -68,3 +68,25 @@ describe('a mutation that outlives its session', () => {
     expect((await run('error', true)).called).toEqual([]);
   });
 });
+
+it('refreshes lists for a missing first visit without refetching other details', async () => {
+  const client = createAppQueryClient();
+  const list = ['activity', 'upcoming'];
+  client.setQueryData(list, [{ id: 'gone' }]);
+  const detail = (id: string) => ({
+    queryKey: ['activity', 'planned', id],
+    meta: { detail: true },
+    retry: false,
+  });
+  await client.fetchQuery({ ...detail('other'), queryFn: async () => ({}) });
+  await client
+    .fetchQuery({
+      ...detail('gone'),
+      queryFn: async () => {
+        throw { status: 404 };
+      },
+    })
+    .catch(() => {});
+  expect(client.getQueryState(list)?.isInvalidated).toBe(true);
+  expect(client.getQueryState(detail('other').queryKey)?.isInvalidated).toBe(false);
+});
