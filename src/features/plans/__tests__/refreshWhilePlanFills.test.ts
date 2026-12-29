@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 const { apiFetch } = vi.hoisted(() => ({ apiFetch: vi.fn() }));
 
 vi.mock('@/src/api/client', () => ({ apiFetch }));
+vi.mock('expo-crypto', () => ({ randomUUID: () => crypto.randomUUID() }));
 
 import { Alert } from 'react-native';
 

@@ -715,11 +715,14 @@ export type PlannedWorkoutPatchInput = {
 };
 
 /** Create a planned workout (Bearer workout:write). Defaults to athlete-managed on server. */
-export async function createPlannedWorkout(input: PlannedWorkoutWriteInput): Promise<unknown> {
+export async function createPlannedWorkout(
+  input: PlannedWorkoutWriteInput & { id?: string },
+): Promise<unknown> {
   const response = await apiFetch('/api/planned-workouts', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({
+      creationId: input.id,
       date: input.date,
       title: input.title,
       type: input.type,

@@ -11,6 +11,7 @@ import {
   PLAN_WEEK_SESSIONS_QUERY_KEY,
 } from '@/src/features/activity/plannedCaches';
 import { useAthleteProfileQuery } from '@/src/features/profile/useProfile';
+import { useEntryWithId } from '@/src/hooks/useEntryWithId';
 import { useLocalToday } from '@/src/hooks/useLocalToday';
 import { t } from '@/src/i18n';
 import { localDateFromYmd } from '@/src/lib/date';
@@ -283,8 +284,9 @@ export function useMovePlannedMutation() {
 
 export function useCreatePlannedWorkoutMutation() {
   const queryClient = useQueryClient();
+  const submit = useEntryWithId<PlannedWorkoutWriteInput, unknown>(createPlannedWorkout);
   return useMutation({
-    mutationFn: (input: PlannedWorkoutWriteInput) => createPlannedWorkout(input),
+    mutationFn: submit,
     onSuccess: (created) => {
       void confirmPlannedCreated(queryClient, created);
     },
