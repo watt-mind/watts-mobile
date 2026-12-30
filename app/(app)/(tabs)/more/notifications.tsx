@@ -6,11 +6,13 @@ import { FlatList, Pressable, RefreshControl, Text, View } from 'react-native';
 import { friendlyError } from '@/src/api/errors';
 import { AppIcon } from '@/src/components/AppIcon';
 import { ListSkeleton } from '@/src/components/Skeleton';
+import { openLegalPage } from '@/src/features/account/openLegalPage';
 import {
   formatNotificationTime,
   markNotificationRepeats,
 } from '@/src/features/notifications/mapNotifications';
 import { resolvePushOpen } from '@/src/features/notifications/resolvePushOpen';
+import { privacyPageUrl } from '@/src/features/notifications/privacyPageUrl';
 import type { InboxNotification } from '@/src/features/notifications/types';
 import {
   useMarkAllNotificationsRead,
@@ -36,6 +38,11 @@ function goBackToMore() {
 // src/features/notifications/types.ts) doesn't surface it yet; once the backend adds it, no
 // further change is needed here.
 function openNotificationLink(item: Pick<InboxNotification, 'link'> & { type?: string | null }) {
+  const privacyPage = privacyPageUrl(item.link);
+  if (privacyPage) {
+    void openLegalPage(privacyPage);
+    return;
+  }
   const resolved = resolvePushOpen({ path: item.link, url: item.link, type: item.type ?? null });
   if (resolved.kind === 'app') {
     router.push(resolved.href as Href);

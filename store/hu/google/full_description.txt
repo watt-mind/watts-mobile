@@ -22,7 +22,7 @@ Kérdezd az edződet az edzések végrehajtásáról, a tempóbeosztásról, a t
 • TÁPLÁLKOZÁSI ÉS FRISSÍTÉSI NAPLÓ
 Becsüld meg gyorsan a szénhidrát- és energiabeviteledet a fontos edzéseken és a hétköznapokban.
 
-A Coach Watts a Google Gemini segítségével készíti az AI-válaszokat. Az alkalmazás engedélyt kér, mielőtt adatokat osztana meg, és ezt az engedélyt bármikor visszavonhatod.
+A Coach Watts a Google Gemini és a Microsoft Azure OpenAI segítségével készíti az AI-válaszokat. Az alkalmazás engedélyt kér, mielőtt adatokat osztana meg, és ezt az engedélyt bármikor visszavonhatod.
 
 Mi van a weben: a részletes elemzéseket, az egyéni tervsablonokat és a csapatok kezelését a coachwatts.com oldalon találod.
 

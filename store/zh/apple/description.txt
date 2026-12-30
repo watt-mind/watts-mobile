@@ -8,7 +8,7 @@ Coach Watts 是一款 AI 耐力教练应用，适合使用功率、心率和配�
 • 连接：同步你的 Coach Watts 账户，也可以选择连接 Apple Health 和你常用的健身应用
 • 通知：及时提醒，帮你按计划训练
 
-Coach Watts 使用 Google Gemini 生成 AI 回答。应用在共享数据前会征得你的许可，你可以随时撤回。
+Coach Watts 使用 Google Gemini 和 Microsoft Azure OpenAI 生成 AI 回答。应用在共享数据前会征得你的许可，你可以随时撤回。
 
 本应用是 coachwatts.com 网页版的配套应用。网页版提供更深入的计划编辑、数据分析和教练工具。你可以通过浏览器安全登录已有的 Coach Watts 账户，或创建新账户。应用不会存储任何密码。
 

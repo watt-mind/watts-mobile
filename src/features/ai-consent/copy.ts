@@ -1,11 +1,11 @@
 import { t } from '@/src/i18n';
 
-export const AI_PROVIDER_NAME = 'Google Gemini';
+export const AI_PROVIDER_NAME = 'Google Gemini, Microsoft Azure OpenAI';
 
 export const AI_CONSENT_TITLE = t('Your data and AI');
 
 export const AI_CONSENT_SUMMARY = t(
-  'Coach Watts uses {provider}, an AI service run by Google, to write your coaching. To do that, we send it personal data from your account.',
+  'Coach Watts uses AI services run by Google and Microsoft to write your coaching: {provider}. To do that, we send them personal data from your account.',
   { provider: AI_PROVIDER_NAME },
 );
 
@@ -19,5 +19,5 @@ export const AI_SHARED_DATA = [
 ] as const;
 
 export const AI_CONSENT_PURPOSE = t(
-  'It is used only to create your recommendations, analyses, plans and chat replies.',
+  'It is used only to create your recommendations, analyses, plans and chat replies, and to check the quality of the replies. For that check, some chats are reviewed without your name with Claude, an AI service run by Anthropic.',
 );

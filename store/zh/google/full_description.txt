@@ -22,7 +22,7 @@ Coach Watts 是一款 AI 耐力教练应用，适合骑行、跑步、铁人三�
 • 营养与补给记录
 快速估算关键训练和日常饮食中的碳水与能量摄入。
 
-Coach Watts 使用 Google Gemini 生成 AI 回答。应用在共享数据前会征得你的许可，你可以随时撤回。
+Coach Watts 使用 Google Gemini 和 Microsoft Azure OpenAI 生成 AI 回答。应用在共享数据前会征得你的许可，你可以随时撤回。
 
 网页版功能：深度分析、自定义计划模板和团队管理请前往 coachwatts.com。
 
