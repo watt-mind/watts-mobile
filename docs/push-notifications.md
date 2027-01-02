@@ -22,6 +22,18 @@ If the API key in `google-services.json` is restricted, it must allow the FCM Re
 
 `app.config.ts` picks the file up. It takes effect with `expo prebuild -p android` and a new binary. `pnpm release:android:internal` stops when the file is missing or belongs to another package; `--allow-no-push` builds anyway.
 
+## iOS: what has to exist
+
+One Apple push key (APNs, `.p8`) for the team, uploaded to Expo and assigned to `com.coachwatts.app`. Since 2027-01-02 that is the key "Coach Watts Push" (key ID `Q5C923LC33`, sandbox and production). The file is **secret**, Apple lets you download it only once, and a team can have only a few push keys, so don't revoke it without a replacement. A new key needs no new build.
+
+To upload a key, run this in an up-to-date checkout after `pnpm install`. The Expo dashboard also asks for a distribution certificate, which push doesn't need.
+
+```
+npx eas-cli@latest credentials -p ios
+```
+
+Choose the `production` profile, skip the Apple sign-in, then **Push Notifications** → **Set up your project to use Push Notifications** → target `CoachWatts`. Answer "no" to generating a key and enter the file path, key ID and team ID.
+
 ## Test
 
 1. Install the build on an Android phone with Google Play services, sign in, and allow notifications.
@@ -29,4 +41,4 @@ If the API key in `google-services.json` is restricted, it must allow the FCM Re
 3. Trigger a push: complete a sync or ask for a new recommendation. Or send one from [expo.dev/notifications](https://expo.dev/notifications) to the token.
 4. Check that it arrives with the app open, in the background, and closed, and that a tap opens the right screen.
 
-If there is no token, look for `Failed to acquire Expo push token` in `adb logcat`. If there is a token but no push, the server log has `Expo push ticket error`; `InvalidCredentials` means the key in the Expo dashboard is missing or belongs to another Firebase project.
+If there is no token, look for `Failed to acquire Expo push token` in `adb logcat`. If there is a token but no push, the server log has `Expo push ticket error`; `InvalidCredentials` means the key in Expo is missing (the message then names APNs or FCM), or on Android belongs to another Firebase project.
